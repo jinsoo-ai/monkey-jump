@@ -276,8 +276,9 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
   background: rgba(255, 216, 77, 0.16); color: #ffe58a; border: 1px solid rgba(255, 216, 77, 0.4);
 }
-.result-btns { display: flex; gap: 8px; }
-.result-btns .btn { flex: 1; height: 48px; font-size: 15.5px; }
+.result-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.result-btns .btn { flex: 1 1 calc(50% - 4px); height: 48px; font-size: 15px; }
+.result-btns #btn-home { flex: 1 1 100%; height: 42px; font-size: 14px; }
 
 /* ============ 반응형 ============ */
 @media (max-width: 560px) {

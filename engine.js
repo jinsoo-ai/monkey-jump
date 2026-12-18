@@ -90,7 +90,10 @@
     BOOST_TRAIL: 1.10,        // 뒤처진 원숭이 점프력 +10%
 
     RESPAWN_INVULN: 0.7,
-    STEP: 1 / 60
+    STEP: 1 / 60,
+
+    /* ── v11: 멀티 스테이지 ─────────────────────────────── */
+    STAGE_CLEAR_TIME: 1.6      // Stage 클리어 연출(클리어 배너) 후 다음 Stage로 자동 전환까지(초)
   };
 
   /* ---------------------------------------------------------------------
@@ -102,85 +105,131 @@
   }
   function B(x, y) { return { x: x, y: y }; }
 
-  var LEVEL = {
-    width: 7450,
-    deathY: CFG.DEATH_Y,
-    platforms: [
-      // ── 구간 1 : 출발 & 적응 ─────────────────────────────
-      P(0,    520, 600, 420, 'ground'),   // 0  출발
-      P(720,  520, 420, 420, 'ground'),   // 1  (간격 120)
-      P(1260, 480, 360, 460, 'ground'),   // 2  (간격 120, +40)  CP1
-      // ── 구간 2 : 얇은 나무 판자 · 굵은 흙 기둥 발판 & 바나나 고지대 ──
-      P(1740, 480, 150, 26, 'stone', null, 'plank'),   // 3  (120) 얇은 나무 판자
-      P(2010, 480, 150, 26, 'stone', null, 'pillar'),  // 4  (120) 굵은 흙 기둥
-      P(2280, 450, 150, 26, 'stone', null, 'plank'),   // 5  (120, +30) 얇은 나무 판자
-      P(2550, 450, 320, 420, 'ground'),                // 6  (120)  CP2
-      P(2640, 310, 170, 22, 'stone', null, 'plank'),   // 7  보너스 고지대 (+140) 나무 판자
-      // ── 구간 3 : 고무줄 협곡 ────────────────────────────
-      P(2990, 470, 380, 420, 'ground'),                // 8  (120)  CP3
-      P(3510, 470, 420, 440, 'ground'),                // 9  (v8 사선 점프 물리에서도 그대로 건널 수 있는 140 간격)  CP4
-      // ── 구간 4 : 파란 움직이는 발판 & 리프트 & 오르막 ──────
-      P(4060, 470, 160, 26, 'log', { dx: 50, dy: 0, period: 4.0, phase: 0 }, 'blue'),   // 10 파란 수평 무빙 발판
-      P(4400, 440, 360, 420, 'ground'),                                                 // 11 (130~180, +30)
-      P(4950, 320, 130, 24, 'lift', { dx: 0, dy: 130, period: 4.2, phase: 0 }, 'blue'), // 12 파란 상하 리프트 (320↔450)
-      P(5200, 320, 300, 420, 'ground'),                                         // 13 (120)
-      P(5680, 290, 420, 420, 'ground'),                                         // 14 (180, +30)  CP5
-      // ── 구간 5 : 결승 스퍼트 & 골인 ─────────────────────
-      P(6270, 340, 380, 420, 'ground'),   // 15 (170, -50)
-      P(6820, 340, 560, 420, 'ground'),   // 16 (170)  결승 아치
-      // ── v6: 두 캐릭터가 나란히 설 수 있는 2인용 넓은 움직이는 발판 ──
-      P(5520, 300, 120, 26, 'log', { dx: 30, dy: 0, period: 3.6, phase: 0 }, 'blue'),   // 17 13→14 사이 파란 수평 무빙 발판 (폭 120)
-      P(6660, 340, 120, 26, 'log', { dx: 25, dy: 0, period: 3.2, phase: 1.0 }, 'blue')   // 18 15→16 사이 파란 수평 무빙 발판 (폭 120)
-    ],
-    checkpoints: [
-      { x: 0,    y: 520, name: '출발',         spawn: [B(150, 502),  B(230, 502)] },
-      { x: 1300, y: 480, name: '체크포인트 1', spawn: [B(1310, 462), B(1380, 462)] },
-      { x: 2570, y: 450, name: '체크포인트 2', spawn: [B(2580, 432), B(2650, 432)] },
-      { x: 3010, y: 470, name: '체크포인트 3', spawn: [B(3030, 452), B(3100, 452)] },
-      { x: 3610, y: 470, name: '체크포인트 4', spawn: [B(3630, 452), B(3700, 452)] },
-      { x: 5710, y: 290, name: '체크포인트 5', spawn: [B(5720, 272), B(5790, 272)] }
-    ],
-    goal: { x: 7150, y: 340 },
-    bananasRaw: [
-      // 출발 & 1
-      [300, 412], [345, 405], [676, 360], [860, 415], [900, 415],
-      // 1 → 2 (오르막 아치)
-      [1178, 395], [1215, 345], [1250, 395], [1345, 400], [1425, 400],
-      // 좁은 돌다리 위 (2 → 3 → 4 → 5 → 6)
-      [1685, 360], [1955, 360], [2225, 330], [2495, 330],
-      // 광장 6 & 보너스 고지대 7
-      [2595, 395], [2590, 320], [2675, 250], [2720, 250], [2765, 250],
-      // 6 → 8
-      [2900, 400], [2935, 360], [3080, 410], [3240, 410],
-      // 협곡 8 → 9
-      [3455, 320], [3505, 300], [3522, 362], [3660, 410], [3750, 410], [3930, 410],
-      // 9 → 10 → 통나무
-      [4070, 330], [4200, 400], [4270, 400],
-      // 11 & 11 → 12
-      [4620, 385], [4710, 385], [4865, 390], [4905, 345], [4907, 290],
-      // 리프트 · 13 · 13 → 14
-      [5030, 280], [5140, 255], [5280, 250], [5370, 250], [5460, 250],
-      [5540, 250], [5590, 200],
-      // 14
-      [5800, 230], [5900, 230], [6000, 230],
-      // 14 → 15 · 15 · 15 → 16
-      [6190, 270], [6340, 280], [6430, 280], [6520, 280], [6610, 280], [6740, 240],
-      // 16 · 골인 직전
-      [6900, 280], [6990, 280], [7080, 280], [7200, 280]
-    ]
-  };
+  /* v11: 독립된 스테이지 구조 (Stage 1 → Stage 2)
+   *   - Stage 1 : 가을 낮 숲 — 입문 코스(11개 발판 · 체크포인트 2개 · 골인)
+   *   - Stage 2 : 황혼/노을 숲 — 완전히 새로운 지형(연속 나무판자 · 수평·수직 무빙 발판 조합 ·
+   *               2인용 넓은 무빙 발판 · 고지대 보너스 바나나 루트 · 절벽 점프 구간) */
+  var STAGES = [
+    {
+      id: 1,
+      name: '가을 낮 숲',
+      theme: 'autumn',
+      width: 4100,
+      deathY: CFG.DEATH_Y,
+      platforms: [
+        // ── 구간 1 : 출발 & 적응 ────────────────────────────
+        P(0,    520, 560, 420, 'ground'),   // 0  출발
+        P(680,  520, 360, 420, 'ground'),   // 1  (간격 120)
+        P(1160, 480, 360, 460, 'ground'),   // 2  (간격 120, +40)  CP1
+        // ── 구간 2 : 나무 판자 · 흙 기둥 다리 & 고지대 바나나 ──
+        P(1640, 480, 150, 26, 'stone', null, 'plank'),   // 3  (120) 얇은 나무 판자
+        P(1910, 480, 150, 26, 'stone', null, 'pillar'),  // 4  (120) 굵은 흙 기둥
+        P(2180, 450, 150, 26, 'stone', null, 'plank'),   // 5  (120, +30) 얇은 나무 판자
+        P(2450, 450, 340, 420, 'ground'),                // 6  (120)  CP2
+        P(2680, 310, 170, 22, 'stone', null, 'plank'),   // 7  보너스 고지대 (+140) 나무 판자 — 광장 왼쪽에서 풀홀드로 올라탄다
+        // ── 구간 3 : 고무줄 협곡 & 무빙 발판 & 골인 ──────────
+        P(2890, 470, 320, 420, 'ground'),                // 8  (100, -20)
+        P(3330, 470, 130, 26, 'log', { dx: 50, dy: 0, period: 4.0, phase: 0 }, 'blue'),   // 9 수평 무빙 발판
+        P(3620, 440, 420, 420, 'ground')                 // 10 (110~160, +30)  결승 골인
+      ],
+      checkpoints: [
+        { x: 0,    y: 520, name: '출발',         spawn: [B(150, 502),  B(230, 502)] },
+        { x: 1200, y: 480, name: '체크포인트 1', spawn: [B(1210, 462), B(1280, 462)] },
+        { x: 2480, y: 450, name: '체크포인트 2', spawn: [B(2490, 432), B(2560, 432)] }
+      ],
+      goal: { x: 3880, y: 440 },
+      bananasRaw: [
+        // 출발 & 1
+        [300, 412], [345, 405], [626, 360], [820, 415], [860, 415],
+        // 1 → 2 (오르막 아치)
+        [1085, 395], [1120, 345], [1155, 395], [1270, 400], [1350, 400],
+        // 좁은 판자 위 (2 → 3 → 4 → 5 → 6)
+        [1585, 360], [1855, 360], [2125, 330], [2395, 330],
+        // 광장 6 & 보너스 고지대 7
+        [2495, 395], [2600, 300], [2700, 250], [2750, 250], [2800, 250],
+        // 6 → 8
+        [2840, 400], [2930, 410], [3100, 410],
+        // 8 → 9 → 10
+        [3260, 320], [3305, 300], [3350, 350], [3690, 380], [3770, 380],
+        // 10 · 골인 직전
+        [3860, 330], [3960, 330]
+      ]
+    },
+    {
+      id: 2,
+      name: '노을 숲',
+      theme: 'dusk',
+      width: 5020,
+      deathY: CFG.DEATH_Y,
+      platforms: [
+        // ── 구간 1 : 노을 입구 · 연속 나무판자 오르막 ─────────
+        P(0,    520, 520, 420, 'ground'),   // 0  출발
+        P(640,  500, 220, 440, 'ground'),   // 1  (120, +20)
+        P(980,  500, 150, 26, 'stone', null, 'plank'),   // 2  (120) 나무 판자
+        P(1250, 470, 150, 26, 'stone', null, 'plank'),   // 3  (120, +30) 나무 판자
+        P(1520, 440, 150, 26, 'stone', null, 'plank'),   // 4  (120, +30) 나무 판자
+        P(1790, 470, 300, 420, 'ground'),                // 5  (120, -30)  CP1
+        P(2020, 330, 170, 22, 'stone', null, 'plank'),   // 6  고지대 보너스 바나나 루트 (+140) — 광장 왼쪽에서 풀홀드로 올라탄다
+        // ── 구간 2 : 수평 무빙 + 수직 리프트 조합 ─────────────
+        P(2230, 470, 130, 26, 'log', { dx: 45, dy: 0, period: 3.8, phase: 0 }, 'blue'),   // 7 수평 무빙 발판
+        P(2540, 440, 180, 26, 'lift', { dx: 0, dy: 110, period: 4.2, phase: 0 }, 'blue'), // 8 수직 리프트 (440↔550)
+        P(2860, 470, 300, 420, 'ground'),                // 9  (140)  CP2
+        // ── 구간 3 : 리드미컬 절벽 점프 & 2인용 넓은 무빙 ─────
+        P(3290, 470, 140, 26, 'log', { dx: 35, dy: 0, period: 3.4, phase: 0 }, 'blue'),   // 10 2인용 넓은 무빙 발판
+        P(3560, 440, 170, 26, 'stone', null, 'plank'),   // 11 (95~130, +30) 나무 판자
+        P(3840, 500, 300, 420, 'ground'),                // 12 (110, -60)  CP3
+        // ── 구간 4 : 결승 스퍼트 & 골인 ─────────────────────
+        P(4260, 480, 140, 26, 'log', { dx: 40, dy: 0, period: 3.6, phase: 0.8 }, 'blue'), // 13 수평 무빙 발판
+        P(4560, 460, 420, 420, 'ground')                 // 14 (120~160, +20)  결승 골인
+      ],
+      checkpoints: [
+        { x: 0,    y: 520, name: '출발',         spawn: [B(130, 502),  B(210, 502)] },
+        { x: 1820, y: 470, name: '체크포인트 1', spawn: [B(1830, 452), B(1900, 452)] },
+        { x: 2890, y: 470, name: '체크포인트 2', spawn: [B(2900, 452), B(2970, 452)] },
+        { x: 3870, y: 500, name: '체크포인트 3', spawn: [B(3880, 482), B(3950, 482)] }
+      ],
+      goal: { x: 4870, y: 460 },
+      bananasRaw: [
+        // 출발 & 1
+        [300, 412], [345, 405], [590, 360], [740, 400], [790, 400],
+        // 1 → 2 → 3 → 4 (연속 나무판자 오르막)
+        [925, 395], [960, 345], [995, 395], [1195, 360], [1280, 370],
+        [1465, 330], [1550, 335], [1735, 350], [1830, 390],
+        // 광장 5 & 보너스 고지대 6
+        [1940, 395], [2040, 270], [2090, 270], [2140, 270],
+        // 5 → 7 (수평 무빙)
+        [2150, 370], [2250, 410], [2360, 350],
+        // 7 → 8 (수직 리프트) → 9
+        [2450, 350], [2630, 370], [2810, 400], [2950, 410], [3100, 410],
+        // 9 → 10 (2인용 무빙) → 11 → 12
+        [3230, 360], [3340, 385], [3480, 330], [3640, 360],
+        [3790, 400], [3900, 430], [4020, 430],
+        // 12 → 13 → 14 (골인)
+        [4190, 400], [4310, 410], [4400, 410], [4510, 380], [4660, 390], [4760, 390], [4860, 390]
+      ]
+    }
+  ];
 
-  LEVEL.platforms.forEach(function (p, i) {
-    p.id = i;
-    p.baseX = p.x;
-    p.baseY = p.y;
-    p.prevX = p.x;
-    p.prevY = p.y;
-    p.dx = 0;
-    p.dy = 0;
-  });
-  LEVEL.bananas = LEVEL.bananasRaw.map(function (b, i) { return { id: i, x: b[0], y: b[1], taken: false }; });
-  LEVEL.bananaTotal = LEVEL.bananas.length;
+  function initStageDef(st) {
+    st.platforms.forEach(function (p, i) {
+      p.id = i;
+      p.baseX = p.x;
+      p.baseY = p.y;
+      p.prevX = p.x;
+      p.prevY = p.y;
+      p.dx = 0;
+      p.dy = 0;
+    });
+    st.bananas = st.bananasRaw.map(function (b, i) { return { id: i, x: b[0], y: b[1], taken: false }; });
+    st.bananaTotal = st.bananas.length;
+  }
+  STAGES.forEach(initStageDef);
+  var LEVEL = STAGES[0];   // 호환용 별칭 (Stage 1)
+  function stageTotalBananas(fromStage) {
+    var n = 0;
+    for (var s = (fromStage || 1); s <= STAGES.length; s++) n += STAGES[s - 1].bananaTotal;
+    return n;
+  }
 
   /* ---------------------------------------------------------------------
    *  월드 생성 / 리셋
@@ -205,6 +254,7 @@
     opts = opts || {};
     var mode = opts.mode || 'practice'; // 'solo'(1인 플레이) | 'practice'(구 연습 모드) | 'host' | 'guest'
     var isSolo = mode === 'solo';
+    var startStage = (opts.stage === 2 && STAGES.length > 1) ? 2 : 1;
     var world = {
       mode: mode,
       localIndex: opts.localIndex == null ? 0 : opts.localIndex,
@@ -218,8 +268,14 @@
       rescues: 0,
       falls: 0,
       epoch: 0,
+      /* v11: 멀티 스테이지 상태 */
+      stage: startStage,
+      startStage: startStage,
+      level: STAGES[startStage - 1],
+      stageCleared: false,
+      stageClearTimer: 0,
       bananaSet: new Set(),
-      bananas: LEVEL.bananas.map(function (b) { return { id: b.id, x: b.x, y: b.y, taken: false }; }),
+      bananas: [],
       monkeys: [createMonkey(0, opts.name0), createMonkey(1, opts.name1)],
       events: [],
       ai: createAI(),
@@ -239,13 +295,39 @@
       world.monkeys[1 - world.localIndex].kinematic = true;
       world.playerIdx = world.localIndex;
     }
+    initStageState(world, startStage);
     updatePlatforms(world);
     resetPositions(world, 0);
     return world;
   }
 
+  /* 현재 스테이지의 발판·바나나·체크포인트 상태를 월드에 실어 준다 */
+  function initStageState(world, stageNum) {
+    world.stage = stageNum;
+    world.level = STAGES[stageNum - 1];
+    var lv = world.level;
+    for (var i = 0; i < lv.platforms.length; i++) {
+      var p = lv.platforms[i];
+      p.x = p.baseX; p.y = p.baseY; p.prevX = p.x; p.prevY = p.y; p.dx = 0; p.dy = 0;
+    }
+    world.bananas = lv.bananasRaw.map(function (b, i) {
+      return { id: i, x: b[0], y: b[1], taken: world.bananaSet.has(stageNum + ':' + i) };
+    });
+    world.checkpoint = 0;
+    world.stageCleared = false;
+    world.stageClearTimer = 0;
+  }
+
+  function enterStage(world, stageNum) {
+    world.epoch += 1;
+    initStageState(world, stageNum);
+    resetPositions(world, 0);
+    world.events.push({ type: 'stageStart', stage: stageNum });
+  }
+
   function resetPositions(world, cpIndex) {
-    var cp = LEVEL.checkpoints[cpIndex] || LEVEL.checkpoints[0];
+    var cps = world.level.checkpoints;
+    var cp = cps[cpIndex] || cps[0];
     for (var i = 0; i < 2; i++) {
       var m = world.monkeys[i];
       var sp = cp.spawn[i];
@@ -264,7 +346,9 @@
     if (world.rope) { world.rope.taut = false; world.rope.tautT = 0; world.rope.tension = 0; world.rope.hanging = false; }
   }
 
-  function resetRun(world) {
+  function resetRun(world, opts) {
+    opts = opts || {};
+    var stage = (opts.stage === 2 && STAGES.length > 1) ? 2 : 1;
     world.epoch += 1;
     world.started = false;
     world.startAt = 0;
@@ -274,10 +358,11 @@
     world.rescues = 0;
     world.falls = 0;
     world.jumpCount = 0;
+    world.startStage = stage;
     world.bananaSet = new Set();
-    for (var i = 0; i < world.bananas.length; i++) world.bananas[i].taken = false;
     world.ai = createAI();
-    world.events.push({ type: 'reset' });
+    initStageState(world, stage);
+    world.events.push({ type: 'reset', stage: stage });
     resetPositions(world, 0);
   }
 
@@ -293,6 +378,13 @@
     if (typeof snap.t === 'number') world.time = snap.t;
     if (typeof snap.sa === 'number') world.startAt = snap.sa;
     world.started = !!snap.st;
+    var stageChanged = false;
+    if (snap.sg && snap.sg !== world.stage && STAGES[snap.sg - 1]) {
+      initStageState(world, snap.sg);
+      stageChanged = true;
+      world.events.push({ type: 'stageSync', stage: snap.sg });
+    }
+    if (typeof snap.ss === 'number') world.startStage = snap.ss;
     var epochChanged = false;
     if (snap.ep !== world.epoch) {
       epochChanged = true;
@@ -303,7 +395,10 @@
       resetPositions(world, snap.cp);
       // resetPositions가 lastJumper를 1로 되돌리므로 스냅샷 값 재적용
       world.lastJumper = snap.tj != null ? snap.tj : 1;
-      world.events.push({ type: 'authRespawn' });
+      world.events.push(stageChanged ? { type: 'stageStart', stage: world.stage } : { type: 'authRespawn' });
+    } else if (stageChanged) {
+      world.checkpoint = snap.cp || 0;
+      resetPositions(world, world.checkpoint);
     }
     world.checkpoint = snap.cp;
     world.rescues = snap.r;
@@ -311,7 +406,7 @@
     if (snap.b) {
       var set = new Set(snap.b);
       world.bananaSet = set;
-      for (var i = 0; i < world.bananas.length; i++) world.bananas[i].taken = set.has(world.bananas[i].id);
+      for (var i = 0; i < world.bananas.length; i++) world.bananas[i].taken = set.has(world.stage + ':' + world.bananas[i].id);
     }
     world.cleared = !!snap.c;
     if (snap.c) world.finishedTime = snap.ft;
@@ -344,7 +439,7 @@
 
   function updatePlatforms(world) {
     var t = world.time;
-    var plats = LEVEL.platforms;
+    var plats = world.level.platforms;
     for (var i = 0; i < plats.length; i++) {
       var p = plats[i];
       if (!p.move) continue;
@@ -384,6 +479,16 @@
     var monkeys = world.monkeys;
     var i, m;
 
+    // v11: Stage 클리어 연출 중에는 잠시 정지 — 배너가 끝나면 자동으로 다음 Stage로 전환
+    if (world.stageClearTimer > 0) {
+      world.stageClearTimer -= dt;
+      if (world.stageClearTimer <= 0) {
+        world.stageClearTimer = 0;
+        enterStage(world, world.stage + 1);
+      }
+      return world;
+    }
+
     world.time += dt;
     if (world.respawnCooldown > 0) world.respawnCooldown -= dt;
 
@@ -402,7 +507,7 @@
       m = monkeys[i];
       if (m.kinematic) continue;
       if (m.onGround && m.standingPlat >= 0) {
-        var sp = LEVEL.platforms[m.standingPlat];
+        var sp = world.level.platforms[m.standingPlat];
         if (sp && sp.move) { m.x += sp.dx; m.y += sp.dy; }
       }
     }
@@ -551,7 +656,7 @@
 
     // 움직이는 발판에서 뛰면 발판 속도를 살짝 실어준다
     if (m.standingPlat >= 0 && dt > 0) {
-      var sp = LEVEL.platforms[m.standingPlat];
+      var sp = world.level.platforms[m.standingPlat];
       if (sp && sp.move) {
         vx += (sp.dx / dt) * 0.5;
         vy += (sp.dy / dt) * 0.5;
@@ -767,7 +872,7 @@
   }
 
   function moveMonkey(world, m, dt) {
-    var ev = moveBody(m, LEVEL.platforms, dt);
+    var ev = moveBody(m, world.level.platforms, dt);
     if (ev) {
       if (ev.type === 'land') world.events.push({ type: 'land', idx: m.idx, hard: ev.hard, vy: ev.vy });
       else if (ev.type === 'bonk') world.events.push({ type: 'bonk', idx: m.idx });
@@ -780,9 +885,9 @@
    *  매달림 · 구출 · 추락
    * ------------------------------------------------------------------- */
   function handleHang(world, dt) {
-    var dm = CFG.DEATH_Y;
+    var dm = world.level.deathY || CFG.DEATH_Y;
     var ev = world.events;
-    var plats = LEVEL.platforms;
+    var plats = world.level.platforms;
     for (var i = 0; i < 2; i++) {
       var m = world.monkeys[i];
       if (m.kinematic) continue;
@@ -872,6 +977,7 @@
   function checkProgress(world, dt) {
     var ev = world.events;
     var a = world.monkeys[0], b = world.monkeys[1];
+    var lv = world.level;
     var i, m;
 
     // 바나나 (로컬 조작 원숭이만 줍는다 — 온라인에서는 각자 자기 것 보고)
@@ -884,16 +990,18 @@
         var dx = m.x - bn.x, dy = m.y - bn.y;
         if (dx * dx + dy * dy < 30 * 30) {
           bn.taken = true;
-          world.bananaSet.add(bn.id);
+          world.bananaSet.add(world.stage + ':' + bn.id);
           ev.push({ type: 'banana', id: bn.id, idx: i, x: bn.x, y: bn.y });
           break;
         }
       }
     }
 
+    if (world.stageCleared || world.cleared) return;
+
     // 체크포인트: 둘 다 깃발을 지나면 활성화
-    var next = LEVEL.checkpoints[world.checkpoint + 1];
-    if (next && !world.cleared && !a.hanging && !b.hanging &&
+    var next = lv.checkpoints[world.checkpoint + 1];
+    if (next && !a.hanging && !b.hanging &&
         a.y < CFG.DEATH_Y && b.y < CFG.DEATH_Y &&
         a.x >= next.x && b.x >= next.x) {
       world.checkpoint += 1;
@@ -901,11 +1009,22 @@
     }
 
     // 골인
-    if (!world.cleared && !a.hanging && !b.hanging &&
-        a.x >= LEVEL.goal.x && b.x >= LEVEL.goal.x) {
-      world.cleared = true;
-      world.finishedTime = world.started ? Math.max(0, world.time - world.startAt) : 0;
-      ev.push({ type: 'clear' });
+    if (!a.hanging && !b.hanging &&
+        a.x >= lv.goal.x && b.x >= lv.goal.x) {
+      if (world.stage < STAGES.length) {
+        // Stage 1 클리어 → 짧은 연출 후 다음 Stage로 자동 전환
+        // (온라인 게스트는 호스트 스냅샷의 stage로 동기화하므로 스스로 전환하지 않는다)
+        if (world.mode !== 'guest') {
+          world.stageCleared = true;
+          world.stageClearTimer = CFG.STAGE_CLEAR_TIME;
+          ev.push({ type: 'stageClear', stage: world.stage });
+        }
+      } else {
+        // 최종 Stage 클리어 → 최종 완주
+        world.cleared = true;
+        world.finishedTime = world.started ? Math.max(0, world.time - world.startAt) : 0;
+        ev.push({ type: 'clear' });
+      }
     }
   }
 
@@ -934,7 +1053,7 @@
       propelling: true, holdTime: 0, holdSteps: holdSteps, boostMultApplied: b.mult, lastHold: 0
     };
     if (m0.standingPlat >= 0 && dt > 0) {
-      var sp0 = LEVEL.platforms[m0.standingPlat];
+      var sp0 = world.level.platforms[m0.standingPlat];
       if (sp0 && sp0.move) {
         // 실제 step()은 이번 스텝에 발판이 움직인 만큼 원숭이를 먼저 태운 뒤 점프한다.
         // (태우지 않으면 올라가는 발판에서 첫 가로 이동이 발판 옆면과 충돌한 것처럼 처리돼 왼쪽으로 튕겨 나간다)
@@ -966,11 +1085,12 @@
     var smLanded = false, smLandRes = null, smLandT = 0;
     var rescueWait = opts.rescueWait == null ? 0.8 : opts.rescueWait;   // 점프한 쪽이 먼저 착지한 뒤에도 매달린 파트너의 구출 착지를 지켜보는 시간
 
+    var lvSim = world.level;
     for (var s = 0; s < maxSteps; s++) {
       sim.time += dt; t += dt;
       // 발판 위치(움직이는 발판은 시간에 따라 예측)
       platsCache.length = 0;
-      for (var k = 0; k < LEVEL.platforms.length; k++) platsCache.push(platRectAt(LEVEL.platforms[k], sim.time));
+      for (var k = 0; k < lvSim.platforms.length; k++) platsCache.push(platRectAt(lvSim.platforms[k], sim.time));
 
       // 홀드 중에는 아주 약한 중력(가로 속도는 등속), 손을 떼는 스텝에서 step()과 똑같이
       // kinkOnRelease(vx ×0.68 유지 + 상승 속도를 부드럽게 꺾어 사선 하강)를 적용한 뒤 일반 중력.
@@ -1001,7 +1121,7 @@
         if (so.standingPlat >= 0) {
           var pp = platsCache[so.standingPlat];
           if (pp && pp.move) {
-            var prev = platRectAt(LEVEL.platforms[so.standingPlat], sim.time - dt);
+            var prev = platRectAt(lvSim.platforms[so.standingPlat], sim.time - dt);
             so.x += pp.x - prev.x; so.y += pp.y - prev.y;
           }
         }
@@ -1010,6 +1130,7 @@
       }
       if (!sm.onGround) {
         var ev = moveBody(sm, platsCache, dt);
+        if (opts.trace) opts.trace.push({ x: sm.x, y: sm.y, t: t });
         if (sm.onGround) {
           hitPlatform = sm.standingPlat;
           smLandT = t;
@@ -1160,7 +1281,7 @@
       if (!out) continue;
       outs.push({ hold: ht, out: out });
       if (out.landPlat < 0) continue;
-      var plat = LEVEL.platforms[out.landPlat];
+      var plat = world.level.platforms[out.landPlat];
       var pr = platRectAt(plat, world.time + out.time);
       cands.push({
         hold: ht, x: out.landX, y: out.landY, plat: out.landPlat, time: out.time,
@@ -1186,7 +1307,7 @@
         var lower = Math.round((best.hold - 0.02) * 100) / 100;
         var lo = simulateJump(world, i, lower);
         if (lo && lo.landPlat === best.plat) {
-          var lp = platRectAt(LEVEL.platforms[lo.landPlat], world.time + lo.time);
+          var lp = platRectAt(world.level.platforms[lo.landPlat], world.time + lo.time);
           if ((lp.x + lp.w) - lo.landX >= 16 && (lo.landX - lp.x) >= 4) {
             best = { hold: lower, x: lo.landX, y: lo.landY, plat: lo.landPlat, time: lo.time, rescued: !!lo.rescued };
           }
@@ -1293,14 +1414,18 @@
    *  유틸
    * ------------------------------------------------------------------- */
   function getStats(world) {
+    var lv = world.level || STAGES[0];
     return {
       time: world.cleared ? world.finishedTime : (world.started ? Math.max(0, world.time - world.startAt) : 0),
       bananas: world.bananaSet.size,
-      totalBananas: LEVEL.bananaTotal,
+      totalBananas: stageTotalBananas(world.startStage || 1),
       rescues: world.rescues,
       falls: world.falls,
       checkpoint: world.checkpoint,
-      totalCheckpoints: LEVEL.checkpoints.length - 1,
+      totalCheckpoints: lv.checkpoints.length - 1,
+      stage: world.stage || 1,
+      totalStages: STAGES.length,
+      stageName: lv.name,
       cleared: world.cleared
     };
   }
@@ -1318,7 +1443,9 @@
       sa: world.startAt,
       t: world.time,
       tj: world.lastJumper,
-      jc: world.jumpCount
+      jc: world.jumpCount,
+      sg: world.stage,                // v11: 현재 스테이지
+      ss: world.startStage || 1       // v11: 이번 판의 시작 스테이지
     };
   }
 
@@ -1368,6 +1495,9 @@
   var MJ = {
     CFG: CFG,
     LEVEL: LEVEL,
+    STAGES: STAGES,
+    stageCount: STAGES.length,
+    stageTotalBananas: stageTotalBananas,
     createWorld: createWorld,
     resetRun: resetRun,
     resetPositions: resetPositions,
@@ -1376,6 +1506,7 @@
     makeSnapshot: makeSnapshot,
     updatePlatforms: updatePlatforms,
     platRectAt: platRectAt,
+    enterStage: enterStage,
     step: step,
     computeBoost: computeBoost,
     computeTurn: computeTurn,

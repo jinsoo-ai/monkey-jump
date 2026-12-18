@@ -19,8 +19,8 @@
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임.">
 <meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="eoi.mp3?v=20261218v10" as="audio">
-<link rel="stylesheet" href="style.css?v=20261218v10">
+<link rel="preload" href="eoi.mp3?v=20261218v11" as="audio">
+<link rel="stylesheet" href="style.css?v=20261218v11">
 </head>
 <body>
 <div id="app">
@@ -35,7 +35,7 @@
     <div class="hud-center">
       <div id="hud-stage" class="hud-big">1</div>
       <div class="hud-sub">
-        <span id="hud-bananas">0/57</span>
+        <span id="hud-bananas">0/69</span>
         <span class="sep">·</span>
         <span id="hud-time">00:00</span>
       </div>
@@ -55,7 +55,7 @@
     <span>PC: Space/↑/W · R 체크포인트 · M 음소거</span>
   </div>
 
-  <!-- v8: 하단 홀드 게이지 바(#chargebar) 제거 / v9: 고화질 카툰 렌더링·카메라 Y 고정·효과음 개선 / v10: 측면 카툰 원숭이·1인 플레이·플레이어별 중앙 카메라 -->
+  <!-- v8: 하단 홀드 게이지 바(#chargebar) 제거 / v9: 고화질 카툰 렌더링·카메라 Y 고정·효과음 개선 / v10: 측면 카툰 원숭이·1인 플레이·플레이어별 중앙 카메라 / v11: 상단 가이드·무빙 발판 레일·방향 표시 제거, Stage 1→2 멀티 스테이지 -->
 
   <div id="toasts" aria-live="polite"></div>
 
@@ -126,7 +126,8 @@
       </div>
       <div id="result-rank" class="rank"></div>
       <div class="result-btns">
-        <button id="btn-retry" class="btn primary">🔁 다시 도전</button>
+        <button id="btn-retry" class="btn primary">🔁 Stage 1부터</button>
+        <button id="btn-retry-s2" class="btn accent">⏭ Stage 2 재도전</button>
         <button id="btn-home" class="btn ghost">🏠 로비로</button>
       </div>
     </div>
@@ -134,7 +135,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261218v10" defer></script>
-<script src="game.js?v=20261218v10" defer></script>
+<script src="engine.js?v=20261218v11" defer></script>
+<script src="game.js?v=20261218v11" defer></script>
 </body>
 </html>

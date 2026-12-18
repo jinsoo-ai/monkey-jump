@@ -1,14 +1,15 @@
 /* =========================================================================
- *  🐒 몽키 점프 v8 — 게임 클라이언트
+ *  🐒 몽키 점프 v11 — 게임 클라이언트
  *  도트(픽셀) 렌더링 · 홀드 점프(완만한 사선 상승 → 사선 아치 낙하) · 턴 교대 · "어이!" · 온라인 동기화
- *  v7: 화면 전체 터치 점프(점프 버튼 제거) · 캐릭터 포즈/스쿼시 · 발판 다양화 · 고무줄 텐션 연출
- *  v8: 점프 궤적 완만·사선 낙하 튜닝, 하단 홀드 게이지 바 제거(머리 위 ▼ + 로프 색/진동만으로 느낌 전달)
+ *  v11: 상단 가이드 토스트 제거 · 무빙 발판 공중 레일/방향 화살표 제거 ·
+ *       Stage 1(가을 낮 숲) → Stage 2(황혼 노을 숲) 멀티 스테이지 & 새 맵
  * ========================================================================= */
 (function () {
   'use strict';
 
   var CFG = MJ.CFG;
-  var LEVEL = MJ.LEVEL;
+  var STAGES = MJ.STAGES;
+  function curLevel() { return (world && world.level) ? world.level : STAGES[0]; }
   var SB_URL = 'https://rettmzrijjietdugtjmf.supabase.co';
   var SB_KEY = 'sb_publishable_n5ut68CDrErDFgV-VaWGEA_3JWt_81V';
   var FONT = "'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif";
@@ -238,6 +239,16 @@
       this.toneEx({ f0: 1318.5, dur: 0.7, type: 'triangle', vol: 0.075, atk: 0.01, delay: 0.66 });
       this.toneEx({ f0: 1568.0, dur: 0.7, type: 'sine', vol: 0.07, atk: 0.01, delay: 0.66 });
     },
+    /* v11: Stage 1 클리어 짧은 팡파르 */
+    stageClear: function () {
+      var s = [659.3, 880.0, 1046.5, 1318.5];
+      for (var i = 0; i < s.length; i++) {
+        this.toneEx({ f0: s[i], dur: 0.20, type: 'triangle', vol: 0.11, atk: 0.004, delay: i * 0.09 });
+        this.toneEx({ f0: s[i] * 2, dur: 0.16, type: 'sine', vol: 0.045, atk: 0.004, delay: i * 0.09 });
+      }
+      this.toneEx({ f0: 1760, dur: 0.38, type: 'triangle', vol: 0.09, atk: 0.006, delay: 0.40 });
+      this.noise({ f0: 4200, f1: 8000, dur: 0.2, vol: 0.02, type: 'highpass', delay: 0.34 });
+    },
     jumpHang: function () { this.toneEx({ f0: 300, f1: 820, dur: 0.18, type: 'sawtooth', vol: 0.05, lp: 1800 }); },
     snap: function () { this.twang(0.9); },
     /* 추락·부활: 떨어지는 '어어어-' + 둔탁한 착지 */
@@ -284,7 +295,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261218v10');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261218v11');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -322,7 +333,8 @@
     lastEoi: null,          // { idx, via, at } — 테스트/디버그용
     eoiCount: 0,
     soloOwner: -1,          // v10 1인 플레이: 지금 누른 손가락이 배정된 원숭이 (누를 때마다 한 마리)
-    soloDown: false
+    soloDown: false,
+    stageBanner: null       // v11: Stage 클리어/시작 연출 배너 { text, sub, life, max, key }
   };
   var particles = [];
   var floatTexts = [];
@@ -696,7 +708,7 @@
     for (var i = 0; i < 2; i++) {
       var m = world.monkeys[i];
       if (m.onGround && !m.hanging && m.standingPlat >= 0) {
-        var p = LEVEL.platforms[m.standingPlat];
+        var p = curLevel().platforms[m.standingPlat];
         if (p) { ys.push(p.y); n++; }
       }
     }
@@ -719,8 +731,9 @@
     var best = null, bestD = 1e9;
     for (var i = 0; i < 2; i++) {
       var m = world.monkeys[i];
-      for (var k = 0; k < LEVEL.platforms.length; k++) {
-        var p = LEVEL.platforms[k];
+      var lvN = curLevel();
+      for (var k = 0; k < lvN.platforms.length; k++) {
+        var p = lvN.platforms[k];
         if (m.x >= p.x - 6 && m.x <= p.x + p.w + 6) {
           var d = Math.abs(p.y - (m.y + m.halfH));
           if (d < bestD) { bestD = d; best = p.y; }
@@ -743,7 +756,7 @@
   function updateCamera(dt, snap) {
     if (!world) return;
     var focusX = cameraFocusX();
-    var tx = clamp(focusX - view.w * 0.45, 0, Math.max(0, LEVEL.width - view.w));
+    var tx = clamp(focusX - view.w * 0.45, 0, Math.max(0, curLevel().width - view.w));
     if (snap) {
       var t0 = stageAnchorTarget();
       cam.anchor = (t0 == null) ? nearestGroundAnchor() : t0;
@@ -785,6 +798,47 @@
    *  렌더링 — v9 고화질 카툰 가을 숲 배경 (부드러운 레이어드 숲 · 햇살 · 나뭇잎)
    * ==================================================================== */
   var LEAF_COLS = ['#ffb23e', '#ff8f3a', '#ffd15c', '#f2632e', '#ffc45e', '#e8562c'];
+  var LEAF_COLS_DUSK = ['#ff7ea8', '#c86dd7', '#ff9d6b', '#8a5cd6', '#ffb86b', '#e45fa0'];
+
+  /* v11: 스테이지별 배경 테마 — Stage 1 가을 낮 숲 / Stage 2 황혼 노을 숲 */
+  var THEMES = {
+    autumn: {
+      sky: [[0, '#fff3d4'], [0.32, '#ffe4b0'], [0.62, '#ffd096'], [1, '#f7b478']],
+      sunX: 0.78, sunY: 0.10, sunR: 0.9, discR: 0.055,
+      glow: [[0, 'rgba(255,253,235,0.95)'], [0.18, 'rgba(255,246,206,0.62)'], [0.5, 'rgba(255,240,190,0.20)'], [1, 'rgba(255,240,190,0)']],
+      disc: 'rgba(255,252,238,0.85)', beams: 0.09, beamCol: '#fffbe8', stars: 0,
+      layers: [
+        { par: 0.08, every: 300, baseFrac: 0.98, tallFrac: 0.92, trunkW: 26, trunkCol: '#f3c08c', trunkHi: '#ffd9ae', canopyR: 150, cols: ['#ffd8a2', '#ffcd8e', '#ffe2b4'], seed: 11, alpha: 0.78 },
+        { par: 0.16, every: 360, baseFrac: 1.0, tallFrac: 0.96, trunkW: 34, trunkCol: '#dba06a', trunkHi: '#f4c08c', canopyR: 135, cols: ['#ffc66e', '#ffb857', '#ffd583', '#ffab4a'], seed: 23, alpha: 0.9 },
+        { par: 0.30, every: 470, baseFrac: 1.03, tallFrac: 1.02, trunkW: 48, trunkCol: '#b8744a', trunkHi: '#de9d6c', canopyR: 150, cols: ['#ff9e42', '#f47f38', '#ffb555', '#ffc56b'], seed: 37, alpha: 0.96 },
+        { par: 0.48, every: 660, baseFrac: 1.08, tallFrac: 1.12, trunkW: 72, trunkCol: '#935a38', trunkHi: '#c88655', canopyR: 190, cols: ['#f2632e', '#e8522a', '#ff8535', '#ff9d3e', '#ffb44a'], seed: 51, alpha: 1 }
+      ],
+      fog: [[0, 'rgba(255,214,150,0)'], [1, 'rgba(255,206,140,0.40)']],
+      leafCols: LEAF_COLS, vein1: 'rgba(180,70,20,0.35)', vein2: 'rgba(150,55,15,0.3)', vein3: 'rgba(170,65,20,0.35)',
+      falling: 18, fireflies: 0,
+      grass: { shadow: 'rgba(70,32,12,0.30)', top: '#ffe086', mid: '#ffc24f', low: '#ff9d2e', deep: '#e57a1e', stroke: '#6e3b14', hi: 'rgba(255,248,205,0.8)', bladeA: '#ffc94f', bladeB: '#ff9a2a', leafCols: LEAF_COLS }
+    },
+    dusk: {
+      sky: [[0, '#1d153d'], [0.30, '#452769'], [0.55, '#96427e'], [0.78, '#e56d5f'], [1, '#ffb066']],
+      sunX: 0.70, sunY: 0.60, sunR: 0.85, discR: 0.07,
+      glow: [[0, 'rgba(255,232,185,0.95)'], [0.16, 'rgba(255,168,116,0.55)'], [0.48, 'rgba(255,110,120,0.22)'], [1, 'rgba(255,110,120,0)']],
+      disc: 'rgba(255,240,205,0.92)', beams: 0.055, beamCol: '#ffd6bd', stars: 30,
+      layers: [
+        { par: 0.08, every: 300, baseFrac: 0.98, tallFrac: 0.92, trunkW: 26, trunkCol: '#5d4688', trunkHi: '#8468b0', canopyR: 150, cols: ['#7b5aa6', '#6d4d95', '#8d6bb8'], seed: 11, alpha: 0.55 },
+        { par: 0.16, every: 360, baseFrac: 1.0, tallFrac: 0.96, trunkW: 34, trunkCol: '#46326e', trunkHi: '#6b4f94', canopyR: 135, cols: ['#5b3c86', '#6e4a9c', '#8255ad', '#523378'], seed: 23, alpha: 0.82 },
+        { par: 0.30, every: 470, baseFrac: 1.03, tallFrac: 1.02, trunkW: 48, trunkCol: '#33244f', trunkHi: '#52386f', canopyR: 150, cols: ['#4a2f6e', '#5c3a7e', '#7a418f', '#c45a8a'], seed: 37, alpha: 0.95 },
+        { par: 0.48, every: 660, baseFrac: 1.08, tallFrac: 1.12, trunkW: 72, trunkCol: '#221838', trunkHi: '#3e2c5c', canopyR: 190, cols: ['#2c1e49', '#3a2458', '#5a2f6a', '#8f3f75', '#c75a7c'], seed: 51, alpha: 1 }
+      ],
+      fog: [[0, 'rgba(90,40,110,0)'], [1, 'rgba(80,35,100,0.55)']],
+      leafCols: LEAF_COLS_DUSK, vein1: 'rgba(95,25,85,0.4)', vein2: 'rgba(80,20,75,0.35)', vein3: 'rgba(85,25,80,0.4)',
+      falling: 12, fireflies: 16,
+      grass: { shadow: 'rgba(20,30,30,0.30)', top: '#a8f0b8', mid: '#58d492', low: '#2ea66f', deep: '#1e7d57', stroke: '#123a2a', hi: 'rgba(220,255,235,0.75)', bladeA: '#7de3a4', bladeB: '#45c088', leafCols: LEAF_COLS_DUSK }
+    }
+  };
+  function curTheme() {
+    var nm = (world && world.level && world.level.theme) || 'autumn';
+    return THEMES[nm] || THEMES.autumn;
+  }
 
   /* 단풍잎 모양 (매끄러운 베지어 잎 + 잎맥) */
   function drawLeaf(g, x, y, r, rot, color, vein) {
@@ -888,33 +942,41 @@
 
   function drawBackdrop(c, t) {
     var g = ctx;
+    var th = curTheme();
     setWorldTransform(c.x, c.y);
     var top = c.y, H = view.h, W = view.w;
 
-    // 1) 하늘 — 따뜻한 크림/복숭아 그라데이션
+    // 1) 하늘 — 테마별 그라데이션 (Stage 1 크림/복숭아 · Stage 2 보랏빛 노을)
     var sky = g.createLinearGradient(0, top - 40, 0, top + H + 40);
-    sky.addColorStop(0, '#fff3d4');
-    sky.addColorStop(0.32, '#ffe4b0');
-    sky.addColorStop(0.62, '#ffd096');
-    sky.addColorStop(1, '#f7b478');
+    for (var si2 = 0; si2 < th.sky.length; si2++) sky.addColorStop(th.sky[si2][0], th.sky[si2][1]);
     g.fillStyle = sky;
     g.fillRect(c.x - 20, top - 20, W + 40, H + 40);
 
-    // 2) 햇살 광원 (오른쪽 위)
+    // 1.5) 황혼 별빛 (Stage 2)
+    if (th.stars) {
+      setParallaxX(0.02, c);
+      var sx0 = c.x * 0.02;
+      for (var si = 0; si < th.stars; si++) {
+        var stx = sx0 + hash(si * 3.1 + 1.7) * (W + 60) - 20;
+        var sty = top - 10 + hash(si * 5.7 + 2.3) * H * 0.42;
+        var tw = 0.4 + 0.5 * Math.abs(Math.sin(t * 1.1 + si * 2.1));
+        g.fillStyle = 'rgba(255,240,220,' + tw.toFixed(2) + ')';
+        g.beginPath(); g.arc(stx, sty, 0.9 + hash(si * 2.9) * 1.4, 0, 6.283); g.fill();
+      }
+    }
+
+    // 2) 햇살 / 석양 광원
     setParallaxX(0.03, c);
-    var sx = W * 0.78, sy = top + H * 0.10;
-    var glow = g.createRadialGradient(sx, sy, 6, sx, sy, W * 0.9);
-    glow.addColorStop(0, 'rgba(255,253,235,0.95)');
-    glow.addColorStop(0.18, 'rgba(255,246,206,0.62)');
-    glow.addColorStop(0.5, 'rgba(255,240,190,0.20)');
-    glow.addColorStop(1, 'rgba(255,240,190,0)');
-    g.fillStyle = glow; g.beginPath(); g.arc(sx, sy, W * 0.9, 0, 6.283); g.fill();
-    g.fillStyle = 'rgba(255,252,238,0.85)'; g.beginPath(); g.arc(sx, sy, W * 0.055, 0, 6.283); g.fill();
+    var sx = W * th.sunX, sy = top + H * th.sunY;
+    var glow = g.createRadialGradient(sx, sy, 6, sx, sy, W * th.sunR);
+    for (var gi = 0; gi < th.glow.length; gi++) glow.addColorStop(th.glow[gi][0], th.glow[gi][1]);
+    g.fillStyle = glow; g.beginPath(); g.arc(sx, sy, W * th.sunR, 0, 6.283); g.fill();
+    g.fillStyle = th.disc; g.beginPath(); g.arc(sx, sy, W * th.discR, 0, 6.283); g.fill();
 
     // 비스듬한 햇살 빔 (은은하게)
     g.save();
-    g.globalAlpha = 0.09;
-    g.fillStyle = '#fffbe8';
+    g.globalAlpha = th.beams;
+    g.fillStyle = th.beamCol;
     for (var b = 0; b < 3; b++) {
       var bx = sx - W * (0.12 + b * 0.34);
       g.beginPath();
@@ -926,40 +988,36 @@
     }
     g.restore();
 
-    // 3) 먼 숲 (아주 연한 복숭아빛 실루엣)
-    drawTreeLayer(g, c, 0.08, 300, 0.98, 0.92, 26, '#f3c08c', '#ffd9ae', 150, ['#ffd8a2', '#ffcd8e', '#ffe2b4'], 11, 0.78);
-    // 4) 중간 먼 숲 (금빛 노란 나무)
-    drawTreeLayer(g, c, 0.16, 360, 1.0, 0.96, 34, '#dba06a', '#f4c08c', 135, ['#ffc66e', '#ffb857', '#ffd583', '#ffab4a'], 23, 0.9);
-    // 5) 중간 숲 (주황·단풍빛 나무)
-    drawTreeLayer(g, c, 0.30, 470, 1.03, 1.02, 48, '#b8744a', '#de9d6c', 150, ['#ff9e42', '#f47f38', '#ffb555', '#ffc56b'], 37, 0.96);
-    // 6) 가까운 숲 (진한 단풍빛 큰 나무)
-    drawTreeLayer(g, c, 0.48, 660, 1.08, 1.12, 72, '#935a38', '#c88655', 190, ['#f2632e', '#e8522a', '#ff8535', '#ff9d3e', '#ffb44a'], 51, 1);
+    // 3) 먼 숲 → 가까운 숲 (테마별 패럴랙스 레이어)
+    for (var li = 0; li < th.layers.length; li++) {
+      var ly2 = th.layers[li];
+      drawTreeLayer(g, c, ly2.par, ly2.every, ly2.baseFrac, ly2.tallFrac, ly2.trunkW, ly2.trunkCol, ly2.trunkHi, ly2.canopyR, ly2.cols, ly2.seed, ly2.alpha);
+    }
 
-    // 7) 아래쪽 숲 안개 — 따뜻하게 마무리
+    // 7) 아래쪽 숲 안개 — 테마 색으로 마무리
     var fog = g.createLinearGradient(0, top + H * 0.72, 0, top + H);
-    fog.addColorStop(0, 'rgba(255,214,150,0)');
-    fog.addColorStop(1, 'rgba(255,206,140,0.40)');
+    for (var fi2 = 0; fi2 < th.fog.length; fi2++) fog.addColorStop(th.fog[fi2][0], th.fog[fi2][1]);
     g.fillStyle = fog; g.fillRect(c.x - 10, top + H * 0.7, W + 20, H * 0.32);
 
-    // 8) 위쪽을 감싸는 단풍잎 캐노피 프레임
+    // 8) 위쪽을 감싸는 나뭇잎 캐노피 프레임
     setParallaxX(0.55, c);
     var ox = c.x * 0.55;
     var li0 = Math.floor(ox / 88) - 1, li1 = Math.ceil((ox + W) / 88) + 1;
-    for (var li = li0; li <= li1; li++) {
-      var lx = li * 88 + hash(li * 2.3 + 1.1) * 60;
-      var ly = top - 14 + hash(li * 1.7 + 4.2) * H * 0.085;
-      var lr = 17 + hash(li * 3.1 + 7.7) * 13;
-      var sway = Math.sin(t * 0.9 + li * 1.3) * 0.10;
-      drawLeaf(g, lx, ly + Math.sin(t * 1.3 + li) * 2.5, lr, 0.35 + hash(li * 5.1) * 0.9 + sway, LEAF_COLS[li % LEAF_COLS.length], 'rgba(180,70,20,0.35)');
-      if (hash(li * 8.3 + 2.9) > 0.35) {
-        drawLeaf(g, lx + 26, ly - 10 + hash(li * 6.1) * 18, lr * 0.72, -0.5 + hash(li * 3.3) * 0.8 - sway, LEAF_COLS[(li + 3) % LEAF_COLS.length], 'rgba(150,55,15,0.3)');
+    for (var li2 = li0; li2 <= li1; li2++) {
+      var lx = li2 * 88 + hash(li2 * 2.3 + 1.1) * 60;
+      var ly = top - 14 + hash(li2 * 1.7 + 4.2) * H * 0.085;
+      var lr = 17 + hash(li2 * 3.1 + 7.7) * 13;
+      var sway = Math.sin(t * 0.9 + li2 * 1.3) * 0.10;
+      drawLeaf(g, lx, ly + Math.sin(t * 1.3 + li2) * 2.5, lr, 0.35 + hash(li2 * 5.1) * 0.9 + sway, th.leafCols[((li2 % th.leafCols.length) + th.leafCols.length) % th.leafCols.length], th.vein1);
+      if (hash(li2 * 8.3 + 2.9) > 0.35) {
+        drawLeaf(g, lx + 26, ly - 10 + hash(li2 * 6.1) * 18, lr * 0.72, -0.5 + hash(li2 * 3.3) * 0.8 - sway, th.leafCols[(((li2 + 3) % th.leafCols.length) + th.leafCols.length) % th.leafCols.length], th.vein2);
       }
     }
 
     // 9) 살랑살랑 떨어지는 나뭇잎 (패럴랙스 0.85)
     setParallaxX(0.85, c);
     var fx0 = c.x * 0.85;
-    for (var k = 0; k < 18; k++) {
+    for (var k = 0; k < th.falling; k++) {
       var seed = k * 7.3 + 1.9;
       var fallSpeed = 0.035 + hash(seed + 0.4) * 0.035;
       var prog = (hash(seed + 1.2) + t * fallSpeed) % 1;
@@ -968,9 +1026,26 @@
       var fr = 7.5 + hash(seed + 3.9) * 6.5;
       var rot = t * (0.5 + hash(seed + 4.8) * 0.7) * (hash(seed + 5.2) > 0.5 ? 1 : -1) + seed;
       g.globalAlpha = 0.9 * Math.min(1, Math.min(prog * 8, (1 - prog) * 8));
-      drawLeaf(g, fx, fy, fr, rot, LEAF_COLS[(k * 2 + 1) % LEAF_COLS.length], 'rgba(170,65,20,0.35)');
+      drawLeaf(g, fx, fy, fr, rot, th.leafCols[(k * 2 + 1) % th.leafCols.length], th.vein3);
     }
     g.globalAlpha = 1;
+
+    // 10) 황혼 반딧불 (Stage 2)
+    if (th.fireflies) {
+      for (var fi = 0; fi < th.fireflies; fi++) {
+        var fs = fi * 11.3 + 4.7;
+        var ffx = fx0 + hash(fs) * (W + 60) + Math.sin(t * 0.6 + fs) * 26 - 30;
+        var ffy = top + H * 0.28 + hash(fs + 1.3) * H * 0.58 + Math.cos(t * 0.9 + fs) * 14;
+        var puls = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 2.2 + fs * 1.7));
+        var fgl = g.createRadialGradient(ffx, ffy, 0.5, ffx, ffy, 9);
+        fgl.addColorStop(0, 'rgba(255,245,170,' + (0.85 * puls).toFixed(2) + ')');
+        fgl.addColorStop(1, 'rgba(255,220,120,0)');
+        g.fillStyle = fgl; g.beginPath(); g.arc(ffx, ffy, 9, 0, 6.283); g.fill();
+        g.fillStyle = 'rgba(255,250,200,' + (0.9 * puls).toFixed(2) + ')';
+        g.beginPath(); g.arc(ffx, ffy, 1.6, 0, 6.283); g.fill();
+      }
+      g.globalAlpha = 1;
+    }
   }
 
   /* ======================================================================
@@ -990,8 +1065,9 @@
 
   function drawGrassCap(g, p, t) {
     var x = p.x, y = p.y, w = p.w, h = 17;
+    var gc = curTheme().grass;
     // 캡 아래 부드러운 그림자
-    g.fillStyle = 'rgba(70,32,12,0.30)';
+    g.fillStyle = gc.shadow;
     roundRectPath(g, x + 2, y + 11, w - 4, 12, 6); g.fill();
     // 잔디 캡 본체 (윗면 둥근 모서리 + 아랫면 물결 스캘럽)
     g.beginPath();
@@ -1008,14 +1084,14 @@
     }
     g.closePath();
     var gr = g.createLinearGradient(0, y, 0, y + h + 6);
-    gr.addColorStop(0, '#ffe086');
-    gr.addColorStop(0.35, '#ffc24f');
-    gr.addColorStop(0.75, '#ff9d2e');
-    gr.addColorStop(1, '#e57a1e');
+    gr.addColorStop(0, gc.top);
+    gr.addColorStop(0.35, gc.mid);
+    gr.addColorStop(0.75, gc.low);
+    gr.addColorStop(1, gc.deep);
     g.fillStyle = gr; g.fill();
-    g.lineWidth = 2.2; g.strokeStyle = '#6e3b14'; g.lineJoin = 'round'; g.stroke();
+    g.lineWidth = 2.2; g.strokeStyle = gc.stroke; g.lineJoin = 'round'; g.stroke();
     // 윗면 하이라이트
-    g.fillStyle = 'rgba(255,248,205,0.8)';
+    g.fillStyle = gc.hi;
     roundRectPath(g, x + 6, y + 2.2, w - 12, 4.2, 2.1); g.fill();
     // 잔디 풀잎 (바람에 살랑)
     var n = Math.floor(w / 20);
@@ -1023,16 +1099,16 @@
       var gx = x + 10 + (w - 20) * (i / Math.max(1, n)) + (hash(p.id * 3.7 + i * 5.1) - 0.5) * 8;
       var gh = 6 + hash(p.id * 2.3 + i * 1.9) * 8;
       var sway = Math.sin(t * 1.8 + i * 0.7 + p.id) * 2.2;
-      g.strokeStyle = i % 2 === 0 ? '#ffc94f' : '#ff9a2a';
+      g.strokeStyle = i % 2 === 0 ? gc.bladeA : gc.bladeB;
       g.lineWidth = 3.2; g.lineCap = 'round';
       g.beginPath(); g.moveTo(gx, y + 1.5);
       g.quadraticCurveTo(gx + sway * 0.4, y - gh * 0.6, gx + sway, y - gh);
       g.stroke();
     }
-    // 작은 단풍잎 포인트
+    // 작은 나뭇잎 포인트
     for (var k = 0; k < Math.floor(w / 120); k++) {
       var lx = x + 24 + hash(p.id * 8.1 + k * 4.7) * (w - 48);
-      drawLeaf(g, lx, y + 5.5 + hash(p.id + k) * 3, 5.5, hash(p.id * 2.1 + k) * 3, LEAF_COLS[(p.id + k) % 3], null);
+      drawLeaf(g, lx, y + 5.5 + hash(p.id + k) * 3, 5.5, hash(p.id * 2.1 + k) * 3, gc.leafCols[(p.id + k) % 3], null);
     }
   }
 
@@ -1113,13 +1189,7 @@
 
   function drawBluePlatform(g, p, t) {
     var x = p.x, y = p.y, w = p.w, h = Math.max(14, p.h);
-    var isMoveX = !!p.move && (p.move.dx || 0) > 0 && !(p.move.dy || 0);
-    if (!isMoveX && p.kind === 'lift') {
-      g.strokeStyle = '#2c4f7c'; g.lineWidth = 6; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(x + 18, y - 2); g.lineTo(x + 18, y - 96); g.moveTo(x + w - 18, y - 2); g.lineTo(x + w - 18, y - 96); g.stroke();
-      g.strokeStyle = 'rgba(170,215,255,0.55)'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(x + 16, y - 6); g.lineTo(x + 16, y - 92); g.moveTo(x + w - 20, y - 6); g.lineTo(x + w - 20, y - 92); g.stroke();
-    }
+    // v11: 공중 레일(리프트 줄)과 이동 방향 배지(↔/↕)는 그리지 않는다 — 발판만 깔끔하게 공중에 떠 있다
     g.fillStyle = 'rgba(30,70,130,0.22)';
     roundRectPath(g, x + 3, y + h, w - 6, 12, 6); g.fill();
     var gr = g.createLinearGradient(0, y, 0, y + h);
@@ -1133,13 +1203,6 @@
       g.fillStyle = '#cfe9ff'; g.beginPath(); g.arc(bx + 3, y + h * 0.56, 2.1, 0, 6.283); g.fill();
       g.fillStyle = 'rgba(20,50,90,0.55)'; g.beginPath(); g.arc(bx + 3.7, y + h * 0.56 + 0.7, 1.0, 0, 6.283); g.fill();
     }
-    // 이동 방향 배지
-    var bob = Math.sin(t * 3.2 + p.id) * 2;
-    var ax = x + w / 2, ay = y - 20 + bob;
-    g.fillStyle = 'rgba(20,45,85,0.55)'; g.beginPath(); g.arc(ax, ay, 11.5, 0, 6.283); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.arc(ax, ay, 9, 0, 6.283); g.fill();
-    g.fillStyle = '#f2fbff'; g.font = '900 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(isMoveX ? '↔' : '↕', ax, ay + 0.5);
   }
 
   function drawPlatform(p, t) {
@@ -1219,7 +1282,7 @@
 
   function drawGoal(t) {
     var g = ctx;
-    var gx = LEVEL.goal.x, gy = LEVEL.goal.y;
+    var gx = curLevel().goal.x, gy = curLevel().goal.y;
     [gx - 78, gx + 66].forEach(function (px) {
       var pg = g.createLinearGradient(px - 10, 0, px + 10, 0);
       pg.addColorStop(0, '#d59a5c'); pg.addColorStop(0.5, '#b5773d'); pg.addColorStop(1, '#8a5226');
@@ -1703,19 +1766,20 @@
 
     // ── 월드 레이어 ──
     setWorldTransform(c.x, c.y);
+    var lvS = curLevel();
     var p, k;
-    for (k = 0; k < LEVEL.platforms.length; k++) {
-      p = LEVEL.platforms[k];
+    for (k = 0; k < lvS.platforms.length; k++) {
+      p = lvS.platforms[k];
       if (p.x + p.w < c.x - 140 || p.x > c.x + view.w + 140) continue;
       drawPlatform(p, t);
     }
-    if (c.x < 420) drawStartSign(60, 520);
-    for (k = 1; k < LEVEL.checkpoints.length; k++) {
-      var cp = LEVEL.checkpoints[k];
+    if (c.x < 420) drawStartSign(60, lvS.checkpoints[0].y);
+    for (k = 1; k < lvS.checkpoints.length; k++) {
+      var cp = lvS.checkpoints[k];
       if (cp.x < c.x - 120 || cp.x > c.x + view.w + 120) continue;
       drawFlag(cp, k, world ? world.checkpoint >= k : false, t);
     }
-    if (LEVEL.goal.x > c.x - 320 && LEVEL.goal.x < c.x + view.w + 320) drawGoal(t);
+    if (lvS.goal.x > c.x - 320 && lvS.goal.x < c.x + view.w + 320) drawGoal(t);
     if (world) {
       for (k = 0; k < world.bananas.length; k++) {
         var bn = world.bananas[k];
@@ -1743,9 +1807,9 @@
   function updateHud() {
     if (!world) return;
     var s = MJ.getStats(world);
-    // 중앙 상단: 깔끔한 진행 숫자 (현재 구간 1~6, 골인 시 🏁)
+    // v11: 중앙 상단 숫자 = 현재 스테이지 번호 (1 → 2, 최종 완주 시 🏁)
     if (elStage) {
-      var stageTxt = world.cleared ? '🏁' : String(s.checkpoint + 1);
+      var stageTxt = world.cleared ? '🏁' : String(world.stage || 1);
       if (elStage.textContent !== stageTxt) elStage.textContent = stageTxt;
     }
     if (elTime) elTime.textContent = fmtTime(s.time);
@@ -1783,6 +1847,7 @@
     State.soloOwner = -1; State.soloDown = false;
     State.eoiBubbles.length = 0;
     State.squash = [0, 0]; State.wasGround = [true, true];
+    State.stageBanner = null;
     resetTrails();
     particles.length = 0; floatTexts.length = 0;
     elLobby.classList.add('hidden');
@@ -1804,8 +1869,7 @@
     var nick = getNick(false);
     world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2' });
     enterGame();
-    toast('🐵 1인 플레이! 누르면 차례인 원숭이가 점프', 'gold', 2400);
-    toast('손 떼면 턴이 넘어가 P1·P2를 번갈아 조작!', '', 3600);
+    // v11: 게임 시작 시 상단 가이드 토스트 없음 — 도움말은 ? 버튼을 눌렀을 때만
   }
 
   function goHome() {
@@ -1815,6 +1879,7 @@
     State.soloOwner = -1; State.soloDown = false;
     State.eoiBubbles.length = 0;
     State.squash = [0, 0]; State.wasGround = [true, true];
+    State.stageBanner = null;
     resetTrails();
     elHud.classList.add('hidden');
     if (elHelpPop) elHelpPop.classList.add('hidden');
@@ -1824,6 +1889,11 @@
     particles.length = 0; floatTexts.length = 0;
     lobbyMsg('');
     if (net.findTimer) { clearTimeout(net.findTimer); net.findTimer = null; }
+  }
+
+  function showStageBanner(text, sub, life, key) {
+    if (State.stageBanner && key && State.stageBanner.key === key && State.stageBanner.life > 0) return;
+    State.stageBanner = { text: text, sub: sub || '', life: life || 1.6, max: life || 1.6, key: key || '' };
   }
 
   function showResult() {
@@ -1843,39 +1913,47 @@
     if (s.time <= 70) ranks.push('⚡ 번개 같은 질주');
     ranks.push('🌴 정글 정복 완료');
     $('result-rank').innerHTML = ranks.map(function (r) { return '<span>' + r + '</span>'; }).join('');
-    $('result-sub').textContent = s.rescues > 0 ? '고무줄 탄성으로 서로를 구해내며 끝까지 도착했어요!' : (s.falls === 0 ? '한 번도 떨어지지 않은 완벽한 호흡!' : '둘의 호흡이 빛났어요!');
+    var subTxt = s.rescues > 0 ? '고무줄 탄성으로 서로를 구해내며 끝까지 도착했어요!' : (s.falls === 0 ? '한 번도 떨어지지 않은 완벽한 호흡!' : '둘의 호흡이 빛났어요!');
+    if (world.startStage === 1 && s.totalStages >= 2) subTxt = 'Stage 1 · 2 두 스테이지를 모두 완주! ' + subTxt;
+    $('result-sub').textContent = subTxt;
     elResult.classList.remove('hidden');
     Audio.clear();
     spawnConfetti();
   }
 
-  function doRetry() {
+  function doRetry(startStage) {
     if (!world) return;
+    var stage = startStage === 2 ? 2 : 1;
     Audio.init(); Audio.click();
     if (State.mode === 'solo') {
-      MJ.resetRun(world);
+      MJ.resetRun(world, { stage: stage });
       elResult.classList.add('hidden');
       State.squash = [0, 0]; State.wasGround = [true, true];
+      State.stageBanner = null;
       State.screen = 'game'; State.resultShown = false;
       State.lastTime = performance.now();
+      resetTrails();
       updateCamera(0, true);
       toast('🔁 다시 도전!', 'gold', 1400);
     } else if (net.role === 'host') {
-      hostRestart();
+      hostRestart(stage);
     } else {
-      sendClaim({ kind: 'restart' });
+      sendClaim({ kind: 'restart', stage: stage });
       toast('호스트가 다시 시작하기를 기다리는 중…', '', 1400);
     }
   }
-  function hostRestart() {
-    MJ.resetRun(world);
+  function hostRestart(startStage) {
+    var stage = startStage === 2 ? 2 : 1;
+    MJ.resetRun(world, { stage: stage });
     elResult.classList.add('hidden');
     State.squash = [0, 0]; State.wasGround = [true, true];
+    State.stageBanner = null;
     State.screen = 'game'; State.resultShown = false;
     State.lastTime = performance.now();
+    resetTrails();
     updateCamera(0, true);
     sendSnapshotNow();
-    sendEvt({ type: 'reset' });
+    sendEvt({ type: 'reset', stage: stage });
     toast('🔁 다시 도전!', 'gold', 1400);
   }
 
@@ -1951,7 +2029,7 @@
       case 'land':
         if (e.vy > 480) {
           var lmk = world.monkeys[e.idx];
-          var lpl = lmk && lmk.standingPlat >= 0 ? LEVEL.platforms[lmk.standingPlat] : null;
+          var lpl = lmk && lmk.standingPlat >= 0 ? curLevel().platforms[lmk.standingPlat] : null;
           var lstyle = lpl ? (lpl.style || (lpl.kind === 'ground' ? 'ground' : (lpl.kind === 'stone' ? 'plank' : 'blue'))) : 'ground';
           Audio.land(e.hard, lstyle);
           spawnDust(lmk.x, lmk.y + lmk.halfH, e.hard ? 12 : 6);
@@ -1962,13 +2040,13 @@
         spawnBurst(e.x, e.y, 10, '#ffe14d');
         addFloatText(e.x, e.y - 18, '+1 🍌', '#ffe14d');
         if (online) {
-          if (net.role === 'guest') sendClaim({ kind: 'banana', id: e.id, by: State.localIndex });
+          if (net.role === 'guest') sendClaim({ kind: 'banana', id: e.id, by: State.localIndex, sg: world.stage });
           else sendEvt({ type: 'banana', id: e.id, x: e.x, y: e.y, by: State.localIndex });
         }
         break;
       case 'hang':
         Audio.hang();
-        if (isLocal) toast('🪢 ' + (State.mode === 'solo' ? (e.idx === 0 ? 'P1' : 'P2') : world.monkeys[e.idx].name) + ' — 구해줘!!', 'warn', 1500);
+        // v11: 상단 배너 없이 캔버스의 "구해줘!!" 말풍선 연출만 유지
         if (online && isLocal) sendEvt({ type: 'hang', idx: e.idx });
         break;
       case 'rescue':
@@ -1986,7 +2064,7 @@
       case 'checkpoint':
         if (isHost) {
           Audio.checkpoint();
-          var cp = LEVEL.checkpoints[e.index];
+          var cp = curLevel().checkpoints[e.index];
           toast('🚩 ' + cp.name + ' 통과!', 'gold', 1700);
           spawnBurst(cp.x, cp.y - 60, 18, '#ffe14d');
           if (online) { sendEvt({ type: 'checkpoint', index: e.index }); sendSnapshotNow(); }
@@ -1997,6 +2075,30 @@
           if (net.role === 'host') tryHostRespawn();
           else requestGuestRespawn();
         } else trySoloRespawn();
+        break;
+      case 'stageClear':
+        // v11: Stage 1 클리어 — "STAGE 1 CLEAR!" 배너 연출 후 엔진이 자동으로 다음 Stage로 전환
+        Audio.stageClear();
+        showStageBanner('STAGE 1 CLEAR!', '잠시 후 Stage 2 시작', 1.6, 'clear' + e.stage);
+        spawnConfetti();
+        if (isHost && online) { sendEvt({ type: 'stageClear', stage: e.stage }); sendSnapshotNow(); }
+        break;
+      case 'stageStart':
+        // 다음 Stage 진입(자동) — 새 맵·새 배경, 카메라·궤적 초기화, HUD 숫자 갱신
+        State.stageBanner = null;
+        State.squash = [0, 0]; State.wasGround = [true, true];
+        resetTrails();
+        updateCamera(0, true);
+        showStageBanner('STAGE ' + e.stage, curLevel().name || '', 1.4, 'start' + e.stage);
+        if (isHost && online) { sendEvt({ type: 'stageStart', stage: e.stage }); sendSnapshotNow(); }
+        break;
+      case 'stageSync':
+        // 게스트: 호스트 스냅샷으로 Stage가 바뀜
+        State.stageBanner = null;
+        State.squash = [0, 0]; State.wasGround = [true, true];
+        resetTrails();
+        updateCamera(0, true);
+        showStageBanner('STAGE ' + e.stage, curLevel().name || '', 1.4, 'start' + e.stage);
         break;
       case 'clear':
         if (isHost) {
@@ -2021,6 +2123,8 @@
         break;
       case 'reset':
         resetTrails();
+        State.stageBanner = null;
+        if (e.stage) { State.squash = [0, 0]; State.wasGround = [true, true]; updateCamera(0, true); }
         break;
       case 'chargeCancel':
         break;
@@ -2217,7 +2321,6 @@
     sendStart();
     sendSnapshotNow();
     toast('🎮 ' + guestNick + ' 님이 입장했어요! 함께 출발!', 'gold', 2400);
-    toast('화면 아무 곳이나 누르면 점프! 길게 누르면 사선 상승 — 번갈아 뛰어요', '', 3800);
   }
 
   function onHello(p) {
@@ -2246,7 +2349,6 @@
     lobbyMsg('');
     enterGame();
     toast('🎮 ' + hostNick + ' 님의 방에 입장! 함께 출발!', 'gold', 2400);
-    toast('화면 아무 곳이나 누르면 점프! 길게 누르면 사선 상승 — 번갈아 뛰어요', '', 3800);
   }
 
   function onRemoteState(p) {
@@ -2307,10 +2409,11 @@
   function onClaim(p) {
     if (net.role !== 'host' || !world) return;
     if (p.kind === 'banana') {
+      if (p.sg != null && p.sg !== world.stage) return;   // v11: 다른 스테이지의 바나나 주장은 무시
       var bn = world.bananas[p.id];
       if (bn && !bn.taken) {
-        bn.taken = true; world.bananaSet.add(bn.id);
-        sendEvt({ type: 'banana', id: bn.id, x: bn.x, y: bn.y, by: p.by });
+        bn.taken = true; world.bananaSet.add(world.stage + ':' + bn.id);
+        sendEvt({ type: 'banana', id: bn.id, x: bn.x, y: bn.y, by: p.by, sg: world.stage });
       }
     } else if (p.kind === 'rescue') {
       world.rescues += 1;
@@ -2320,7 +2423,7 @@
     } else if (p.kind === 'start') {
       if (!world.started) { world.started = true; world.startAt = world.time; sendSnapshotNow(); }
     } else if (p.kind === 'restart') {
-      if (State.screen === 'result' || world.cleared) hostRestart();
+      if (State.screen === 'result' || world.cleared) hostRestart(p.stage);
     }
   }
 
@@ -2357,7 +2460,7 @@
         break;
       case 'checkpoint':
         Audio.checkpoint();
-        var cp = LEVEL.checkpoints[e.index];
+        var cp = curLevel().checkpoints[e.index];
         if (cp) { toast('🚩 ' + cp.name + ' 통과!', 'gold', 1700); spawnBurst(cp.x, cp.y - 60, 18, '#ffe14d'); }
         break;
       case 'respawn':
@@ -2367,7 +2470,19 @@
         break;
       case 'reset':
         resetTrails();
+        State.stageBanner = null;
+        State.squash = [0, 0]; State.wasGround = [true, true];
+        updateCamera(0, true);
         toast('🔁 다시 도전!', 'gold', 1400);
+        break;
+      case 'stageClear':
+        // v11: 호스트가 Stage 1을 클리어 — 게스트에도 같은 클리어 배너
+        Audio.stageClear();
+        showStageBanner('STAGE 1 CLEAR!', '잠시 후 Stage 2 시작', 1.6, 'clear' + e.stage);
+        spawnConfetti();
+        break;
+      case 'stageStart':
+        // 다음 Stage 스냅샷이 곧 따라오며 world.stage가 바뀔 때 stageStart/stageSync 이벤트로 연출된다
         break;
       case 'clear':
         break;
@@ -2478,7 +2593,9 @@
     if (elHelpPop) elHelpPop.classList.toggle('hidden');
   });
   $('btn-leave').addEventListener('click', function () { Audio.click(); goHome(); });
-  $('btn-retry').addEventListener('click', doRetry);
+  $('btn-retry').addEventListener('click', function () { doRetry(1); });
+  var elBtnRetryS2 = $('btn-retry-s2');
+  if (elBtnRetryS2) elBtnRetryS2.addEventListener('click', function () { doRetry(2); });
   $('btn-home').addEventListener('click', function () { Audio.click(); goHome(); });
 
   /* ======================================================================
@@ -2545,6 +2662,11 @@
       State.eoiBubbles[bi].life -= dt;
       if (State.eoiBubbles[bi].life <= 0) State.eoiBubbles.splice(bi, 1);
     }
+    // v11: Stage 클리어/시작 배너 수명 감소
+    if (State.stageBanner) {
+      State.stageBanner.life -= dt;
+      if (State.stageBanner.life <= 0) State.stageBanner = null;
+    }
 
     if (State.mode === 'online' && net.channel) {
       net.sendAcc += dt;
@@ -2559,13 +2681,49 @@
     updateParticles(dt);
   }
 
+  /* v11: Stage 클리어/시작 연출 배너 — 화면 좌표계(CSS px)에 그린다 */
+  function drawStageBanner() {
+    var b = State.stageBanner;
+    if (!b || b.life <= 0) return;
+    var g = ctx;
+    var age = b.max - b.life;
+    var dpr = view.dpr || 1;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var W = view.cssW, H = view.cssH;
+    var cx = W / 2, cy = H * 0.30;
+    var sc = age < 0.18 ? 0.6 + (age / 0.18) * 0.5 : (age < 0.28 ? 1.1 - ((age - 0.18) / 0.10) * 0.1 : 1);
+    var alpha = b.life < 0.28 ? clamp(b.life / 0.28, 0, 1) : 1;
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(cx, cy); g.scale(sc, sc);
+    var bw = Math.min(W * 0.9, 360), bh = b.sub ? 86 : 70;
+    g.fillStyle = 'rgba(22,10,32,0.58)';
+    rr(g, -bw / 2, -bh / 2, bw, bh, 22); g.fill();
+    g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,220,120,0.88)'; g.stroke();
+    var grad = g.createLinearGradient(0, -28, 0, 12);
+    grad.addColorStop(0, '#fff7cf'); grad.addColorStop(0.55, '#ffd24a'); grad.addColorStop(1, '#ff9d2e');
+    g.font = '900 ' + Math.round(Math.min(36, W * 0.085)) + 'px ' + FONT;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.lineWidth = 7; g.strokeStyle = '#2a1408';
+    g.strokeText(b.text, 0, b.sub ? -10 : 0);
+    g.fillStyle = grad;
+    g.fillText(b.text, 0, b.sub ? -10 : 0);
+    if (b.sub) {
+      g.font = '800 13.5px ' + FONT;
+      g.lineWidth = 3.5; g.strokeStyle = 'rgba(20,10,25,0.82)';
+      g.strokeText(b.sub, 0, 26);
+      g.fillStyle = '#fff3d0'; g.fillText(b.sub, 0, 26);
+    }
+    g.restore();
+  }
+
   function render(now) {
     var t = now / 1000;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#071a12';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (!world) {
-      lobbyCam.x = (t * 42) % Math.max(1, LEVEL.width - view.w);
+      lobbyCam.x = (t * 42) % Math.max(1, STAGES[0].width - view.w);
       lobbyCam.y = camYForAnchor(GROUND_REF);
       drawScene(lobbyCam, t, true);
       return;
@@ -2574,6 +2732,7 @@
     var sh = State.camShake;
     var cx = cam.x + (sh > 0.15 ? (Math.random() - 0.5) * sh : 0);
     drawScene({ x: cx, y: cam.y }, t, false);
+    if (State.screen === 'game') drawStageBanner();
   }
 
   function loop(now) {
@@ -2647,6 +2806,8 @@
     goHome: goHome,
     showResult: showResult,
     showEoi: showEoi,
+    doRetry: doRetry,
+    showStageBanner: showStageBanner,
     createRoom: createRoom,
     joinRoom: joinRoom,
     sendClaim: sendClaim,
