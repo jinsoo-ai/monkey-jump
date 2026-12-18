@@ -1,6 +1,7 @@
 /* =========================================================================
- *  🐒 몽키 점프 v3 — 게임 클라이언트
- *  도트(픽셀) 렌더링 · 누르면 즉시 홀드 점프 · 턴 교대 · "어이!" · 온라인 동기화
+ *  🐒 몽키 점프 v7 — 게임 클라이언트
+ *  도트(픽셀) 렌더링 · 홀드 점프(꼭지점 꺾임 급강하) · 턴 교대 · "어이!" · 온라인 동기화
+ *  v7: 화면 전체 터치 점프(점프 버튼 제거) · 캐릭터 포즈/스쿼시 · 발판 다양화 · 고무줄 텐션 연출
  * ========================================================================= */
 (function () {
   'use strict';
@@ -33,7 +34,7 @@
    * ==================================================================== */
   var canvas = $('game');
   var ctx = canvas.getContext('2d');
-  var elLobby = $('lobby'), elWaiting = $('waiting'), elResult = $('result'), elHud = $('hud'), elTouch = $('touch');
+  var elLobby = $('lobby'), elWaiting = $('waiting'), elResult = $('result'), elHud = $('hud');
   var elToasts = $('toasts');
   var elNick = $('nickname'), elJoinCode = $('join-code'), elLobbyMsg = $('lobby-msg');
   var elRoomCode = $('room-code'), elInviteLink = $('invite-link'), elCopy = $('btn-copy');
@@ -41,7 +42,6 @@
   var elRopeFill = $('hud-rope-fill');
   var elChargeBar = $('chargebar'), elCbPct = $('cb-pct'), elCbFill = $('cb-fill');
   var elBtnMute = $('btn-mute'), elBtnHelp = $('btn-help'), elHelpPop = $('help-pop');
-  var elBtnJump = $('btn-jump');
 
   /* ======================================================================
    *  사운드 (Web Audio API + "어이!" TTS 파일)
@@ -140,7 +140,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261218v6');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261218v7');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -162,7 +162,6 @@
     localIndex: 0,
     keyHold: false,
     pointerHold: false,
-    btnHold: false,
     pressLatch: false,      // 아주 짧은 탭도 1스텝은 누른 것으로 잡아주는 래치
     pointerId: null,
     holdHeld: false,
@@ -173,6 +172,9 @@
     eoiBubbles: [],         // [{ idx, life, max }] — "어이!!" 말풍선
     trails: [[], []],       // 공중 이동 잔상·궤적 기록 [{ x, y, age, max, rot }]
     trailAcc: [0, 0],
+    squash: [0, 0],         // v7: 착지 스쿼시 애니메이션 값 (1 → 0)
+    wasGround: [true, true],
+    ropeTwang: 0,           // v7: 고무줄 텐션 스냅 연출 타이머
     lastEoi: null,          // { idx, via, at } — 테스트/디버그용
     eoiCount: 0
   };
@@ -188,7 +190,7 @@
    * ==================================================================== */
   var CHIP_DW = 68, CHIP_DH = 70, CHIP_PADX = 4, CHIP_PADY = 2, CHIP_RES = 4;
   var CHIP_ANCHOR_X = 30, CHIP_ANCHOR_Y = 64.5;   // 디자인 좌표계의 중심 x · 발바닥 y
-  var CHIP_SCALE = 0.80;                           // 디자인 단위 → 월드 px
+  var CHIP_SCALE = 0.72;                           // 디자인 단위 → 월드 px (v7: 화면 대비 아담하고 귀엽게 0.80→0.72)
   var SPR_W = 60, SPR_H = 66, SPR_SCALE = CHIP_SCALE, SPR_CX = 30, SPR_FOOT = 64.5;
 
   var CHIBI_PALS = [
@@ -250,10 +252,16 @@
     g.restore();
   }
 
-  /* 꼬리: 둥글게 말린 고리 */
+  /* 꼬리: 포즈에 따라 말림 방향·기울기가 달라진다 (idle · rise · fall · air) */
   function drawChibiTail(g, pal, mode) {
     var pts;
-    if (mode === 'air') {
+    if (mode === 'rise') {
+      // 상승: 뒤쪽 아래로 길게 흘러내리며 끝이 살짝 말림
+      pts = [[22, 48], [15.4, 53.2], [8.4, 55.4], [2.8, 52.4], [0.6, 46.6], [2.6, 41.4], [6.8, 40.4], [8.8, 43.8]];
+    } else if (mode === 'fall') {
+      // 하강: 위로 살짝 들린 채 말림 (떨어지는 속도감)
+      pts = [[22, 48], [15.5, 49.4], [9.2, 47.6], [5.2, 42.6], [5.4, 36.4], [9.6, 32.8], [14.6, 34.4], [15.8, 38.8]];
+    } else if (mode === 'air') {
       pts = [[22, 50], [15, 53], [8.5, 52], [4.6, 47], [4.6, 40.6], [8.6, 36.4], [13.6, 37.4], [15.4, 41.4], [12.8, 44.0]];
     } else {
       // 몸통 왼쪽 뒤에서 나와 왼쪽으로 둥글게 한 바퀴 말린 꼬리
@@ -286,28 +294,38 @@
     chibiEll(g, rx - 0.2, feetY - 0.6, 2.0, 1.0, 0); chibiPaint(g, pal.skinHi, 0);
   }
 
-  /* 원숭이 한 마리 — pose: 'idle' | 'air' | 'hang' */
+  /* 원숭이 한 마리 — pose: 'idle' | 'rise'(홀드 상승) | 'fall'(꺾임 급강하) | 'hang'(매달림) | 'air'(호환) */
   function drawChibiMonkey(g, pal, pose) {
     g.save();
     g.lineJoin = 'round'; g.lineCap = 'round';
+    if (pose === 'air') pose = 'fall';
+    var isRise = pose === 'rise', isFall = pose === 'fall', isHang = pose === 'hang';
 
-    if (pose === 'hang') {
-      // 매달림: 팔을 위로 뻗어 줄을 잡고, 다리는 축 늘어짐 (팔은 머리 위로 그린다)
-      drawChibiTail(g, pal, 'air');
-    } else if (pose === 'air') {
-      // 점프: 팔을 양옆 위로 벌리고 다리는 살짝 모아 앞으로
-      drawChibiTail(g, pal, 'air');
-      drawChibiArm(g, pal, 21.5, 42.5, 12.5, 35.5, 3.1);
-      drawChibiArm(g, pal, 38.5, 42.5, 47.5, 35.5, 3.1);
-    } else {
-      drawChibiTail(g, pal, 'idle');
+    // 시선 오프셋 (motion에 따라 눈동자·하이라이트가 바라보는 방향이 달라진다)
+    var gx = 0, gy = 0;
+    if (isRise) { gx = 0.85; gy = -0.95; }        // 상승: 오른쪽 위를 올려다봄
+    else if (isFall) { gx = 0.35; gy = 0.95; }    // 하강: 아래를 내려다봄
+    else if (isHang) { gx = 0.55; gy = 0.45; }    // 매달림: 아래 파트너 쪽을 바라봄
+
+    // 꼬리
+    if (isHang) drawChibiTail(g, pal, 'air');
+    else if (isRise) drawChibiTail(g, pal, 'rise');
+    else if (isFall) drawChibiTail(g, pal, 'fall');
+    else drawChibiTail(g, pal, 'idle');
+
+    // 상승: 양팔을 뒤로 젖혀 대각선 상승을 이끈다 (몸통 뒤에 그린다)
+    if (isRise) {
+      drawChibiArm(g, pal, 21.5, 41.5, 10.4, 47.0, 3.1);
+      drawChibiArm(g, pal, 38.5, 41.5, 47.2, 49.4, 3.1);
     }
 
     // 다리·발
-    if (pose === 'hang') {
+    if (isHang) {
       drawChibiLeg(g, pal, 26.5, 33.5, 61.5);
-    } else if (pose === 'air') {
-      drawChibiLeg(g, pal, 26.2, 34.6, 61.0);
+    } else if (isRise) {
+      drawChibiLeg(g, pal, 25.2, 34.2, 60.1);   // 상승: 살짝 웅크린 발
+    } else if (isFall) {
+      drawChibiLeg(g, pal, 25.9, 34.4, 61.9);   // 하강: 길게 뻗은 발
     } else {
       drawChibiLeg(g, pal, 24.8, 35.2, 61.2);
     }
@@ -317,10 +335,13 @@
     chibiEll(g, 30, 46.4, 6.2, 7.6, 0); chibiPaint(g, pal.furHi, 0, null); g.globalAlpha = 0.28;
     chibiEll(g, 30, 46.4, 6.2, 7.6, 0); chibiPaint(g, pal.fur, 0, null); g.globalAlpha = 1;
 
-    // 팔 (idle는 몸통 옆에서 아래로)
+    // 팔 (idle는 몸통 옆에서 아래로, fall은 양옆 위로 벌린 채)
     if (pose === 'idle') {
       drawChibiArm(g, pal, 21.0, 40.8, 16.4, 48.4, 3.1);
       drawChibiArm(g, pal, 39.0, 40.8, 43.6, 48.4, 3.1);
+    } else if (isFall) {
+      drawChibiArm(g, pal, 21.5, 41.5, 11.2, 32.2, 3.1);
+      drawChibiArm(g, pal, 38.5, 41.5, 49.6, 32.8, 3.1);
     }
 
     // 머리 뒤쪽 귀 (오른쪽)
@@ -365,18 +386,26 @@
     chibiEll(g, 26.8, 31.4, 3.4, 2.0, -0.15); chibiPaint(g, pal.blush, 0);
     chibiEll(g, 44.2, 31.2, 3.0, 1.9, 0.12); chibiPaint(g, pal.blush, 0);
 
-    // 큰 세로 타원 눈 (검은색) + 흰 세로 하이라이트
-    chibiEll(g, 31.8, 26.6, 2.75, 4.5, 0); chibiPaint(g, pal.eye, 0);
-    chibiEll(g, 40.8, 26.8, 2.75, 4.5, 0); chibiPaint(g, pal.eye, 0);
-    chibiEll(g, 31.0, 25.0, 0.95, 2.15, 0); chibiPaint(g, pal.white, 0);
-    chibiEll(g, 40.0, 25.2, 0.95, 2.15, 0); chibiPaint(g, pal.white, 0);
+    // 큰 세로 타원 눈 (검은색) + 흰 세로 하이라이트 — 포즈별 시선 오프셋(gx,gy)
+    chibiEll(g, 31.8 + gx, 26.6 + gy, 2.75, 4.5, 0); chibiPaint(g, pal.eye, 0);
+    chibiEll(g, 40.8 + gx, 26.8 + gy, 2.75, 4.5, 0); chibiPaint(g, pal.eye, 0);
+    chibiEll(g, 31.0 + gx, 25.0 + gy, 0.95, 2.15, 0); chibiPaint(g, pal.white, 0);
+    chibiEll(g, 40.0 + gx, 25.2 + gy, 0.95, 2.15, 0); chibiPaint(g, pal.white, 0);
     // 작은 반짝이 점
-    chibiEll(g, 32.8, 29.0, 0.5, 0.55, 0); chibiPaint(g, pal.white, 0); g.globalAlpha = 0.85;
-    chibiEll(g, 41.8, 29.2, 0.5, 0.55, 0); chibiPaint(g, pal.white, 0); g.globalAlpha = 1;
+    chibiEll(g, 32.8 + gx, 29.0 + gy, 0.5, 0.55, 0); chibiPaint(g, pal.white, 0); g.globalAlpha = 0.85;
+    chibiEll(g, 41.8 + gx, 29.2 + gy, 0.5, 0.55, 0); chibiPaint(g, pal.white, 0); g.globalAlpha = 1;
 
-    // 작은 미소
-    g.beginPath(); g.moveTo(33.6, 32.8); g.quadraticCurveTo(36.2, 35.2, 38.6, 32.9);
-    g.lineWidth = 1.3; g.strokeStyle = pal.ink; g.stroke();
+    // 입: 평소엔 작은 미소, 상승·하강은 살짝 벌린 입, 매달림은 작은 동그란 입
+    if (isRise) {
+      chibiEll(g, 36.2, 33.6, 1.8, 2.3, 0); chibiPaint(g, '#7a2a1c', 1.1, pal.ink);
+    } else if (isFall) {
+      chibiEll(g, 36.4, 33.8, 2.2, 2.9, 0); chibiPaint(g, '#7a2a1c', 1.1, pal.ink);
+    } else if (isHang) {
+      chibiEll(g, 36.2, 33.6, 1.5, 1.9, 0); chibiPaint(g, '#7a2a1c', 1.0, pal.ink);
+    } else {
+      g.beginPath(); g.moveTo(33.6, 32.8); g.quadraticCurveTo(36.2, 35.2, 38.6, 32.9);
+      g.lineWidth = 1.3; g.strokeStyle = pal.ink; g.stroke();
+    }
 
     // 머리 위 노란 바나나 2개 (한 줌으로 겹쳐 얹음)
     drawHeadBanana(g, pal, 25.6, 11.2, 19.0, 2.5, -0.14, 6.2);
@@ -450,7 +479,9 @@
     for (var i = 0; i < 2; i++) {
       SPRITES[i] = {
         idle: buildMonkeySprite(CHIBI_PALS[i], 'idle'),
-        air: buildMonkeySprite(CHIBI_PALS[i], 'air'),
+        rise: buildMonkeySprite(CHIBI_PALS[i], 'rise'),
+        fall: buildMonkeySprite(CHIBI_PALS[i], 'fall'),
+        air: buildMonkeySprite(CHIBI_PALS[i], 'fall'),
         hang: buildMonkeySprite(CHIBI_PALS[i], 'hang')
       };
     }
@@ -472,9 +503,10 @@
       view.w = clamp(540 * aspect, 560, 1200);
     } else {
       // 세로(모바일) 화면: 시야가 화면을 가득 채우는 세로형 창 (남는 여백 없이)
-      view.w = 430;
-      view.h = clamp(430 / aspect, 540, 1150);
-      if (430 / aspect < 540) view.w = clamp(540 * aspect, 360, 430);
+      // v7: 430→450 — 캐릭터와 발판이 조금 더 아담하게 보이고 시야가 답답하지 않도록
+      view.w = 450;
+      view.h = clamp(450 / aspect, 540, 1180);
+      if (450 / aspect < 540) view.w = clamp(540 * aspect, 360, 450);
     }
     view.scale = Math.min(cssW / view.w, cssH / view.h);
     view.offX = (cssW - view.w * view.scale) / 2;
@@ -798,12 +830,16 @@
 
   function drawPlatform(p, t) {
     var g = ctx;
-    if (p.kind === 'ground' || p.kind === 'stone') {
-      var depth = p.kind === 'ground' ? Math.min(p.h, 340 + Math.max(0, view.h - 540)) : p.h;   // 세로 화면에선 흙 단면을 더 깊게
-      if (p.kind === 'ground') {
-        drawDirtBody(g, p, depth);
-        drawGrassTop(g, p, t);
-        // 늘어진 픽셀 덩굴
+    // v7: 발판 비주얼 다양화 — 굵은 흙 기둥(pillar) · 얇은 나무 판자(plank) · 파란 움직이는 발판(blue)
+    var style = p.style || (p.kind === 'ground' ? 'ground' : ((p.kind === 'log' || p.kind === 'lift') ? 'blue' : 'plank'));
+    if (style === 'ground' || style === 'pillar') {
+      var depth = style === 'pillar'
+        ? Math.max(760, p.h + 620)   // 굵은 흙 기둥: 화면 아래까지 깊게 이어지는 흙 몸통
+        : Math.min(p.h, 340 + Math.max(0, view.h - 540));   // 세로 화면에선 흙 단면을 더 깊게
+      drawDirtBody(g, p, depth);
+      drawGrassTop(g, p, t);
+      // 늘어진 픽셀 덩굴 (넓은 땅에만)
+      if (style === 'ground') {
         g.fillStyle = '#2f8f4a';
         for (var i = 0; i < p.w / 150; i++) {
           var vx = p.x + 70 + i * 150 + hash(p.id * 29 + i) * 60;
@@ -815,53 +851,54 @@
           pxRect(g, vx + sw - 4, p.y + 24 + vl, 16, 8, '#48b866');
         }
       } else {
-        // 좁은 돌발판: 잔디 + 흙 블록
-        pxRect(g, p.x - 5, p.y - 7, p.w + 10, p.h + 12, INK);
-        pxRect(g, p.x - 2, p.y - 4, p.w + 4, p.h + 6, DIRT);
-        pxRect(g, p.x - 2, p.y - 4, p.w + 4, 12, GRASS);
-        pxRect(g, p.x - 2, p.y - 4, p.w + 4, 5, GRASS_HI);
-        pxRect(g, p.x + 4, p.y + 10, p.w - 8, 5, DIRT_D);
-        pxRect(g, p.x + 4, p.y + 18, p.w - 8, 4, DIRT_L);
-        for (var x = p.x; x < p.x + p.w - 8; x += 26) {
-          var hh = 4 + Math.round(hash(x * 0.13 + p.id) * 2) * 4;
-          pxRect(g, x + 6, p.y - 4 - hh, 8, hh, GRASS_HI);
+        // 기둥 몸통의 돌기 두엄/이끼 포인트
+        for (var pk = 0; pk < 3; pk++) {
+          var px2 = p.x + 16 + Math.round(hash(p.id * 7.1 + pk * 3.3) * (p.w - 40));
+          var py2 = p.y + 46 + pk * 84 + Math.round(hash(p.id * 2.9 + pk) * 20);
+          pxRect(g, px2, py2, 16, 10, DIRT_D);
+          pxRect(g, px2 + 4, py2 - 4, 8, 5, DIRT_L);
         }
       }
-    } else if (p.kind === 'log') {
-      // 픽셀 통나무
-      pxRect(g, p.x - 5, p.y - 5, p.w + 10, p.h + 12, INK);
-      pxRect(g, p.x, p.y, p.w, p.h, '#a8713c');
-      pxRect(g, p.x, p.y, p.w, 6, '#c89660');
-      pxRect(g, p.x, p.y + p.h - 8, p.w, 8, '#6f4420');
-      for (var lx = p.x + 14; lx < p.x + p.w - 10; lx += 18) pxRect(g, lx, p.y + 8, 6, p.h - 14, '#8a5a2f');
-      // 양 끝 원형 나이테
-      pxRect(g, p.x - 4, p.y + 4, 14, p.h - 8, '#c89660');
-      pxRect(g, p.x - 4, p.y + 8, 8, p.h - 16, '#8a5a2f');
-      pxRect(g, p.x + p.w - 10, p.y + 4, 14, p.h - 8, '#c89660');
-      pxRect(g, p.x + p.w - 4, p.y + 8, 8, p.h - 16, '#8a5a2f');
-      // 이끼 잔디
-      pxRect(g, p.x + 10, p.y - 4, 40, 8, GRASS);
-      pxRect(g, p.x + 14, p.y - 8, 16, 6, GRASS_HI);
-      pxRect(g, p.x + p.w - 54, p.y - 4, 30, 8, GRASS);
-      // 이동 표시
-      g.fillStyle = '#ffe14d'; g.font = '900 15px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 4;
-      g.strokeText('↔', p.x + p.w / 2, p.y - 20); g.fillText('↔', p.x + p.w / 2, p.y - 20);
-    } else if (p.kind === 'lift') {
-      // 위로 이어진 픽셀 덩굴
-      for (var vv = 0; vv < 90; vv += 10) {
-        pxRect(g, p.x + 16, p.y - 10 - vv, 8, 10, '#2f8a4f');
-        pxRect(g, p.x + p.w - 24, p.y - 10 - vv, 8, 10, '#2f8a4f');
+    } else if (style === 'plank') {
+      // v7: 얇은 나무 판자 발판 (참고 f_003·f_007)
+      var th = 16;
+      pxRect(g, p.x - 4, p.y - 4, p.w + 8, th + 10, INK);          // 외곽 잉크
+      pxRect(g, p.x - 1, p.y - 1, p.w + 2, th, '#b07a3c');          // 판자 본체
+      pxRect(g, p.x - 1, p.y - 1, p.w + 2, 4, '#d9a869');           // 윗면 밝게
+      pxRect(g, p.x - 1, p.y + th - 5, p.w + 2, 4, '#7c4d22');      // 아랫면 그늘
+      // 나뭇결·판자 이음매
+      for (var px3 = p.x + 20; px3 < p.x + p.w - 8; px3 += 28) {
+        pxRect(g, px3, p.y + 1, 2, th - 3, '#8a5a2f');
+        pxRect(g, px3 + 5, p.y + 4, 7, 2, '#c89660');
+      }
+      // 판자 끝 못
+      pxRect(g, p.x + 5, p.y + 4, 3, 3, '#6b4520');
+      pxRect(g, p.x + p.w - 10, p.y + 4, 3, 3, '#6b4520');
+    } else if (style === 'blue') {
+      // v7: 파란색 움직이는 발판 (참고 f_027·f_031)
+      var isMoveX = !!p.move && (p.move.dx || 0) > 0 && !(p.move.dy || 0);
+      // 수직 리프트는 위로 이어진 안내 레일
+      if (!isMoveX && p.kind === 'lift') {
+        pxRect(g, p.x + 14, p.y - 92, 6, 92, '#274a7a');
+        pxRect(g, p.x + p.w - 20, p.y - 92, 6, 92, '#274a7a');
       }
       pxRect(g, p.x - 5, p.y - 5, p.w + 10, p.h + 12, INK);
-      pxRect(g, p.x, p.y, p.w, p.h, '#4fbe60');
-      pxRect(g, p.x, p.y, p.w, 7, '#8ee67f');
-      pxRect(g, p.x, p.y + p.h - 6, p.w, 6, '#2f8a48');
-      pxRect(g, p.x + 8, p.y + 8, 12, 8, '#2f8a48');
-      pxRect(g, p.x + p.w - 20, p.y + 8, 12, 8, '#2f8a48');
-      g.fillStyle = '#eafff0'; g.font = '900 14px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 3;
-      g.strokeText('↕', p.x + p.w / 2, p.y + p.h / 2); g.fillText('↕', p.x + p.w / 2, p.y + p.h / 2);
+      pxRect(g, p.x, p.y, p.w, p.h, '#3f86d6');                 // 파랑 본체
+      pxRect(g, p.x, p.y, p.w, 6, '#8ecbff');                   // 윗면 하이라이트
+      pxRect(g, p.x, p.y, p.w, 2, '#d9eeff');
+      pxRect(g, p.x, p.y + p.h - 7, p.w, 7, '#255a9e');         // 아랫면 그늘
+      // 금속 바 끝 캡 + 볼트
+      pxRect(g, p.x - 4, p.y + 3, 10, p.h - 4, '#5fa3ea');
+      pxRect(g, p.x + p.w - 6, p.y + 3, 10, p.h - 4, '#5fa3ea');
+      for (var bx2 = p.x + 16; bx2 < p.x + p.w - 10; bx2 += 22) {
+        pxRect(g, bx2, p.y + 9, 5, 5, '#9ed0ff');
+        pxRect(g, bx2, p.y + 10, 5, 2, '#e6f4ff');
+      }
+      // 이동 방향 표시
+      g.fillStyle = '#eaf6ff'; g.font = '900 14px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.strokeStyle = 'rgba(10,30,60,0.65)'; g.lineWidth = 4;
+      var ar = isMoveX ? '↔' : '↕';
+      g.strokeText(ar, p.x + p.w / 2, p.y - 18); g.fillText(ar, p.x + p.w / 2, p.y - 18);
     }
   }
 
@@ -964,28 +1001,39 @@
     var d = Math.hypot(dx, dy) || 1;
     var anyHang = a.hanging || b.hanging;
     var rest = anyHang ? CFG.HANG_REST : CFG.ROPE_REST;
-    var strained = d > rest;
-    var ratio = strained ? Math.min(1.4, (d - rest) / rest) : 0;
+    var stretch = Math.max(0, d - rest);
+    var ratio = stretch / rest;
+    // v7: 시각 텐션 0..1 — 엔진의 tension(오렌지빛 시작 0.10 → 최대 0.65 비율)을 그대로 시각화
+    var tautT;
+    if (anyHang) tautT = clamp(ratio / 0.7, 0, 1);
+    else if (world.rope && typeof world.rope.tension === 'number') tautT = world.rope.tension;
+    else tautT = clamp((ratio - CFG.ROPE_VIS_START) / (CFG.ROPE_TAUT_FULL - CFG.ROPE_VIS_START), 0, 1);
 
+    var strained = stretch > 0;
+    var nx = -dy / d, ny = dx / d;
     var mx, my;
     if (!strained) {
-      var sag = (rest - d) * 0.30 + 14;
-      mx = (pa.x + pb.x) / 2 + Math.sin(t * 2.2) * 2;
-      my = (pa.y + pb.y) / 2 + sag;
+      // 평소: 줄이 자연스럽게 U자로 처지고 천천히 출렁인다
+      var sag = (rest - d) * 0.40 + 12;
+      mx = (pa.x + pb.x) / 2 + Math.sin(t * 2.1) * 3;
+      my = (pa.y + pb.y) / 2 + sag + Math.sin(t * 2.8) * 2;
     } else {
-      var nx = -dy / d, ny = dx / d;
-      var vib = ratio > 0.45 ? Math.sin(t * 75) * (ratio - 0.45) * 12 : 0;
+      // 팽팽: 처짐이 빠르게 사라지고 점점 직선으로 당겨지며 텐션 진동이 붙는다
+      var droop = Math.max(0, 1 - ratio / 0.12) * 10;
+      var vib = Math.sin(t * (32 + tautT * 70)) * tautT * 9;
       mx = (pa.x + pb.x) / 2 + nx * vib;
-      my = (pa.y + pb.y) / 2 + ny * vib;
+      my = (pa.y + pb.y) / 2 + ny * vib + droop;
     }
 
-    var cInk = '#3a2414', cMain = '#e2ad55', cDark = '#b07a34', cHi = '#ffd996';
-    if (anyHang) { cMain = '#ffcf5a'; cDark = '#d08a2a'; }
-    if (ratio > 0.5) {
-      var kk = clamp((ratio - 0.5) / 0.5, 0, 1);
-      cMain = mixColor(anyHang ? '#ffcf5a' : '#e2ad55', '#ff5a36', kk);
-      cDark = mixColor('#b07a34', '#b3240f', kk);
-      cInk = mixColor('#3a2414', '#5a180a', kk);
+    var cInk = '#3a2414', cMain = '#e8b45e', cDark = '#b0762e', cHi = '#ffe2a8';
+    if (anyHang) { cMain = '#ffd056'; cDark = '#d08a2a'; cHi = '#fff0b8'; }
+    if (tautT > 0) {
+      // 붉은/오렌지빛 텐션: 0→1에 따라 주황 → 빨강으로 조여든다
+      var k1 = clamp(tautT * 1.5, 0, 1), k2 = clamp((tautT - 0.5) / 0.5, 0, 1);
+      cMain = mixColor(mixColor(cMain, '#ff9d2e', k1), '#ff3f1e', k2);
+      cDark = mixColor(mixColor(cDark, '#c85a12', k1), '#a81c08', k2);
+      cHi = mixColor(mixColor(cHi, '#ffe08a', k1), '#ffd0b0', k2);
+      cInk = mixColor(cInk, '#5c1a08', k1);
     }
 
     function bez(u) {
@@ -1002,32 +1050,58 @@
         y: 2 * v * (my - pa.y) + 2 * u * (pb.y - my)
       };
     }
-
     function strokePath(col, lw) {
       g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round';
       g.beginPath(); g.moveTo(pa.x, pa.y); g.quadraticCurveTo(mx, my, pb.x, pb.y); g.stroke();
     }
-    strokePath(cInk, 8);
-    strokePath(cMain, 5);
-    strokePath(cMain, 3.2);
 
-    // 꼬인 밧줄 질감 (대각선 이음매)
+    // 1) 텐션 빛무리: 팽팽할수록 줄 둘레에 오렌지/붉은 기운이 번진다
+    if (tautT > 0.06) {
+      var glowA = 0.10 + 0.30 * tautT;
+      strokePath(tautT > 0.6 ? 'rgba(255,82,30,' + glowA.toFixed(3) + ')' : 'rgba(255,160,50,' + glowA.toFixed(3) + ')', anyHang ? 15 : 11 + tautT * 5);
+    }
+    // 2) 본체: 잉크 외곽 → 메인 → 밝은 심
+    strokePath(cInk, anyHang ? 8 : 7.4);
+    strokePath(cMain, anyHang ? 5.4 : 4.8 + tautT * 0.5);
+    strokePath(cMain, 2.6);
+
+    // 3) 꼬인 밧줄 질감 (대각선 이음매) — 팽팽할수록 촘촘하고 밝게 반짝인다
     var N = Math.max(5, Math.round(d / 11));
+    var shim = Math.floor(t * 30);
     for (var i = 0; i < N; i++) {
       var u = (i + 0.5) / N;
       var P = bez(u), T = bezT(u);
       var tl = Math.hypot(T.x, T.y) || 1;
       var tx = T.x / tl, ty = T.y / tl;
       var nx2 = -ty, ny2 = tx;
-      g.strokeStyle = (i % 2 === 0) ? cDark : cHi;
-      g.lineWidth = 1.7;
+      g.strokeStyle = (tautT > 0.55 && (i + shim) % 3 === 0) ? '#fff6d8' : ((i % 2 === 0) ? cDark : cHi);
+      g.lineWidth = 1.6 + tautT * 0.5;
       g.beginPath();
-      g.moveTo(P.x - nx2 * 2.4 + tx * 1.6, P.y - ny2 * 2.4 + ty * 1.6);
-      g.lineTo(P.x + nx2 * 2.4 - tx * 1.6, P.y + ny2 * 2.4 - ty * 1.6);
+      g.moveTo(P.x - nx2 * 2.3 + tx * 1.6, P.y - ny2 * 2.3 + ty * 1.6);
+      g.lineTo(P.x + nx2 * 2.3 - tx * 1.6, P.y + ny2 * 2.3 - ty * 1.6);
       g.stroke();
     }
-    // 손잡이 매듭
+
+    // 4) 팽팽할 때 줄 중앙에 '탱-' 하고 퍼지는 부챗살 표시
+    if (tautT > 0.42) {
+      var mid = bez(0.5);
+      g.strokeStyle = tautT > 0.72 ? 'rgba(255,225,190,0.92)' : 'rgba(255,225,160,0.78)';
+      g.lineWidth = 2;
+      var r1 = 7 + tautT * 6, r2 = r1 + 4 + tautT * 5;
+      g.beginPath();
+      for (var sgn2 = -1; sgn2 <= 1; sgn2 += 2) {
+        g.moveTo(mid.x + nx * r1 * sgn2, mid.y + ny * r1 * sgn2);
+        g.lineTo(mid.x + nx * r2 * sgn2, mid.y + ny * r2 * sgn2);
+      }
+      g.stroke();
+    }
+
+    // 5) 손잡이 매듭 (텐션 시 주황 기운)
     [pa, pb].forEach(function (p) {
+      if (tautT > 0.25) {
+        g.fillStyle = 'rgba(255,120,40,' + (0.22 * tautT).toFixed(3) + ')';
+        g.beginPath(); g.arc(p.x, p.y, 8 + tautT * 3, 0, 6.283); g.fill();
+      }
       g.fillStyle = cInk; g.beginPath(); g.arc(p.x, p.y, 5, 0, 6.283); g.fill();
       g.fillStyle = cMain; g.beginPath(); g.arc(p.x, p.y, 3, 0, 6.283); g.fill();
     });
@@ -1038,39 +1112,54 @@
    * ==================================================================== */
   function drawMonkey(m, t) {
     var g = ctx;
-    var pose = m.hanging ? 'hang' : (!m.onGround ? 'air' : 'idle');
-    var spr = SPRITES[m.idx][pose];
+    // v7: 홀드 상승(rise) / 꺾임 급강하(fall) / 매달림(hang) / 정지(idle) 포즈 분기
+    var pose = m.hanging ? 'hang' : (m.propelling ? 'rise' : (!m.onGround ? 'fall' : 'idle'));
+    var spr = SPRITES[m.idx][pose] || SPRITES[m.idx].fall;
     var s = SPR_SCALE;
     var x = m.x, y = m.y;
 
     if (m.onGround && !m.hanging) {
       g.fillStyle = 'rgba(20,40,25,0.25)';
-      g.beginPath(); g.ellipse(m.x, m.y + m.halfH + 3, 17, 5, 0, 0, 6.283); g.fill();
+      g.beginPath(); g.ellipse(m.x, m.y + m.halfH + 3, 15, 4.4, 0, 0, 6.283); g.fill();
     }
     if (m.respawnInvuln > 0 && Math.floor(t * 20) % 2 === 0) g.globalAlpha = 0.45;
 
     var rot = 0, bob = 0, sqx = 1, sqy = 1, jx = 0;
     if (m.propelling) {
-      // 홀드 추진 중: 살짝 늘어난 자세 + 빠른 미세 진동 (추진 느낌)
+      // 홀드 추진 중: 대각선 상승 방향으로 살짝 기울고 늘어난 자세 + 빠른 미세 진동
       var hp = clamp((m.holdTime || 0) / CFG.HOLD_TIME, 0, 1);
-      sqx = 0.95 + Math.sin(t * 46) * 0.025;
-      sqy = 1.05 + 0.035 * hp;
-      jx = Math.sin(t * 58) * 1.1;
-      rot = -0.05;
+      sqx = 0.94 + Math.sin(t * 46) * 0.022;
+      sqy = 1.05 + 0.05 * hp;
+      jx = Math.sin(t * 58) * 1.0;
+      rot = 0.10 + Math.sin(t * 46) * 0.018;
     } else if (m.hanging) {
       rot = Math.sin(t * 3.4 + m.idx * 1.3) * 0.13;
       bob = Math.sin(t * 3.4 + m.idx * 1.3) * 2;
     } else if (!m.onGround) {
-      rot = clamp(m.vy / 2600, -0.1, 0.13);
+      // 하강: 속도가 붙을수록 살짝 앞으로 꺾이며 묵직하게 떨어지는 자세
+      rot = clamp(m.vy / 6500, -0.03, 0.10);
     } else if (m.onGround) {
-      bob = Math.sin(t * 4.5 + m.idx * 2.1) * 1.1;
+      bob = Math.sin(t * 4.5 + m.idx * 2.1) * 1.0;
+    }
+    // v7: 착지 스쿼시 — 발판이 눌렸다가 복원되는 탄성 (State.squash 1 → 0)
+    var sq = (State.squash && State.squash[m.idx]) || 0;
+    if (sq > 0 && m.onGround && !m.hanging) {
+      var es = Math.min(1, sq);
+      sqx *= 1 + 0.20 * es;
+      sqy *= 1 - 0.25 * es;
+      bob += 1.5 * es;
     }
 
     g.save();
     g.imageSmoothingEnabled = true;
     g.translate(x + jx, y + bob);
+    // 피벗: 지면·공중은 발바닥(로컬 y=19), 매달림은 몸 중심 — 스쿼시가 발을 붙인 채 눌리도록
+    var pvx = m.hanging ? 0 : 0;
+    var pvy = m.hanging ? 0 : 19;
+    g.translate(pvx, pvy);
     if (rot) g.rotate(rot);
     g.scale(sqx, sqy);
+    g.translate(-pvx, -pvy);
     // 스프라이트의 발바닥(디자인 y=64.5)이 m.y+halfH+1 에 오도록 매핑
     g.drawImage(spr, -(CHIP_ANCHOR_X + CHIP_PADX) * s, 19 - (CHIP_ANCHOR_Y + CHIP_PADY) * s, CHIP_DW * s, CHIP_DH * s);
     g.restore();
@@ -1085,7 +1174,7 @@
 
   function drawNameTag(m, t) {
     var g = ctx;
-    var cx = Math.round(m.x), cy = Math.round(m.y - 54 + Math.sin(t * 4 + m.idx) * 2);
+    var cx = Math.round(m.x), cy = Math.round(m.y - 48 + Math.sin(t * 4 + m.idx) * 2);
     // 이름표만 그린다 (선/후발 물리 보정 수치 배지는 표시하지 않는다)
     g.font = '800 11px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 3.5; g.strokeStyle = 'rgba(15,25,18,0.75)';
@@ -1105,9 +1194,9 @@
    *  공중 궤적 — 참고 이미지처럼 원숭이 뒤로 이어지는 흰색 테이퍼드 아치 리본
    *  (반투명 원숭이 스프라이트 잔상은 사용하지 않는다)
    * ==================================================================== */
-  var TRAIL_LIFE = 0.46;       // 궤적 한 점이 사라지기까지(초)
-  var TRAIL_MAX = 34;          // 최대 기록 점 수
-  var TRAIL_WIDTH = 27;        // 원숭이 뒤쪽(최신)에서의 최대 리본 폭(px)
+  var TRAIL_LIFE = 0.62;       // 궤적 한 점이 사라지기까지(초) — v7: 상승+꺾임 급강하 전체 호가 남도록
+  var TRAIL_MAX = 48;          // 최대 기록 점 수
+  var TRAIL_WIDTH = 25;        // 원숭이 뒤쪽(최신)에서의 최대 리본 폭(px)
 
   function resetTrails() {
     if (!State.trails) { State.trails = [[], []]; State.trailAcc = [0, 0]; return; }
@@ -1129,7 +1218,7 @@
       if (!air) continue;
       var last = tr.length ? tr[tr.length - 1] : null;
       var px = m.x, py = m.y - 7;   // 몸통 뒤쪽(머리·어깨 높이)에서 리본이 이어짐
-      if (!last || Math.abs(last.x - px) + Math.abs(last.y - py) > 1.2) {
+      if (!last || Math.abs(last.x - px) + Math.abs(last.y - py) > 0.9) {
         tr.push({ x: px, y: py, age: 0 });
         if (tr.length > TRAIL_MAX) tr.shift();
       }
@@ -1206,7 +1295,7 @@
     if (!world || world.cleared) return;
     if (world.turnOwner !== m.idx) return;
     var g = ctx;
-    var cx = Math.round(m.x), cy = Math.round(m.y - 104 + Math.sin(t * 5 + m.idx) * 3);
+    var cx = Math.round(m.x), cy = Math.round(m.y - 98 + Math.sin(t * 5 + m.idx) * 3);
     // 주황색 역삼각형 ▼ (픽셀)
     g.fillStyle = '#2a1808';
     g.beginPath(); g.moveTo(cx - 12, cy - 11); g.lineTo(cx + 12, cy - 11); g.lineTo(cx, cy + 9); g.closePath(); g.fill();
@@ -1357,12 +1446,13 @@
     }
     if (elTime) elTime.textContent = fmtTime(s.time);
     if (elBananas) elBananas.textContent = s.bananas + '/' + s.totalBananas;
-    // 고무줄 장력: 얇은 미니 바 (장력이 있을 때만 은은하게)
-    var pct = world.rope.pct;
+    // 고무줄 장력: 얇은 미니 바 (장력이 있을 때만 은은하게 — v7: 시각 텐션(tension)에 따라 초록→노랑→빨강)
+    var tautT = (world.rope && typeof world.rope.tension === 'number') ? world.rope.tension : 0;
+    var pct = Math.round(tautT * 100);
     if (elRopeFill) {
       elRopeFill.style.width = Math.min(100, pct) + '%';
-      elRopeFill.style.background = pct < 35 ? '#4ade80' : (pct < 70 ? '#facc15' : '#f87171');
-      if (elRopeFill.parentNode) elRopeFill.parentNode.style.opacity = pct > 4 ? '0.85' : '0';
+      elRopeFill.style.background = tautT < 0.33 ? '#4ade80' : (tautT < 0.66 ? '#fbbf24' : '#ef4444');
+      if (elRopeFill.parentNode) elRopeFill.parentNode.style.opacity = tautT > 0.04 ? '0.9' : '0';
     }
     // 하단 미니 홀드 게이지: 누르고 있는 동안만 표시
     var holder = -1;
@@ -1403,8 +1493,9 @@
     State.screen = 'game';
     State.resultShown = false;
     State.acc = 0;
-    State.keyHold = false; State.pointerHold = false; State.btnHold = false; State.holdHeld = false; State.pressLatch = false;
+    State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
     State.eoiBubbles.length = 0;
+    State.squash = [0, 0]; State.wasGround = [true, true];
     resetTrails();
     particles.length = 0; floatTexts.length = 0;
     elLobby.classList.add('hidden');
@@ -1412,7 +1503,6 @@
     elResult.classList.add('hidden');
     elHud.classList.remove('hidden');
     elChargeBar.classList.remove('hidden');
-    if (isTouch) elTouch.classList.remove('hidden');
     if (elHelpPop) elHelpPop.classList.add('hidden');
     updateCamera(0, true);
     updateHud();
@@ -1427,17 +1517,17 @@
     world = MJ.createWorld({ mode: 'practice', localIndex: 0, name0: nick, name1: 'AI 파트너' });
     enterGame();
     toast('🤖 AI 파트너와 연습을 시작합니다!', 'gold', 2200);
-    toast('누르면 바로 점프! 길게 누르면 더 멀리 (Space / 화면 누르기)', '', 3600);
+    toast('화면 아무 곳이나 누르면 점프! 길게 누르면 대각선 상승, 떼면 뚝 꺾여 급강하', '', 3600);
   }
 
   function goHome() {
     leaveNet();
     world = null; State.mode = null; State.screen = 'lobby';
-    State.keyHold = false; State.pointerHold = false; State.btnHold = false; State.holdHeld = false; State.pressLatch = false;
+    State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
     State.eoiBubbles.length = 0;
+    State.squash = [0, 0]; State.wasGround = [true, true];
     resetTrails();
     elHud.classList.add('hidden');
-    elTouch.classList.add('hidden');
     elChargeBar.classList.add('hidden');
     if (elHelpPop) elHelpPop.classList.add('hidden');
     elResult.classList.add('hidden');
@@ -1468,7 +1558,6 @@
     $('result-sub').textContent = s.rescues > 0 ? '고무줄 탄성으로 서로를 구해내며 끝까지 도착했어요!' : (s.falls === 0 ? '한 번도 떨어지지 않은 완벽한 호흡!' : '둘의 호흡이 빛났어요!');
     elResult.classList.remove('hidden');
     elChargeBar.classList.add('hidden');
-    elTouch.classList.add('hidden');
     Audio.clear();
     spawnConfetti();
   }
@@ -1480,7 +1569,7 @@
       MJ.resetRun(world);
       elResult.classList.add('hidden');
       elChargeBar.classList.remove('hidden');
-      if (isTouch) elTouch.classList.remove('hidden');
+      State.squash = [0, 0]; State.wasGround = [true, true];
       State.screen = 'game'; State.resultShown = false;
       State.lastTime = performance.now();
       updateCamera(0, true);
@@ -1496,7 +1585,7 @@
     MJ.resetRun(world);
     elResult.classList.add('hidden');
     elChargeBar.classList.remove('hidden');
-    if (isTouch) elTouch.classList.remove('hidden');
+    State.squash = [0, 0]; State.wasGround = [true, true];
     State.screen = 'game'; State.resultShown = false;
     State.lastTime = performance.now();
     updateCamera(0, true);
@@ -1828,7 +1917,7 @@
     sendStart();
     sendSnapshotNow();
     toast('🎮 ' + guestNick + ' 님이 입장했어요! 함께 출발!', 'gold', 2400);
-    toast('누르면 바로 점프! 길게 누르면 더 멀리 — 번갈아 뛰어요', '', 3800);
+    toast('화면 아무 곳이나 누르면 점프! 길게 누르면 대각선 상승 — 번갈아 뛰어요', '', 3800);
   }
 
   function onHello(p) {
@@ -1857,7 +1946,7 @@
     lobbyMsg('');
     enterGame();
     toast('🎮 ' + hostNick + ' 님의 방에 입장! 함께 출발!', 'gold', 2400);
-    toast('누르면 바로 점프! 길게 누르면 더 멀리 — 번갈아 뛰어요', '', 3800);
+    toast('화면 아무 곳이나 누르면 점프! 길게 누르면 대각선 상승 — 번갈아 뛰어요', '', 3800);
   }
 
   function onRemoteState(p) {
@@ -1910,7 +1999,6 @@
     if (!world.cleared && State.screen === 'result') {
       elResult.classList.add('hidden');
       elChargeBar.classList.remove('hidden');
-      if (isTouch) elTouch.classList.remove('hidden');
       State.screen = 'game'; State.resultShown = false;
       State.lastTime = performance.now();
       updateCamera(0, true);
@@ -2031,13 +2119,15 @@
     }
   });
   window.addEventListener('blur', function () {
-    State.keyHold = false; State.pointerHold = false; State.btnHold = false; State.pressLatch = false; State.pointerId = null;
+    State.keyHold = false; State.pointerHold = false; State.pressLatch = false; State.pointerId = null;
   });
 
-  // 캔버스(화면 아무 곳) 누르기 = 즉시 점프, 누르고 있으면 홀드 추진
+  // v7: 게임 화면(캔버스) 아무 곳이나 누르면 즉시 점프, 누르고 있으면 홀드 추진.
+  //     (상단 소리/나가기/? 아이콘은 #hud의 pointer-events:auto 버튼이라 캔버스로 내려오지 않는다)
   canvas.addEventListener('pointerdown', function (e) {
     if (State.screen !== 'game') return;
     if (e.button != null && e.button !== 0) return;
+    if (State.pointerId !== null) return; // 멀티터치: 첫 손가락만 점프 입력으로 사용
     State.pointerId = e.pointerId;
     if (!State.pointerHold) State.pressLatch = true;
     State.pointerHold = true;
@@ -2053,33 +2143,6 @@
   canvas.addEventListener('pointercancel', releasePointer);
   window.addEventListener('pointerup', releasePointer);
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-
-  // 모바일 점프 버튼 (누르면 바로 점프·홀드 추진)
-  (function bindJumpButton(btn) {
-    if (!btn) return;
-    var activeId = null;
-    btn.addEventListener('pointerdown', function (e) {
-      e.preventDefault();
-      if (State.screen !== 'game') return;
-      if (activeId !== null) return;
-      activeId = e.pointerId;
-      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
-      btn.classList.add('active');
-      State.pressLatch = true;
-      State.btnHold = true;
-    });
-    function release(e) {
-      if (activeId === null || (e && e.pointerId != null && e.pointerId !== activeId)) return;
-      activeId = null;
-      btn.classList.remove('active');
-      State.btnHold = false;
-    }
-    btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointercancel', release);
-    btn.addEventListener('lostpointercapture', release);
-    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    btn.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
-  })($('btn-jump'));
 
   document.addEventListener('touchmove', function (e) {
     if (State.screen === 'game') e.preventDefault();
@@ -2124,7 +2187,7 @@
   function gameTick(dt) {
     if (!world) return;
     if (State.mode === 'online') applyRemote(dt);
-    State.holdHeld = State.keyHold || State.pointerHold || State.btnHold;
+    State.holdHeld = State.keyHold || State.pointerHold;
     var local = State.localIndex;
     var inputs = [{}, {}];
     // 누르는 순간(짧은 탭 포함)을 놓치지 않게 pressLatch를 1스텝만 합쳐서 전달
@@ -2133,6 +2196,27 @@
     MJ.step(world, dt, inputs);
     handleEvents();
     updateTrails(dt);
+
+    // v7: 착지 스쿼시(발판이 눌렸다가 복원) 업데이트
+    for (var si = 0; si < 2; si++) {
+      var sm = world.monkeys[si];
+      var onG = sm.onGround && !sm.hanging;
+      if (onG && !State.wasGround[si]) State.squash[si] = 1;
+      State.wasGround[si] = onG;
+      if (State.squash[si] > 0) State.squash[si] = Math.max(0, State.squash[si] - dt / 0.22);
+    }
+    // v7: 고무줄이 팽팽해지면(텐션) 줄 주변에 작은 스파크 + 높은 장력엔 미세한 카메라 진동
+    var tautT = (world.rope && world.rope.tension) || 0;
+    if (tautT > 0.42 && !world.rope.hanging) {
+      if (Math.random() < 0.25 + tautT * 0.55) {
+        var ra = world.monkeys[0], rb = world.monkeys[1];
+        var u = 0.28 + Math.random() * 0.44;
+        var rx = ra.x + (rb.x - ra.x) * u + (Math.random() - 0.5) * 10;
+        var ry = ra.y + (rb.y - ra.y) * u - 8 + (Math.random() - 0.5) * 10;
+        spawnParticle(rx, ry, (Math.random() - 0.5) * 170, -40 - Math.random() * 90, 0.20 + Math.random() * 0.18, tautT > 0.72 ? '#ff5a2e' : '#ffb347', 2.2 + Math.random() * 1.8, 260, 'square');
+      }
+      if (tautT > 0.80) State.camShake = Math.max(State.camShake, 2.4 * tautT);
+    }
 
     // 홀드 추진 중 불꽃 파티클 (안쪽 원숭이 모두)
     for (var mi = 0; mi < 2; mi++) {
@@ -2224,7 +2308,6 @@
         elJoinCode.scrollIntoView({ block: 'center' });
       }
     } catch (e) {}
-    if (!isTouch) elTouch.classList.add('hidden');
     window.addEventListener('pointerdown', function once() { Audio.init(); window.removeEventListener('pointerdown', once); }, { once: true });
     window.addEventListener('keydown', function once() { Audio.init(); window.removeEventListener('keydown', once); }, { once: true });
     State.lastTime = performance.now();

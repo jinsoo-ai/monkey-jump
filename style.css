@@ -1,5 +1,5 @@
 /* =========================================================
-   🐒 몽키 점프 v3 — 스타일 (도트 감성 · 누르면 바로 점프/홀드 추진 UI)
+   🐒 몽키 점프 v7 — 스타일 (도트 감성 · 화면 전체 터치 점프 · 홀드 추진 UI)
    ========================================================= */
 :root {
   --p1: #a85f33;
@@ -149,36 +149,7 @@ button { cursor: pointer; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(-10px) scale(.92); } to { opacity: 1; transform: none; } }
 @keyframes toastOut { to { opacity: 0; transform: translateY(-8px); } }
 
-/* ============ 터치 컨트롤 (점프 버튼 하나) ============ */
-#touch {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  display: flex; justify-content: flex-end; align-items: flex-end;
-  padding: 0 20px calc(22px + env(safe-area-inset-bottom));
-  pointer-events: none; z-index: 12;
-}
-.tbtn {
-  pointer-events: auto;
-  width: 74px; height: 74px; border-radius: 50%;
-  border: 2px solid rgba(255,255,255,0.35);
-  background: rgba(10, 40, 28, 0.55);
-  color: #fff; font-size: 26px; font-weight: 800;
-  display: grid; place-items: center;
-  touch-action: none;
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
-  transition: transform .05s, background .08s;
-}
-.tbtn.active { background: rgba(126, 232, 168, 0.5); transform: scale(0.93); }
-.tbtn.jump {
-  width: 104px; height: 104px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
-  background: radial-gradient(circle at 35% 28%, #ffd98a, #ff9d2e 60%, #e0691b);
-  border: 3px solid #2a1808;
-  color: #3a1a00; font-size: 22px; font-weight: 900;
-  box-shadow: 0 6px 0 #9c4a0c, 0 10px 24px rgba(0,0,0,0.35);
-}
-.tbtn.jump small { font-size: 11px; font-weight: 800; opacity: .85; margin-top: 1px; }
-.tbtn.jump.active { transform: translateY(4px) scale(0.97); box-shadow: 0 2px 0 #9c4a0c; background: radial-gradient(circle at 35% 28%, #fff0b8, #ffb74d 60%, #f07c25); }
+/* ============ 터치 컨트롤 (v7: 버튼 없음 — 화면 어디든 누르면 점프/홀드) ============ */
 
 /* ============ 오버레이(로비/대기/결과) ============ */
 .overlay {
@@ -336,8 +307,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .rope-mini { width: 90px; }
   .icon-btn { width: 32px; height: 32px; font-size: 19px; }
   #toasts { top: 76px; }
-  #chargebar { bottom: max(82px, calc(env(safe-area-inset-bottom) + 72px)); }
-  #touch { padding: 0 16px calc(16px + env(safe-area-inset-bottom)); }
+  #chargebar { bottom: max(16px, env(safe-area-inset-bottom)); }
 }
 @media (max-height: 700px) {
   .howto { display: none; }
@@ -349,9 +319,6 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .overlay { align-items: flex-start; padding-top: 8px; }
   .logo { display: none; }
   .tagline { margin-bottom: 6px; }
-  .tbtn { width: 62px; height: 62px; font-size: 22px; }
-  .tbtn.jump { width: 84px; height: 84px; font-size: 18px; }
-  .tbtn.jump small { font-size: 10px; }
   #chargebar { bottom: 8px; }
 }
 

@@ -19,8 +19,8 @@
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임.">
 <meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="eoi.mp3?v=20261218v6" as="audio">
-<link rel="stylesheet" href="style.css?v=20261218v6">
+<link rel="preload" href="eoi.mp3?v=20261218v7" as="audio">
+<link rel="stylesheet" href="style.css?v=20261218v7">
 </head>
 <body>
 <div id="app">
@@ -48,8 +48,8 @@
 
   <!-- ================= 도움말 (？ 버튼 토글) ================= -->
   <div id="help-pop" class="hidden" role="dialog" aria-label="도움말">
-    <b>누르면 바로 점프!</b>
-    <span>길게 누르면 홀드 추진으로 더 멀리</span>
+    <b>화면 아무 곳이나 누르면 점프!</b>
+    <span>길게 누르면 대각선 상승, 손 떼면 뚝 꺾여 급강하</span>
     <span>번갈아 점프 · 매달리면 파트너가 구출</span>
     <span>PC: Space/↑/W · R 체크포인트 · M 음소거</span>
   </div>
@@ -62,10 +62,7 @@
 
   <div id="toasts" aria-live="polite"></div>
 
-  <!-- ================= 모바일 터치 컨트롤 ================= -->
-  <div id="touch" class="hidden">
-    <button class="tbtn jump" id="btn-jump" aria-label="점프 (누르면 바로 점프, 홀드 추진)"><span>점프</span><small>누르면 점프!</small></button>
-  </div>
+  <!-- v7: 점프 버튼 제거 — 게임 화면(캔버스) 아무 곳이나 누르면 점프/홀드 (상단 아이콘 제외) -->
 
   <!-- ================= 로비 ================= -->
   <div id="lobby" class="overlay">
@@ -76,7 +73,7 @@
 
       <div class="howto">
         <div class="how"><span>👆</span><div><b>누르면 바로 점프</b><small>누르는 순간 즉시 이륙!</small></div></div>
-        <div class="how"><span>🚀</span><div><b>누르고 있으면 홀드 추진</b><small>홀드 중엔 더 높이·더 멀리, 손 떼면 포물선!</small></div></div>
+        <div class="how"><span>🚀</span><div><b>누르고 있으면 대각선 상승</b><small>손 떼는 순간 뚝 꺾여 급강하!</small></div></div>
         <div class="how"><span>🔁</span><div><b>번갈아 점프</b><small>손을 떼는 순간 턴이 상대에게!</small></div></div>
         <div class="how"><span>🤝</span><div><b>줄에 끌리는 탄성 협동!</b><small>앞서면 줄이 당기고, 뒤처지면 줄이 이끌어 줘요</small></div></div>
         <div class="how"><span>🪢</span><div><b>고무줄 구출</b><small>매달린 친구는 위 친구 점프로!</small></div></div>
@@ -98,7 +95,7 @@
         </div>
       </div>
       <div id="lobby-msg" class="msg"></div>
-      <div class="controls-hint">PC: <b>Space / ↑ / W</b> 또는 <b>마우스 누르기</b> → 누르면 바로 점프 · 누르고 있으면 더 멀리 · R 체크포인트 복귀 · M 음소거<br>모바일: 점프 버튼(또는 화면 아무 곳) <b>누르면 바로 점프</b> → 누르고 있으면 홀드 추진!</div>
+      <div class="controls-hint">PC: <b>Space / ↑ / W</b> 또는 <b>마우스 누르기</b> → 누르면 바로 점프 · 누르고 있으면 대각선 상승 · R 체크포인트 복귀 · M 음소거<br>모바일: <b>화면 아무 곳이나 누르면 점프</b> → 누르고 있으면 대각선 상승, 손 떼면 뚝 꺾여 급강하!</div>
     </div>
   </div>
 
@@ -140,7 +137,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261218v6" defer></script>
-<script src="game.js?v=20261218v6" defer></script>
+<script src="engine.js?v=20261218v7" defer></script>
+<script src="game.js?v=20261218v7" defer></script>
 </body>
 </html>

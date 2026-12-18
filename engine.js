@@ -1,43 +1,60 @@
 /* =========================================================================
- *  🐒 몽키 점프 — 게임 엔진 (홀드 점프 · 턴 교대 · "어이!" · 고무줄 물리 · AI)
+ *  🐒 몽키 점프 v7 — 게임 엔진 (홀드 점프 · 꼭짓점 꺾임 급강하 · 턴 교대 · "어이!" · 고무줄 물리 · AI)
  *  DOM 비의존 순수 로직. 브라우저와 헤드리스 테스트(QuickJS)에서 함께 쓴다.
  *
- *  3차 개편 핵심
+ *  v7 핵심
  *   - 좌/우 이동 없음. 누르는 '그 순간' 즉시 이륙(vx, vy 발사)!
- *   - 누르고 있는 동안(최대 HOLD_TIME)은 중력이 약해지고 가로 속도는 이륙부터
- *     착지까지 일정(등속, HOLD_ACCEL_X=0)하다. 홀드 시간이 높이·거리를 조절하고,
- *     손을 떼는 순간(또는 최대 홀드 도달) 일반 중력으로 포물선 낙하한다.
+ *   - 누르고 있는 동안(최대 HOLD_TIME)은 중력이 아주 약해(HOLD_GRAVITY=120) 대각선
+ *     위로 일정하게 뻗어 나간다(가로 속도 등속, HOLD_ACCEL_X=0).
+ *   - 손을 떼는 순간(또는 최대 홀드 도달) 궤적이 꼭짓점에서 '뚝' 꺾인다:
+ *       vx *= RELEASE_VX_MULT(0.26) — 가로 관성은 살짝만 남기고 급감
+ *       vy < 0(아직 상승 중)이면 vy = max(vy * 0.15, 40) — 즉시 하강 전환
+ *     이후 GRAVITY=3600의 묵직한 중력으로 수직에 가깝게 급강하한다.
+ *   - simulateJump()/jumpReach()는 step()의 이 꺾임 로직을 그대로 복제해 AI가
+ *     착지점을 정확히 예측한다.
  *   - 턴 교대: A가 누르고(추진 중) 있는 동안 B는 못 뛰고, A가 손을 뗐을 때부터
  *     착지해 있는 B가 점프 가능. 공중/매달린 원숭이는 턴을 갖지 못한다.
  *   - 차례가 아닌데 성급하게 누르면 "어이!!" 이벤트(eoi)가 터진다.
- *   - 고무줄: 평소엔 부드러운 장력, 떨어져 매달리면(hanging) 강한 탄성으로
- *     위 원숭이의 점프에 끌려 올라와 발판에 착지하면 구출 성공.
+ *   - 고무줄: 평소엔 U자로 부드럽게 출렁이고, 일정 거리 이상 벌어지면(ratio >
+ *     ROPE_TAUT_START) 점점 팽팽해지며 강성·반발이 커져 탄성 스냅이 살아난다.
+ *     떨어져 매달리면(hanging) 강한 탄성으로 위 원숭이의 점프에 끌려 올라와
+ *     발판에 착지하면 구출 성공.
  * ========================================================================= */
 (function (global) {
   'use strict';
 
   var CFG = {
-    GRAVITY: 3600,            // 손을 뗀 뒤(추진 종료 후) 일반 중력 — 2400에서 +50% (v6: 묵직하게 빨리 떨어지는 낙하감)
+    GRAVITY: 3600,            // 손을 뗀 뒤(추진 종료 후) 일반 중력 — 묵직하게 빨리 떨어지는 낙하감
     MAX_FALL: 1900,
     HALF_W: 14,
     HALF_H: 18,
 
-    /* ── 홀드 점프 ─────────────────────────────────────────── */
-    JUMP_VX: 320,             // 점프 내내 일정한 전진(가로) 속도
-    JUMP_VY: 610,             // 누르는 순간 상승 발사 속도 (일반 중력 2880 +20%에 맞춰 560→610: 최대 홀드 비거리·구출 높이 유지)
+    /* ── 홀드 점프 (v7: 대각선 상승 → 손 떼면 꼭짓점 꺾임 급강하) ─────── */
+    JUMP_VX: 380,             // 누르는 동안 일정한 전진(가로) 속도 (등속)
+    JUMP_VY: 520,             // 누르는 순간 상승 발사 속도
     HOLD_TIME: 0.50,          // 최대 홀드(추진) 시간(초) — 이만큼 누르면 최대 비거리
-    HOLD_GRAVITY: 760,        // 홀드 중 약화된 중력(일반 2880)
+    HOLD_GRAVITY: 120,        // 홀드 중 아주 약한 중력 — 거의 직선에 가까운 대각선 상승
     HOLD_ACCEL_X: 0,          // 홀드 중 전진 가속 없음 — 처음부터 끝까지 등속
     HOLD_VX_MAX: 460,         // 전진 속도 상한(부스트 포함 안전장치, JUMP_VX 이상)
     HOLD_MAX_VY: 420,         // 홀드 중 하강 속도 상한(안전장치)
+    RELEASE_VX_MULT: 0.26,    // v7 꺾임: 손 떼는 순간 가로 속도 ×0.26 (살짝 관성만 남기고 급감)
+    RELEASE_VY_MULT: 0.15,    // v7 꺾임: 아직 상승 중(vy<0)이면 상승 속도를 ×0.15로 끊는다
+    RELEASE_VY_MIN: 40,       // v7 꺾임: 손 떼는 즉시 최소 이만큼은 아래로(하강 시작)
     EOI_COOLDOWN: 0.28,       // "어이!" 연타 방지 쿨다운(초)
 
     /* ── 고무줄(평소) ──────────────────────────────────────── */
-    ROPE_REST: 260,           // 줄 기본 길이(restLength)
+    ROPE_REST: 230,           // 줄 기본 길이(restLength) — 이보다 짧으면 U자로 처짐
     ROPE_MAX: 380,            // 하드 캡
-    ROPE_K: 2.2,              // 선형 장력 계수
-    ROPE_K2: 0.012,           // 2차(비선형) 장력 계수
+    ROPE_K: 2.4,              // 선형 장력 계수 (기본)
+    ROPE_K2: 0.012,           // 2차(비선형) 장력 계수 (기본)
     ROPE_DAMP: 2.2,
+    ROPE_TAUT_START: 0.30,    // 팽팽함(물리 강성 ↑) 시작 비율 (stretch/rest) — 이 이상 벌어지면 조여들기 시작
+    ROPE_TAUT_FULL: 0.65,     // 최대 팽팽함(장력 강성 100%) 도달 비율 (≈ 하드 캡 380px)
+    ROPE_VIS_START: 0.10,     // 시각적 텐션(오렌지빛) 시작 비율 — 물리 강성보다 살짝 먼저 붉게 조여 보인다
+    ROPE_TAUT_K: 3.4,         // 팽팽할 때 추가 선형 강성
+    ROPE_TAUT_K2: 0.022,      // 팽팽할 때 추가 2차 강성
+    ROPE_TAUT_DAMP: 3.5,      // 팽팽할 때 추가 감쇠
+    ROPE_BOUNCE: 1.45,        // 하드 캡 반발 계수 (v7: 튕겨 돌아오는 탄성 ↑, 기존 1.2)
 
     /* ── 매달림 · 구출 ─────────────────────────────────────── */
     HANG_REST: 110,           // 매달렸을 때 고무줄이 조여드는 길이
@@ -63,8 +80,9 @@
   /* ---------------------------------------------------------------------
    *  레벨 데이터 (차지 점프 거리·고무줄 길이에 맞춰 재밸런싱)
    * ------------------------------------------------------------------- */
-  function P(x, y, w, h, kind, move) {
-    return { x: x, y: y, w: w, h: h, kind: kind || 'ground', move: move || null };
+  // v7: style — 'ground'(기본 흙+잔디) · 'pillar'(굵은 흙 기둥) · 'plank'(얇은 나무 판자) · 'blue'(파란 움직이는 발판)
+  function P(x, y, w, h, kind, move, style) {
+    return { x: x, y: y, w: w, h: h, kind: kind || 'ground', move: move || null, style: style || null };
   }
   function B(x, y) { return { x: x, y: y }; }
 
@@ -76,27 +94,27 @@
       P(0,    520, 600, 420, 'ground'),   // 0  출발
       P(720,  520, 420, 420, 'ground'),   // 1  (간격 120)
       P(1260, 480, 360, 460, 'ground'),   // 2  (간격 120, +40)  CP1
-      // ── 구간 2 : 좁은 돌발판 & 바나나 고지대 ────────────
-      P(1740, 480, 150, 26, 'stone'),     // 3  (120)
-      P(2010, 480, 150, 26, 'stone'),     // 4  (120)
-      P(2280, 450, 150, 26, 'stone'),     // 5  (120, +30)
-      P(2550, 450, 320, 420, 'ground'),   // 6  (120)  CP2
-      P(2640, 310, 170, 22, 'stone'),     // 7  보너스 고지대 (+140)
+      // ── 구간 2 : 얇은 나무 판자 · 굵은 흙 기둥 발판 & 바나나 고지대 ──
+      P(1740, 480, 150, 26, 'stone', null, 'plank'),   // 3  (120) 얇은 나무 판자
+      P(2010, 480, 150, 26, 'stone', null, 'pillar'),  // 4  (120) 굵은 흙 기둥
+      P(2280, 450, 150, 26, 'stone', null, 'plank'),   // 5  (120, +30) 얇은 나무 판자
+      P(2550, 450, 320, 420, 'ground'),                // 6  (120)  CP2
+      P(2640, 310, 170, 22, 'stone', null, 'plank'),   // 7  보너스 고지대 (+140) 나무 판자
       // ── 구간 3 : 고무줄 협곡 ────────────────────────────
-      P(2990, 470, 380, 420, 'ground'),   // 8  (120)  CP3
-      P(3570, 470, 420, 440, 'ground'),   // 9  (200, -0)  CP4
-      // ── 구간 4 : 움직이는 통나무 & 리프트 & 오르막 ──────
-      P(4150, 470, 160, 26, 'log', { dx: 60, dy: 0, period: 4.0, phase: 0 }),   // 10 수평 통나무
-      P(4470, 440, 360, 420, 'ground'),                                         // 11 (100~160, +30)
-      P(4950, 320, 130, 24, 'lift', { dx: 0, dy: 130, period: 4.2, phase: 0 }), // 12 상하 리프트 (320↔450)
+      P(2990, 470, 380, 420, 'ground'),                // 8  (120)  CP3
+      P(3510, 470, 420, 440, 'ground'),                // 9  (v7 꺾임 물리에 맞춰 200→140 간격)  CP4
+      // ── 구간 4 : 파란 움직이는 발판 & 리프트 & 오르막 ──────
+      P(4060, 470, 160, 26, 'log', { dx: 50, dy: 0, period: 4.0, phase: 0 }, 'blue'),   // 10 파란 수평 무빙 발판
+      P(4400, 440, 360, 420, 'ground'),                                                 // 11 (130~180, +30)
+      P(4950, 320, 130, 24, 'lift', { dx: 0, dy: 130, period: 4.2, phase: 0 }, 'blue'), // 12 파란 상하 리프트 (320↔450)
       P(5200, 320, 300, 420, 'ground'),                                         // 13 (120)
       P(5680, 290, 420, 420, 'ground'),                                         // 14 (180, +30)  CP5
       // ── 구간 5 : 결승 스퍼트 & 골인 ─────────────────────
       P(6270, 340, 380, 420, 'ground'),   // 15 (170, -50)
       P(6820, 340, 560, 420, 'ground'),   // 16 (170)  결승 아치
       // ── v6: 두 캐릭터가 나란히 설 수 있는 2인용 넓은 움직이는 발판 ──
-      P(5520, 300, 120, 26, 'log', { dx: 30, dy: 0, period: 3.6, phase: 0 }),  // 17 13→14 사이 수평 무빙 통나무 (폭 120)
-      P(6660, 340, 120, 26, 'log', { dx: 25, dy: 0, period: 3.2, phase: 1.0 })  // 18 15→16 사이 수평 무빙 통나무 (폭 120)
+      P(5520, 300, 120, 26, 'log', { dx: 30, dy: 0, period: 3.6, phase: 0 }, 'blue'),   // 17 13→14 사이 파란 수평 무빙 발판 (폭 120)
+      P(6660, 340, 120, 26, 'log', { dx: 25, dy: 0, period: 3.2, phase: 1.0 }, 'blue')   // 18 15→16 사이 파란 수평 무빙 발판 (폭 120)
     ],
     checkpoints: [
       { x: 0,    y: 520, name: '출발',         spawn: [B(150, 502),  B(230, 502)] },
@@ -119,11 +137,11 @@
       // 6 → 8
       [2900, 400], [2935, 360], [3080, 410], [3240, 410],
       // 협곡 8 → 9
-      [3455, 320], [3505, 300], [3550, 360], [3660, 410], [3750, 410], [3930, 410],
+      [3455, 320], [3505, 300], [3522, 362], [3660, 410], [3750, 410], [3930, 410],
       // 9 → 10 → 통나무
       [4070, 330], [4200, 400], [4270, 400],
       // 11 & 11 → 12
-      [4620, 385], [4710, 385], [4865, 390], [4905, 345], [4938, 315],
+      [4620, 385], [4710, 385], [4865, 390], [4905, 345], [4907, 290],
       // 리프트 · 13 · 13 → 14
       [5030, 280], [5140, 255], [5280, 250], [5370, 250], [5460, 250],
       [5540, 250], [5590, 200],
@@ -383,9 +401,10 @@
       if (m.hangCooldown > 0) m.hangCooldown -= dt;
       if (m.eoiCooldown > 0) m.eoiCooldown -= dt;
       if (m.propelling) {
-        if (!wantHold[i] || m.holdTime >= CFG.HOLD_TIME) {
+        if (!wantHold[i] || m.holdTime >= CFG.HOLD_TIME - 1e-9) {
           m.propelling = false;
           m.lastHold = m.holdTime;
+          kinkOnRelease(m);                                     // v7: 꼭짓점에서 뚝! 꺾임
           world.events.push({ type: 'holdEnd', idx: i, hold: m.holdTime, x: m.x, y: m.y });
         }
       }
@@ -470,6 +489,15 @@
     return { vx: CFG.JUMP_VX, vy: CFG.JUMP_VY };
   }
 
+  /* v7: 손을 떼는 순간(propelling true→false) 꼭짓점 꺾임 —
+   *  - 가로 속도를 x0.26으로 줄이고(살짝 관성만 남김)
+   *  - 아직 상승 중(vy<0)이면 상승 속도를 끊고 최소 40px/s 하강으로 즉시 전환
+   *  step()과 simulateJump()/jumpReach()가 같은 함수·같은 순서로 적용한다. */
+  function kinkOnRelease(m) {
+    m.vx *= CFG.RELEASE_VX_MULT;
+    if (m.vy < 0) m.vy = Math.max(m.vy * CFG.RELEASE_VY_MULT, CFG.RELEASE_VY_MIN);
+  }
+
   function startJump(world, i, dt) {
     var m = world.monkeys[i];
     var o = world.monkeys[1 - i];
@@ -502,7 +530,8 @@
     world.jumpCount += 1;
 
     // 매달린 파트너가 있으면 고무줄이 탄성으로 튕겨준다
-    if (o.hanging && !o.kinematic) {
+    // v7: 단, 파트너가 앵커보다 위(발판 위에 떠 내려앉을 상황)라면 튕겨 올리지 않고 그대로 떨어뜨려 착지시킨다
+    if (o.hanging && !o.kinematic && o.y > m.y - 10) {
       if (o.vy > -CFG.HANG_SNAP) o.vy = -CFG.HANG_SNAP;
       o.vx += vx * 0.12;
     }
@@ -516,6 +545,36 @@
   /* ---------------------------------------------------------------------
    *  줄 물리 (고무줄)
    * ------------------------------------------------------------------- */
+  /* v7: 매달림(anyHang)이 아니면 stretch/rest 비율에 따라 팽팽함(텐션) 강성이 점진적으로
+   * 커진다(ROPE_TAUT_START → ROPE_TAUT_FULL). applyRopeSpring과 ropePairStep이
+   * 같은 함수를 써서 시뮬레이션 예측이 실제와 정확히 같도록 한다. */
+  function ropeSpringForce(stretch, rest, anyHang, rv) {
+    if (stretch <= 0) return 0;
+    var k, k2, dampC;
+    if (anyHang) {
+      k = CFG.HANG_K; k2 = CFG.HANG_K2; dampC = CFG.HANG_DAMP;
+    } else {
+      var ratio = stretch / rest;
+      var t = (ratio - CFG.ROPE_TAUT_START) / (CFG.ROPE_TAUT_FULL - CFG.ROPE_TAUT_START);
+      t = t < 0 ? 0 : (t > 1 ? 1 : t);
+      var tt = t * t;
+      k = CFG.ROPE_K + CFG.ROPE_TAUT_K * tt;
+      k2 = CFG.ROPE_K2 + CFG.ROPE_TAUT_K2 * tt;
+      dampC = CFG.ROPE_DAMP + CFG.ROPE_TAUT_DAMP * tt;
+    }
+    var f = k * stretch + k2 * stretch * stretch + (rv > 0 ? dampC * rv : 0);
+    if (f > 6000) f = 6000;
+    return f;
+  }
+  function ropeTautT(ratio) {
+    var t = (ratio - CFG.ROPE_TAUT_START) / (CFG.ROPE_TAUT_FULL - CFG.ROPE_TAUT_START);
+    return t < 0 ? 0 : (t > 1 ? 1 : t);
+  }
+  function ropeTensionVis(ratio) {
+    var t = (ratio - CFG.ROPE_VIS_START) / (CFG.ROPE_TAUT_FULL - CFG.ROPE_VIS_START);
+    return t < 0 ? 0 : (t > 1 ? 1 : t);
+  }
+
   function applyRopeSpring(world, dt) {
     var a = world.monkeys[0], b = world.monkeys[1];
     var dx = b.x - a.x, dy = b.y - a.y;
@@ -526,11 +585,7 @@
     if (stretch <= 0) return;
     var ux = dx / d, uy = dy / d;
     var rv = (b.vx - a.vx) * ux + (b.vy - a.vy) * uy;
-    var k = anyHang ? CFG.HANG_K : CFG.ROPE_K;
-    var k2 = anyHang ? CFG.HANG_K2 : CFG.ROPE_K2;
-    var dampC = anyHang ? CFG.HANG_DAMP : CFG.ROPE_DAMP;
-    var f = k * stretch + k2 * stretch * stretch + (rv > 0 ? dampC * rv : 0);
-    if (f > 6000) f = 6000;
+    var f = ropeSpringForce(stretch, rest, anyHang, rv);
 
     for (var i = 0; i < 2; i++) {
       var m = world.monkeys[i];
@@ -563,11 +618,11 @@
     a.x += ux * excess * wa; a.y += uy * excess * wa;
     b.x -= ux * excess * wb; b.y -= uy * excess * wb;
 
-    // 분리 방향 상대 속도 제거(약한 반발)
+    // 분리 방향 상대 속도 제거(탄성 반발 — v7: ROPE_BOUNCE=1.45로 튕겨 돌아오는 느낌 ↑)
     var rvx = b.vx - a.vx, rvy = b.vy - a.vy;
     var rv = rvx * ux + rvy * uy;
     if (rv > 0) {
-      var j = rv * 1.2;
+      var j = rv * CFG.ROPE_BOUNCE;
       a.vx += ux * j * wa; a.vy += uy * j * wa;
       b.vx -= ux * j * wb; b.vy -= uy * j * wb;
     }
@@ -584,6 +639,10 @@
     world.rope.stretchPx = stretchPx;
     world.rope.ratio = ratio;
     world.rope.pct = Math.min(100, Math.round(ratio * 100));
+    world.rope.tautT = ropeTautT(ratio);
+    world.rope.tension = ropeTensionVis(ratio);   // v7: 시각 텐션 0..1 (붉은/오렌지빛·진동·글로우)
+    world.rope.taut = (ratio > CFG.ROPE_TAUT_START);
+    world.rope.hanging = !!(a.hanging || b.hanging);
     for (var i = 0; i < 2; i++) {
       var bb = computeBoost(world, i);
       var m = world.monkeys[i];
@@ -732,7 +791,7 @@
           m.wasHanging = true;
           m.onGround = false;
           m.standingPlat = -1;
-          if (m.propelling) { m.propelling = false; m.lastHold = m.holdTime; world.events.push({ type: 'holdEnd', idx: i, hold: m.holdTime, x: m.x, y: m.y }); }
+          if (m.propelling) { m.propelling = false; m.lastHold = m.holdTime; kinkOnRelease(m); world.events.push({ type: 'holdEnd', idx: i, hold: m.holdTime, x: m.x, y: m.y }); }
           if (dist > CFG.HANG_LEN) {
             var ux = ddx / dist, uy = ddy / dist;
             m.x = o.x + ux * CFG.HANG_LEN;
@@ -814,13 +873,14 @@
 
     var b = computeBoost(world, i);
     var lv = launchVelocity();
-    var holdSteps = Math.max(0, Math.min(Math.round(CFG.HOLD_TIME / dt), Math.round((holdTime || 0) / dt)));
+    // v7: 실제 입력은 최소 1스텝(누른 순간 이륙한 스텝)은 추진한다 — holdTime 0(탭)도 1스텝.
+    var holdSteps = Math.max(1, Math.min(Math.round(CFG.HOLD_TIME / dt), Math.round((holdTime || 0) / dt)));
     var sm = {
       idx: i, x: m0.x, y: m0.y, vx: lv.vx * b.mult, vy: -lv.vy * b.mult,
       halfW: m0.halfW, halfH: m0.halfH, onGround: false, standingPlat: -1,
       hanging: false, hangTime: 0, hangCooldown: 0, wasHanging: false,
       kinematic: false, jumpSeq: 0, respawnInvuln: 0,
-      propelling: holdSteps > 0, holdTime: 0, holdSteps: holdSteps, boostMultApplied: b.mult
+      propelling: true, holdTime: 0, holdSteps: holdSteps, boostMultApplied: b.mult, lastHold: 0
     };
     if (m0.standingPlat >= 0 && dt > 0) {
       var sp0 = LEVEL.platforms[m0.standingPlat];
@@ -838,6 +898,11 @@
       hanging: !!o0.hanging, hangTime: o0.hangTime || 0, hangCooldown: 0, wasHanging: false,
       kinematic: false, jumpSeq: 0, respawnInvuln: 0
     };
+    // v7: startJump의 매달린 파트너 스냅을 시뮬레이션에도 동일하게 반영 (파트너가 아래 있을 때만)
+    if (so.hanging && so.y > sm.y - 10) {
+      if (so.vy > -CFG.HANG_SNAP) so.vy = -CFG.HANG_SNAP;
+      so.vx += sm.vx * 0.12;
+    }
     // 파트너가 공중이면 실제 궤도를 모르므로 현재 속도로 자유낙하시킨다.
     var sim = { time: world.time, lastJumper: i };
     var platsCache = [];
@@ -854,21 +919,28 @@
       platsCache.length = 0;
       for (var k = 0; k < LEVEL.platforms.length; k++) platsCache.push(platRectAt(LEVEL.platforms[k], sim.time));
 
-      // 홀드 중에는 약화된 중력(가로 속도는 등속), 손을 뗀 뒤엔 일반 중력
+      // 홀드 중에는 아주 약한 중력(가로 속도는 등속), 손을 떼는 스텝에서 step()과 똑같이
+      // kinkOnRelease(꼭지점 꺾임: vx 감쇠 + 상승 속도 끊고 하강 전환)를 적용한 뒤 일반 중력.
       if (!sm.onGround) {
         if (sm.propelling && s < holdSteps) {
           sm.holdTime += dt;
           sm.vy = Math.min(CFG.HOLD_MAX_VY, sm.vy + CFG.HOLD_GRAVITY * dt);
           sm.vx = Math.min(CFG.HOLD_VX_MAX * b.mult, sm.vx + CFG.HOLD_ACCEL_X * b.mult * dt);
         } else {
-          sm.propelling = false;
+          if (sm.propelling) {
+            sm.propelling = false;
+            sm.lastHold = sm.holdTime;
+            kinkOnRelease(sm);
+          }
           sm.vy = Math.min(CFG.MAX_FALL, sm.vy + CFG.GRAVITY * dt);
         }
       }
       if (!so.onGround) so.vy = Math.min(CFG.MAX_FALL, so.vy + (so.hanging ? CFG.GRAVITY * CFG.HANG_GRAVITY_MULT : CFG.GRAVITY) * dt);
+      else so.vy = CFG.GRAVITY * dt;   // 실제 step(): 착지 파트너도 중력 루프에서 vy=GRAVITY*dt를 거친 뒤 moveBody에서 0으로 착지한다(스프링 감쇠항 일치)
 
       // 고무줄 스프링 (sim 전용 페어)
       ropePairStep(sm, so, dt);
+      if (so.onGround) so.vy = 0;
 
       // 이동
       if (so.onGround) {
@@ -963,11 +1035,7 @@
     if (stretch > 0) {
       var ux = dx / d, uy = dy / d;
       var rv = (b.vx - a.vx) * ux + (b.vy - a.vy) * uy;
-      var k = anyHang ? CFG.HANG_K : CFG.ROPE_K;
-      var k2 = anyHang ? CFG.HANG_K2 : CFG.ROPE_K2;
-      var dampC = anyHang ? CFG.HANG_DAMP : CFG.ROPE_DAMP;
-      var f = k * stretch + k2 * stretch * stretch + (rv > 0 ? dampC * rv : 0);
-      if (f > 6000) f = 6000;
+      var f = ropeSpringForce(stretch, rest, anyHang, rv);
       for (var i = 0; i < 2; i++) {
         var m = i === 0 ? a : b;
         if (m.hanging === false && anyHang) {
@@ -994,7 +1062,7 @@
         b.x -= ux2 * excess * wb; b.y -= uy2 * excess * wb;
         var rv2 = (b.vx - a.vx) * ux2 + (b.vy - a.vy) * uy2;
         if (rv2 > 0) {
-          var j = rv2 * 1.2;
+          var j = rv2 * CFG.ROPE_BOUNCE;
           a.vx += ux2 * j * wa; a.vy += uy2 * j * wa;
           b.vx -= ux2 * j * wb; b.vy -= uy2 * j * wb;
         }
@@ -1140,8 +1208,9 @@
     if (world.cleared || ai.kinematic) return input;
 
     // AI가 홀드(추진) 중이면 목표 홀드 시간까지 누르고 있다가 손을 뗀다
+    // v7: 실제 추진 스텝 수가 simulateJump의 holdSteps(= round(target/dt))와 정확히 같도록 +dt/2 여유
     if (ai.propelling) {
-      a.holding = ai.holdTime + dt < a.targetHold;
+      a.holding = ai.holdTime + dt <= a.targetHold + dt * 0.5 + 1e-9;
       input.hold = a.holding;
       return input;
     }
@@ -1222,15 +1291,21 @@
     return best;
   }
   function jumpReach(dy, mult) {
-    // 최대 홀드(만충 추진) 기준 대략적인 수평 도달 거리 (테스트/디버그용)
+    // 최대 홀드(만충 추진) 기준 수평 도달 거리 (테스트/디버그용)
+    // v7: step()/simulateJump()과 똑같이 손을 떼는 스텝(s === steps)에서 kinkOnRelease를 적용
     var m = mult || 1;
     var vx = CFG.JUMP_VX * m, vy = -CFG.JUMP_VY * m;
     var dt = CFG.STEP;
-    var steps = Math.round(CFG.HOLD_TIME / dt);
-    var x = 0, y = 0;
+    var steps = Math.max(1, Math.round(CFG.HOLD_TIME / dt));
+    var x = 0, y = 0, released = false;
     for (var s = 0; s < 600; s++) {
-      if (s < steps) { vy = Math.min(CFG.HOLD_MAX_VY, vy + CFG.HOLD_GRAVITY * dt); vx = Math.min(CFG.HOLD_VX_MAX * m, vx + CFG.HOLD_ACCEL_X * m * dt); }
-      else vy = Math.min(CFG.MAX_FALL, vy + CFG.GRAVITY * dt);
+      if (s < steps) {
+        vy = Math.min(CFG.HOLD_MAX_VY, vy + CFG.HOLD_GRAVITY * dt);
+        vx = Math.min(CFG.HOLD_VX_MAX * m, vx + CFG.HOLD_ACCEL_X * m * dt);
+      } else {
+        if (!released) { released = true; vx *= CFG.RELEASE_VX_MULT; if (vy < 0) vy = Math.max(vy * CFG.RELEASE_VY_MULT, CFG.RELEASE_VY_MIN); }
+        vy = Math.min(CFG.MAX_FALL, vy + CFG.GRAVITY * dt);
+      }
       x += vx * dt; y += vy * dt;
       if (s >= steps && y >= -(dy || 0)) return x;
     }
@@ -1258,7 +1333,9 @@
     platformUnderFoot: platformUnderFoot,
     jumpReach: jumpReach,
     simulateJump: simulateJump,
-    planJump: planJump
+    planJump: planJump,
+    kinkOnRelease: kinkOnRelease,
+    ropeSpringForce: ropeSpringForce
   };
 
   global.MJ = MJ;
