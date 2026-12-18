@@ -143,7 +143,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261218v5');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261218v6');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -184,134 +184,225 @@
   var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
   /* ======================================================================
-   *  픽셀 스프라이트 (도트 원숭이 · 바나나)
-   *  v3: 28×34 세로형 — 머리는 크고 몸통은 슬림하게 "얄상
-   *  하고 귀엽게" 다듬은 실루엣
+   *  원숭이 스프라이트 — v6 치비 2D 벡터 캐릭터 (참고 이미지 스타일)
+   *  굵고 깔끔한 검은 외곽선 · 큰 동그란 머리 · 세로 타원 눈 + 흰 세로 하이라이트
+   *  · 발그레한 볼터치 · 작은 미소 · 머리 위 노란 바나나 2개 · 둥글게 말린 꼬리
+   *  P1: 따뜻한 진갈색 / P2: 어두운 차콜·네이비 (같은 디자인·비율, 털 색만 다름)
    * ==================================================================== */
-  var SPR_W = 28, SPR_H = 34, SPR_SCALE = 1.8, SPR_CX = 14, SPR_FOOT = 32.8;
+  var CHIP_DW = 68, CHIP_DH = 70, CHIP_PADX = 4, CHIP_PADY = 2, CHIP_RES = 4;
+  var CHIP_ANCHOR_X = 30, CHIP_ANCHOR_Y = 64.5;   // 디자인 좌표계의 중심 x · 발바닥 y
+  var CHIP_SCALE = 0.80;                           // 디자인 단위 → 월드 px
+  var SPR_W = 60, SPR_H = 66, SPR_SCALE = CHIP_SCALE, SPR_CX = 30, SPR_FOOT = 64.5;
 
-  var PIX_PALS = [
-    { // P1 : 갈색 꼬마 원숭이
-      body: [168, 95, 51], shade: [134, 69, 31], light: [244, 201, 147], ear: [229, 154, 107],
-      ink: [38, 22, 14], banana: [255, 217, 59], bshine: [255, 244, 170], bd: [214, 160, 26],
-      white: [255, 255, 255], pupil: [26, 18, 14], mouth: [122, 58, 30], cheek: [255, 143, 122]
+  var CHIBI_PALS = [
+    {   // P1 — 따뜻한 진갈색 원숭이 (참고 이미지 색감)
+      fur: '#7b2c1c', furHi: '#93361f', furLo: '#5c1f13', ink: '#1b0d08',
+      skin: '#f79d65', skinHi: '#ffbd8e', skinLo: '#d97b45',
+      blush: 'rgba(255,105,80,0.42)', eye: '#120a08', white: '#ffffff',
+      banana: '#ffd84a', bananaHi: '#fff08c', bananaLo: '#e2a72a', stem: '#7c4a1c',
+      earIn: '#e9854f'
     },
-    { // P2 : 까만 꼬마 원숭이
-      body: [59, 49, 56], shade: [41, 34, 40], light: [238, 192, 138], ear: [201, 143, 95],
-      ink: [24, 18, 22], banana: [255, 217, 59], bshine: [255, 244, 170], bd: [214, 160, 26],
-      white: [255, 255, 255], pupil: [20, 16, 18], mouth: [100, 50, 40], cheek: [255, 150, 130]
+    {   // P2 — 차콜/네이비 원숭이 (같은 디자인·비율, 털 색만 어둡게)
+      fur: '#343a4d', furHi: '#485068', furLo: '#232838', ink: '#0d0f16',
+      skin: '#f7a073', skinHi: '#ffbf95', skinLo: '#d97f4c',
+      blush: 'rgba(255,105,80,0.42)', eye: '#0b0c12', white: '#ffffff',
+      banana: '#ffd84a', bananaHi: '#fff08c', bananaLo: '#e2a72a', stem: '#7c4a1c',
+      earIn: '#e9854f'
     }
   ];
 
+  function chibiEll(g, cx, cy, rx, ry, rot) {
+    g.beginPath();
+    g.ellipse(cx, cy, rx, ry, rot || 0, 0, Math.PI * 2);
+  }
+  function chibiPaint(g, fill, lw, stroke) {
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (lw) { g.lineWidth = lw; g.strokeStyle = stroke; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); }
+  }
+  function chibiStroke(g, pts, lw, col) {
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length - 1; i++) {
+      var xc = (pts[i][0] + pts[i + 1][0]) / 2, yc = (pts[i][1] + pts[i + 1][1]) / 2;
+      g.quadraticCurveTo(pts[i][0], pts[i][1], xc, yc);
+    }
+    var last = pts[pts.length - 1];
+    g.lineTo(last[0], last[1]);
+    g.lineWidth = lw; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.stroke();
+  }
+
+  /* 참고 이미지처럼 머리 위에 얹은 노란 바나나 한 개 (초승달) */
+  function drawHeadBanana(g, pal, cx, cy, len, thick, rot, curve) {
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(rot);
+    var L = len, h = curve;
+    g.beginPath();
+    g.moveTo(-L / 2, h * 0.20);
+    g.bezierCurveTo(-L * 0.30, -h * 0.95, L * 0.18, -h * 1.05, L / 2, -h * 0.42);
+    g.bezierCurveTo(L * 0.30, -h * 0.18, -L * 0.20, -h * 0.12, -L / 2, h * 0.20);
+    g.closePath();
+    chibiPaint(g, pal.banana, thick, pal.ink);
+    g.beginPath();
+    g.moveTo(-L * 0.36, -h * 0.10);
+    g.bezierCurveTo(-L * 0.20, -h * 0.72, L * 0.14, -h * 0.80, L * 0.40, -h * 0.44);
+    g.lineWidth = thick * 0.42; g.strokeStyle = pal.bananaHi; g.lineCap = 'round'; g.stroke();
+    g.beginPath(); g.arc(-L / 2 + 0.9, h * 0.16, thick * 0.42, 0, Math.PI * 2);
+    g.fillStyle = pal.stem; g.fill();
+    g.restore();
+  }
+
+  /* 꼬리: 둥글게 말린 고리 */
+  function drawChibiTail(g, pal, mode) {
+    var pts;
+    if (mode === 'air') {
+      pts = [[22, 50], [15, 53], [8.5, 52], [4.6, 47], [4.6, 40.6], [8.6, 36.4], [13.6, 37.4], [15.4, 41.4], [12.8, 44.0]];
+    } else {
+      // 몸통 왼쪽 뒤에서 나와 왼쪽으로 둥글게 한 바퀴 말린 꼬리
+      pts = [[22, 49], [16, 52.4], [9.6, 52.4], [5.4, 48.4], [4.2, 43], [6.6, 38.2], [11.6, 37.0], [15.4, 39.8], [15.6, 43.8], [12.8, 45.8], [10.4, 44.0]];
+    }
+    chibiStroke(g, pts, 7.2, pal.ink);
+    chibiStroke(g, pts, 4.2, pal.fur);
+    // 꼬리 밝은 결
+    chibiStroke(g, [[pts[2][0], pts[2][1] - 0.4], [pts[3][0] - 0.6, pts[3][1] - 0.4], [pts[4][0] - 0.8, pts[4][1]]], 1.4, pal.furHi);
+  }
+
+  function drawChibiArm(g, pal, sx, sy, hx, hy, handR) {
+    // 굵은 외곽 → 털 → 살구색 손
+    g.beginPath(); g.moveTo(sx, sy); g.lineTo(hx, hy);
+    g.lineWidth = 8.2; g.strokeStyle = pal.ink; g.lineCap = 'round'; g.stroke();
+    g.beginPath(); g.moveTo(sx, sy); g.lineTo(hx, hy);
+    g.lineWidth = 5.2; g.strokeStyle = pal.fur; g.lineCap = 'round'; g.stroke();
+    chibiEll(g, hx, hy, handR, handR, 0); chibiPaint(g, pal.skin, 2.4, pal.ink);
+    chibiEll(g, hx - handR * 0.25, hy - handR * 0.25, handR * 0.38, handR * 0.34, 0); chibiPaint(g, pal.skinHi, 0);
+  }
+
+  function drawChibiLeg(g, pal, lx, rx, feetY) {
+    // 통통한 짧은 다리 (털)
+    chibiEll(g, lx, feetY - 6.5, 4.3, 6.2, -0.06); chibiPaint(g, pal.fur, 2.4, pal.ink);
+    chibiEll(g, rx, feetY - 6.5, 4.3, 6.2, 0.06); chibiPaint(g, pal.fur, 2.4, pal.ink);
+    // 살구색 발
+    chibiEll(g, lx - 0.6, feetY, 4.9, 3.1, -0.08); chibiPaint(g, pal.skin, 2.3, pal.ink);
+    chibiEll(g, rx + 0.6, feetY, 4.9, 3.1, 0.08); chibiPaint(g, pal.skin, 2.3, pal.ink);
+    chibiEll(g, lx - 1.4, feetY - 0.6, 2.0, 1.0, 0); chibiPaint(g, pal.skinHi, 0);
+    chibiEll(g, rx - 0.2, feetY - 0.6, 2.0, 1.0, 0); chibiPaint(g, pal.skinHi, 0);
+  }
+
+  /* 원숭이 한 마리 — pose: 'idle' | 'air' | 'hang' */
+  function drawChibiMonkey(g, pal, pose) {
+    g.save();
+    g.lineJoin = 'round'; g.lineCap = 'round';
+
+    if (pose === 'hang') {
+      // 매달림: 팔을 위로 뻗어 줄을 잡고, 다리는 축 늘어짐 (팔은 머리 위로 그린다)
+      drawChibiTail(g, pal, 'air');
+    } else if (pose === 'air') {
+      // 점프: 팔을 양옆 위로 벌리고 다리는 살짝 모아 앞으로
+      drawChibiTail(g, pal, 'air');
+      drawChibiArm(g, pal, 21.5, 42.5, 12.5, 35.5, 3.1);
+      drawChibiArm(g, pal, 38.5, 42.5, 47.5, 35.5, 3.1);
+    } else {
+      drawChibiTail(g, pal, 'idle');
+    }
+
+    // 다리·발
+    if (pose === 'hang') {
+      drawChibiLeg(g, pal, 26.5, 33.5, 61.5);
+    } else if (pose === 'air') {
+      drawChibiLeg(g, pal, 26.2, 34.6, 61.0);
+    } else {
+      drawChibiLeg(g, pal, 24.8, 35.2, 61.2);
+    }
+
+    // 몸통 (동글동글)
+    chibiEll(g, 30, 45.4, 10.4, 11.8, 0); chibiPaint(g, pal.fur, 2.8, pal.ink);
+    chibiEll(g, 30, 46.4, 6.2, 7.6, 0); chibiPaint(g, pal.furHi, 0, null); g.globalAlpha = 0.28;
+    chibiEll(g, 30, 46.4, 6.2, 7.6, 0); chibiPaint(g, pal.fur, 0, null); g.globalAlpha = 1;
+
+    // 팔 (idle는 몸통 옆에서 아래로)
+    if (pose === 'idle') {
+      drawChibiArm(g, pal, 21.0, 40.8, 16.4, 48.4, 3.1);
+      drawChibiArm(g, pal, 39.0, 40.8, 43.6, 48.4, 3.1);
+    }
+
+    // 머리 뒤쪽 귀 (오른쪽)
+    chibiEll(g, 45.8, 26.2, 5.8, 5.8, 0); chibiPaint(g, pal.fur, 2.6, pal.ink);
+    chibiEll(g, 45.6, 26.4, 3.3, 3.3, 0); chibiPaint(g, pal.earIn, 0);
+
+    // 머리 (큼직한 동그란 머리)
+    chibiEll(g, 30, 23.6, 17.6, 14.8, 0); chibiPaint(g, pal.fur, 2.9, pal.ink);
+    // 머리 윗부분 밝은 털 결
+    g.beginPath(); g.ellipse(26.5, 14.2, 8.5, 3.2, -0.18, Math.PI * 1.05, Math.PI * 1.75);
+    g.lineWidth = 1.8; g.strokeStyle = pal.furHi; g.stroke();
+
+    // 왼쪽 귀 (크고 동그랗게)
+    chibiEll(g, 13.6, 27.4, 6.6, 6.4, 0); chibiPaint(g, pal.fur, 2.7, pal.ink);
+    chibiEll(g, 14.0, 27.6, 3.9, 3.9, 0); chibiPaint(g, pal.earIn, 0);
+    chibiEll(g, 14.6, 27.2, 2.2, 2.2, 0); chibiPaint(g, pal.skinHi, 0); g.globalAlpha = 0.5;
+    chibiEll(g, 14.6, 27.2, 2.2, 2.2, 0); chibiPaint(g, pal.earIn, 0); g.globalAlpha = 1;
+
+    // 머리 위 장난기 있는 털뭉치 (오른쪽 위)
+    g.beginPath();
+    g.moveTo(37.5, 11.5);
+    g.quadraticCurveTo(41.5, 6.2, 44.2, 8.4);
+    g.quadraticCurveTo(43.4, 10.4, 43.6, 12.8);
+    g.quadraticCurveTo(47.2, 7.4, 49.4, 11.2);
+    g.quadraticCurveTo(47.0, 13.6, 45.4, 16.4);
+    g.closePath();
+    chibiPaint(g, pal.fur, 2.6, pal.ink);
+
+    // 얼굴 마스크 (살구색) — 오른쪽 아래로 치우친 큼직한 얼굴
+    g.beginPath();
+    g.moveTo(24.6, 17.2);
+    g.bezierCurveTo(27.5, 14.4, 31.0, 16.2, 33.6, 17.6);
+    g.bezierCurveTo(36.4, 15.2, 41.0, 13.6, 44.6, 16.0);
+    g.bezierCurveTo(48.6, 18.6, 49.8, 24.6, 48.2, 29.4);
+    g.bezierCurveTo(46.4, 34.8, 41.2, 38.2, 35.4, 38.2);
+    g.bezierCurveTo(28.4, 38.2, 23.0, 33.6, 21.8, 27.4);
+    g.bezierCurveTo(21.2, 23.4, 22.4, 19.6, 24.6, 17.2);
+    g.closePath();
+    chibiPaint(g, pal.skin, 0, null);
+
+    // 볼터치 (발그레)
+    chibiEll(g, 26.8, 31.4, 3.4, 2.0, -0.15); chibiPaint(g, pal.blush, 0);
+    chibiEll(g, 44.2, 31.2, 3.0, 1.9, 0.12); chibiPaint(g, pal.blush, 0);
+
+    // 큰 세로 타원 눈 (검은색) + 흰 세로 하이라이트
+    chibiEll(g, 31.8, 26.6, 2.75, 4.5, 0); chibiPaint(g, pal.eye, 0);
+    chibiEll(g, 40.8, 26.8, 2.75, 4.5, 0); chibiPaint(g, pal.eye, 0);
+    chibiEll(g, 31.0, 25.0, 0.95, 2.15, 0); chibiPaint(g, pal.white, 0);
+    chibiEll(g, 40.0, 25.2, 0.95, 2.15, 0); chibiPaint(g, pal.white, 0);
+    // 작은 반짝이 점
+    chibiEll(g, 32.8, 29.0, 0.5, 0.55, 0); chibiPaint(g, pal.white, 0); g.globalAlpha = 0.85;
+    chibiEll(g, 41.8, 29.2, 0.5, 0.55, 0); chibiPaint(g, pal.white, 0); g.globalAlpha = 1;
+
+    // 작은 미소
+    g.beginPath(); g.moveTo(33.6, 32.8); g.quadraticCurveTo(36.2, 35.2, 38.6, 32.9);
+    g.lineWidth = 1.3; g.strokeStyle = pal.ink; g.stroke();
+
+    // 머리 위 노란 바나나 2개 (한 줌으로 겹쳐 얹음)
+    drawHeadBanana(g, pal, 25.6, 11.2, 19.0, 2.5, -0.14, 6.2);
+    drawHeadBanana(g, pal, 31.4, 8.9, 18.6, 2.4, -0.27, 5.6);
+
+    // 매달림: 머리 위로 뻗은 두 팔 (줄을 잡는 자세)
+    if (pose === 'hang') {
+      drawChibiArm(g, pal, 20.5, 40.5, 13.0, 17.0, 3.2);
+      drawChibiArm(g, pal, 39.5, 40.5, 47.0, 17.0, 3.2);
+    }
+
+    g.restore();
+  }
+
+
+  var SPRITES = [null, null];
   function buildMonkeySprite(pal, pose) {
-    var W = SPR_W, H = SPR_H;
     var cv = document.createElement('canvas');
-    cv.width = W; cv.height = H;
+    cv.width = CHIP_DW * CHIP_RES; cv.height = CHIP_DH * CHIP_RES;
     var g = cv.getContext('2d');
-    var img = g.createImageData(W, H);
-    var D = img.data;
-
-    function setPx(x, y, c) {
-      x = Math.round(x); y = Math.round(y);
-      if (x < 0 || y < 0 || x >= W || y >= H) return;
-      var i = (y * W + x) * 4;
-      D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255;
-    }
-    function clearPx(x, y) {
-      x = Math.round(x); y = Math.round(y);
-      if (x < 0 || y < 0 || x >= W || y >= H) return;
-      D[(y * W + x) * 4 + 3] = 0;
-    }
-    function ell(cx, cy, rx, ry, c, isClear) {
-      if (rx <= 0 || ry <= 0) return;
-      var x0 = Math.floor(cx - rx - 1), x1 = Math.ceil(cx + rx + 1);
-      var y0 = Math.floor(cy - ry - 1), y1 = Math.ceil(cy + ry + 1);
-      for (var y = y0; y <= y1; y++) {
-        for (var x = x0; x <= x1; x++) {
-          var nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry;
-          if (nx * nx + ny * ny <= 1) { if (isClear) clearPx(x, y); else setPx(x, y, c); }
-        }
-      }
-    }
-    function rect(x0, y0, x1, y1, c) {
-      for (var y = Math.round(y0); y <= Math.round(y1); y++)
-        for (var x = Math.round(x0); x <= Math.round(x1); x++) setPx(x, y, c);
-    }
-    function thickLine(pts, width, c) {
-      var hw = width / 2;
-      var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
-      for (var i = 0; i < pts.length; i++) {
-        minX = Math.min(minX, pts[i][0]); maxX = Math.max(maxX, pts[i][0]);
-        minY = Math.min(minY, pts[i][1]); maxY = Math.max(maxY, pts[i][1]);
-      }
-      for (var y = Math.floor(minY - hw - 1); y <= Math.ceil(maxY + hw + 1); y++) {
-        for (var x = Math.floor(minX - hw - 1); x <= Math.ceil(maxX + hw + 1); x++) {
-          var px = x + 0.5, py = y + 0.5, ok = false;
-          for (var s = 0; s < pts.length - 1 && !ok; s++) {
-            var ax = pts[s][0], ay = pts[s][1], bx = pts[s + 1][0], by = pts[s + 1][1];
-            var vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay;
-            var L2 = vx * vx + vy * vy || 1e-6;
-            var t = clamp((wx * vx + wy * vy) / L2, 0, 1);
-            var dx = px - (ax + vx * t), dy = py - (ay + vy * t);
-            if (dx * dx + dy * dy <= hw * hw) ok = true;
-          }
-          if (ok) setPx(x, y, c);
-        }
-      }
-    }
-
-    var tail = [[10.6, 26.8], [7.6, 28.0], [5.2, 26.4], [4.3, 23.6], [5.4, 21.6], [7.2, 21.9], [7.7, 23.4]];
-    function shapes(o, lw, fill) {
-      thickLine(tail, lw, fill);
-      ell(7.7, 11.0, 2.4 + o, 2.4 + o, fill);      // 왼쪽 귀
-      ell(20.3, 11.0, 2.4 + o, 2.4 + o, fill);     // 오른쪽 귀
-      if (pose === 'air') {
-        ell(6.3, 16.8, 1.8 + o, 2.3 + o, fill);
-        ell(21.7, 16.8, 1.8 + o, 2.3 + o, fill);
-      } else if (pose === 'hang') {
-        ell(4.6, 5.2, 1.8 + o, 2.3 + o, fill);
-        ell(23.4, 5.2, 1.8 + o, 2.3 + o, fill);
-      } else {
-        ell(9.5, 22.8, 1.6 + o, 2.2 + o, fill);
-        ell(18.5, 22.8, 1.6 + o, 2.2 + o, fill);
-      }
-      ell(14.0, 23.2, 3.8 + o, 5.4 + o, fill);     // 슬림한 몸통
-      ell(11.8, 30.2, 2.2 + o, 1.8 + o, fill);     // 발
-      ell(16.2, 30.2, 2.2 + o, 1.8 + o, fill);
-      ell(14.0, 12.0, 6.1 + o, 6.0 + o, fill);     // 큼직한 머리
-    }
-
-    // 1) 굵은 검정(짙은 잉크) 아웃라인 실루엣
-    shapes(1.1, 4.4, pal.ink);
-    // 2) 몸 색상
-    shapes(0, 2.2, pal.body);
-
-    // 3) 디테일
-    thickLine(tail, 2.2, pal.body);
-    ell(7.6, 11.0, 1.5, 1.5, pal.ear);
-    ell(20.4, 11.0, 1.5, 1.5, pal.ear);
-    ell(14.0, 23.8, 2.4, 3.4, pal.light);        // 배
-    ell(11.8, 30.5, 1.3, 0.8, pal.shade);
-    ell(16.2, 30.5, 1.3, 0.8, pal.shade);
-    ell(14.0, 13.4, 4.4, 3.9, pal.light);        // 얼굴 마스크
-    // 큰 눈 (오른쪽을 바라보는 눈동자 + 반짝이)
-    [11.8, 16.2].forEach(function (ex) {
-      ell(ex, 12.0, 2.0, 2.1, pal.white);
-      ell(ex + 0.5, 12.2, 1.1, 1.3, pal.pupil);
-      rect(Math.floor(ex - 0.7), 11, Math.floor(ex - 0.3), 11, pal.white);
-    });
-    ell(10.1, 14.8, 1.15, 0.85, pal.cheek);       // 볼
-    ell(17.9, 14.8, 1.15, 0.85, pal.cheek);
-    thickLine([[13.2, 15.2], [14.0, 16.0], [14.8, 15.2]], 1, pal.mouth);
-    // 머리 위 노란 바나나 (초승달)
-    ell(14.0, 4.0, 5.0 + 1.0, 2.8 + 1.0, pal.ink);
-    ell(14.0, 4.1, 5.0, 2.8, pal.banana);
-    ell(15.6, 5.6, 4.3, 1.8, pal.body);           // 아랫-오른쪽 파내기(초승달 모양)
-    ell(8.9, 4.9, 1.2, 0.9, pal.bd);              // 꼭지(어두운 끝)
-    ell(18.9, 5.6, 1.0, 0.8, pal.bd);
-    thickLine([[11.6, 2.2], [16.2, 2.2]], 1, pal.bshine);
-
-    g.putImageData(img, 0, 0);
+    g.scale(CHIP_RES, CHIP_RES);
+    g.translate(CHIP_PADX, CHIP_PADY);
+    drawChibiMonkey(g, pal, pose);
     return cv;
   }
 
@@ -361,9 +452,9 @@
   function buildSprites() {
     for (var i = 0; i < 2; i++) {
       SPRITES[i] = {
-        idle: buildMonkeySprite(PIX_PALS[i], 'idle'),
-        air: buildMonkeySprite(PIX_PALS[i], 'air'),
-        hang: buildMonkeySprite(PIX_PALS[i], 'hang')
+        idle: buildMonkeySprite(CHIBI_PALS[i], 'idle'),
+        air: buildMonkeySprite(CHIBI_PALS[i], 'air'),
+        hang: buildMonkeySprite(CHIBI_PALS[i], 'hang')
       };
     }
     BANANA_SPRITE = buildBananaSprite();
@@ -969,14 +1060,13 @@
     }
 
     g.save();
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = true;
     g.translate(x + jx, y + bob);
     if (rot) g.rotate(rot);
     g.scale(sqx, sqy);
-    // 스프라이트의 발(SPR_FOOT행)이 m.y+halfH(18)에 오도록 매핑
-    g.drawImage(spr, -(SPR_CX * s), 18 - SPR_FOOT * s, SPR_W * s, SPR_H * s);
+    // 스프라이트의 발바닥(디자인 y=64.5)이 m.y+halfH+1 에 오도록 매핑
+    g.drawImage(spr, -(CHIP_ANCHOR_X + CHIP_PADX) * s, 19 - (CHIP_ANCHOR_Y + CHIP_PADY) * s, CHIP_DW * s, CHIP_DH * s);
     g.restore();
-    g.imageSmoothingEnabled = true;
     g.globalAlpha = 1;
 
     // 매달림 땀방울
@@ -1005,10 +1095,12 @@
   }
 
   /* ======================================================================
-   *  공중 이동 잔상 · 궤적
+   *  공중 궤적 — 참고 이미지처럼 원숭이 뒤로 이어지는 흰색 테이퍼드 아치 리본
+   *  (반투명 원숭이 스프라이트 잔상은 사용하지 않는다)
    * ==================================================================== */
-  var TRAIL_LIFE = 0.36;       // 잔상 한 점이 사라지기까지(초)
-  var TRAIL_INTERVAL = 0.03;   // 기록 간격(초) — 0.36초 / 0.03 ≈ 최대 12점
+  var TRAIL_LIFE = 0.46;       // 궤적 한 점이 사라지기까지(초)
+  var TRAIL_MAX = 34;          // 최대 기록 점 수
+  var TRAIL_WIDTH = 27;        // 원숭이 뒤쪽(최신)에서의 최대 리본 폭(px)
 
   function resetTrails() {
     if (!State.trails) { State.trails = [[], []]; State.trailAcc = [0, 0]; return; }
@@ -1027,12 +1119,12 @@
         if (tr[k].age >= TRAIL_LIFE) tr.splice(k, 1);
       }
       var air = !m.onGround && !m.hanging;
-      if (!air) { State.trailAcc[i] = 0; continue; }
-      State.trailAcc[i] += dt;
-      if (State.trailAcc[i] >= TRAIL_INTERVAL) {
-        State.trailAcc[i] = 0;
-        tr.push({ x: m.x, y: m.y, age: 0, rot: clamp(m.vy / 2600, -0.1, 0.13), prop: !!m.propelling });
-        if (tr.length > 14) tr.shift();
+      if (!air) continue;
+      var last = tr.length ? tr[tr.length - 1] : null;
+      var px = m.x, py = m.y - 7;   // 몸통 뒤쪽(머리·어깨 높이)에서 리본이 이어짐
+      if (!last || Math.abs(last.x - px) + Math.abs(last.y - py) > 1.2) {
+        tr.push({ x: px, y: py, age: 0 });
+        if (tr.length > TRAIL_MAX) tr.shift();
       }
     }
   }
@@ -1040,37 +1132,66 @@
   function drawMonkeyTrail(m, t) {
     if (!State.trails) return;
     var tr = State.trails[m.idx];
-    if (!tr || !tr.length) return;
+    var n = tr ? tr.length : 0;
+    if (n < 3) return;
     var g = ctx;
-    var spr = SPRITES[m.idx].air;
-    var s = SPR_SCALE;
-    // 1) 은은한 이동 궤적 — 오래된 점일수록 엷고 가늘게
-    g.save();
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    g.strokeStyle = m.idx === 0 ? '#ffe2ad' : '#dccbff';
-    for (var k = 1; k < tr.length; k++) {
-      var a0 = tr[k - 1], a1 = tr[k];
-      var ratio = clamp(1 - (a0.age + a1.age) / 2 / TRAIL_LIFE, 0, 1);
-      g.globalAlpha = 0.22 * ratio;
-      g.lineWidth = 2 + 8 * ratio;
-      g.beginPath(); g.moveTo(a0.x, a0.y); g.lineTo(a1.x, a1.y); g.stroke();
-    }
-    // 2) 반투명 잔상(afterimage) — 최근 위치일수록 진하게
-    g.imageSmoothingEnabled = false;
-    for (var i = 0; i < tr.length; i++) {
+    var newest = tr[n - 1];
+    var newestFade = clamp(1 - newest.age / 0.30, 0, 1);   // 착지 후엔 빠르게 사라진다
+    if (newestFade <= 0.01) return;
+
+    // 각 점의 접선→법선과 폭(꼬리 끝 0 → 원숭이 쪽 최대)을 계산
+    var P = [], L = [], R = [];
+    for (var i = 0; i < n; i++) {
       var p = tr[i];
-      var r2 = clamp(1 - p.age / TRAIL_LIFE, 0, 1);
-      var alpha = 0.36 * r2 * r2;
-      if (alpha < 0.02) continue;
-      g.globalAlpha = alpha;
-      g.save();
-      g.translate(p.x, p.y);
-      if (p.rot) g.rotate(p.rot);
-      g.drawImage(spr, -(SPR_CX * s), 18 - SPR_FOOT * s, SPR_W * s, SPR_H * s);
-      g.restore();
+      var a = tr[Math.max(0, i - 1)], b = tr[Math.min(n - 1, i + 1)];
+      var tx = b.x - a.x, ty = b.y - a.y;
+      var tl = Math.hypot(tx, ty) || 1;
+      var nx = -ty / tl, ny = tx / tl;
+      var u = i / (n - 1);
+      var w = TRAIL_WIDTH * Math.pow(u, 1.45);          // 뾰족하고 가는 시작 → 부드럽게 넓어지는 테이퍼
+      P.push({ x: p.x, y: p.y, nx: nx, ny: ny, w: w });
+      L.push([p.x + nx * w * 0.5, p.y + ny * w * 0.5]);
+      R.push([p.x - nx * w * 0.5, p.y - ny * w * 0.5]);
     }
+
+    function ribbonPath(scaleW) {
+      g.beginPath();
+      g.moveTo(P[0].x, P[0].y);          // 꼬리 끝(폭 0 → 뾰족)
+      for (var i = 1; i < n; i++) {
+        var lx = P[i].x + (L[i][0] - P[i].x) * scaleW, ly = P[i].y + (L[i][1] - P[i].y) * scaleW;
+        g.lineTo(lx, ly);
+      }
+      // 원숭이 몸 뒤쪽 끝은 살짝 둥글게 마무리한다 (스프라이트 뒤에 가려짐)
+      var eL = [newest.x + (L[n - 1][0] - newest.x) * scaleW, newest.y + (L[n - 1][1] - newest.y) * scaleW];
+      var eR = [newest.x + (R[n - 1][0] - newest.x) * scaleW, newest.y + (R[n - 1][1] - newest.y) * scaleW];
+      g.quadraticCurveTo(newest.x + (eL[0] - newest.x) * 1.25, newest.y + (eL[1] - newest.y) * 1.25, eR[0], eR[1]);
+      for (var j = n - 1; j >= 0; j--) {
+        var rx = P[j].x + (R[j][0] - P[j].x) * scaleW, ry = P[j].y + (R[j][1] - P[j].y) * scaleW;
+        g.lineTo(rx, ry);
+      }
+      g.closePath();
+    }
+
+    function ribbonGrad(strength) {
+      // x가 항상 증가하므로 꼬리→원숭이 방향으로 매끄럽게 진해지는 그라데이션
+      var gx0 = tr[0].x, gy0 = tr[0].y, gx1 = newest.x, gy1 = newest.y;
+      var gr = g.createLinearGradient(gx0, gy0, gx1, gy1);
+      function a(v) { return 'rgba(255,255,255,' + (v * strength * newestFade).toFixed(3) + ')'; }
+      gr.addColorStop(0, 'rgba(255,255,255,0)');
+      gr.addColorStop(0.16, a(0.22));
+      gr.addColorStop(0.5, a(0.68));
+      gr.addColorStop(0.85, a(0.94));
+      gr.addColorStop(1, a(0.98));
+      return gr;
+    }
+
+    g.save();
+    // 1) 바깥 광채(살짝 넓고 옅게) → 2) 선명한 흰색 리본 본체
+    ribbonPath(1.5);
+    g.fillStyle = ribbonGrad(0.28); g.fill();
+    ribbonPath(1.0);
+    g.fillStyle = ribbonGrad(1.0); g.fill();
     g.restore();
-    g.imageSmoothingEnabled = true;
     g.globalAlpha = 1;
   }
 

@@ -17,7 +17,7 @@
   'use strict';
 
   var CFG = {
-    GRAVITY: 2880,            // 손을 뗀 뒤(추진 종료 후) 일반 중력 — 2400에서 +20% (묵직하게 빨리 떨어지는 낙하감)
+    GRAVITY: 3600,            // 손을 뗀 뒤(추진 종료 후) 일반 중력 — 2400에서 +50% (v6: 묵직하게 빨리 떨어지는 낙하감)
     MAX_FALL: 1900,
     HALF_W: 14,
     HALF_H: 18,
@@ -47,6 +47,7 @@
     HANG_DAMP: 2.6,
     HANG_ANCHOR_FACTOR: 0.08, // 위 원숭이(앵커)가 받는 반동 비율
     HANG_SNAP: 250,           // 위 원숭이가 점프할 때 매달린 쪽이 받는 탄성 튕김
+    HANG_GRAVITY_MULT: 0.5,   // 매달린 원숭이에 작용하는 유효 중력 배율 — 고무줄이 무게를 받쳐줘 강한 중력(3600)에서도 구출 점프가 가능하도록
     HANG_COOLDOWN: 0.35,
     DEATH_Y: 700,             // 데드존
 
@@ -92,7 +93,10 @@
       P(5680, 290, 420, 420, 'ground'),                                         // 14 (180, +30)  CP5
       // ── 구간 5 : 결승 스퍼트 & 골인 ─────────────────────
       P(6270, 340, 380, 420, 'ground'),   // 15 (170, -50)
-      P(6820, 340, 560, 420, 'ground')    // 16 (170)  결승 아치
+      P(6820, 340, 560, 420, 'ground'),   // 16 (170)  결승 아치
+      // ── v6: 두 캐릭터가 나란히 설 수 있는 2인용 넓은 움직이는 발판 ──
+      P(5520, 300, 120, 26, 'log', { dx: 30, dy: 0, period: 3.6, phase: 0 }),  // 17 13→14 사이 수평 무빙 통나무 (폭 120)
+      P(6660, 340, 120, 26, 'log', { dx: 25, dy: 0, period: 3.2, phase: 1.0 })  // 18 15→16 사이 수평 무빙 통나무 (폭 120)
     ],
     checkpoints: [
       { x: 0,    y: 520, name: '출발',         spawn: [B(150, 502),  B(230, 502)] },
@@ -420,7 +424,8 @@
         var bm = m.boostMultApplied || 1;
         m.vx = Math.min(CFG.HOLD_VX_MAX * bm, m.vx + CFG.HOLD_ACCEL_X * bm * dt);
       } else {
-        m.vy = Math.min(CFG.MAX_FALL, m.vy + CFG.GRAVITY * dt);
+        var gm = m.hanging ? CFG.GRAVITY * CFG.HANG_GRAVITY_MULT : CFG.GRAVITY;
+        m.vy = Math.min(CFG.MAX_FALL, m.vy + gm * dt);
       }
     }
 
@@ -548,8 +553,9 @@
     if (d <= maxLen) return;
     var ux = dx / d, uy = dy / d;
     var excess = d - maxLen;
-    var wa = a.kinematic ? 0 : (a.hanging ? 1 : (a.onGround ? 0 : 1));
-    var wb = b.kinematic ? 0 : (b.hanging ? 1 : (b.onGround ? 0 : 1));
+    // v6: 매달린 파트너를 끌어올릴 때는 점프한 쪽(앵커)이 덜 끌려가도록 무게를 낮춘다 (구출이 막히지 않게)
+    var wa = a.kinematic ? 0 : (a.hanging ? 1 : (a.onGround ? 0 : (anyHang ? 0.25 : 1)));
+    var wb = b.kinematic ? 0 : (b.hanging ? 1 : (b.onGround ? 0 : (anyHang ? 0.25 : 1)));
     var sum = wa + wb;
     if (sum <= 0) return;
     wa /= sum; wb /= sum;
@@ -690,9 +696,10 @@
         if (m.y > dm + 220) { m.y = dm + 220; if (m.vy > 0) m.vy = 0; }
 
         // 발판과의 충돌: 위에서 끌려 올라오면 착지, 옆벽이면 밀어내기
+        // (moveBody와 같은 0.5px 안쪽 여유를 써서 모서리에 걸친 채 '착지→다음 스텝에 추락'하지 않게 한다)
         for (var k = 0; k < plats.length; k++) {
           var p = plats[k];
-          if (m.x + m.halfW > p.x && m.x - m.halfW < p.x + p.w &&
+          if (m.x + m.halfW > p.x + 0.5 && m.x - m.halfW < p.x + p.w - 0.5 &&
               m.y + m.halfH > p.y && m.y - m.halfH < p.y + p.h) {
             if (m.y < p.y) {
               m.y = p.y - m.halfH; m.vy = 0; m.vx = 0; m.onGround = true; m.standingPlat = p.id;
@@ -838,6 +845,8 @@
     var maxSteps = Math.ceil(maxT / dt);
     var hitPlatform = null;
     var partnerRescued = false;   // 매달려 있던 파트너가 이 점프 중 발판에 착지했는지
+    var smLanded = false, smLandRes = null, smLandT = 0;
+    var rescueWait = opts.rescueWait == null ? 0.8 : opts.rescueWait;   // 점프한 쪽이 먼저 착지한 뒤에도 매달린 파트너의 구출 착지를 지켜보는 시간
 
     for (var s = 0; s < maxSteps; s++) {
       sim.time += dt; t += dt;
@@ -846,15 +855,17 @@
       for (var k = 0; k < LEVEL.platforms.length; k++) platsCache.push(platRectAt(LEVEL.platforms[k], sim.time));
 
       // 홀드 중에는 약화된 중력(가로 속도는 등속), 손을 뗀 뒤엔 일반 중력
-      if (sm.propelling && s < holdSteps) {
-        sm.holdTime += dt;
-        sm.vy = Math.min(CFG.HOLD_MAX_VY, sm.vy + CFG.HOLD_GRAVITY * dt);
-        sm.vx = Math.min(CFG.HOLD_VX_MAX * b.mult, sm.vx + CFG.HOLD_ACCEL_X * b.mult * dt);
-      } else {
-        sm.propelling = false;
-        sm.vy = Math.min(CFG.MAX_FALL, sm.vy + CFG.GRAVITY * dt);
+      if (!sm.onGround) {
+        if (sm.propelling && s < holdSteps) {
+          sm.holdTime += dt;
+          sm.vy = Math.min(CFG.HOLD_MAX_VY, sm.vy + CFG.HOLD_GRAVITY * dt);
+          sm.vx = Math.min(CFG.HOLD_VX_MAX * b.mult, sm.vx + CFG.HOLD_ACCEL_X * b.mult * dt);
+        } else {
+          sm.propelling = false;
+          sm.vy = Math.min(CFG.MAX_FALL, sm.vy + CFG.GRAVITY * dt);
+        }
       }
-      if (!so.onGround) so.vy = Math.min(CFG.MAX_FALL, so.vy + CFG.GRAVITY * dt);
+      if (!so.onGround) so.vy = Math.min(CFG.MAX_FALL, so.vy + (so.hanging ? CFG.GRAVITY * CFG.HANG_GRAVITY_MULT : CFG.GRAVITY) * dt);
 
       // 고무줄 스프링 (sim 전용 페어)
       ropePairStep(sm, so, dt);
@@ -872,15 +883,30 @@
       } else {
         moveBody(so, platsCache, dt);
       }
-      var ev = moveBody(sm, platsCache, dt);
-      if (sm.onGround) {
-        hitPlatform = sm.standingPlat;
-        return { landPlat: hitPlatform, landX: sm.x, landY: sm.y, time: t, hold: holdTime, mult: b.mult, rescued: partnerRescued };
+      if (!sm.onGround) {
+        var ev = moveBody(sm, platsCache, dt);
+        if (sm.onGround) {
+          hitPlatform = sm.standingPlat;
+          smLandT = t;
+          smLandRes = { landPlat: hitPlatform, landX: sm.x, landY: sm.y, time: t, hold: holdTime, mult: b.mult, rescued: false };
+          if (!so.hanging) { smLandRes.rescued = partnerRescued; return smLandRes; }
+          smLanded = true;   // 매달린 파트너가 뒤따라 착지(구출)하는지 잠시 더 지켜본다
+        }
+      } else if (t - smLandT > rescueWait) {
+        smLandRes.rescued = partnerRescued;
+        return smLandRes;
       }
 
       // 매달림 / 구출 (시뮬레이션용 간이 처리)
       for (var q = 0; q < 2; q++) {
         var mm = q === 0 ? sm : so, oo = q === 0 ? so : sm;
+        if (mm.hanging && mm.onGround) {
+          // moveBody가 이미 발판에 착지시킨 경우 (실제 step의 handleHang과 같은 정리)
+          mm.hanging = false; mm.wasHanging = true;
+          if (mm === sm) return { landPlat: mm.standingPlat, landX: sm.x, landY: sm.y, time: t, hold: holdTime, mult: b.mult, rescued: partnerRescued };
+          partnerRescued = true;
+          if (smLanded && smLandRes) { smLandRes.rescued = true; return smLandRes; }
+        }
         if (mm.hanging) {
           var dxh = mm.x - oo.x, dyh = mm.y - oo.y;
           var dh = Math.hypot(dxh, dyh) || 1;
@@ -896,13 +922,14 @@
           // 발판 착지(구출)
           for (var kk = 0; kk < platsCache.length; kk++) {
             var pk = platsCache[kk];
-            if (mm.x + mm.halfW > pk.x && mm.x - mm.halfW < pk.x + pk.w &&
+            if (mm.x + mm.halfW > pk.x + 0.5 && mm.x - mm.halfW < pk.x + pk.w - 0.5 &&
                 mm.y + mm.halfH > pk.y && mm.y - mm.halfH < pk.y + pk.h) {
               if (mm.y < pk.y) {
                 mm.y = pk.y - mm.halfH; mm.vy = 0; mm.vx = 0;
                 mm.onGround = true; mm.standingPlat = pk.id; mm.hanging = false;
                 if (mm === sm) return { landPlat: pk.id, landX: sm.x, landY: sm.y, time: t, hold: holdTime, mult: b.mult, rescued: partnerRescued };
                 partnerRescued = true;   // 매달려 있던 파트너가 발판에 착지 → 구출 성공
+                if (smLanded && smLandRes) { smLandRes.rescued = true; return smLandRes; }
               } else {
                 if (mm.x < pk.x + pk.w * 0.5) { mm.x = pk.x - mm.halfW; if (mm.vx > 0) mm.vx = 0; }
                 else { mm.x = pk.x + pk.w + mm.halfW; if (mm.vx < 0) mm.vx = 0; }
@@ -923,6 +950,7 @@
         return { landPlat: -1, landX: sm.x, landY: sm.y, time: t, hold: holdTime, mult: b.mult, dead: true, rescued: partnerRescued };
       }
     }
+    if (smLanded && smLandRes) { smLandRes.rescued = partnerRescued; return smLandRes; }
     return { landPlat: -1, landX: sm.x, landY: sm.y, time: t, hold: holdTime, mult: b.mult, timeout: true, rescued: partnerRescued };
   }
 
@@ -957,7 +985,8 @@
     if (d > maxLen) {
       var ux2 = dx / d, uy2 = dy / d;
       var excess = d - maxLen;
-      var wa = a.onGround ? 0 : 1, wb = b.onGround ? 0 : 1;
+      var wa = a.onGround ? 0 : (anyHang ? 0.25 : 1), wb = b.onGround ? 0 : (anyHang ? 0.25 : 1);
+      if (a.hanging) wa = 1; if (b.hanging) wb = 1;
       var sum = wa + wb;
       if (sum > 0) {
         wa /= sum; wb /= sum;
@@ -995,9 +1024,17 @@
     var partnerHanging = !!o.hanging;
     var cands = [], outs = [];
     var h;
-    // 후보 홀드 시간 스캔 (0.00 ~ HOLD_TIME, 0.02초 간격)
+    // 후보 홀드 시간 스캔 (0.00 ~ HOLD_TIME, 0.02초 간격 + 2/3·0.65 게이지 경계값)
+    var holdList = [];
     for (h = 0; h <= CFG.HOLD_TIME + 1e-6; h += 0.02) {
-      var ht = Math.min(CFG.HOLD_TIME, Math.round(h * 100) / 100);
+      holdList.push(Math.min(CFG.HOLD_TIME, Math.round(h * 100) / 100));
+    }
+    var _tg = Math.round(CFG.HOLD_TIME * (2 / 3) * 1000) / 1000;   // ≈ 0.333s
+    var _lg = Math.round(CFG.HOLD_TIME * 0.65 * 1000) / 1000;      // ≈ 0.325s
+    if (holdList.indexOf(_tg) < 0) holdList.push(_tg);
+    if (holdList.indexOf(_lg) < 0) holdList.push(_lg);
+    for (var hi = 0; hi < holdList.length; hi++) {
+      var ht = holdList[hi];
       var out = simulateJump(world, i, ht);
       if (!out) continue;
       outs.push({ hold: ht, out: out });
@@ -1043,11 +1080,34 @@
     }
 
     // 1) 매달린 파트너 구출 최우선
+    //    v6: 장력을 팽팽하게 거는 '긴 홀드 점프'를 우선한다.
+    //      - 구출 성공 + 안전 착지(양쪽 여유) + 홀드 >= 2/3 게이지에 가장 높은 가산점
+    //      - 그보다 약간 짧아도 0.65 게이지 이상인 긴 점프를 다음 순위로
+    //      - 구출 성공 후보가 여럿이면 2/3 게이지 근처~그 이상 중 더 멀리·더 길게
     if (partnerHanging) {
       var resc = [];
       for (var r = 0; r < cands.length; r++) if (cands[r].rescued) resc.push(cands[r]);
-      var rb = pick(resc);
-      if (rb) return toPlan(refine(rb), { rescue: true });
+      if (resc.length) {
+        var longMin = CFG.HOLD_TIME * 0.65;        // ≈ 0.325s
+        var twoThird = CFG.HOLD_TIME * (2 / 3);    // ≈ 0.333s
+        function rescueScore(c) {
+          var safe = (c.roomR >= 22 && c.roomL >= 6);
+          var sc = safe ? 100 : 0;
+          if (c.hold >= twoThird - 1e-6) sc += 60;        // 2/3 게이지 이상 장력
+          else if (c.hold >= longMin - 1e-6) sc += 35;    // 0.65 게이지 이상 긴 점프
+          else sc += 20 * (c.hold / longMin);             // 짧은 점프는 낮은 가중치
+          sc += c.hold * 24;                              // 같은 등급이면 더 긴 홀드
+          sc += (c.x - m.x) * 0.02;                       // 더 앞쪽 착지
+          return sc;
+        }
+        resc.sort(function (a, b) { return rescueScore(b) - rescueScore(a); });
+        var rb = resc[0];
+        // 2/3 게이지 이상으로 고른 구출 점프는 여유가 있어도 홀드를 2/3 아래로 줄이지 않는다
+        if (rb.hold >= twoThird - 1e-6) {
+          return toPlan(rb, { rescue: true, tension: true });
+        }
+        return toPlan(refine(rb), { rescue: true });
+      }
     }
 
     // 2) 전진 착지 후보 (오른쪽으로 8px 이상)
