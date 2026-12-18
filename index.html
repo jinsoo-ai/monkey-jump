@@ -19,8 +19,8 @@
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임.">
 <meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="eoi.mp3?v=20261218v9" as="audio">
-<link rel="stylesheet" href="style.css?v=20261218v9">
+<link rel="preload" href="eoi.mp3?v=20261218v10" as="audio">
+<link rel="stylesheet" href="style.css?v=20261218v10">
 </head>
 <body>
 <div id="app">
@@ -50,11 +50,12 @@
   <div id="help-pop" class="hidden" role="dialog" aria-label="도움말">
     <b>화면 아무 곳이나 누르면 점프!</b>
     <span>길게 누르면 완만한 사선 상승, 떼면 앞으로 사선 하강 · 줄이 팽팽하면 탄성으로 튕겨요</span>
-    <span>번갈아 점프 · 매달리면 파트너가 구출</span>
+    <span>🐵 1인 플레이: 손을 떼면 턴이 넘어가 P1·P2를 내가 번갈아 조작</span>
+    <span>번갈아 점프 · 매달리면 다른 원숭이 점프로 구출</span>
     <span>PC: Space/↑/W · R 체크포인트 · M 음소거</span>
   </div>
 
-  <!-- v8: 하단 홀드 게이지 바(#chargebar) 제거 / v9: 고화질 카툰 렌더링·카메라 Y 고정·효과음 개선 -->
+  <!-- v8: 하단 홀드 게이지 바(#chargebar) 제거 / v9: 고화질 카툰 렌더링·카메라 Y 고정·효과음 개선 / v10: 측면 카툰 원숭이·1인 플레이·플레이어별 중앙 카메라 -->
 
   <div id="toasts" aria-live="polite"></div>
 
@@ -65,15 +66,15 @@
     <div class="lobby-card">
       <div class="logo">🐒</div>
       <h1>몽키 점프</h1>
-      <p class="tagline">누르면 바로 점프! 누르고 있으면 더 멀리! <b>원버튼 2인 협동</b> 정글 점프!</p>
+      <p class="tagline">누르면 바로 점프! 누르고 있으면 더 멀리! <b>1인 플레이</b>와 <b>2인 온라인 협동</b> 정글 점프!</p>
 
       <div class="howto">
         <div class="how"><span>👆</span><div><b>누르면 바로 점프</b><small>누르는 순간 즉시 이륙!</small></div></div>
         <div class="how"><span>🚀</span><div><b>누르고 있으면 사선 상승</b><small>손 떼면 앞으로 미끄러지듯 사선 하강!</small></div></div>
-        <div class="how"><span>🔁</span><div><b>번갈아 점프</b><small>손을 떼는 순간 턴이 상대에게!</small></div></div>
+        <div class="how"><span>🔁</span><div><b>번갈아 점프</b><small>손을 떼면 턴이 넘어가요 — 1인 플레이는 P1·P2를 내가 번갈아!</small></div></div>
         <div class="how"><span>🤝</span><div><b>줄에 끌리는 탄성 협동!</b><small>앞서면 줄이 당기고, 뒤처지면 줄이 이끌어 줘요</small></div></div>
         <div class="how"><span>🪢</span><div><b>고무줄 구출</b><small>매달린 친구는 위 친구 점프로!</small></div></div>
-        <div class="how"><span>😤</span><div><b>성급하면 “어이!!”</b><small>내 차례 아닐 때 누르면 어이!</small></div></div>
+        <div class="how"><span>😤</span><div><b>성급하면 “어이!!”</b><small>내 차례 아닐 때 누르면 어이! (2인 온라인)</small></div></div>
       </div>
 
       <label class="field">
@@ -81,7 +82,7 @@
         <input id="nickname" type="text" maxlength="10" placeholder="예: 몽키왕" autocomplete="off" autocapitalize="off" spellcheck="false">
       </label>
 
-      <button id="btn-practice" class="btn primary big">🤖 혼자 연습하기 <small>(AI 파트너)</small></button>
+      <button id="btn-practice" class="btn primary big">🐵 1인 플레이 <small>(혼자 두 마리 조작)</small></button>
 
       <div class="online-row">
         <button id="btn-create" class="btn accent">🎮 방 만들기</button>
@@ -133,7 +134,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261218v9" defer></script>
-<script src="game.js?v=20261218v9" defer></script>
+<script src="engine.js?v=20261218v10" defer></script>
+<script src="game.js?v=20261218v10" defer></script>
 </body>
 </html>

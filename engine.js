@@ -1,5 +1,5 @@
 /* =========================================================================
- *  🐒 몽키 점프 v9 — 게임 엔진 (홀드 점프 · 완만한 사선 상승/사선 낙하 · 턴 교대 · "어이!" · 고무줄 탄성 물리 · AI)
+ *  🐒 몽키 점프 v10 — 게임 엔진 (홀드 점프 · 완만한 사선 상승/사선 낙하 · 턴 교대 · "어이!" · 고무줄 탄성 물리 · AI)
  *  DOM 비의존 순수 로직. 브라우저와 헤드리스 테스트(QuickJS)에서 함께 쓴다.
  *
  *  v9 핵심 (줄 장력·영향 보완 — 참고 영상 f_003·f_050·f_070·f_090 재분석)
@@ -203,7 +203,8 @@
 
   function createWorld(opts) {
     opts = opts || {};
-    var mode = opts.mode || 'practice'; // 'practice' | 'host' | 'guest'
+    var mode = opts.mode || 'practice'; // 'solo'(1인 플레이) | 'practice'(구 연습 모드) | 'host' | 'guest'
+    var isSolo = mode === 'solo';
     var world = {
       mode: mode,
       localIndex: opts.localIndex == null ? 0 : opts.localIndex,
@@ -231,7 +232,8 @@
       lastJumper: 1,                              // 1 → P1부터 시작
       jumpCount: 0,
       turnOwner: 0,                               // -1 없음, 0/1
-      aiEnabled: opts.ai !== false                // 테스트에서는 AI 끄기 가능
+      aiEnabled: opts.ai !== false && !isSolo,    // 1인 플레이(solo)에서는 AI 봇을 절대 돌리지 않는다
+      isSolo: isSolo
     };
     if (mode === 'host' || mode === 'guest') {
       world.monkeys[1 - world.localIndex].kinematic = true;
@@ -388,8 +390,8 @@
     updatePlatforms(world);
     world.turnOwner = computeTurn(world);
 
-    // 연습 모드: AI 파트너 입력 생성
-    if (world.mode === 'practice' && world.aiEnabled) {
+    // 구 연습 모드(AI 파트너): 'solo' 1인 플레이에서는 AI를 돌리지 않는다
+    if (world.mode === 'practice' && world.aiEnabled && !world.isSolo) {
       if (!inputs) inputs = [{}, {}];
       inputs[1] = stepAI(world, dt);
     }

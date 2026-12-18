@@ -284,7 +284,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261218v9');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261218v10');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -302,7 +302,7 @@
   var world = null;
   var State = {
     screen: 'lobby',        // lobby | waiting | game | result
-    mode: null,             // practice | online
+    mode: null,             // solo | online
     localIndex: 0,
     keyHold: false,
     pointerHold: false,
@@ -320,17 +320,20 @@
     wasGround: [true, true],
     ropeTwang: 0,           // v7: 고무줄 텐션 스냅 연출 타이머
     lastEoi: null,          // { idx, via, at } — 테스트/디버그용
-    eoiCount: 0
+    eoiCount: 0,
+    soloOwner: -1,          // v10 1인 플레이: 지금 누른 손가락이 배정된 원숭이 (누를 때마다 한 마리)
+    soloDown: false
   };
   var particles = [];
   var floatTexts = [];
   var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
   /* ======================================================================
-   *  원숭이 스프라이트 — v9 고화질 카툰 캐릭터 (매끄러운 베지어 벡터)
-   *  짙은 갈색(#3d2415) 라운드 외곽선 · 큰 반짝이는 눈(흰 하이라이트 두 개)
-   *  · 크림빛 얼굴/배 · 볼터치 · 귀여운 귀·웃는 입 · 머리 위 초록 네잎클로버 · 말린 꼬리
-   *  P1: 따뜻한 밝은 황갈색/골든 브라운 · P2: 부드러운 초코/다크 코코아 + 크림 포인트
+   *  원숭이 스프라이트 — v10 측면 카툰 치비 캐릭터 (참고 영상 f_003/f_030/f_050)
+   *  오른쪽을 바라보는 둥글고 앙증맞은 3/4 측면 2등신 · 크림빛 얼굴 마스크 안에
+   *  깔끔한 까만 세로 타원형 눈 2개 · 짙은 갈색(#3d2415) 라운드 외곽선
+   *  · 작은 코/입 · 머리 위 초록 네잎클로버 · 말린 꼬리 · 고해상도 5배 슈퍼샘플링
+   *  P1: 따뜻한 황금빛 카라멜 브라운 · P2: 부드러운 소프트 코코아/밀크초코
    * ==================================================================== */
   var CHIP_DW = 80, CHIP_DH = 86, CHIP_PADX = 4, CHIP_PADY = 9;
   var CHIP_ANCHOR_X = 38, CHIP_ANCHOR_Y = 74.5;   // 디자인 좌표계의 중심 x · 발바닥 y
@@ -339,23 +342,19 @@
   var SPR_W = 80, SPR_H = 86, SPR_SCALE = CHIP_SCALE, SPR_CX = 38, SPR_FOOT = 73.7;
 
   var CHIBI_PALS = [
-    {   // P1 — 따뜻한 밝은 황갈색/골든 브라운
-      fur: '#e6b068', furHi: '#f8d59c', furLo: '#c48a4c', furDk: '#9c6636',
-      cream: '#fff3da', creamLo: '#f0dcb6',
-      skin: '#ffd8a4', skinHi: '#fff0d2', skinLo: '#e8b57f',
-      earIn: '#f7a878', blush: 'rgba(255,112,92,0.42)',
-      ink: '#3d2415', eye: '#2b170c', eyeRim: '#7a5636', white: '#ffffff',
-      nose: '#7a4526', mouth: '#7a2e22',
-      clover: '#5cc457', cloverHi: '#a9f07c', cloverDk: '#2f8a3c'
+    {   // P1 — 따뜻한 황금빛 카라멜 브라운
+      fur: '#ecb65e', furHi: '#fbdb98', furLo: '#cf9444', furDk: '#a8713a',
+      belly: '#f6cf86', cream: '#fff5e2', creamHi: '#fffaf0', creamLo: '#eed9b8',
+      earIn: '#f2b39a', earInLo: '#d98f78', blush: 'rgba(255,128,110,0.34)',
+      ink: '#3d2415', eye: '#1c0f07', nose: '#8a5636', mouth: '#8a3a2a', tongue: '#ff9d86',
+      clover: '#58c25a', cloverHi: '#a9f07c', cloverDk: '#2f8a3c'
     },
-    {   // P2 — 부드러운 초코/다크 코코아 (크림 포인트)
-      fur: '#93603f', furHi: '#bb8763', furLo: '#734628', furDk: '#57331c',
-      cream: '#ffeccf', creamLo: '#edd3ad',
-      skin: '#f8c99a', skinHi: '#ffe7c8', skinLo: '#dba678',
-      earIn: '#e79a70', blush: 'rgba(255,112,92,0.45)',
-      ink: '#3d2415', eye: '#22120a', eyeRim: '#6b4a30', white: '#ffffff',
-      nose: '#5d3520', mouth: '#7a2e22',
-      clover: '#5cc457', cloverHi: '#a9f07c', cloverDk: '#2f8a3c'
+    {   // P2 — 부드러운 소프트 코코아 / 밀크초코 (크림 마스크)
+      fur: '#b47d56', furHi: '#d6a37c', furLo: '#93603e', furDk: '#744a2e',
+      belly: '#c9996f', cream: '#fbeed8', creamHi: '#fff7e8', creamLo: '#e6cfac',
+      earIn: '#e7aa8f', earInLo: '#c9836c', blush: 'rgba(255,128,110,0.34)',
+      ink: '#3d2415', eye: '#1c0f07', nose: '#6c4128', mouth: '#7a2e22', tongue: '#ff9d86',
+      clover: '#58c25a', cloverHi: '#a9f07c', cloverDk: '#2f8a3c'
     }
   ];
 
@@ -380,203 +379,173 @@
     if (alpha != null) { g.globalAlpha = alpha; g.stroke(); g.globalAlpha = 1; } else g.stroke();
   }
 
-  /* 꼬리: 포즈에 따라 말림 방향·기울기가 달라진다 (idle · rise · fall · air) */
+  /* v10: 말린 꼬리 — 몸통 왼쪽 뒤쪽에서 참고 영상처럼 동그랗게 말려 들어간다 */
   function drawCuteTail(g, pal, mode) {
     var pts;
-    if (mode === 'rise') {
-      pts = [[27, 60], [19, 66], [10.5, 67], [4.6, 62.6], [3.0, 55.2], [5.6, 49.6], [11.4, 48.6], [13.6, 53.0]];
-    } else if (mode === 'fall') {
-      pts = [[27, 60], [19, 62.4], [11.4, 59.8], [6.6, 53.2], [6.8, 45.2], [12.0, 40.4], [18.2, 42.6], [19.6, 48.0]];
-    } else if (mode === 'air') {
-      pts = [[27, 61], [19, 64.4], [11.6, 62.6], [7.0, 56.6], [6.8, 48.8], [11.4, 43.6], [17.0, 44.8], [19.0, 49.6], [16.2, 52.6]];
-    } else {
-      pts = [[27, 61], [19.6, 65.2], [11.8, 65.2], [6.6, 60.6], [5.0, 53.6], [8.0, 47.4], [13.8, 45.6], [18.4, 48.8], [19.0, 53.8], [15.6, 56.4], [12.4, 54.0]];
+    if (mode === 'rise') {          // 홀드 상승: 꼬리가 뒤로 길게 펴진다
+      pts = [[29.6, 60.0], [22.4, 62.4], [15.0, 62.0], [9.2, 58.4], [6.6, 52.4], [8.0, 46.8], [12.6, 44.6], [16.6, 47.0], [17.4, 51.0]];
+    } else if (mode === 'fall') {   // 하강: 꼬리가 위로 살짝 들린다
+      pts = [[29.6, 60.0], [22.6, 62.8], [15.6, 62.0], [10.6, 57.4], [10.0, 51.0], [13.6, 46.6], [18.4, 47.2], [20.0, 51.4], [17.4, 54.2]];
+    } else if (mode === 'hang') {   // 매달림: 꼬리가 아래로 축 처진다
+      pts = [[29.6, 60.6], [22.8, 64.8], [15.8, 66.8], [10.2, 65.6], [7.4, 61.2], [9.2, 56.8], [13.2, 56.6], [14.4, 59.6]];
+    } else {                        // idle: 동그랗게 말린 꼬리
+      pts = [[29.6, 60.6], [22.8, 64.0], [16.2, 64.6], [10.8, 61.8], [8.6, 56.6], [10.4, 51.6], [15.0, 49.6], [19.2, 52.0], [20.2, 56.2], [17.4, 59.2], [14.4, 57.6], [14.2, 54.6]];
     }
-    kStroke(g, pts, 9.4, pal.ink);
-    kStroke(g, pts, 6.0, pal.fur);
-    kStroke(g, [[pts[2][0] + 0.2, pts[2][1] - 0.6], [pts[3][0] - 0.2, pts[3][1] - 0.6], [pts[4][0] - 0.2, pts[4][1] + 0.2]], 1.6, pal.furHi);
+    kStroke(g, pts, 8.0, pal.ink);
+    kStroke(g, pts, 5.0, pal.fur);
+    kStroke(g, [[pts[2][0] + 0.2, pts[2][1] - 1.0], [pts[3][0], pts[3][1] - 0.8], [pts[4][0], pts[4][1] - 0.4]], 1.3, pal.furHi);
   }
 
   function drawCuteArm(g, pal, sx, sy, hx, hy, handR) {
     g.beginPath(); g.moveTo(sx, sy); g.lineTo(hx, hy);
-    g.lineWidth = 9.6; g.strokeStyle = pal.ink; g.lineCap = 'round'; g.stroke();
+    g.lineWidth = 7.6; g.strokeStyle = pal.ink; g.lineCap = 'round'; g.stroke();
     g.beginPath(); g.moveTo(sx, sy); g.lineTo(hx, hy);
-    g.lineWidth = 6.0; g.strokeStyle = pal.fur; g.lineCap = 'round'; g.stroke();
-    kEll(g, hx, hy, handR, handR, 0); kFill(g, pal.skin, 2.4, pal.ink);
-    kEll(g, hx - handR * 0.25, hy - handR * 0.28, handR * 0.38, handR * 0.32, 0); kFill(g, pal.skinHi, 0);
+    g.lineWidth = 4.6; g.strokeStyle = pal.fur; g.lineCap = 'round'; g.stroke();
+    kEll(g, hx, hy, handR, handR, 0); kFill(g, pal.fur, 2.0, pal.ink);
+    kEll(g, hx - handR * 0.22, hy - handR * 0.26, handR * 0.42, handR * 0.36, 0); kFill(g, pal.furHi, 0);
   }
 
+  /* 짧은 다리와 동그란 발 (참고 영상처럼 황금빛 털 발) */
   function drawCuteLegs(g, pal, pose) {
-    var lx = 32.2, rx = 43.8, fy = 70.0;
-    if (pose === 'rise') { lx = 32.8; rx = 43.4; fy = 69.3; }
-    else if (pose === 'fall') { lx = 32.0; rx = 44.2; fy = 70.8; }
-    else if (pose === 'hang') { lx = 33.0; rx = 43.2; fy = 70.6; }
-    kEll(g, lx, fy - 6.2, 4.6, 5.6, -0.08); kFill(g, pal.fur, 2.6, pal.ink);
-    kEll(g, rx, fy - 6.2, 4.6, 5.6, 0.08); kFill(g, pal.fur, 2.6, pal.ink);
-    kEll(g, lx - 0.8, fy + 0.6, 5.5, 3.4, -0.1); kFill(g, pal.skin, 2.5, pal.ink);
-    kEll(g, rx + 0.8, fy + 0.6, 5.5, 3.4, 0.1); kFill(g, pal.skin, 2.5, pal.ink);
-    kEll(g, lx - 1.6, fy - 0.1, 2.1, 1.0, 0); kFill(g, pal.skinHi, 0);
-    kEll(g, rx + 0.1, fy - 0.1, 2.1, 1.0, 0); kFill(g, pal.skinHi, 0);
-    g.strokeStyle = pal.ink; g.lineWidth = 1.0; g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(lx - 2.6, fy + 1.9); g.lineTo(lx - 2.4, fy + 2.8);
-    g.moveTo(lx + 0.4, fy + 1.9); g.lineTo(lx + 0.5, fy + 2.8);
-    g.moveTo(rx - 0.4, fy + 1.9); g.lineTo(rx - 0.3, fy + 2.8);
-    g.moveTo(rx + 2.6, fy + 1.9); g.lineTo(rx + 2.5, fy + 2.8);
-    g.stroke();
+    var lx = 33.4, rx = 43.4, fy = 74.4;
+    var ldx = 0, rdx = 0, lift = 0;
+    if (pose === 'rise') { ldx = -2.2; rdx = -1.6; lift = 1.4; }
+    else if (pose === 'fall') { ldx = -1.0; rdx = 1.2; lift = 0.6; }
+    else if (pose === 'hang') { ldx = -0.4; rdx = 0.6; lift = 0; }
+    var feet = [[lx + ldx, fy - lift, 5.0], [rx + rdx, fy - lift, 5.1]];
+    for (var i = 0; i < feet.length; i++) {
+      var fx = feet[i][0], fyy = feet[i][1], fr = feet[i][2];
+      kEll(g, fx, fyy - 7.2, 3.5, 4.6, 0); kFill(g, pal.fur, 2.6, pal.ink);
+      kEll(g, fx + 1.2, fyy - 3.0, fr, 3.1, 0); kFill(g, pal.fur, 2.6, pal.ink);
+      kEll(g, fx + 1.6, fyy - 3.9, fr * 0.5, 1.2, -0.05); kFill(g, pal.furHi, 0);
+      g.strokeStyle = pal.ink; g.lineWidth = 1.0; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(fx + 2.6, fyy - 2.0); g.lineTo(fx + 2.7, fyy - 0.5);
+      g.moveTo(fx + 4.3, fyy - 2.3); g.lineTo(fx + 4.5, fyy - 1.0);
+      g.stroke();
+    }
   }
 
-  /* 머리 위 초록 네잎클로버 포인트 (참고 영상의 원숭이처럼) */
+  /* 머리 위 초록 네잎클로버 */
   function drawClover(g, pal, x, y, s, rot) {
     g.save();
     g.translate(x, y); g.rotate(rot || 0); g.scale(s, s);
     g.strokeStyle = pal.ink; g.lineWidth = 6.4; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(0, 11.0); g.quadraticCurveTo(1.4, 7.6, 0, 3.8); g.stroke();
-    g.strokeStyle = pal.cloverDk; g.lineWidth = 3.2;
-    g.beginPath(); g.moveTo(0, 11.0); g.quadraticCurveTo(1.4, 7.6, 0, 3.8); g.stroke();
+    g.beginPath(); g.moveTo(0, 11.6); g.quadraticCurveTo(1.4, 7.8, 0, 3.8); g.stroke();
+    g.strokeStyle = pal.cloverDk; g.lineWidth = 3.0;
+    g.beginPath(); g.moveTo(0, 11.6); g.quadraticCurveTo(1.4, 7.8, 0, 3.8); g.stroke();
     var leafPos = [[-4.4, -0.4, -0.5], [4.4, -0.4, 0.5], [-2.7, -5.6, -0.15], [2.9, -5.8, 0.2]];
     for (var i = 0; i < 4; i++) {
       var lp = leafPos[i];
       kEll(g, lp[0], lp[1], 4.5, 3.6, lp[2]);
       kFill(g, (i === 0 || i === 3) ? pal.cloverHi : pal.clover, 2.0, pal.ink);
     }
-    kEll(g, -3.2, -6.3, 1.4, 0.8, -0.3); kFill(g, 'rgba(255,255,255,0.55)', 0);
-    kEll(g, 4.0, 0.2, 1.2, 0.6, 0.4); kFill(g, 'rgba(255,255,255,0.35)', 0);
+    kEll(g, -3.4, -6.4, 1.4, 0.8, -0.3); kFill(g, 'rgba(255,255,255,0.5)', 0);
+    kEll(g, 4.0, 0.2, 1.2, 0.6, 0.4); kFill(g, 'rgba(255,255,255,0.32)', 0);
     kEll(g, 0, -1.7, 1.5, 1.5, 0); kFill(g, pal.cloverDk, 0);
     g.restore();
   }
 
-  /* 원숭이 한 마리 — pose: 'idle' | 'rise'(홀드 상승) | 'fall'(하강) | 'hang'(매달림) */
+  /* v10: 오른쪽을 바라보는 둥글고 앙증맞은 3/4 측면 치비 원숭이
+   *  pose: 'idle' | 'rise'(홀드 상승) | 'fall'(하강) | 'hang'(매달림) */
   function drawChibiMonkey(g, pal, pose) {
     g.save();
     g.lineJoin = 'round'; g.lineCap = 'round';
     if (pose === 'air') pose = 'fall';
     var isRise = pose === 'rise', isFall = pose === 'fall', isHang = pose === 'hang';
+    var HX = 38.6, HY = 31.6, HRX = 20.2, HRY = 18.3;
 
-    // 시선 오프셋
-    var gx = 0, gy = 0;
-    if (isRise) { gx = 0.85; gy = -0.95; }
-    else if (isFall) { gx = 0.35; gy = 0.95; }
-    else if (isHang) { gx = 0.55; gy = 0.45; }
+    // 1) 꼬리 (몸통·머리 뒤)
+    drawCuteTail(g, pal, isHang ? 'hang' : (isRise ? 'rise' : (isFall ? 'fall' : 'idle')));
 
-    // 꼬리
-    drawCuteTail(g, pal, isHang ? 'air' : (isRise ? 'rise' : (isFall ? 'fall' : 'idle')));
+    // 2) 뒤쪽 팔 (몸통 뒤)
+    if (isRise) drawCuteArm(g, pal, 33.4, 52.6, 25.0, 57.4, 2.5);
+    else if (isFall) drawCuteArm(g, pal, 33.4, 51.8, 28.8, 43.0, 2.5);
+    else if (isHang) drawCuteArm(g, pal, 35.0, 47.0, 36.2, 15.5, 2.6);
+    else drawCuteArm(g, pal, 32.6, 53.2, 28.6, 60.4, 2.5);
 
-    // 상승: 양팔을 뒤로 젖힌다 (몸통 뒤)
-    if (isRise) {
-      drawCuteArm(g, pal, 27.5, 50.0, 12.5, 55.5, 3.6);
-      drawCuteArm(g, pal, 48.5, 50.0, 63.2, 57.0, 3.6);
-    }
-
-    // 다리·발
+    // 3) 다리·발
     drawCuteLegs(g, pal, pose);
 
-    // 몸통 (매끄러운 배 모양 베지어)
+    // 4) 몸통 (머리보다 아담한 둥근 물방울 몸)
     g.beginPath();
-    g.moveTo(38, 38.4);
-    g.bezierCurveTo(47.5, 38.4, 52.2, 45.4, 52.2, 53.6);
-    g.bezierCurveTo(52.2, 63.2, 46.6, 69.4, 38, 69.4);
-    g.bezierCurveTo(29.4, 69.4, 23.8, 63.2, 23.8, 53.6);
-    g.bezierCurveTo(23.8, 45.4, 28.5, 38.4, 38, 38.4);
+    g.moveTo(38.8, 46.6);
+    g.bezierCurveTo(46.8, 46.6, 50.6, 52.0, 50.2, 59.2);
+    g.bezierCurveTo(49.8, 66.0, 45.2, 70.2, 38.6, 70.2);
+    g.bezierCurveTo(31.8, 70.2, 27.4, 65.6, 27.4, 58.8);
+    g.bezierCurveTo(27.4, 51.8, 31.8, 46.6, 38.8, 46.6);
     g.closePath();
+    kFill(g, pal.fur, 2.9, pal.ink);
+    // 밝은 배 (앞쪽)
+    kEll(g, 42.4, 61.8, 4.9, 6.3, 0.08); kFill(g, pal.belly, 0);
+    // 몸통 왼쪽 하이라이트
+    g.beginPath(); g.ellipse(31.6, 54.4, 2.4, 5.0, 0.35, Math.PI * 1.02, Math.PI * 1.66);
+    g.lineWidth = 1.6; g.strokeStyle = pal.furHi; g.stroke();
+
+    // 5) 앞쪽 팔 (몸통 앞)
+    if (isRise) drawCuteArm(g, pal, 45.0, 52.0, 56.8, 50.0, 2.6);
+    else if (isFall) drawCuteArm(g, pal, 45.4, 51.8, 52.6, 42.4, 2.6);
+    else if (isHang) drawCuteArm(g, pal, 42.4, 47.0, 43.6, 15.5, 2.6);
+    else drawCuteArm(g, pal, 45.2, 53.2, 51.0, 60.2, 2.6);
+
+    // 6) 머리 (큼직한 둥근 머리)
+    kEll(g, HX, HY, HRX, HRY, 0);
     kFill(g, pal.fur, 3.0, pal.ink);
-    // 크림빛 배
-    kEll(g, 38, 57.4, 8.8, 9.8, 0); kFill(g, pal.cream, 0);
-    kEll(g, 35.3, 52.6, 2.9, 4.6, -0.3); kFill(g, pal.creamLo, 0);
-    // 몸 왼쪽 하이라이트
-    g.beginPath(); g.ellipse(30.0, 48.2, 2.6, 5.4, 0.4, Math.PI * 1.05, Math.PI * 1.72);
-    g.lineWidth = 1.8; g.strokeStyle = pal.furHi; g.stroke();
 
-    // 팔 (idle / fall)
-    if (!isRise && !isHang) {
-      if (isFall) {
-        drawCuteArm(g, pal, 27.0, 50.4, 12.0, 38.4, 3.6);
-        drawCuteArm(g, pal, 49.0, 50.4, 64.0, 38.8, 3.6);
-      } else {
-        drawCuteArm(g, pal, 26.6, 49.8, 20.4, 59.2, 3.6);
-        drawCuteArm(g, pal, 49.4, 49.8, 55.6, 59.2, 3.6);
-      }
-    }
+    // 7) 크림빛 얼굴 마스크 (오른쪽 앞부분) — 머리 안쪽에만 그려지도록 클립
+    g.save();
+    kEll(g, HX, HY, HRX - 0.3, HRY - 0.3, 0);
+    g.clip();
+    kEll(g, 44.2, 33.4, 12.6, 13.6, 0); kFill(g, pal.cream, 0);
+    kEll(g, 51.4, 37.6, 6.8, 8.4, 0); kFill(g, pal.cream, 0);
+    kEll(g, 45.4, 24.0, 6.4, 2.4, -0.2); kFill(g, pal.creamHi, 0);
+    kEll(g, 41.6, 44.4, 4.6, 2.2, 0.1); kFill(g, pal.creamLo, 0);
+    kEll(g, 37.8, 40.8, 2.9, 1.9, -0.12); kFill(g, pal.blush, 0);
+    g.restore();
+    // 머리 외곽선 정리
+    kEll(g, HX, HY, HRX, HRY, 0); kFill(g, null, 3.0, pal.ink);
 
-    // 귀 (머리 뒤)
-    kEll(g, 16.8, 33.4, 8.8, 8.6, 0); kFill(g, pal.fur, 2.9, pal.ink);
-    kEll(g, 17.1, 33.7, 5.1, 5.0, 0); kFill(g, pal.earIn, 0);
-    kEll(g, 15.8, 32.2, 2.0, 1.8, 0); kFill(g, 'rgba(255,255,255,0.45)', 0);
-    kEll(g, 59.2, 33.4, 8.8, 8.6, 0); kFill(g, pal.fur, 2.9, pal.ink);
-    kEll(g, 58.9, 33.7, 5.1, 5.0, 0); kFill(g, pal.earIn, 0);
-    kEll(g, 57.6, 32.2, 2.0, 1.8, 0); kFill(g, 'rgba(255,255,255,0.45)', 0);
+    // 8) 귀 (3/4 측면 — 머리 왼쪽 뒤쪽에 보이는 한쪽 귀)
+    kEll(g, 24.0, 34.6, 6.2, 6.6, 0); kFill(g, pal.fur, 2.3, pal.ink);
+    kEll(g, 24.3, 34.9, 3.9, 4.1, 0); kFill(g, pal.earIn, 0);
+    g.beginPath(); g.ellipse(24.5, 35.1, 2.8, 2.9, 0, Math.PI * 0.1, Math.PI * 0.85);
+    g.lineWidth = 1.2; g.strokeStyle = pal.earInLo; g.stroke();
+    kEll(g, 22.9, 33.3, 1.1, 0.95, 0); kFill(g, 'rgba(255,255,255,0.5)', 0);
 
-    // 머리 (큼직하고 둥근)
-    kEll(g, 38, 30.2, 21.2, 18.6, 0); kFill(g, pal.fur, 3.1, pal.ink);
-    // 머리 윗부분 밝은 털 광택
-    g.beginPath(); g.ellipse(32.0, 19.0, 10.4, 3.6, -0.22, Math.PI * 1.06, Math.PI * 1.72);
-    g.lineWidth = 2.2; g.strokeStyle = pal.furHi; g.stroke();
-
-    // 얼굴 마스크 (크림빛 하트 모양)
+    // 9) 머리 꼭대기 잔털 (작게 오른쪽으로 휘는 한 가닥)
     g.beginPath();
-    g.moveTo(38, 21.0);
-    g.bezierCurveTo(42.4, 17.2, 49.6, 18.8, 52.4, 23.4);
-    g.bezierCurveTo(56.0, 29.2, 54.0, 36.8, 49.2, 40.8);
-    g.bezierCurveTo(45.4, 44.2, 41.2, 45.8, 38, 45.8);
-    g.bezierCurveTo(34.8, 45.8, 30.6, 44.2, 26.8, 40.8);
-    g.bezierCurveTo(22.0, 36.8, 20.0, 29.2, 23.6, 23.4);
-    g.bezierCurveTo(26.4, 18.8, 33.6, 17.2, 38, 21.0);
-    g.closePath();
-    kFill(g, pal.cream, 0);
-
-    // 볼터치
-    kEll(g, 24.8, 38.4, 3.6, 2.2, -0.12); kFill(g, pal.blush, 0);
-    kEll(g, 51.2, 38.4, 3.6, 2.2, 0.12); kFill(g, pal.blush, 0);
-
-    // 큰 반짝이는 눈 (흰 눈동자 + 짙은 홍채 + 흰 하이라이트 두 개)
-    var ex1 = 31.4 + gx, ex2 = 44.6 + gx, ey = 31.2 + gy;
-    kEll(g, ex1, ey, 4.6, 5.5, 0); kFill(g, pal.white, 1.9, pal.ink);
-    kEll(g, ex2, ey, 4.6, 5.5, 0); kFill(g, pal.white, 1.9, pal.ink);
-    var px1 = ex1 + 0.55, px2 = ex2 + 0.55, py = ey + 0.55;
-    kEll(g, px1, py, 3.3, 4.1, 0); kFill(g, pal.eye, 0);
-    kEll(g, px2, py, 3.3, 4.1, 0); kFill(g, pal.eye, 0);
-    // 아래쪽 부드러운 반사
-    kEll(g, px1, py + 2.0, 1.8, 1.1, 0); kFill(g, pal.eyeRim, 0);
-    kEll(g, px2, py + 2.0, 1.8, 1.1, 0); kFill(g, pal.eyeRim, 0);
-    // 반짝 하이라이트 (크게 + 작게)
-    kEll(g, px1 - 1.15, py - 1.6, 1.5, 1.6, 0); kFill(g, pal.white, 0);
-    kEll(g, px2 - 1.15, py - 1.6, 1.5, 1.6, 0); kFill(g, pal.white, 0);
-    kEll(g, px1 + 1.3, py + 1.3, 0.66, 0.66, 0); kFill(g, pal.white, 0);
-    kEll(g, px2 + 1.3, py + 1.3, 0.66, 0.66, 0); kFill(g, pal.white, 0);
-
-    // 코
-    kEll(g, 38, 35.2, 1.9, 1.25, 0); kFill(g, pal.nose, 0);
-    kEll(g, 37.4, 34.8, 0.7, 0.42, 0); kFill(g, 'rgba(255,255,255,0.55)', 0);
-
-    // 입: 평소 작은 미소, 상승·하강은 살짝 벌린 입, 매달림은 작은 동그란 입
-    if (isRise || isFall) {
-      kEll(g, 38, 40.5, 2.6, 3.0, 0); kFill(g, pal.mouth, 1.4, pal.ink);
-      kEll(g, 38, 41.6, 1.3, 1.1, 0); kFill(g, '#ff9580', 0);
-    } else if (isHang) {
-      kEll(g, 38, 40.0, 1.7, 2.1, 0); kFill(g, pal.mouth, 1.2, pal.ink);
-    } else {
-      g.beginPath();
-      g.moveTo(34.3, 38.8); g.quadraticCurveTo(36.2, 42.0, 38, 39.6); g.quadraticCurveTo(39.8, 42.0, 41.7, 38.8);
-      g.lineWidth = 1.6; g.strokeStyle = pal.ink; g.stroke();
-    }
-
-    // 이마 털뭉치 (작은 곱슬 3가닥)
-    g.beginPath();
-    g.moveTo(33.8, 14.0); g.quadraticCurveTo(34.6, 10.2, 37.2, 10.9);
-    g.quadraticCurveTo(37.4, 12.5, 38.0, 13.3);
-    g.quadraticCurveTo(39.4, 9.9, 41.8, 11.2);
-    g.quadraticCurveTo(41.0, 12.6, 41.4, 14.2);
+    g.moveTo(49.4, 16.6);
+    g.quadraticCurveTo(51.8, 14.6, 53.4, 15.8);
+    g.quadraticCurveTo(52.2, 16.4, 51.8, 18.2);
     g.closePath();
     kFill(g, pal.fur, 2.0, pal.ink);
 
-    // 머리 위 초록 네잎클로버
-    drawClover(g, pal, 38, 6.4, 0.98, 0);
+    // 10) 눈 — 깔끔한 까만 세로 타원형 2개 (+ 윗부분 아주 작은 하이라이트)
+    var gx = 0, gy = 0;
+    if (isRise) { gx = 0.45; gy = -0.6; }
+    else if (isFall) { gx = 0.3; gy = 0.65; }
+    else if (isHang) { gx = 0.15; gy = -0.35; }
+    var e1x = 41.6 + gx, e2x = 49.0 + gx, eyc = 31.8 + gy;
+    kEll(g, e1x, eyc, 2.55, 4.0, 0); kFill(g, pal.eye, 0);
+    kEll(g, e2x, eyc, 2.3, 3.7, 0); kFill(g, pal.eye, 0);
+    kEll(g, e1x - 0.8, eyc - 1.55, 0.72, 0.95, 0); kFill(g, 'rgba(255,255,255,0.9)', 0);
+    kEll(g, e2x - 0.72, eyc - 1.45, 0.62, 0.85, 0); kFill(g, 'rgba(255,255,255,0.85)', 0);
 
-    // 매달림: 머리 위로 뻗은 두 팔 (줄을 잡는 자세 — 머리 앞쪽에 그린다)
-    if (isHang) {
-      drawCuteArm(g, pal, 26.0, 47.0, 22.2, 15.0, 3.8);
-      drawCuteArm(g, pal, 50.0, 47.0, 53.8, 15.0, 3.8);
+    // 11) 작은 둥근 코 · 입
+    kEll(g, 53.2, 35.8, 1.15, 0.85, 0); kFill(g, pal.nose, 0);
+    if (isRise || isFall) {
+      kEll(g, 52.6, 40.2, 1.7, 2.0, 0); kFill(g, pal.mouth, 1.0, pal.ink);
+      kEll(g, 52.4, 41.2, 0.9, 0.8, 0); kFill(g, pal.tongue, 0);
+    } else if (isHang) {
+      kEll(g, 52.6, 39.8, 1.1, 1.4, 0); kFill(g, pal.mouth, 0.9, pal.ink);
+    } else {
+      g.beginPath();
+      g.moveTo(50.9, 39.0); g.quadraticCurveTo(52.2, 40.6, 53.6, 39.1);
+      g.lineWidth = 1.1; g.strokeStyle = pal.mouth; g.stroke();
     }
+
+    // 12) 머리 위 싱그러운 초록 네잎클로버
+    drawClover(g, pal, 37.4, 7.6, 0.95, -0.14);
 
     g.restore();
   }
@@ -761,11 +730,20 @@
     return best == null ? GROUND_REF : best;
   }
 
+  /* v10: 카메라 가로(X) 타겟 — 두 원숭이의 중간이 아니라 '내가 보는 원숭이'가 화면 가로 중앙(45%)에 오도록.
+   *  - 온라인 2인(mode === 'online'): 각자의 폰에서 자기 원숭이(localIndex)가 중앙 — 호스트는 P1, 게스트는 P2!
+   *  - 1인 플레이(mode === 'solo'): 두 마리 중 앞선 주자(max x)가 중앙.
+   *  세로(Y)는 v9 그대로: 공중에서는 camY가 절대 움직이지 않는다. */
+  function cameraFocusX() {
+    var a = world.monkeys[0], b = world.monkeys[1];
+    if (State.mode === 'online') return world.monkeys[State.localIndex === 1 ? 1 : 0].x;
+    return a.x >= b.x ? a.x : b.x;
+  }
+
   function updateCamera(dt, snap) {
     if (!world) return;
-    var a = world.monkeys[0], b = world.monkeys[1];
-    var fx = (a.x + b.x) / 2 + 30;
-    var tx = clamp(fx - view.w / 2, 0, Math.max(0, LEVEL.width - view.w));
+    var focusX = cameraFocusX();
+    var tx = clamp(focusX - view.w * 0.45, 0, Math.max(0, LEVEL.width - view.w));
     if (snap) {
       var t0 = stageAnchorTarget();
       cam.anchor = (t0 == null) ? nearestGroundAnchor() : t0;
@@ -1312,10 +1290,10 @@
    * ==================================================================== */
   function ropeHand(m, other) {
     var d = other && other.x >= m.x ? 1 : -1;
-    // v9: 새 스프라이트의 손 위치에 맞춤 (매달림은 머리 위로 뻗은 손, 평소엔 몸 옆 손)
-    if (m.hanging) return { x: m.x + d * 13.5, y: m.y - 30 };
-    if (m.propelling) return { x: m.x - d * 20, y: m.y + 4 };
-    return { x: m.x + d * 12.5, y: m.y + 6 };
+    // v10: 오른쪽을 바라보는 측면 스프라이트의 실제 손 위치에 맞춤
+    if (m.hanging) return { x: m.x + d * 3, y: m.y - 30 };
+    if (m.propelling) return d > 0 ? { x: m.x + 15.5, y: m.y - 1.5 } : { x: m.x - 10.5, y: m.y + 4.5 };
+    return d > 0 ? { x: m.x + 11, y: m.y + 6.5 } : { x: m.x - 8, y: m.y + 6.5 };
   }
 
   function drawRope(t) {
@@ -1512,11 +1490,12 @@
     var nm = m.idx === 0 ? 'P1' : 'P2';
     g.strokeText(nm, cx, cy); g.fillText(nm, cx, cy);
     if (m.hanging) {
-      g.font = '800 13px ' + FONT;
-      g.lineWidth = 4; g.strokeStyle = 'rgba(10,18,12,0.75)';
-      g.fillStyle = '#ffd84d';
-      g.strokeText('매달림! 파트너 점프로 구출', cx, cy - 20);
-      g.fillText('매달림! 파트너 점프로 구출', cx, cy - 20);
+      // v10: 매달렸을 때는 간단명료하게 "구해줘!!"
+      g.font = '900 17px ' + FONT;
+      g.lineWidth = 5; g.strokeStyle = 'rgba(10,18,12,0.82)';
+      g.fillStyle = '#ffe14d';
+      g.strokeText('구해줘!!', cx, cy - 22);
+      g.fillText('구해줘!!', cx, cy - 22);
     }
   }
 
@@ -1801,6 +1780,7 @@
     State.resultShown = false;
     State.acc = 0;
     State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
+    State.soloOwner = -1; State.soloDown = false;
     State.eoiBubbles.length = 0;
     State.squash = [0, 0]; State.wasGround = [true, true];
     resetTrails();
@@ -1815,21 +1795,24 @@
     State.lastTime = performance.now();
   }
 
-  function startPractice() {
+  /* v10: 1인 플레이 — AI 없이 혼자서 P1·P2 두 마리를 번갈아 직접 조작한다.
+   *  화면을 누르면 '지금 차례인 원숭이'가 점프하고, 손을 떼면 턴이 즉시 다음 원숭이에게 넘어간다. */
+  function startSolo() {
     Audio.init(); Audio.click();
     leaveNet(true);
-    State.mode = 'practice'; State.localIndex = 0;
+    State.mode = 'solo'; State.localIndex = 0;
     var nick = getNick(false);
-    world = MJ.createWorld({ mode: 'practice', localIndex: 0, name0: nick, name1: 'AI 파트너' });
+    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2' });
     enterGame();
-    toast('🤖 AI 파트너와 연습을 시작합니다!', 'gold', 2200);
-    toast('화면 아무 곳이나 누르면 점프! 길게 누르면 사선 상승, 떼면 앞으로 미끄러지듯 사선 하강', '', 3600);
+    toast('🐵 1인 플레이! 누르면 차례인 원숭이가 점프', 'gold', 2400);
+    toast('손 떼면 턴이 넘어가 P1·P2를 번갈아 조작!', '', 3600);
   }
 
   function goHome() {
     leaveNet();
     world = null; State.mode = null; State.screen = 'lobby';
     State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
+    State.soloOwner = -1; State.soloDown = false;
     State.eoiBubbles.length = 0;
     State.squash = [0, 0]; State.wasGround = [true, true];
     resetTrails();
@@ -1869,7 +1852,7 @@
   function doRetry() {
     if (!world) return;
     Audio.init(); Audio.click();
-    if (State.mode === 'practice') {
+    if (State.mode === 'solo') {
       MJ.resetRun(world);
       elResult.classList.add('hidden');
       State.squash = [0, 0]; State.wasGround = [true, true];
@@ -1905,7 +1888,7 @@
     evs.length = 0;
   }
 
-  function tryPracticeRespawn() {
+  function trySoloRespawn() {
     if (world.respawnCooldown > 0) return;
     world.respawnCooldown = 0.6;
     MJ.applyRespawn(world, true);
@@ -1985,7 +1968,7 @@
         break;
       case 'hang':
         Audio.hang();
-        if (isLocal) toast('🪢 ' + world.monkeys[e.idx].name + ' — 줄에 매달렸어요!', 'warn', 1500);
+        if (isLocal) toast('🪢 ' + (State.mode === 'solo' ? (e.idx === 0 ? 'P1' : 'P2') : world.monkeys[e.idx].name) + ' — 구해줘!!', 'warn', 1500);
         if (online && isLocal) sendEvt({ type: 'hang', idx: e.idx });
         break;
       case 'rescue':
@@ -1993,7 +1976,8 @@
         var v = world.monkeys[e.victim];
         spawnBurst(v.x, v.y - 10, 24, '#ff9ad2');
         addFloatText(v.x, v.y - 64, '🎉 구출!', '#ffd84d');
-        toast('🎉 ' + world.monkeys[e.by].name + ' 님이 ' + world.monkeys[e.victim].name + ' 님을 구출했어요!', 'pink', 1900);
+        if (State.mode === 'solo') toast('🎉 ' + (e.by === 0 ? 'P1' : 'P2') + '가 ' + (e.victim === 0 ? 'P1' : 'P2') + '을 구출했어요!', 'pink', 1900);
+        else toast('🎉 ' + world.monkeys[e.by].name + ' 님이 ' + world.monkeys[e.victim].name + ' 님을 구출했어요!', 'pink', 1900);
         if (online) {
           if (net.role === 'guest') sendClaim({ kind: 'rescue', by: State.localIndex });
           else sendEvt({ type: 'rescue', by: e.by, victim: e.victim });
@@ -2012,7 +1996,7 @@
         if (online) {
           if (net.role === 'host') tryHostRespawn();
           else requestGuestRespawn();
-        } else tryPracticeRespawn();
+        } else trySoloRespawn();
         break;
       case 'clear':
         if (isHost) {
@@ -2058,7 +2042,7 @@
   }
   function ensureSupabase() {
     try { sb(); return true; } catch (e) {
-      lobbyMsg('온라인 연결 라이브러리를 불러오지 못했어요. 잠시 후 다시 시도하거나 🤖 연습 모드를 즐겨 주세요!');
+      lobbyMsg('온라인 연결 라이브러리를 불러오지 못했어요. 잠시 후 다시 시도하거나 🐵 1인 플레이를 즐겨 주세요!');
       return false;
     }
   }
@@ -2398,7 +2382,7 @@
     if (State.mode === 'online') {
       if (net.role === 'host') tryHostRespawn();
       else sendClaim({ kind: 'respawnReq' });
-    } else tryPracticeRespawn();
+    } else trySoloRespawn();
   }
 
   window.addEventListener('keydown', function (e) {
@@ -2475,7 +2459,7 @@
   /* ======================================================================
    *  버튼 바인딩
    * ==================================================================== */
-  $('btn-practice').addEventListener('click', startPractice);
+  $('btn-practice').addEventListener('click', startSolo);
   $('btn-create').addEventListener('click', createRoom);
   $('btn-join').addEventListener('click', function () { joinRoom(); });
   elJoinCode.addEventListener('input', function () { elJoinCode.value = elJoinCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
@@ -2506,8 +2490,23 @@
     State.holdHeld = State.keyHold || State.pointerHold;
     var local = State.localIndex;
     var inputs = [{}, {}];
-    // 누르는 순간(짧은 탭 포함)을 놓치지 않게 pressLatch를 1스텝만 합쳐서 전달
-    inputs[local] = { hold: State.holdHeld || State.pressLatch };
+    var down = State.holdHeld || State.pressLatch;
+    if (State.mode === 'solo') {
+      // v10 1인 플레이: 하나뿐인 손가락 입력을 '누르는 순간 지금 차례인 원숭이' 한 마리에게만 배정한다.
+      //  - P1이 점프하고 손을 떼면 턴이 즉시 P2로 넘어가, 다시 누르면 P2가 바로 점프한다.
+      //  - 누른 채 유지하면 배정된 원숭이의 홀드 추진이 이어진다 (턴이 넘어가도 같은 누름으로 다른 원숭이가 뛰지 않는다).
+      //  - 둘 다 공중/매달림이라 조작할 원숭이가 없으면(turnOwner < 0) 입력을 그냥 무시한다 ("어이!" 없음).
+      if (down && !State.soloDown) {
+        var ti0 = world.turnOwner;
+        State.soloOwner = (ti0 === 0 || ti0 === 1) ? ti0 : -1;
+      }
+      if (!down) State.soloOwner = -1;
+      State.soloDown = down;
+      if (State.soloOwner >= 0) inputs[State.soloOwner] = { hold: down };
+    } else {
+      // 누르는 순간(짧은 탭 포함)을 놓치지 않게 pressLatch를 1스텝만 합쳐서 전달
+      inputs[local] = { hold: down };
+    }
     State.pressLatch = false;
     MJ.step(world, dt, inputs);
     handleEvents();
@@ -2643,7 +2642,8 @@
     get chipScale() { return CHIP_SCALE; },
     get eoiAudio() { return eoiAudio; },
     get eoiAudioReady() { return eoiAudioReady; },
-    startPractice: startPractice,
+    startSolo: startSolo,
+    startPractice: startSolo,   // 구 별칭 (테스트 호환)
     goHome: goHome,
     showResult: showResult,
     showEoi: showEoi,
