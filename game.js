@@ -37,7 +37,7 @@
   var elToasts = $('toasts');
   var elNick = $('nickname'), elJoinCode = $('join-code'), elLobbyMsg = $('lobby-msg');
   var elRoomCode = $('room-code'), elInviteLink = $('invite-link'), elCopy = $('btn-copy');
-  var elP1Name = $('hud-p1-name'), elP2Name = $('hud-p2-name'), elP1Boost = $('hud-p1-boost'), elP2Boost = $('hud-p2-boost');
+  var elP1Name = $('hud-p1-name'), elP2Name = $('hud-p2-name');
   var elChipP1 = $('chip-p1'), elChipP2 = $('chip-p2');
   var elCp = $('hud-cp'), elTime = $('hud-time'), elBananas = $('hud-bananas'), elBananasTotal = $('hud-bananas-total'), elRescues = $('hud-rescues');
   var elRopePct = $('hud-rope-pct'), elRopeFill = $('hud-rope-fill');
@@ -143,7 +143,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261218v3');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261218v5');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -174,6 +174,8 @@
     acc: 0,
     resultShown: false,
     eoiBubbles: [],         // [{ idx, life, max }] — "어이!!" 말풍선
+    trails: [[], []],       // 공중 이동 잔상·궤적 기록 [{ x, y, age, max, rot }]
+    trailAcc: [0, 0],
     lastEoi: null,          // { idx, via, at } — 테스트/디버그용
     eoiCount: 0
   };
@@ -984,37 +986,92 @@
     }
   }
 
-  function drawBoostChip(m, t) {
+  function drawNameTag(m, t) {
     var g = ctx;
-    var label, fill, ink;
-    if (m.boostState === 'trail') { label = '+10%'; fill = '#b9f7c9'; ink = '#0a5a2b'; }
-    else if (m.boostState === 'lead') { label = '-10%'; fill = '#ffc9bd'; ink = '#8a1a0a'; }
-    else { label = '100%'; fill = 'rgba(255,255,255,0.92)'; ink = '#345046'; }
-    var cx = Math.round(m.x), cy = Math.round(m.y - 58 + Math.sin(t * 4 + m.idx) * 2);
-    var w = 54, h = 22;
-    // 잉크 테두리 픽셀 배지
-    g.fillStyle = '#1d2418';
-    rr(g, cx - w / 2 - 2, cy - h / 2 - 2, w + 4, h + 4, 12); g.fill();
-    g.fillStyle = fill;
-    rr(g, cx - w / 2, cy - h / 2, w, h, 10); g.fill();
-    // 말풍선 꼬리
-    g.beginPath(); g.moveTo(cx - 6, cy + h / 2 - 1); g.lineTo(cx, cy + h / 2 + 7); g.lineTo(cx + 6, cy + h / 2 - 1); g.closePath(); g.fill();
-    g.fillStyle = ink;
-    g.font = '800 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(label, cx, cy + 1);
-    // 이름표
-    g.font = '800 11px ' + FONT;
+    var cx = Math.round(m.x), cy = Math.round(m.y - 54 + Math.sin(t * 4 + m.idx) * 2);
+    // 이름표만 그린다 (선/후발 물리 보정 수치 배지는 표시하지 않는다)
+    g.font = '800 11px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 3.5; g.strokeStyle = 'rgba(15,25,18,0.75)';
     g.fillStyle = m.idx === 0 ? '#ffd0a0' : '#e3d8e8';
     var nm = m.idx === 0 ? 'P1' : 'P2';
-    g.strokeText(nm, cx, cy - 22); g.fillText(nm, cx, cy - 22);
+    g.strokeText(nm, cx, cy); g.fillText(nm, cx, cy);
     if (m.hanging) {
       g.font = '800 13px ' + FONT;
       g.lineWidth = 4; g.strokeStyle = 'rgba(10,18,12,0.75)';
       g.fillStyle = '#ffd84d';
-      g.strokeText('매달림! 파트너 점프로 구출', cx, cy - 40);
-      g.fillText('매달림! 파트너 점프로 구출', cx, cy - 40);
+      g.strokeText('매달림! 파트너 점프로 구출', cx, cy - 20);
+      g.fillText('매달림! 파트너 점프로 구출', cx, cy - 20);
     }
+  }
+
+  /* ======================================================================
+   *  공중 이동 잔상 · 궤적
+   * ==================================================================== */
+  var TRAIL_LIFE = 0.36;       // 잔상 한 점이 사라지기까지(초)
+  var TRAIL_INTERVAL = 0.03;   // 기록 간격(초) — 0.36초 / 0.03 ≈ 최대 12점
+
+  function resetTrails() {
+    if (!State.trails) { State.trails = [[], []]; State.trailAcc = [0, 0]; return; }
+    State.trails[0].length = 0; State.trails[1].length = 0;
+    State.trailAcc[0] = 0; State.trailAcc[1] = 0;
+  }
+
+  function updateTrails(dt) {
+    if (!world) return;
+    if (!State.trails) { State.trails = [[], []]; State.trailAcc = [0, 0]; }
+    for (var i = 0; i < 2; i++) {
+      var m = world.monkeys[i];
+      var tr = State.trails[i];
+      for (var k = tr.length - 1; k >= 0; k--) {
+        tr[k].age += dt;
+        if (tr[k].age >= TRAIL_LIFE) tr.splice(k, 1);
+      }
+      var air = !m.onGround && !m.hanging;
+      if (!air) { State.trailAcc[i] = 0; continue; }
+      State.trailAcc[i] += dt;
+      if (State.trailAcc[i] >= TRAIL_INTERVAL) {
+        State.trailAcc[i] = 0;
+        tr.push({ x: m.x, y: m.y, age: 0, rot: clamp(m.vy / 2600, -0.1, 0.13), prop: !!m.propelling });
+        if (tr.length > 14) tr.shift();
+      }
+    }
+  }
+
+  function drawMonkeyTrail(m, t) {
+    if (!State.trails) return;
+    var tr = State.trails[m.idx];
+    if (!tr || !tr.length) return;
+    var g = ctx;
+    var spr = SPRITES[m.idx].air;
+    var s = SPR_SCALE;
+    // 1) 은은한 이동 궤적 — 오래된 점일수록 엷고 가늘게
+    g.save();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = m.idx === 0 ? '#ffe2ad' : '#dccbff';
+    for (var k = 1; k < tr.length; k++) {
+      var a0 = tr[k - 1], a1 = tr[k];
+      var ratio = clamp(1 - (a0.age + a1.age) / 2 / TRAIL_LIFE, 0, 1);
+      g.globalAlpha = 0.22 * ratio;
+      g.lineWidth = 2 + 8 * ratio;
+      g.beginPath(); g.moveTo(a0.x, a0.y); g.lineTo(a1.x, a1.y); g.stroke();
+    }
+    // 2) 반투명 잔상(afterimage) — 최근 위치일수록 진하게
+    g.imageSmoothingEnabled = false;
+    for (var i = 0; i < tr.length; i++) {
+      var p = tr[i];
+      var r2 = clamp(1 - p.age / TRAIL_LIFE, 0, 1);
+      var alpha = 0.36 * r2 * r2;
+      if (alpha < 0.02) continue;
+      g.globalAlpha = alpha;
+      g.save();
+      g.translate(p.x, p.y);
+      if (p.rot) g.rotate(p.rot);
+      g.drawImage(spr, -(SPR_CX * s), 18 - SPR_FOOT * s, SPR_W * s, SPR_H * s);
+      g.restore();
+    }
+    g.restore();
+    g.imageSmoothingEnabled = true;
+    g.globalAlpha = 1;
   }
 
   function drawTurnMarker(m, t) {
@@ -1146,9 +1203,10 @@
         drawBanana(bn.x, bn.y, t, bn.id);
       }
       drawRope(t);
+      for (k = 0; k < 2; k++) drawMonkeyTrail(world.monkeys[k], t);
       for (k = 0; k < 2; k++) drawMonkey(world.monkeys[k], t);
       drawParticles();
-      for (k = 0; k < 2; k++) { drawBoostChip(world.monkeys[k], t); drawTurnMarker(world.monkeys[k], t); }
+      for (k = 0; k < 2; k++) { drawNameTag(world.monkeys[k], t); drawTurnMarker(world.monkeys[k], t); }
       drawEoiBubbles(t);
       drawFloatTexts();
     }
@@ -1157,15 +1215,6 @@
   /* ======================================================================
    *  HUD
    * ==================================================================== */
-  function setBoostChip(el, m) {
-    var txt, cls;
-    if (m.boostState === 'trail') { txt = '+10%'; cls = 'plus'; }
-    else if (m.boostState === 'lead') { txt = '-10%'; cls = 'minus'; }
-    else { txt = '100%'; cls = 'even'; }
-    if (el.textContent !== txt) el.textContent = txt;
-    var want = 'boost ' + cls;
-    if (el.className !== want) el.className = want;
-  }
   function nameOf(i) {
     if (!world) return i === 0 ? 'P1' : 'P2';
     return world.monkeys[i].name || (i === 0 ? 'P1' : 'P2');
@@ -1177,8 +1226,6 @@
     elTime.textContent = fmtTime(s.time);
     elBananas.textContent = s.bananas;
     elRescues.textContent = s.rescues;
-    setBoostChip(elP1Boost, world.monkeys[0]);
-    setBoostChip(elP2Boost, world.monkeys[1]);
     var pct = world.rope.pct;
     elRopePct.textContent = pct + '%';
     elRopeFill.style.width = Math.min(100, pct) + '%';
@@ -1254,6 +1301,7 @@
     State.acc = 0;
     State.keyHold = false; State.pointerHold = false; State.btnHold = false; State.holdHeld = false; State.pressLatch = false;
     State.eoiBubbles.length = 0;
+    resetTrails();
     particles.length = 0; floatTexts.length = 0;
     elLobby.classList.add('hidden');
     elWaiting.classList.add('hidden');
@@ -1285,6 +1333,7 @@
     world = null; State.mode = null; State.screen = 'lobby';
     State.keyHold = false; State.pointerHold = false; State.btnHold = false; State.holdHeld = false; State.pressLatch = false;
     State.eoiBubbles.length = 0;
+    resetTrails();
     elHud.classList.add('hidden');
     elTouch.classList.add('hidden');
     elChargeBar.classList.add('hidden');
@@ -1470,13 +1519,17 @@
         break;
       case 'authRespawn':
         Audio.respawn(); State.camShake = 10;
+        resetTrails();
         toast('💫 체크포인트에서 다시 시작!', '', 1500);
         break;
       case 'respawn':
         Audio.respawn(); State.camShake = 10;
+        resetTrails();
         toast('💫 둘 다 떨어졌어요! 체크포인트에서 다시 시작', 'warn', 1900);
         break;
       case 'reset':
+        resetTrails();
+        break;
       case 'chargeCancel':
         break;
     }
@@ -1819,9 +1872,11 @@
         break;
       case 'respawn':
         Audio.respawn(); State.camShake = 10;
+        resetTrails();
         toast('💫 둘 다 떨어졌어요! 체크포인트에서 다시 시작', 'warn', 1900);
         break;
       case 'reset':
+        resetTrails();
         toast('🔁 다시 도전!', 'gold', 1400);
         break;
       case 'clear':
@@ -1972,6 +2027,7 @@
     State.pressLatch = false;
     MJ.step(world, dt, inputs);
     handleEvents();
+    updateTrails(dt);
 
     // 홀드 추진 중 불꽃 파티클 (안쪽 원숭이 모두)
     for (var mi = 0; mi < 2; mi++) {
