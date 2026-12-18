@@ -26,35 +26,38 @@
 <div id="app">
   <canvas id="game" aria-label="몽키 점프 게임 화면"></canvas>
 
-  <!-- ================= HUD ================= -->
+  <!-- ================= 미니멀 HUD ================= -->
   <div id="hud" class="hidden">
-    <div class="hud-group left">
-      <div class="pchip p1" id="chip-p1"><i></i><span class="pname" id="hud-p1-name">P1</span></div>
-      <div class="pchip p2" id="chip-p2"><i></i><span class="pname" id="hud-p2-name">P2</span></div>
-    </div>
-    <div class="hud-group center">
-      <div class="hud-line">
-        <span class="hud-pill turn" id="hud-turn">🎯 P1 차례</span>
-        <span class="hud-pill">🚩 <b id="hud-cp">0/5</b></span>
-        <span class="hud-pill timer" id="hud-time">00:00</span>
-        <span class="hud-pill">🍌 <b id="hud-bananas">0</b>/<span id="hud-bananas-total">57</span></span>
-        <span class="hud-pill">🎉 <b id="hud-rescues">0</b></span>
-      </div>
-      <div class="rope-wrap">
-        <div class="rope-head"><span>🪢 고무줄 장력</span><b id="hud-rope-pct">0%</b></div>
-        <div class="rope-bar"><div id="hud-rope-fill" class="rope-fill"></div></div>
-      </div>
-    </div>
-    <div class="hud-group right">
-      <button id="btn-mute" class="icon-btn" title="소리 켜기/끄기" aria-label="소리 켜기/끄기">🔊</button>
+    <div class="hud-corner left">
+      <button id="btn-mute" class="icon-btn" title="소리 켜기/끄기" aria-label="소리 켜기/끄기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9.2h3.6L13 5.2v13.6l-4.9-4H4.5z" fill="#ffffff" stroke="#182a20" stroke-width="2.4"/><path class="wave" d="M15.8 9c1.5 1.7 1.5 4.3 0 6M18.6 6.6c2.8 2.9 2.8 7.9 0 10.8" stroke="#182a20" stroke-width="4"/><path class="wave" d="M15.8 9c1.5 1.7 1.5 4.3 0 6M18.6 6.6c2.8 2.9 2.8 7.9 0 10.8" stroke="#ffffff" stroke-width="1.9"/><path class="mute-x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="#182a20" stroke-width="4"/><path class="mute-x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="#ffffff" stroke-width="1.9"/></g></svg></button>
       <button id="btn-leave" class="icon-btn" title="나가기" aria-label="나가기">✕</button>
+    </div>
+    <div class="hud-center">
+      <div id="hud-stage" class="hud-big">1</div>
+      <div class="hud-sub">
+        <span id="hud-bananas">0/57</span>
+        <span class="sep">·</span>
+        <span id="hud-time">00:00</span>
+      </div>
+      <div class="rope-mini"><div id="hud-rope-fill"></div></div>
+    </div>
+    <div class="hud-corner right">
+      <button id="btn-help" class="icon-btn" title="도움말" aria-label="도움말">?</button>
     </div>
   </div>
 
-  <!-- ================= 하단 홀드 추진 게이지 바 ================= -->
+  <!-- ================= 도움말 (？ 버튼 토글) ================= -->
+  <div id="help-pop" class="hidden" role="dialog" aria-label="도움말">
+    <b>누르면 바로 점프!</b>
+    <span>길게 누르면 홀드 추진으로 더 멀리</span>
+    <span>번갈아 점프 · 매달리면 파트너가 구출</span>
+    <span>PC: Space/↑/W · R 체크포인트 · M 음소거</span>
+  </div>
+
+  <!-- ================= 하단 미니 홀드 게이지 (누르는 동안만 표시) ================= -->
   <div id="chargebar" class="hidden">
-    <div class="cb-head"><span id="cb-turn">🎯 내 차례 — 누르면 바로 점프! 길게 누르면 더 멀리!</span><b id="cb-pct">0%</b></div>
     <div class="cb-track"><div id="cb-fill"></div></div>
+    <div id="cb-pct">0%</div>
   </div>
 
   <div id="toasts" aria-live="polite"></div>

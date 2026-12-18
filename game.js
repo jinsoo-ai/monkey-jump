@@ -37,13 +37,10 @@
   var elToasts = $('toasts');
   var elNick = $('nickname'), elJoinCode = $('join-code'), elLobbyMsg = $('lobby-msg');
   var elRoomCode = $('room-code'), elInviteLink = $('invite-link'), elCopy = $('btn-copy');
-  var elP1Name = $('hud-p1-name'), elP2Name = $('hud-p2-name');
-  var elChipP1 = $('chip-p1'), elChipP2 = $('chip-p2');
-  var elCp = $('hud-cp'), elTime = $('hud-time'), elBananas = $('hud-bananas'), elBananasTotal = $('hud-bananas-total'), elRescues = $('hud-rescues');
-  var elRopePct = $('hud-rope-pct'), elRopeFill = $('hud-rope-fill');
-  var elHudTurn = $('hud-turn');
-  var elChargeBar = $('chargebar'), elCbTurn = $('cb-turn'), elCbPct = $('cb-pct'), elCbFill = $('cb-fill');
-  var elBtnMute = $('btn-mute');
+  var elStage = $('hud-stage'), elTime = $('hud-time'), elBananas = $('hud-bananas');
+  var elRopeFill = $('hud-rope-fill');
+  var elChargeBar = $('chargebar'), elCbPct = $('cb-pct'), elCbFill = $('cb-fill');
+  var elBtnMute = $('btn-mute'), elBtnHelp = $('btn-help'), elHelpPop = $('help-pop');
   var elBtnJump = $('btn-jump');
 
   /* ======================================================================
@@ -469,8 +466,16 @@
     canvas.width = Math.max(1, Math.round(cssW * dpr));
     canvas.height = Math.max(1, Math.round(cssH * dpr));
     var aspect = cssW / Math.max(1, cssH);
-    view.h = 540;
-    view.w = clamp(540 * aspect, 560, 1200);
+    if (aspect >= 1) {
+      // 가로/정사각 화면
+      view.h = 540;
+      view.w = clamp(540 * aspect, 560, 1200);
+    } else {
+      // 세로(모바일) 화면: 시야가 화면을 가득 채우는 세로형 창 (남는 여백 없이)
+      view.w = 430;
+      view.h = clamp(430 / aspect, 540, 1150);
+      if (430 / aspect < 540) view.w = clamp(540 * aspect, 360, 430);
+    }
     view.scale = Math.min(cssW / view.w, cssH / view.h);
     view.offX = (cssW - view.w * view.scale) / 2;
     view.offY = (cssH - view.h * view.scale) / 2;
@@ -558,7 +563,8 @@
     var fy = (a.y + b.y) / 2;
     var hanging = a.hanging || b.hanging;
     var tx = clamp(fx - view.w / 2, 0, Math.max(0, LEVEL.width - view.w));
-    var ty = clamp(fy - 290 + (hanging ? 110 : 0), -140, 380);
+    var tall = Math.max(0, view.h - 540);
+    var ty = clamp(fy - view.h * 0.54 + (hanging ? 110 : 0), -140 - tall * 0.32, 380 + tall * 0.6);
     if (snap) { cam.x = tx; cam.y = ty; return; }
     var k = 1 - Math.exp(-dt * 7);
     cam.x += (tx - cam.x) * k;
@@ -628,6 +634,7 @@
   function drawBackdrop(c, t) {
     var g = ctx;
     setWorldTransform(c.x, c.y);
+    var vs = Math.max(1, view.h / 600);   // 세로(모바일) 화면에서 배경 산·숲을 키워 화면을 채운다
     // 민트빛 하늘
     var grd = g.createLinearGradient(0, c.y - 140, 0, c.y + view.h + 40);
     grd.addColorStop(0, '#a9e2e6');
@@ -676,7 +683,7 @@
     var ci0 = Math.floor(cx0 / 460) - 1, ci1 = Math.ceil(cx1 / 460) + 1;
     for (var ci = ci0; ci <= ci1; ci++) {
       var clx = ci * 460 + hash(ci * 3.3 + 1.7) * 240;
-      var cly = c.y + 26 + hash(ci * 1.9 + 5) * 130;
+      var cly = c.y + 26 + hash(ci * 1.9 + 5) * 130 * (0.6 + 0.4 * vs);
       drawCloudPx(g, clx, cly, 0.8 + hash(ci + 8) * 0.6);
     }
 
@@ -688,8 +695,8 @@
     var i0 = Math.floor(mx0 / 340) - 1, i1 = Math.ceil(mx1 / 340) + 1;
     for (var i = i0; i <= i1; i++) {
       var px = i * 340 + hash(i * 2.7 + 0.4) * 130;
-      var h = 290 + hash(i * 1.3 + 3.1) * 150;
-      drawPixelMountain(g, px, bottom - 30, 220 + hash(i + 2) * 70, h, step, '#9ad7d3', '#b8e8e2');
+      var h = (290 + hash(i * 1.3 + 3.1) * 150) * vs;
+      drawPixelMountain(g, px, bottom - 30, (220 + hash(i + 2) * 70) * (0.8 + 0.2 * vs), h, step, '#9ad7d3', '#b8e8e2');
     }
     // 먼 산 2 (조금 진한 틸)
     setParallaxX(0.22, c);
@@ -697,8 +704,8 @@
     var j0 = Math.floor(nx0 / 260) - 1, j1 = Math.ceil(nx1 / 260) + 1;
     for (var j = j0; j <= j1; j++) {
       var jx = j * 260 + hash(j * 4.1 + 2.2) * 100;
-      var jh = 190 + hash(j * 1.7 + 7.7) * 130;
-      drawPixelMountain(g, jx, bottom - 16, 170 + hash(j + 5) * 50, jh, 18, '#74c4bf', '#93d6cf');
+      var jh = (190 + hash(j * 1.7 + 7.7) * 130) * vs;
+      drawPixelMountain(g, jx, bottom - 16, (170 + hash(j + 5) * 50) * (0.8 + 0.2 * vs), jh, 18, '#74c4bf', '#93d6cf');
     }
     // 먼 숲 실루엣 (작은 계단 능선 + 픽셀 소나무)
     setParallaxX(0.34, c);
@@ -706,13 +713,13 @@
     g.fillStyle = '#55ab8f';
     var ridgeStep = 14;
     for (var rx = Math.floor(fx0 / ridgeStep) * ridgeStep; rx < fx1 + 40; rx += ridgeStep) {
-      var rh = 96 + Math.round(hash(rx * 0.031) * 4) * 14;
+      var rh = (96 + Math.round(hash(rx * 0.031) * 4) * 14) * vs;
       g.fillRect(rx, bottom - 20 - rh, ridgeStep, rh + 26);
     }
     var t0 = Math.floor(fx0 / 190) - 1, t1 = Math.ceil(fx1 / 190) + 1;
     for (var tt = t0; tt <= t1; tt++) {
       var tx = tt * 190 + hash(tt * 5.1 + 1.2) * 80;
-      var th = 180 + hash(tt * 2.3 + 4.4) * 100;
+      var th = (180 + hash(tt * 2.3 + 4.4) * 100) * vs;
       drawPixelPine(g, tx, bottom - 10, th, th * 0.62, '#3f9476', '#57ad88', 10);
     }
     // 중간 숲 (진한 초록-틸)
@@ -720,13 +727,13 @@
     var gx0 = c.x * 0.56, gx1 = gx0 + view.w;
     g.fillStyle = '#2f7f68';
     for (var gx = Math.floor(gx0 / ridgeStep) * ridgeStep; gx < gx1 + 40; gx += ridgeStep) {
-      var gh = 50 + Math.round(hash(gx * 0.047 + 9) * 3) * 12;
+      var gh = (50 + Math.round(hash(gx * 0.047 + 9) * 3) * 12) * vs;
       g.fillRect(gx, bottom - 14 - gh, ridgeStep, gh + 20);
     }
     var u0 = Math.floor(gx0 / 260) - 1, u1 = Math.ceil(gx1 / 260) + 1;
     for (var u = u0; u <= u1; u++) {
       var ux = u * 260 + hash(u * 3.7 + 6.1) * 100;
-      var uh = 230 + hash(u * 1.9 + 2.8) * 110;
+      var uh = (230 + hash(u * 1.9 + 2.8) * 110) * vs;
       drawPixelPine(g, ux, bottom - 4, uh, uh * 0.6, '#26705c', '#3a8a72', 12);
     }
   }
@@ -792,7 +799,7 @@
   function drawPlatform(p, t) {
     var g = ctx;
     if (p.kind === 'ground' || p.kind === 'stone') {
-      var depth = p.kind === 'ground' ? Math.min(p.h, 340) : p.h;
+      var depth = p.kind === 'ground' ? Math.min(p.h, 340 + Math.max(0, view.h - 540)) : p.h;   // 세로 화면에선 흙 단면을 더 깊게
       if (p.kind === 'ground') {
         drawDirtBody(g, p, depth);
         drawGrassTop(g, p, t);
@@ -1343,60 +1350,36 @@
   function updateHud() {
     if (!world) return;
     var s = MJ.getStats(world);
-    elCp.textContent = s.checkpoint + '/' + s.totalCheckpoints;
-    elTime.textContent = fmtTime(s.time);
-    elBananas.textContent = s.bananas;
-    elRescues.textContent = s.rescues;
+    // 중앙 상단: 깔끔한 진행 숫자 (현재 구간 1~6, 골인 시 🏁)
+    if (elStage) {
+      var stageTxt = world.cleared ? '🏁' : String(s.checkpoint + 1);
+      if (elStage.textContent !== stageTxt) elStage.textContent = stageTxt;
+    }
+    if (elTime) elTime.textContent = fmtTime(s.time);
+    if (elBananas) elBananas.textContent = s.bananas + '/' + s.totalBananas;
+    // 고무줄 장력: 얇은 미니 바 (장력이 있을 때만 은은하게)
     var pct = world.rope.pct;
-    elRopePct.textContent = pct + '%';
-    elRopeFill.style.width = Math.min(100, pct) + '%';
-    elRopeFill.style.background = pct < 35 ? '#4ade80' : (pct < 70 ? '#facc15' : '#f87171');
-
-    // 턴 표시
-    var turn = world.turnOwner;
+    if (elRopeFill) {
+      elRopeFill.style.width = Math.min(100, pct) + '%';
+      elRopeFill.style.background = pct < 35 ? '#4ade80' : (pct < 70 ? '#facc15' : '#f87171');
+      if (elRopeFill.parentNode) elRopeFill.parentNode.style.opacity = pct > 4 ? '0.85' : '0';
+    }
+    // 하단 미니 홀드 게이지: 누르고 있는 동안만 표시
     var holder = -1;
     if (world.monkeys[0].propelling) holder = 0;
     else if (world.monkeys[1].propelling) holder = 1;
-    if (elChipP1) elChipP1.classList.toggle('active', turn === 0);
-    if (elChipP2) elChipP2.classList.toggle('active', turn === 1);
-
-    var turnTxt;
-    if (world.cleared) turnTxt = '🏁 골인!';
-    else if (holder >= 0) turnTxt = '🚀 ' + nameOf(holder) + ' 홀드 추진 중…';
-    else if (turn >= 0) {
-      if (State.mode === 'online') turnTxt = (turn === State.localIndex) ? '🎯 내 차례!' : '⏳ ' + nameOf(turn) + ' 차례';
-      else turnTxt = '🎯 ' + nameOf(turn) + ' 차례';
-    } else turnTxt = '🪂 착지하는 쪽이 다음 턴!';
-    if (elHudTurn && elHudTurn.textContent !== turnTxt) elHudTurn.textContent = turnTxt;
-
-    // 하단 홀드 추진 게이지 바 (누르고 있는 동안 남은 추진 시간 표시)
     if (elChargeBar) {
       if (holder >= 0) {
         var hm = world.monkeys[holder];
         var remain = clamp(1 - (hm.holdTime || 0) / CFG.HOLD_TIME, 0, 1);
         var cp = Math.round(remain * 100);
-        elCbPct.textContent = cp + '%';
-        elCbFill.style.width = cp + '%';
-        elCbFill.style.background = cp > 50 ? '#4ade80' : (cp > 20 ? '#facc15' : '#fb6a3d');
-        var ct = '🚀 ' + nameOf(holder) + ' 추진 중 — 놓으면 낙하!';
-        if (elCbTurn.textContent !== ct) elCbTurn.textContent = ct;
+        if (elCbPct) elCbPct.textContent = cp + '%';
+        if (elCbFill) {
+          elCbFill.style.width = cp + '%';
+          elCbFill.style.background = cp > 50 ? '#4ade80' : (cp > 20 ? '#facc15' : '#fb6a3d');
+        }
         elChargeBar.classList.add('charging');
       } else {
-        elCbPct.textContent = '0%';
-        elCbFill.style.width = '0%';
-        elCbFill.style.background = '#4ade80';
-        var idleTxt;
-        if (world.cleared) idleTxt = '🏁 골인!';
-        else if (State.mode === 'online') {
-          if (turn === State.localIndex) idleTxt = '🎯 내 차례 — 누르면 바로 점프! 길게 누르면 더 멀리!';
-          else if (turn >= 0) idleTxt = nameOf(turn) + ' 차례를 기다리는 중…';
-          else idleTxt = '🪂 착지하는 쪽이 다음 턴!';
-        } else {
-          if (turn === State.localIndex) idleTxt = '🎯 내 차례 — 누르면 바로 점프! 길게 누르면 더 멀리!';
-          else if (turn === 1) idleTxt = '🤖 AI 파트너 차례…';
-          else idleTxt = '🪂 착지하는 쪽이 다음 턴!';
-        }
-        if (elCbTurn.textContent !== idleTxt) elCbTurn.textContent = idleTxt;
         elChargeBar.classList.remove('charging');
       }
     }
@@ -1430,9 +1413,7 @@
     elHud.classList.remove('hidden');
     elChargeBar.classList.remove('hidden');
     if (isTouch) elTouch.classList.remove('hidden');
-    elP1Name.textContent = world.monkeys[0].name;
-    elP2Name.textContent = world.monkeys[1].name;
-    elBananasTotal.textContent = LEVEL.bananaTotal;
+    if (elHelpPop) elHelpPop.classList.add('hidden');
     updateCamera(0, true);
     updateHud();
     State.lastTime = performance.now();
@@ -1458,6 +1439,7 @@
     elHud.classList.add('hidden');
     elTouch.classList.add('hidden');
     elChargeBar.classList.add('hidden');
+    if (elHelpPop) elHelpPop.classList.add('hidden');
     elResult.classList.add('hidden');
     elWaiting.classList.add('hidden');
     elLobby.classList.remove('hidden');
@@ -1857,7 +1839,6 @@
     if (!net.started) { startOnlineMatch(); return; }
     if (p && p.nick && world) {
       world.monkeys[1].name = p.nick;
-      elP2Name.textContent = p.nick;
     }
     sendStart();
     sendSnapshotNow();
@@ -1894,8 +1875,8 @@
     var rm = world.monkeys[1 - State.localIndex];
     rm.propelling = r.propelling;
     rm.holdTime = r.holdTime;
-    if (p.n && net.role === 'host' && p.n !== world.monkeys[1].name) { world.monkeys[1].name = p.n; elP2Name.textContent = p.n; }
-    if (p.n && net.role === 'guest' && p.n !== world.monkeys[0].name) { world.monkeys[0].name = p.n; elP1Name.textContent = p.n; }
+    if (p.n && net.role === 'host' && p.n !== world.monkeys[1].name) { world.monkeys[1].name = p.n; }
+    if (p.n && net.role === 'guest' && p.n !== world.monkeys[0].name) { world.monkeys[0].name = p.n; }
     r.lastSeen = performance.now();
   }
 
@@ -2107,10 +2088,10 @@
   function toggleMute() {
     Audio.init();
     Audio.muted = !Audio.muted;
-    elBtnMute.textContent = Audio.muted ? '🔇' : '🔊';
+    elBtnMute.classList.toggle('muted', Audio.muted);
     try { localStorage.setItem('mj_muted', Audio.muted ? '1' : '0'); } catch (e) {}
   }
-  function updateMuteIcon() { elBtnMute.textContent = Audio.muted ? '🔇' : '🔊'; }
+  function updateMuteIcon() { elBtnMute.classList.toggle('muted', Audio.muted); }
 
   /* ======================================================================
    *  버튼 바인딩
@@ -2130,6 +2111,9 @@
   });
   elInviteLink.addEventListener('focus', function () { try { elInviteLink.select(); } catch (e) {} });
   $('btn-mute').addEventListener('click', toggleMute);
+  if (elBtnHelp) elBtnHelp.addEventListener('click', function () {
+    if (elHelpPop) elHelpPop.classList.toggle('hidden');
+  });
   $('btn-leave').addEventListener('click', function () { Audio.click(); goHome(); });
   $('btn-retry').addEventListener('click', doRetry);
   $('btn-home').addEventListener('click', function () { Audio.click(); goHome(); });
