@@ -1,8 +1,17 @@
 /* =========================================================================
- *  🐒 몽키 점프 v8 — 게임 엔진 (홀드 점프 · 완만한 사선 상승/사선 낙하 · 턴 교대 · "어이!" · 고무줄 물리 · AI)
+ *  🐒 몽키 점프 v9 — 게임 엔진 (홀드 점프 · 완만한 사선 상승/사선 낙하 · 턴 교대 · "어이!" · 고무줄 탄성 물리 · AI)
  *  DOM 비의존 순수 로직. 브라우저와 헤드리스 테스트(QuickJS)에서 함께 쓴다.
  *
- *  v8 핵심 (참고 영상 f_007·f_015·f_019·f_023 궤적 재분석)
+ *  v9 핵심 (줄 장력·영향 보완 — 참고 영상 f_003·f_050·f_070·f_090 재분석)
+ *   - 점프 각도는 v8의 완만한 아치를 유지(초기 상승 38.4°, 홀드 궤적 36°, 사선 하강 50~60°).
+ *   - 고무줄이 팽팽해지는 구간을 더 이르고(ratio 0.24) 강하게(TAUT_K 4.8·TAUT_K2 0.032) 만들어
+ *     줄이 실제로 서로를 끌어당기고 호를 그리며 스윙·반동한다.
+ *   - 팽팽한 줄 상태에서 점프하면 줄 방향 탄성 킥(tautLaunchKick)이 붙어, 뒤처진 원숭이는
+ *     줄에 이끌려 더 힘차게 튕겨 오르고 앞선 원숭이는 뒤로 당겨진다. simulateJump/ropePairStep이
+ *     step()과 같은 함수를 써서 예측이 정확히 일치한다.
+ *   - 줄이 팽팽해지는 순간 'twang' 이벤트(소리·연출용)가 발생한다.
+ *
+ *  v8 물리 요약 (참고 영상 f_007·f_015·f_019·f_023 궤적 재분석)
  *   - 좌/우 이동 없음. 누르는 '그 순간' 즉시 이륙(vx, vy 발사)!
  *   - 누르고 있는 동안(최대 HOLD_TIME)은 중력이 아주 약해(HOLD_GRAVITY=120) 대각선
  *     위로 일정하게 뻗어 나간다(가로 속도 등속, HOLD_ACCEL_X=0).
@@ -38,7 +47,8 @@
     HOLD_TIME: 0.50,          // 최대 홀드(추진) 시간(초) — 이만큼 누르면 최대 비거리
     HOLD_GRAVITY: 120,        // 홀드 중 아주 약한 중력 — 거의 직선에 가까운 대각선 상승
     HOLD_ACCEL_X: 0,          // 홀드 중 전진 가속 없음 — 처음부터 끝까지 등속
-    HOLD_VX_MAX: 460,         // 전진 속도 상한(부스트 포함 안전장치, JUMP_VX 이상)
+    HOLD_VX_MAX: 460,         // 전진 속도 기준값(부스트 포함)
+    HOLD_VX_HARD: 640,        // v9: 홀드 중 가로 속도 안전 상한 — 줄 탄성·킥이 더해지면 이 상한까지만 허용(기본 속도 460은 그대로 유지)
     HOLD_MAX_VY: 420,         // 홀드 중 하강 속도 상한(안전장치)
     RELEASE_VX_MULT: 0.68,    // v8: 손 떼는 순간 가로 속도 ×0.68 — 앞으로 가는 탄력을 살려 사선 하강
     RELEASE_VY_MULT: 0.32,    // v8: 아직 상승 중(vy<0)이면 상승 속도를 ×0.32로 부드럽게 꺾는다
@@ -48,16 +58,19 @@
     /* ── 고무줄(평소) ──────────────────────────────────────── */
     ROPE_REST: 230,           // 줄 기본 길이(restLength) — 이보다 짧으면 U자로 처짐
     ROPE_MAX: 380,            // 하드 캡
-    ROPE_K: 2.4,              // 선형 장력 계수 (기본)
-    ROPE_K2: 0.012,           // 2차(비선형) 장력 계수 (기본)
+    ROPE_K: 2.6,              // 선형 장력 계수 (기본)
+    ROPE_K2: 0.014,           // 2차(비선형) 장력 계수 (기본)
     ROPE_DAMP: 2.2,
-    ROPE_TAUT_START: 0.30,    // 팽팽함(물리 강성 ↑) 시작 비율 (stretch/rest) — 이 이상 벌어지면 조여들기 시작
-    ROPE_TAUT_FULL: 0.65,     // 최대 팽팽함(장력 강성 100%) 도달 비율 (≈ 하드 캡 380px)
-    ROPE_VIS_START: 0.10,     // 시각적 텐션(오렌지빛) 시작 비율 — 물리 강성보다 살짝 먼저 붉게 조여 보인다
-    ROPE_TAUT_K: 3.4,         // 팽팽할 때 추가 선형 강성
-    ROPE_TAUT_K2: 0.022,      // 팽팽할 때 추가 2차 강성
-    ROPE_TAUT_DAMP: 3.5,      // 팽팽할 때 추가 감쇠
-    ROPE_BOUNCE: 1.45,        // 하드 캡 반발 계수 (v7: 튕겨 돌아오는 탄성 ↑, 기존 1.2)
+    ROPE_TAUT_START: 0.24,    // v9: 팽팽함(물리 강성 ↑) 시작 비율 — 더 이르게 조여든다 (v8 0.30)
+    ROPE_TAUT_FULL: 0.58,     // v9: 최대 팽팽함(장력 강성 100%) 도달 비율 (≈ 하드 캡 380px, v8 0.65)
+    ROPE_VIS_START: 0.08,     // 시각적 텐션(오렌지빛) 시작 비율 — 물리 강성보다 살짝 먼저 붉게 조여 보인다
+    ROPE_TAUT_K: 4.8,         // v9: 팽팽할 때 추가 선형 강성 (v8 3.4 — 줄이 서로를 끌어당기는 힘 ↑)
+    ROPE_TAUT_K2: 0.032,      // v9: 팽팽할 때 추가 2차 강성 (v8 0.022)
+    ROPE_TAUT_DAMP: 4.0,      // 팽팽할 때 추가 감쇠
+    ROPE_BOUNCE: 1.62,        // v9: 하드 캡 반발 계수 — 튕겨 돌아오는 탄성 ↑ (v8 1.45)
+    TAUT_LAUNCH_BOOST: 120,   // v9: 팽팽한 줄 상태에서 점프할 때 줄 방향(상대 쪽)으로 받는 탄성 킥(px/s)
+    TAUT_LAUNCH_MIN_RATIO: 0.24, // 이 비율 이상 늘어나 있으면 점프 순간 탄성 킥이 붙는다
+    TAUT_ANCHOR_KICK: 0.30,   // 공중 파트너가 받는 반대 방향 반동 비율
 
     /* ── 매달림 · 구출 ─────────────────────────────────────── */
     HANG_REST: 110,           // 매달렸을 때 고무줄이 조여드는 길이
@@ -209,7 +222,7 @@
       monkeys: [createMonkey(0, opts.name0), createMonkey(1, opts.name1)],
       events: [],
       ai: createAI(),
-      rope: { dist: 0, stretchPx: 0, ratio: 0, pct: 0 },
+      rope: { dist: 0, stretchPx: 0, ratio: 0, pct: 0, taut: false, tautT: 0, tension: 0, hanging: false },
       respawnCooldown: 0,
       fellLatch: false,
       lastCheckpointTime: 0,
@@ -246,6 +259,7 @@
     world.fellLatch = false;
     world.lastJumper = 1; // P1(호스트/플레이어)부터 시작
     world.turnOwner = 0;
+    if (world.rope) { world.rope.taut = false; world.rope.tautT = 0; world.rope.tension = 0; world.rope.hanging = false; }
   }
 
   function resetRun(world) {
@@ -444,7 +458,9 @@
         m.holdTime += dt;
         m.vy = Math.min(CFG.HOLD_MAX_VY, m.vy + CFG.HOLD_GRAVITY * dt);
         var bm = m.boostMultApplied || 1;
-        m.vx = Math.min(CFG.HOLD_VX_MAX * bm, m.vx + CFG.HOLD_ACCEL_X * bm * dt);
+        // v9: 기본 속도는 그대로(등속, HOLD_ACCEL_X=0)지만 팽팽한 줄의 탄성 킥·스프링 가속은 덮어쓰지 않도록
+        //     안전 상한을 HOLD_VX_HARD로 넉넉히 잡는다 (기존 HOLD_VX_MAX 클램프가 줄 효과를 지우고 있었다)
+        m.vx = Math.min(CFG.HOLD_VX_HARD * bm, m.vx + CFG.HOLD_ACCEL_X * bm * dt);
       } else {
         var gm = m.hanging ? CFG.GRAVITY * CFG.HANG_GRAVITY_MULT : CFG.GRAVITY;
         m.vy = Math.min(CFG.MAX_FALL, m.vy + gm * dt);
@@ -501,6 +517,28 @@
     if (m.vy < 0) m.vy = Math.max(m.vy * CFG.RELEASE_VY_MULT, CFG.RELEASE_VY_MIN);
   }
 
+  /* v9: 팽팽한 줄 탄성 킥 — startJump와 simulateJump가 같은 함수를 써서 예측·실제가 일치한다.
+   * 줄이 TAUT_LAUNCH_MIN_RATIO 이상 늘어나 있으면 점프하는 원숭이에게 줄 방향(상대 쪽)으로
+   * 탄성 가속 J를 준다. 뒤처진 원숭이가 앞선 파트너 쪽으로 점프하면 앞으로(+x) 탄력을 받아
+   * 더 멀리·힘차게 튕기고, 앞선 원숭이가 멀리 도망치듯 점프하면 줄이 뒤로(-x) 잡아당긴다. */
+  function tautLaunchKick(m, o) {
+    if (!o || o.kinematic || o.hanging) return;
+    var dx = o.x - m.x, dy = o.y - m.y;
+    var d = Math.hypot(dx, dy) || 1;
+    var ratio = d > CFG.ROPE_REST ? (d - CFG.ROPE_REST) / CFG.ROPE_REST : 0;
+    if (ratio <= CFG.TAUT_LAUNCH_MIN_RATIO) return;
+    var t = (ratio - CFG.TAUT_LAUNCH_MIN_RATIO) / (CFG.ROPE_TAUT_FULL - CFG.TAUT_LAUNCH_MIN_RATIO);
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    var ux = dx / d, uy = dy / d;
+    var J = CFG.TAUT_LAUNCH_BOOST * t;
+    m.vx += ux * J;
+    m.vy += uy * J;
+    if (!o.onGround) {
+      o.vx -= ux * J * CFG.TAUT_ANCHOR_KICK;
+      o.vy -= uy * J * CFG.TAUT_ANCHOR_KICK;
+    }
+  }
+
   function startJump(world, i, dt) {
     var m = world.monkeys[i];
     var o = world.monkeys[1 - i];
@@ -528,6 +566,9 @@
     m.propelling = true;
     m.holdTime = 0;
     m.lastHold = 0;
+
+    // v9: 줄이 이미 팽팽하면 그 탄성으로 줄 방향 킥이 붙는다 (뒤처진 쪽은 앞으로·위로 튕겨 오르고, 앞선 쪽은 당겨진다)
+    tautLaunchKick(m, o);
 
     world.lastJumper = i;
     world.jumpCount += 1;
@@ -638,6 +679,7 @@
     var rest = (a.hanging || b.hanging) ? CFG.HANG_REST : CFG.ROPE_REST;
     var stretchPx = Math.max(0, dist - rest);
     var ratio = stretchPx / rest;
+    var wasTaut = !!world.rope.taut;
     world.rope.dist = dist;
     world.rope.stretchPx = stretchPx;
     world.rope.ratio = ratio;
@@ -646,6 +688,10 @@
     world.rope.tension = ropeTensionVis(ratio);   // v7: 시각 텐션 0..1 (붉은/오렌지빛·진동·글로우)
     world.rope.taut = (ratio > CFG.ROPE_TAUT_START);
     world.rope.hanging = !!(a.hanging || b.hanging);
+    // v9: 줄이 느슨하다가 팽팽해지는 순간 'twang' 이벤트 (탄성음·연출용 — 물리에는 영향 없음)
+    if (world.rope.taut && !wasTaut && !world.rope.hanging) {
+      world.events.push({ type: 'twang', tension: world.rope.tautT, pct: world.rope.pct, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    }
     for (var i = 0; i < 2; i++) {
       var bb = computeBoost(world, i);
       var m = world.monkeys[i];
@@ -901,6 +947,8 @@
       hanging: !!o0.hanging, hangTime: o0.hangTime || 0, hangCooldown: 0, wasHanging: false,
       kinematic: false, jumpSeq: 0, respawnInvuln: 0
     };
+    // v9: startJump의 팽팽한 줄 탄성 킥을 시뮬레이션에도 동일하게 반영
+    tautLaunchKick(sm, so);
     // v7: startJump의 매달린 파트너 스냅을 시뮬레이션에도 동일하게 반영 (파트너가 아래 있을 때만)
     if (so.hanging && so.y > sm.y - 10) {
       if (so.vy > -CFG.HANG_SNAP) so.vy = -CFG.HANG_SNAP;
@@ -928,7 +976,7 @@
         if (sm.propelling && s < holdSteps) {
           sm.holdTime += dt;
           sm.vy = Math.min(CFG.HOLD_MAX_VY, sm.vy + CFG.HOLD_GRAVITY * dt);
-          sm.vx = Math.min(CFG.HOLD_VX_MAX * b.mult, sm.vx + CFG.HOLD_ACCEL_X * b.mult * dt);
+          sm.vx = Math.min(CFG.HOLD_VX_HARD * b.mult, sm.vx + CFG.HOLD_ACCEL_X * b.mult * dt);
         } else {
           if (sm.propelling) {
             sm.propelling = false;
@@ -1338,6 +1386,7 @@
     simulateJump: simulateJump,
     planJump: planJump,
     kinkOnRelease: kinkOnRelease,
+    tautLaunchKick: tautLaunchKick,
     ropeSpringForce: ropeSpringForce
   };
 

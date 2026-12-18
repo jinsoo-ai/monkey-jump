@@ -1,5 +1,5 @@
 /* =========================================================
-   🐒 몽키 점프 v8 — 스타일 (도트 감성 · 화면 전체 터치 점프 · 하단 바 없는 미니멀 HUD)
+   🐒 몽키 점프 v9 — 스타일 (고화질 카툰 감성 · 화면 전체 터치 점프 · 하단 바 없는 미니멀 HUD)
    ========================================================= */
 :root {
   --p1: #a85f33;
@@ -10,16 +10,16 @@
   --leaf-dark: #0d3323;
   --gold: #ffd84d;
   --ink: #1d2418;
-  --card: rgba(9, 36, 25, 0.88);
-  --card-line: rgba(126, 232, 168, 0.28);
+  --card: rgba(38, 20, 10, 0.90);
+  --card-line: rgba(255, 200, 120, 0.32);
   --font: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
   margin: 0; padding: 0; width: 100%; height: 100%;
-  background: #071a12;
-  color: #f2fff6;
+  background: #2a170c;
+  color: #fff7ec;
   font-family: var(--font);
   overflow: hidden;
   overscroll-behavior: none;
@@ -142,7 +142,7 @@ button { cursor: pointer; }
   position: absolute; inset: 0; z-index: 30;
   display: flex; align-items: center; justify-content: center;
   padding: 16px; overflow-y: auto;
-  background: radial-gradient(120% 90% at 50% 0%, rgba(18, 74, 48, 0.55), rgba(4, 18, 12, 0.88));
+  background: radial-gradient(120% 90% at 50% 0%, rgba(94, 48, 20, 0.50), rgba(26, 13, 6, 0.86));
   backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
 }
 .lobby-card {

@@ -25,7 +25,16 @@
     return base;
   }
   function mixColor(c1, c2, t) {
-    function hx(c) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
+    // v9: '#rrggbb' 와 'rgb(r,g,b)' 둘 다 받는다 (이전엔 두 번 섞으면 rgb() 문자열을 hex로 잘못 읽어 NaN → 줄이 검게 나왔다)
+    function hx(c) {
+      if (c.charAt(0) === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+      var m = c.match(/rgba?\(([^)]+)\)/);
+      if (!m) return [0, 0, 0];
+      var p = m[1].split(',');
+      return [parseFloat(p[0]) || 0, parseFloat(p[1]) || 0, parseFloat(p[2]) || 0];
+    }
+    if (isNaN(t)) t = 0;
+    t = clamp(t, 0, 1);
     var a = hx(c1), b = hx(c2);
     return 'rgb(' + Math.round(lerp(a[0], b[0], t)) + ',' + Math.round(lerp(a[1], b[1], t)) + ',' + Math.round(lerp(a[2], b[2], t)) + ')';
   }
@@ -51,57 +60,192 @@
     ctx: null,
     muted: false,
     master: null,
+    comp: null,
     lastEoiVia: '',
     eoiCount: 0,
+    bananaCombo: 0,
+    bananaLast: -99,
     init: function () {
       if (!this.ctx) {
         var AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         try {
           this.ctx = new AC();
+          // v9: 마스터 → 컴프레서 → 출력 (음량 밸런스 유지 + 클리핑 방지)
+          this.comp = this.ctx.createDynamicsCompressor();
+          try {
+            this.comp.threshold.value = -15; this.comp.knee.value = 16;
+            this.comp.ratio.value = 4; this.comp.attack.value = 0.004; this.comp.release.value = 0.18;
+          } catch (e) {}
           this.master = this.ctx.createGain();
-          this.master.gain.value = 0.5;
-          this.master.connect(this.ctx.destination);
+          this.master.gain.value = 0.55;
+          this.master.connect(this.comp);
+          this.comp.connect(this.ctx.destination);
         } catch (e) { this.ctx = null; }
       }
       if (this.ctx && this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) {} }
     },
-    tone: function (freq, dur, type, vol, slideTo, delay) {
+    /* v9 기본 신스 톤: 어택-디케이 엔벨로프 + 선택적 로우패스/비브라토/슬라이드 */
+    toneEx: function (o) {
       if (this.muted || !this.ctx) return;
-      var t0 = this.ctx.currentTime + (delay || 0);
-      var o = this.ctx.createOscillator();
-      var g = this.ctx.createGain();
-      o.type = type || 'sine';
-      o.frequency.setValueAtTime(freq, t0);
-      if (slideTo) { try { o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur); } catch (e) {} }
+      var c = this.ctx, t0 = c.currentTime + (o.delay || 0);
+      var dur = Math.max(0.02, o.dur || 0.12);
+      var osc = c.createOscillator();
+      var g = c.createGain();
+      osc.type = o.type || 'sine';
+      osc.frequency.setValueAtTime(Math.max(20, o.f0), t0);
+      if (o.f1 != null) {
+        try { osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t0 + (o.slide || dur)); } catch (e) {}
+      }
+      if (o.detune) osc.detune.value = o.detune;
+      if (o.vibRate) {
+        try {
+          var lfo = c.createOscillator(), lg = c.createGain();
+          lfo.frequency.value = o.vibRate; lg.gain.value = o.vibDepth || 0;
+          lfo.connect(lg); lg.connect(osc.frequency);
+          lfo.start(t0); lfo.stop(t0 + dur + 0.06);
+        } catch (e) {}
+      }
+      var vol = Math.max(0.0002, o.vol == null ? 0.12 : o.vol);
+      var atk = Math.min(dur * 0.5, o.atk == null ? 0.008 : o.atk);
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.12), t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + atk);
+      if (o.hold) { try { g.gain.setValueAtTime(vol, t0 + atk + o.hold); } catch (e) {} }
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(this.master);
-      o.start(t0); o.stop(t0 + dur + 0.03);
+      var tail = osc;
+      if (o.lp) {
+        try {
+          var flt = c.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(o.lp, t0);
+          if (o.lp1) flt.frequency.exponentialRampToValueAtTime(Math.max(60, o.lp1), t0 + dur);
+          flt.Q.value = o.q || 0.7;
+          osc.connect(flt); tail = flt;
+        } catch (e) {}
+      }
+      tail.connect(g); g.connect(this.master);
+      osc.start(t0); osc.stop(t0 + dur + 0.05);
     },
-    click: function () { this.tone(620, 0.07, 'triangle', 0.08, 880); },
+    tone: function (freq, dur, type, vol, slideTo, delay) {
+      this.toneEx({ f0: freq, f1: slideTo, dur: dur, type: type || 'sine', vol: vol || 0.12, delay: delay || 0 });
+    },
+    /* 짧은 노이즈 버스트 (공기·마찰·타격감) */
+    noise: function (o) {
+      if (this.muted || !this.ctx) return;
+      var c = this.ctx, t0 = c.currentTime + (o.delay || 0);
+      var dur = o.dur || 0.12;
+      try {
+        var len = Math.max(1, Math.ceil(c.sampleRate * dur));
+        var buf = c.createBuffer(1, len, c.sampleRate);
+        var d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        var src = c.createBufferSource(); src.buffer = buf;
+        var flt = c.createBiquadFilter();
+        flt.type = o.type || 'bandpass';
+        flt.frequency.setValueAtTime(o.f0 || 1200, t0);
+        if (o.f1) { try { flt.frequency.exponentialRampToValueAtTime(Math.max(60, o.f1), t0 + dur); } catch (e) {} }
+        flt.Q.value = o.q == null ? 1.0 : o.q;
+        var g = c.createGain();
+        var vol = Math.max(0.0002, o.vol == null ? 0.06 : o.vol);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + (o.atk || 0.008));
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        src.connect(flt); flt.connect(g); g.connect(this.master);
+        src.start(t0); src.stop(t0 + dur + 0.02);
+      } catch (e) {}
+    },
+    click: function () { this.toneEx({ f0: 680, f1: 960, dur: 0.07, type: 'triangle', vol: 0.07 }); },
+    /* 점프(누르는 순간): 경쾌하고 부드러운 '뾱~!' */
     jump: function (mult) {
       var m = mult || 1;
-      this.tone(320 * m, 0.12, 'square', 0.06, 600 * m);
-      this.tone(680 * m, 0.08, 'triangle', 0.04, 920 * m, 0.04);
+      this.toneEx({ f0: 300 * m, f1: 665 * m, dur: 0.17, type: 'triangle', vol: 0.125, atk: 0.006, slide: 0.14 });
+      this.toneEx({ f0: 600 * m, f1: 1180 * m, dur: 0.11, type: 'sine', vol: 0.07, atk: 0.005, delay: 0.035 });
+      this.toneEx({ f0: 150 * m, f1: 320 * m, dur: 0.09, type: 'sine', vol: 0.065, atk: 0.005 });
+      this.noise({ f0: 1800, f1: 4200, dur: 0.07, vol: 0.016, type: 'highpass' });
     },
-    jumpHang: function () { this.tone(300, 0.16, 'sawtooth', 0.06, 820); this.tone(900, 0.22, 'triangle', 0.06, 1500, 0.12); },
-    snap: function () { this.tone(240, 0.14, 'sawtooth', 0.08, 960); this.tone(1200, 0.18, 'sine', 0.07, 520, 0.08); },
-    banana: function () { this.tone(880, 0.09, 'sine', 0.1, 1180); this.tone(1320, 0.12, 'sine', 0.09, 1560, 0.07); },
+    /* 손 뗌 / 하강 전환: 가벼운 공기 빠지는 '휘익' */
+    release: function () {
+      this.noise({ f0: 1500, f1: 480, dur: 0.15, vol: 0.042, type: 'bandpass', q: 0.9, atk: 0.03 });
+      this.toneEx({ f0: 520, f1: 300, dur: 0.12, type: 'sine', vol: 0.032, atk: 0.02 });
+    },
+    /* 착지: 발판 재질(ground/grass · plank/wood · pillar/dirt · blue/metal)에 어울리는 '톡/통' */
+    land: function (hard, surface) {
+      var style = surface || 'grass';
+      var hardK = hard ? 1.0 : 0.78;
+      var thud = 0.095, tickF = 240, tickV = 0.05;
+      if (style === 'wood' || style === 'plank') { tickF = 310; tickV = 0.08; thud = 0.085; }
+      else if (style === 'blue' || style === 'metal') { tickF = 430; tickV = 0.06; thud = 0.055; }
+      else if (style === 'pillar' || style === 'dirt') { tickF = 190; tickV = 0.055; thud = 0.11; }
+      this.toneEx({ f0: (hard ? 140 : 118), f1: 60, dur: 0.10 + (hard ? 0.04 : 0), type: 'sine', vol: thud * hardK * (hard ? 1.25 : 1), atk: 0.004 });
+      this.toneEx({ f0: tickF, f1: tickF * 0.62, dur: 0.055, type: 'triangle', vol: tickV * hardK, atk: 0.003 });
+      if (style === 'wood' || style === 'plank') this.noise({ f0: 900, f1: 480, dur: 0.05, vol: 0.028, type: 'bandpass', q: 1.4 });
+      else if (style === 'blue' || style === 'metal') this.toneEx({ f0: 880, f1: 660, dur: 0.09, type: 'sine', vol: 0.028, atk: 0.003 });
+      else this.noise({ f0: 700, f1: 320, dur: 0.06, vol: 0.02, type: 'lowpass' });
+      if (hard) this.noise({ f0: 700, f1: 240, dur: 0.11, vol: 0.05, type: 'lowpass' });
+    },
+    /* 고무줄 팽팽 / 튕김: 장력(tension 0..1)에 따라 피치가 올라가는 '띠용~ / 팅!' */
+    twang: function (tension) {
+      var t = clamp(tension == null ? 0.4 : tension, 0, 1);
+      var f = 175 + 195 * t;
+      var dur = 0.19 + 0.09 * t;
+      this.toneEx({ f0: f, f1: f * 2.15, dur: dur, type: 'triangle', vol: 0.10 + 0.045 * t, atk: 0.004, vibRate: 24 + 22 * t, vibDepth: 16 + 30 * t });
+      this.toneEx({ f0: f * 1.5, f1: f * 3.0, dur: dur * 0.8, type: 'sine', vol: 0.055, atk: 0.004, delay: 0.02 });
+      this.noise({ f0: 900 + 900 * t, f1: 300, dur: 0.09, vol: 0.028, type: 'bandpass', q: 1.2 });
+    },
+    /* 바나나 획득: 맑고 상큼한 '띠링!' — 연속 획득하면 콤보 음계가 올라간다 */
+    banana: function () {
+      var now = this.ctx ? this.ctx.currentTime : 0;
+      if (now - this.bananaLast > 1.0 || now < this.bananaLast) this.bananaCombo = 0;
+      else this.bananaCombo = Math.min(7, this.bananaCombo + 1);
+      this.bananaLast = now;
+      var scale = [1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0, 2349.3, 2637.0];   // C6 D6 E6 G6 A6 C7 D7 E7 — 펜타토닉 상승
+      var f = scale[this.bananaCombo % scale.length];
+      this.toneEx({ f0: f, dur: 0.12, type: 'sine', vol: 0.10, atk: 0.004 });
+      this.toneEx({ f0: f * 1.5, dur: 0.15, type: 'sine', vol: 0.06, atk: 0.004, delay: 0.045 });
+      this.toneEx({ f0: f * 2, dur: 0.10, type: 'triangle', vol: 0.028, atk: 0.004, delay: 0.02 });
+      this.noise({ f0: 5200, f1: 7000, dur: 0.07, vol: 0.011, type: 'highpass' });
+    },
+    /* 매달림: 긴장감 있는 '어어-' */
+    hang: function () {
+      this.toneEx({ f0: 520, f1: 255, dur: 0.34, type: 'triangle', vol: 0.105, atk: 0.012, vibRate: 9, vibDepth: 15, lp: 1500, lp1: 650 });
+      this.toneEx({ f0: 390, f1: 195, dur: 0.30, type: 'sine', vol: 0.055, atk: 0.012, delay: 0.05, vibRate: 9, vibDepth: 11 });
+    },
+    /* 구출 성공: 맑은 팡파르 '따단!' */
     rescue: function () {
-      var s = [523, 659, 784, 1047];
-      for (var i = 0; i < s.length; i++) this.tone(s[i], 0.16, 'triangle', 0.1, s[i] * 1.02, i * 0.09);
+      var notes = [523.3, 659.3, 784.0, 1046.5];
+      for (var i = 0; i < notes.length; i++) {
+        this.toneEx({ f0: notes[i], dur: 0.15, type: 'triangle', vol: 0.115, atk: 0.004, delay: i * 0.075 });
+        this.toneEx({ f0: notes[i] * 2, dur: 0.12, type: 'sine', vol: 0.045, atk: 0.004, delay: i * 0.075 });
+      }
+      this.toneEx({ f0: 1046.5, dur: 0.36, type: 'triangle', vol: 0.115, atk: 0.005, delay: 0.30 });
+      this.toneEx({ f0: 1318.5, dur: 0.36, type: 'triangle', vol: 0.095, atk: 0.005, delay: 0.30 });
+      this.toneEx({ f0: 1568.0, dur: 0.40, type: 'sine', vol: 0.085, atk: 0.005, delay: 0.315 });
+      this.noise({ f0: 4200, f1: 8000, dur: 0.26, vol: 0.022, type: 'highpass', delay: 0.30 });
     },
-    checkpoint: function () { this.tone(659, 0.12, 'triangle', 0.09, 880); this.tone(880, 0.2, 'triangle', 0.1, 1100, 0.1); },
+    checkpoint: function () {
+      var s = [659.3, 880.0, 1174.7];
+      for (var i = 0; i < s.length; i++) this.toneEx({ f0: s[i], dur: 0.16, type: 'triangle', vol: 0.095, atk: 0.004, delay: i * 0.085 });
+      this.toneEx({ f0: 1760, dur: 0.22, type: 'sine', vol: 0.05, atk: 0.004, delay: 0.17 });
+    },
     clear: function () {
-      var s = [523, 659, 784, 1047, 1319, 1568];
-      for (var i = 0; i < s.length; i++) this.tone(s[i], 0.24, 'triangle', 0.11, s[i] * 1.01, i * 0.11);
-      this.tone(262, 0.5, 'sine', 0.06, 300, 0.45);
+      var s = [523.3, 659.3, 784.0, 1046.5, 1318.5, 1568.0];
+      for (var i = 0; i < s.length; i++) {
+        this.toneEx({ f0: s[i], dur: 0.26, type: 'triangle', vol: 0.11, atk: 0.005, delay: i * 0.105 });
+        this.toneEx({ f0: s[i] * 2, dur: 0.22, type: 'sine', vol: 0.045, atk: 0.005, delay: i * 0.105 });
+      }
+      this.toneEx({ f0: 261.6, dur: 0.6, type: 'sine', vol: 0.06, atk: 0.02, delay: 0.5 });
+      this.toneEx({ f0: 1046.5, dur: 0.7, type: 'triangle', vol: 0.09, atk: 0.01, delay: 0.66 });
+      this.toneEx({ f0: 1318.5, dur: 0.7, type: 'triangle', vol: 0.075, atk: 0.01, delay: 0.66 });
+      this.toneEx({ f0: 1568.0, dur: 0.7, type: 'sine', vol: 0.07, atk: 0.01, delay: 0.66 });
     },
-    respawn: function () { this.tone(520, 0.3, 'sawtooth', 0.06, 160); },
-    hang: function () { this.tone(420, 0.16, 'sine', 0.08, 240); },
-    land: function (hard) { this.tone(hard ? 95 : 130, 0.07, 'sine', hard ? 0.14 : 0.06, 60); },
+    jumpHang: function () { this.toneEx({ f0: 300, f1: 820, dur: 0.18, type: 'sawtooth', vol: 0.05, lp: 1800 }); },
+    snap: function () { this.twang(0.9); },
+    /* 추락·부활: 떨어지는 '어어어-' + 둔탁한 착지 */
+    respawn: function () {
+      this.toneEx({ f0: 430, f1: 120, dur: 0.42, type: 'triangle', vol: 0.10, atk: 0.012, lp: 1600, lp1: 480 });
+      this.toneEx({ f0: 300, f1: 90, dur: 0.40, type: 'sine', vol: 0.065, atk: 0.012, delay: 0.05 });
+      this.noise({ f0: 480, f1: 110, dur: 0.24, vol: 0.038, type: 'lowpass', delay: 0.30 });
+    },
     /* "어이!" — TTS 파일(eoi.mp3)을 우선 재생, 불가/로드 전/실패 시 Web Audio 2음절 폴백 */
     eoi: function () {
       this.eoiCount++;
@@ -131,17 +275,16 @@
     eoiTone: function () {
       // 익살맞은 "어-이!" 2음절 효과음 (Web Audio 폴백)
       if (this.muted || !this.ctx) return;
-      this.tone(540, 0.13, 'sawtooth', 0.12, 360, 0);
-      this.tone(420, 0.09, 'square', 0.06, 320, 0.03);
-      this.tone(470, 0.20, 'sawtooth', 0.13, 900, 0.13);
-      this.tone(720, 0.18, 'triangle', 0.08, 1080, 0.14);
+      this.toneEx({ f0: 540, f1: 360, dur: 0.13, type: 'sawtooth', vol: 0.10, lp: 1900 });
+      this.toneEx({ f0: 420, f1: 320, dur: 0.09, type: 'square', vol: 0.045, delay: 0.03, lp: 1600 });
+      this.toneEx({ f0: 470, f1: 900, dur: 0.20, type: 'sawtooth', vol: 0.105, delay: 0.13, lp: 2200 });
+      this.toneEx({ f0: 720, f1: 1080, dur: 0.18, type: 'triangle', vol: 0.065, delay: 0.14 });
     }
   };
-
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261218v8');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261218v9');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -154,8 +297,8 @@
    *  상태
    * ==================================================================== */
   var view = { w: 960, h: 540, scale: 1, offX: 0, offY: 0, cssW: 0, cssH: 0, dpr: 1 };
-  var cam = { x: 0, y: 160 };
-  var lobbyCam = { x: 0, y: 120 };
+  var cam = { x: 0, y: 0, anchor: 520 };
+  var lobbyCam = { x: 0, y: 0, anchor: 520 };
   var world = null;
   var State = {
     screen: 'lobby',        // lobby | waiting | game | result
@@ -184,42 +327,47 @@
   var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
   /* ======================================================================
-   *  원숭이 스프라이트 — v6 치비 2D 벡터 캐릭터 (참고 이미지 스타일)
-   *  굵고 깔끔한 검은 외곽선 · 큰 동그란 머리 · 세로 타원 눈 + 흰 세로 하이라이트
-   *  · 발그레한 볼터치 · 작은 미소 · 머리 위 노란 바나나 2개 · 둥글게 말린 꼬리
-   *  P1: 따뜻한 진갈색 / P2: 어두운 차콜·네이비 (같은 디자인·비율, 털 색만 다름)
+   *  원숭이 스프라이트 — v9 고화질 카툰 캐릭터 (매끄러운 베지어 벡터)
+   *  짙은 갈색(#3d2415) 라운드 외곽선 · 큰 반짝이는 눈(흰 하이라이트 두 개)
+   *  · 크림빛 얼굴/배 · 볼터치 · 귀여운 귀·웃는 입 · 머리 위 초록 네잎클로버 · 말린 꼬리
+   *  P1: 따뜻한 밝은 황갈색/골든 브라운 · P2: 부드러운 초코/다크 코코아 + 크림 포인트
    * ==================================================================== */
-  var CHIP_DW = 68, CHIP_DH = 70, CHIP_PADX = 4, CHIP_PADY = 2, CHIP_RES = 4;
-  var CHIP_ANCHOR_X = 30, CHIP_ANCHOR_Y = 64.5;   // 디자인 좌표계의 중심 x · 발바닥 y
-  var CHIP_SCALE = 0.72;                           // 디자인 단위 → 월드 px (v7: 화면 대비 아담하고 귀엽게 0.80→0.72)
-  var SPR_W = 60, SPR_H = 66, SPR_SCALE = CHIP_SCALE, SPR_CX = 30, SPR_FOOT = 64.5;
+  var CHIP_DW = 80, CHIP_DH = 86, CHIP_PADX = 4, CHIP_PADY = 9;
+  var CHIP_ANCHOR_X = 38, CHIP_ANCHOR_Y = 74.5;   // 디자인 좌표계의 중심 x · 발바닥 y
+  var CHIP_RES = 5;                                // 디자인 단위당 5px 고해상도 슈퍼샘플링
+  var CHIP_SCALE = 0.84;                           // 디자인 단위 → 월드 px
+  var SPR_W = 80, SPR_H = 86, SPR_SCALE = CHIP_SCALE, SPR_CX = 38, SPR_FOOT = 73.7;
 
   var CHIBI_PALS = [
-    {   // P1 — 따뜻한 진갈색 원숭이 (참고 이미지 색감)
-      fur: '#7b2c1c', furHi: '#93361f', furLo: '#5c1f13', ink: '#1b0d08',
-      skin: '#f79d65', skinHi: '#ffbd8e', skinLo: '#d97b45',
-      blush: 'rgba(255,105,80,0.42)', eye: '#120a08', white: '#ffffff',
-      banana: '#ffd84a', bananaHi: '#fff08c', bananaLo: '#e2a72a', stem: '#7c4a1c',
-      earIn: '#e9854f'
+    {   // P1 — 따뜻한 밝은 황갈색/골든 브라운
+      fur: '#e6b068', furHi: '#f8d59c', furLo: '#c48a4c', furDk: '#9c6636',
+      cream: '#fff3da', creamLo: '#f0dcb6',
+      skin: '#ffd8a4', skinHi: '#fff0d2', skinLo: '#e8b57f',
+      earIn: '#f7a878', blush: 'rgba(255,112,92,0.42)',
+      ink: '#3d2415', eye: '#2b170c', eyeRim: '#7a5636', white: '#ffffff',
+      nose: '#7a4526', mouth: '#7a2e22',
+      clover: '#5cc457', cloverHi: '#a9f07c', cloverDk: '#2f8a3c'
     },
-    {   // P2 — 차콜/네이비 원숭이 (같은 디자인·비율, 털 색만 어둡게)
-      fur: '#343a4d', furHi: '#485068', furLo: '#232838', ink: '#0d0f16',
-      skin: '#f7a073', skinHi: '#ffbf95', skinLo: '#d97f4c',
-      blush: 'rgba(255,105,80,0.42)', eye: '#0b0c12', white: '#ffffff',
-      banana: '#ffd84a', bananaHi: '#fff08c', bananaLo: '#e2a72a', stem: '#7c4a1c',
-      earIn: '#e9854f'
+    {   // P2 — 부드러운 초코/다크 코코아 (크림 포인트)
+      fur: '#93603f', furHi: '#bb8763', furLo: '#734628', furDk: '#57331c',
+      cream: '#ffeccf', creamLo: '#edd3ad',
+      skin: '#f8c99a', skinHi: '#ffe7c8', skinLo: '#dba678',
+      earIn: '#e79a70', blush: 'rgba(255,112,92,0.45)',
+      ink: '#3d2415', eye: '#22120a', eyeRim: '#6b4a30', white: '#ffffff',
+      nose: '#5d3520', mouth: '#7a2e22',
+      clover: '#5cc457', cloverHi: '#a9f07c', cloverDk: '#2f8a3c'
     }
   ];
 
-  function chibiEll(g, cx, cy, rx, ry, rot) {
+  function kEll(g, cx, cy, rx, ry, rot) {
     g.beginPath();
     g.ellipse(cx, cy, rx, ry, rot || 0, 0, Math.PI * 2);
   }
-  function chibiPaint(g, fill, lw, stroke) {
+  function kFill(g, fill, lw, stroke) {
     if (fill) { g.fillStyle = fill; g.fill(); }
     if (lw) { g.lineWidth = lw; g.strokeStyle = stroke; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); }
   }
-  function chibiStroke(g, pts, lw, col) {
+  function kStroke(g, pts, lw, col, alpha) {
     g.beginPath();
     g.moveTo(pts[0][0], pts[0][1]);
     for (var i = 1; i < pts.length - 1; i++) {
@@ -229,254 +377,227 @@
     var last = pts[pts.length - 1];
     g.lineTo(last[0], last[1]);
     g.lineWidth = lw; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.stroke();
-  }
-
-  /* 참고 이미지처럼 머리 위에 얹은 노란 바나나 한 개 (초승달) */
-  function drawHeadBanana(g, pal, cx, cy, len, thick, rot, curve) {
-    g.save();
-    g.translate(cx, cy);
-    g.rotate(rot);
-    var L = len, h = curve;
-    g.beginPath();
-    g.moveTo(-L / 2, h * 0.20);
-    g.bezierCurveTo(-L * 0.30, -h * 0.95, L * 0.18, -h * 1.05, L / 2, -h * 0.42);
-    g.bezierCurveTo(L * 0.30, -h * 0.18, -L * 0.20, -h * 0.12, -L / 2, h * 0.20);
-    g.closePath();
-    chibiPaint(g, pal.banana, thick, pal.ink);
-    g.beginPath();
-    g.moveTo(-L * 0.36, -h * 0.10);
-    g.bezierCurveTo(-L * 0.20, -h * 0.72, L * 0.14, -h * 0.80, L * 0.40, -h * 0.44);
-    g.lineWidth = thick * 0.42; g.strokeStyle = pal.bananaHi; g.lineCap = 'round'; g.stroke();
-    g.beginPath(); g.arc(-L / 2 + 0.9, h * 0.16, thick * 0.42, 0, Math.PI * 2);
-    g.fillStyle = pal.stem; g.fill();
-    g.restore();
+    if (alpha != null) { g.globalAlpha = alpha; g.stroke(); g.globalAlpha = 1; } else g.stroke();
   }
 
   /* 꼬리: 포즈에 따라 말림 방향·기울기가 달라진다 (idle · rise · fall · air) */
-  function drawChibiTail(g, pal, mode) {
+  function drawCuteTail(g, pal, mode) {
     var pts;
     if (mode === 'rise') {
-      // 상승: 뒤쪽 아래로 길게 흘러내리며 끝이 살짝 말림
-      pts = [[22, 48], [15.4, 53.2], [8.4, 55.4], [2.8, 52.4], [0.6, 46.6], [2.6, 41.4], [6.8, 40.4], [8.8, 43.8]];
+      pts = [[27, 60], [19, 66], [10.5, 67], [4.6, 62.6], [3.0, 55.2], [5.6, 49.6], [11.4, 48.6], [13.6, 53.0]];
     } else if (mode === 'fall') {
-      // 하강: 위로 살짝 들린 채 말림 (떨어지는 속도감)
-      pts = [[22, 48], [15.5, 49.4], [9.2, 47.6], [5.2, 42.6], [5.4, 36.4], [9.6, 32.8], [14.6, 34.4], [15.8, 38.8]];
+      pts = [[27, 60], [19, 62.4], [11.4, 59.8], [6.6, 53.2], [6.8, 45.2], [12.0, 40.4], [18.2, 42.6], [19.6, 48.0]];
     } else if (mode === 'air') {
-      pts = [[22, 50], [15, 53], [8.5, 52], [4.6, 47], [4.6, 40.6], [8.6, 36.4], [13.6, 37.4], [15.4, 41.4], [12.8, 44.0]];
+      pts = [[27, 61], [19, 64.4], [11.6, 62.6], [7.0, 56.6], [6.8, 48.8], [11.4, 43.6], [17.0, 44.8], [19.0, 49.6], [16.2, 52.6]];
     } else {
-      // 몸통 왼쪽 뒤에서 나와 왼쪽으로 둥글게 한 바퀴 말린 꼬리
-      pts = [[22, 49], [16, 52.4], [9.6, 52.4], [5.4, 48.4], [4.2, 43], [6.6, 38.2], [11.6, 37.0], [15.4, 39.8], [15.6, 43.8], [12.8, 45.8], [10.4, 44.0]];
+      pts = [[27, 61], [19.6, 65.2], [11.8, 65.2], [6.6, 60.6], [5.0, 53.6], [8.0, 47.4], [13.8, 45.6], [18.4, 48.8], [19.0, 53.8], [15.6, 56.4], [12.4, 54.0]];
     }
-    chibiStroke(g, pts, 7.2, pal.ink);
-    chibiStroke(g, pts, 4.2, pal.fur);
-    // 꼬리 밝은 결
-    chibiStroke(g, [[pts[2][0], pts[2][1] - 0.4], [pts[3][0] - 0.6, pts[3][1] - 0.4], [pts[4][0] - 0.8, pts[4][1]]], 1.4, pal.furHi);
+    kStroke(g, pts, 9.4, pal.ink);
+    kStroke(g, pts, 6.0, pal.fur);
+    kStroke(g, [[pts[2][0] + 0.2, pts[2][1] - 0.6], [pts[3][0] - 0.2, pts[3][1] - 0.6], [pts[4][0] - 0.2, pts[4][1] + 0.2]], 1.6, pal.furHi);
   }
 
-  function drawChibiArm(g, pal, sx, sy, hx, hy, handR) {
-    // 굵은 외곽 → 털 → 살구색 손
+  function drawCuteArm(g, pal, sx, sy, hx, hy, handR) {
     g.beginPath(); g.moveTo(sx, sy); g.lineTo(hx, hy);
-    g.lineWidth = 8.2; g.strokeStyle = pal.ink; g.lineCap = 'round'; g.stroke();
+    g.lineWidth = 9.6; g.strokeStyle = pal.ink; g.lineCap = 'round'; g.stroke();
     g.beginPath(); g.moveTo(sx, sy); g.lineTo(hx, hy);
-    g.lineWidth = 5.2; g.strokeStyle = pal.fur; g.lineCap = 'round'; g.stroke();
-    chibiEll(g, hx, hy, handR, handR, 0); chibiPaint(g, pal.skin, 2.4, pal.ink);
-    chibiEll(g, hx - handR * 0.25, hy - handR * 0.25, handR * 0.38, handR * 0.34, 0); chibiPaint(g, pal.skinHi, 0);
+    g.lineWidth = 6.0; g.strokeStyle = pal.fur; g.lineCap = 'round'; g.stroke();
+    kEll(g, hx, hy, handR, handR, 0); kFill(g, pal.skin, 2.4, pal.ink);
+    kEll(g, hx - handR * 0.25, hy - handR * 0.28, handR * 0.38, handR * 0.32, 0); kFill(g, pal.skinHi, 0);
   }
 
-  function drawChibiLeg(g, pal, lx, rx, feetY) {
-    // 통통한 짧은 다리 (털)
-    chibiEll(g, lx, feetY - 6.5, 4.3, 6.2, -0.06); chibiPaint(g, pal.fur, 2.4, pal.ink);
-    chibiEll(g, rx, feetY - 6.5, 4.3, 6.2, 0.06); chibiPaint(g, pal.fur, 2.4, pal.ink);
-    // 살구색 발
-    chibiEll(g, lx - 0.6, feetY, 4.9, 3.1, -0.08); chibiPaint(g, pal.skin, 2.3, pal.ink);
-    chibiEll(g, rx + 0.6, feetY, 4.9, 3.1, 0.08); chibiPaint(g, pal.skin, 2.3, pal.ink);
-    chibiEll(g, lx - 1.4, feetY - 0.6, 2.0, 1.0, 0); chibiPaint(g, pal.skinHi, 0);
-    chibiEll(g, rx - 0.2, feetY - 0.6, 2.0, 1.0, 0); chibiPaint(g, pal.skinHi, 0);
+  function drawCuteLegs(g, pal, pose) {
+    var lx = 32.2, rx = 43.8, fy = 70.0;
+    if (pose === 'rise') { lx = 32.8; rx = 43.4; fy = 69.3; }
+    else if (pose === 'fall') { lx = 32.0; rx = 44.2; fy = 70.8; }
+    else if (pose === 'hang') { lx = 33.0; rx = 43.2; fy = 70.6; }
+    kEll(g, lx, fy - 6.2, 4.6, 5.6, -0.08); kFill(g, pal.fur, 2.6, pal.ink);
+    kEll(g, rx, fy - 6.2, 4.6, 5.6, 0.08); kFill(g, pal.fur, 2.6, pal.ink);
+    kEll(g, lx - 0.8, fy + 0.6, 5.5, 3.4, -0.1); kFill(g, pal.skin, 2.5, pal.ink);
+    kEll(g, rx + 0.8, fy + 0.6, 5.5, 3.4, 0.1); kFill(g, pal.skin, 2.5, pal.ink);
+    kEll(g, lx - 1.6, fy - 0.1, 2.1, 1.0, 0); kFill(g, pal.skinHi, 0);
+    kEll(g, rx + 0.1, fy - 0.1, 2.1, 1.0, 0); kFill(g, pal.skinHi, 0);
+    g.strokeStyle = pal.ink; g.lineWidth = 1.0; g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(lx - 2.6, fy + 1.9); g.lineTo(lx - 2.4, fy + 2.8);
+    g.moveTo(lx + 0.4, fy + 1.9); g.lineTo(lx + 0.5, fy + 2.8);
+    g.moveTo(rx - 0.4, fy + 1.9); g.lineTo(rx - 0.3, fy + 2.8);
+    g.moveTo(rx + 2.6, fy + 1.9); g.lineTo(rx + 2.5, fy + 2.8);
+    g.stroke();
   }
 
-  /* 원숭이 한 마리 — pose: 'idle' | 'rise'(홀드 상승) | 'fall'(꺾임 급강하) | 'hang'(매달림) | 'air'(호환) */
+  /* 머리 위 초록 네잎클로버 포인트 (참고 영상의 원숭이처럼) */
+  function drawClover(g, pal, x, y, s, rot) {
+    g.save();
+    g.translate(x, y); g.rotate(rot || 0); g.scale(s, s);
+    g.strokeStyle = pal.ink; g.lineWidth = 6.4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(0, 11.0); g.quadraticCurveTo(1.4, 7.6, 0, 3.8); g.stroke();
+    g.strokeStyle = pal.cloverDk; g.lineWidth = 3.2;
+    g.beginPath(); g.moveTo(0, 11.0); g.quadraticCurveTo(1.4, 7.6, 0, 3.8); g.stroke();
+    var leafPos = [[-4.4, -0.4, -0.5], [4.4, -0.4, 0.5], [-2.7, -5.6, -0.15], [2.9, -5.8, 0.2]];
+    for (var i = 0; i < 4; i++) {
+      var lp = leafPos[i];
+      kEll(g, lp[0], lp[1], 4.5, 3.6, lp[2]);
+      kFill(g, (i === 0 || i === 3) ? pal.cloverHi : pal.clover, 2.0, pal.ink);
+    }
+    kEll(g, -3.2, -6.3, 1.4, 0.8, -0.3); kFill(g, 'rgba(255,255,255,0.55)', 0);
+    kEll(g, 4.0, 0.2, 1.2, 0.6, 0.4); kFill(g, 'rgba(255,255,255,0.35)', 0);
+    kEll(g, 0, -1.7, 1.5, 1.5, 0); kFill(g, pal.cloverDk, 0);
+    g.restore();
+  }
+
+  /* 원숭이 한 마리 — pose: 'idle' | 'rise'(홀드 상승) | 'fall'(하강) | 'hang'(매달림) */
   function drawChibiMonkey(g, pal, pose) {
     g.save();
     g.lineJoin = 'round'; g.lineCap = 'round';
     if (pose === 'air') pose = 'fall';
     var isRise = pose === 'rise', isFall = pose === 'fall', isHang = pose === 'hang';
 
-    // 시선 오프셋 (motion에 따라 눈동자·하이라이트가 바라보는 방향이 달라진다)
+    // 시선 오프셋
     var gx = 0, gy = 0;
-    if (isRise) { gx = 0.85; gy = -0.95; }        // 상승: 오른쪽 위를 올려다봄
-    else if (isFall) { gx = 0.35; gy = 0.95; }    // 하강: 아래를 내려다봄
-    else if (isHang) { gx = 0.55; gy = 0.45; }    // 매달림: 아래 파트너 쪽을 바라봄
+    if (isRise) { gx = 0.85; gy = -0.95; }
+    else if (isFall) { gx = 0.35; gy = 0.95; }
+    else if (isHang) { gx = 0.55; gy = 0.45; }
 
     // 꼬리
-    if (isHang) drawChibiTail(g, pal, 'air');
-    else if (isRise) drawChibiTail(g, pal, 'rise');
-    else if (isFall) drawChibiTail(g, pal, 'fall');
-    else drawChibiTail(g, pal, 'idle');
+    drawCuteTail(g, pal, isHang ? 'air' : (isRise ? 'rise' : (isFall ? 'fall' : 'idle')));
 
-    // 상승: 양팔을 뒤로 젖혀 대각선 상승을 이끈다 (몸통 뒤에 그린다)
+    // 상승: 양팔을 뒤로 젖힌다 (몸통 뒤)
     if (isRise) {
-      drawChibiArm(g, pal, 21.5, 41.5, 10.4, 47.0, 3.1);
-      drawChibiArm(g, pal, 38.5, 41.5, 47.2, 49.4, 3.1);
+      drawCuteArm(g, pal, 27.5, 50.0, 12.5, 55.5, 3.6);
+      drawCuteArm(g, pal, 48.5, 50.0, 63.2, 57.0, 3.6);
     }
 
     // 다리·발
-    if (isHang) {
-      drawChibiLeg(g, pal, 26.5, 33.5, 61.5);
-    } else if (isRise) {
-      drawChibiLeg(g, pal, 25.2, 34.2, 60.1);   // 상승: 살짝 웅크린 발
-    } else if (isFall) {
-      drawChibiLeg(g, pal, 25.9, 34.4, 61.9);   // 하강: 길게 뻗은 발
-    } else {
-      drawChibiLeg(g, pal, 24.8, 35.2, 61.2);
-    }
+    drawCuteLegs(g, pal, pose);
 
-    // 몸통 (동글동글)
-    chibiEll(g, 30, 45.4, 10.4, 11.8, 0); chibiPaint(g, pal.fur, 2.8, pal.ink);
-    chibiEll(g, 30, 46.4, 6.2, 7.6, 0); chibiPaint(g, pal.furHi, 0, null); g.globalAlpha = 0.28;
-    chibiEll(g, 30, 46.4, 6.2, 7.6, 0); chibiPaint(g, pal.fur, 0, null); g.globalAlpha = 1;
-
-    // 팔 (idle는 몸통 옆에서 아래로, fall은 양옆 위로 벌린 채)
-    if (pose === 'idle') {
-      drawChibiArm(g, pal, 21.0, 40.8, 16.4, 48.4, 3.1);
-      drawChibiArm(g, pal, 39.0, 40.8, 43.6, 48.4, 3.1);
-    } else if (isFall) {
-      drawChibiArm(g, pal, 21.5, 41.5, 11.2, 32.2, 3.1);
-      drawChibiArm(g, pal, 38.5, 41.5, 49.6, 32.8, 3.1);
-    }
-
-    // 머리 뒤쪽 귀 (오른쪽)
-    chibiEll(g, 45.8, 26.2, 5.8, 5.8, 0); chibiPaint(g, pal.fur, 2.6, pal.ink);
-    chibiEll(g, 45.6, 26.4, 3.3, 3.3, 0); chibiPaint(g, pal.earIn, 0);
-
-    // 머리 (큼직한 동그란 머리)
-    chibiEll(g, 30, 23.6, 17.6, 14.8, 0); chibiPaint(g, pal.fur, 2.9, pal.ink);
-    // 머리 윗부분 밝은 털 결
-    g.beginPath(); g.ellipse(26.5, 14.2, 8.5, 3.2, -0.18, Math.PI * 1.05, Math.PI * 1.75);
+    // 몸통 (매끄러운 배 모양 베지어)
+    g.beginPath();
+    g.moveTo(38, 38.4);
+    g.bezierCurveTo(47.5, 38.4, 52.2, 45.4, 52.2, 53.6);
+    g.bezierCurveTo(52.2, 63.2, 46.6, 69.4, 38, 69.4);
+    g.bezierCurveTo(29.4, 69.4, 23.8, 63.2, 23.8, 53.6);
+    g.bezierCurveTo(23.8, 45.4, 28.5, 38.4, 38, 38.4);
+    g.closePath();
+    kFill(g, pal.fur, 3.0, pal.ink);
+    // 크림빛 배
+    kEll(g, 38, 57.4, 8.8, 9.8, 0); kFill(g, pal.cream, 0);
+    kEll(g, 35.3, 52.6, 2.9, 4.6, -0.3); kFill(g, pal.creamLo, 0);
+    // 몸 왼쪽 하이라이트
+    g.beginPath(); g.ellipse(30.0, 48.2, 2.6, 5.4, 0.4, Math.PI * 1.05, Math.PI * 1.72);
     g.lineWidth = 1.8; g.strokeStyle = pal.furHi; g.stroke();
 
-    // 왼쪽 귀 (크고 동그랗게)
-    chibiEll(g, 13.6, 27.4, 6.6, 6.4, 0); chibiPaint(g, pal.fur, 2.7, pal.ink);
-    chibiEll(g, 14.0, 27.6, 3.9, 3.9, 0); chibiPaint(g, pal.earIn, 0);
-    chibiEll(g, 14.6, 27.2, 2.2, 2.2, 0); chibiPaint(g, pal.skinHi, 0); g.globalAlpha = 0.5;
-    chibiEll(g, 14.6, 27.2, 2.2, 2.2, 0); chibiPaint(g, pal.earIn, 0); g.globalAlpha = 1;
-
-    // 머리 위 장난기 있는 털뭉치 (오른쪽 위)
-    g.beginPath();
-    g.moveTo(37.5, 11.5);
-    g.quadraticCurveTo(41.5, 6.2, 44.2, 8.4);
-    g.quadraticCurveTo(43.4, 10.4, 43.6, 12.8);
-    g.quadraticCurveTo(47.2, 7.4, 49.4, 11.2);
-    g.quadraticCurveTo(47.0, 13.6, 45.4, 16.4);
-    g.closePath();
-    chibiPaint(g, pal.fur, 2.6, pal.ink);
-
-    // 얼굴 마스크 (살구색) — 오른쪽 아래로 치우친 큼직한 얼굴
-    g.beginPath();
-    g.moveTo(24.6, 17.2);
-    g.bezierCurveTo(27.5, 14.4, 31.0, 16.2, 33.6, 17.6);
-    g.bezierCurveTo(36.4, 15.2, 41.0, 13.6, 44.6, 16.0);
-    g.bezierCurveTo(48.6, 18.6, 49.8, 24.6, 48.2, 29.4);
-    g.bezierCurveTo(46.4, 34.8, 41.2, 38.2, 35.4, 38.2);
-    g.bezierCurveTo(28.4, 38.2, 23.0, 33.6, 21.8, 27.4);
-    g.bezierCurveTo(21.2, 23.4, 22.4, 19.6, 24.6, 17.2);
-    g.closePath();
-    chibiPaint(g, pal.skin, 0, null);
-
-    // 볼터치 (발그레)
-    chibiEll(g, 26.8, 31.4, 3.4, 2.0, -0.15); chibiPaint(g, pal.blush, 0);
-    chibiEll(g, 44.2, 31.2, 3.0, 1.9, 0.12); chibiPaint(g, pal.blush, 0);
-
-    // 큰 세로 타원 눈 (검은색) + 흰 세로 하이라이트 — 포즈별 시선 오프셋(gx,gy)
-    chibiEll(g, 31.8 + gx, 26.6 + gy, 2.75, 4.5, 0); chibiPaint(g, pal.eye, 0);
-    chibiEll(g, 40.8 + gx, 26.8 + gy, 2.75, 4.5, 0); chibiPaint(g, pal.eye, 0);
-    chibiEll(g, 31.0 + gx, 25.0 + gy, 0.95, 2.15, 0); chibiPaint(g, pal.white, 0);
-    chibiEll(g, 40.0 + gx, 25.2 + gy, 0.95, 2.15, 0); chibiPaint(g, pal.white, 0);
-    // 작은 반짝이 점
-    chibiEll(g, 32.8 + gx, 29.0 + gy, 0.5, 0.55, 0); chibiPaint(g, pal.white, 0); g.globalAlpha = 0.85;
-    chibiEll(g, 41.8 + gx, 29.2 + gy, 0.5, 0.55, 0); chibiPaint(g, pal.white, 0); g.globalAlpha = 1;
-
-    // 입: 평소엔 작은 미소, 상승·하강은 살짝 벌린 입, 매달림은 작은 동그란 입
-    if (isRise) {
-      chibiEll(g, 36.2, 33.6, 1.8, 2.3, 0); chibiPaint(g, '#7a2a1c', 1.1, pal.ink);
-    } else if (isFall) {
-      chibiEll(g, 36.4, 33.8, 2.2, 2.9, 0); chibiPaint(g, '#7a2a1c', 1.1, pal.ink);
-    } else if (isHang) {
-      chibiEll(g, 36.2, 33.6, 1.5, 1.9, 0); chibiPaint(g, '#7a2a1c', 1.0, pal.ink);
-    } else {
-      g.beginPath(); g.moveTo(33.6, 32.8); g.quadraticCurveTo(36.2, 35.2, 38.6, 32.9);
-      g.lineWidth = 1.3; g.strokeStyle = pal.ink; g.stroke();
+    // 팔 (idle / fall)
+    if (!isRise && !isHang) {
+      if (isFall) {
+        drawCuteArm(g, pal, 27.0, 50.4, 12.0, 38.4, 3.6);
+        drawCuteArm(g, pal, 49.0, 50.4, 64.0, 38.8, 3.6);
+      } else {
+        drawCuteArm(g, pal, 26.6, 49.8, 20.4, 59.2, 3.6);
+        drawCuteArm(g, pal, 49.4, 49.8, 55.6, 59.2, 3.6);
+      }
     }
 
-    // 머리 위 노란 바나나 2개 (한 줌으로 겹쳐 얹음)
-    drawHeadBanana(g, pal, 25.6, 11.2, 19.0, 2.5, -0.14, 6.2);
-    drawHeadBanana(g, pal, 31.4, 8.9, 18.6, 2.4, -0.27, 5.6);
+    // 귀 (머리 뒤)
+    kEll(g, 16.8, 33.4, 8.8, 8.6, 0); kFill(g, pal.fur, 2.9, pal.ink);
+    kEll(g, 17.1, 33.7, 5.1, 5.0, 0); kFill(g, pal.earIn, 0);
+    kEll(g, 15.8, 32.2, 2.0, 1.8, 0); kFill(g, 'rgba(255,255,255,0.45)', 0);
+    kEll(g, 59.2, 33.4, 8.8, 8.6, 0); kFill(g, pal.fur, 2.9, pal.ink);
+    kEll(g, 58.9, 33.7, 5.1, 5.0, 0); kFill(g, pal.earIn, 0);
+    kEll(g, 57.6, 32.2, 2.0, 1.8, 0); kFill(g, 'rgba(255,255,255,0.45)', 0);
 
-    // 매달림: 머리 위로 뻗은 두 팔 (줄을 잡는 자세)
-    if (pose === 'hang') {
-      drawChibiArm(g, pal, 20.5, 40.5, 13.0, 17.0, 3.2);
-      drawChibiArm(g, pal, 39.5, 40.5, 47.0, 17.0, 3.2);
+    // 머리 (큼직하고 둥근)
+    kEll(g, 38, 30.2, 21.2, 18.6, 0); kFill(g, pal.fur, 3.1, pal.ink);
+    // 머리 윗부분 밝은 털 광택
+    g.beginPath(); g.ellipse(32.0, 19.0, 10.4, 3.6, -0.22, Math.PI * 1.06, Math.PI * 1.72);
+    g.lineWidth = 2.2; g.strokeStyle = pal.furHi; g.stroke();
+
+    // 얼굴 마스크 (크림빛 하트 모양)
+    g.beginPath();
+    g.moveTo(38, 21.0);
+    g.bezierCurveTo(42.4, 17.2, 49.6, 18.8, 52.4, 23.4);
+    g.bezierCurveTo(56.0, 29.2, 54.0, 36.8, 49.2, 40.8);
+    g.bezierCurveTo(45.4, 44.2, 41.2, 45.8, 38, 45.8);
+    g.bezierCurveTo(34.8, 45.8, 30.6, 44.2, 26.8, 40.8);
+    g.bezierCurveTo(22.0, 36.8, 20.0, 29.2, 23.6, 23.4);
+    g.bezierCurveTo(26.4, 18.8, 33.6, 17.2, 38, 21.0);
+    g.closePath();
+    kFill(g, pal.cream, 0);
+
+    // 볼터치
+    kEll(g, 24.8, 38.4, 3.6, 2.2, -0.12); kFill(g, pal.blush, 0);
+    kEll(g, 51.2, 38.4, 3.6, 2.2, 0.12); kFill(g, pal.blush, 0);
+
+    // 큰 반짝이는 눈 (흰 눈동자 + 짙은 홍채 + 흰 하이라이트 두 개)
+    var ex1 = 31.4 + gx, ex2 = 44.6 + gx, ey = 31.2 + gy;
+    kEll(g, ex1, ey, 4.6, 5.5, 0); kFill(g, pal.white, 1.9, pal.ink);
+    kEll(g, ex2, ey, 4.6, 5.5, 0); kFill(g, pal.white, 1.9, pal.ink);
+    var px1 = ex1 + 0.55, px2 = ex2 + 0.55, py = ey + 0.55;
+    kEll(g, px1, py, 3.3, 4.1, 0); kFill(g, pal.eye, 0);
+    kEll(g, px2, py, 3.3, 4.1, 0); kFill(g, pal.eye, 0);
+    // 아래쪽 부드러운 반사
+    kEll(g, px1, py + 2.0, 1.8, 1.1, 0); kFill(g, pal.eyeRim, 0);
+    kEll(g, px2, py + 2.0, 1.8, 1.1, 0); kFill(g, pal.eyeRim, 0);
+    // 반짝 하이라이트 (크게 + 작게)
+    kEll(g, px1 - 1.15, py - 1.6, 1.5, 1.6, 0); kFill(g, pal.white, 0);
+    kEll(g, px2 - 1.15, py - 1.6, 1.5, 1.6, 0); kFill(g, pal.white, 0);
+    kEll(g, px1 + 1.3, py + 1.3, 0.66, 0.66, 0); kFill(g, pal.white, 0);
+    kEll(g, px2 + 1.3, py + 1.3, 0.66, 0.66, 0); kFill(g, pal.white, 0);
+
+    // 코
+    kEll(g, 38, 35.2, 1.9, 1.25, 0); kFill(g, pal.nose, 0);
+    kEll(g, 37.4, 34.8, 0.7, 0.42, 0); kFill(g, 'rgba(255,255,255,0.55)', 0);
+
+    // 입: 평소 작은 미소, 상승·하강은 살짝 벌린 입, 매달림은 작은 동그란 입
+    if (isRise || isFall) {
+      kEll(g, 38, 40.5, 2.6, 3.0, 0); kFill(g, pal.mouth, 1.4, pal.ink);
+      kEll(g, 38, 41.6, 1.3, 1.1, 0); kFill(g, '#ff9580', 0);
+    } else if (isHang) {
+      kEll(g, 38, 40.0, 1.7, 2.1, 0); kFill(g, pal.mouth, 1.2, pal.ink);
+    } else {
+      g.beginPath();
+      g.moveTo(34.3, 38.8); g.quadraticCurveTo(36.2, 42.0, 38, 39.6); g.quadraticCurveTo(39.8, 42.0, 41.7, 38.8);
+      g.lineWidth = 1.6; g.strokeStyle = pal.ink; g.stroke();
+    }
+
+    // 이마 털뭉치 (작은 곱슬 3가닥)
+    g.beginPath();
+    g.moveTo(33.8, 14.0); g.quadraticCurveTo(34.6, 10.2, 37.2, 10.9);
+    g.quadraticCurveTo(37.4, 12.5, 38.0, 13.3);
+    g.quadraticCurveTo(39.4, 9.9, 41.8, 11.2);
+    g.quadraticCurveTo(41.0, 12.6, 41.4, 14.2);
+    g.closePath();
+    kFill(g, pal.fur, 2.0, pal.ink);
+
+    // 머리 위 초록 네잎클로버
+    drawClover(g, pal, 38, 6.4, 0.98, 0);
+
+    // 매달림: 머리 위로 뻗은 두 팔 (줄을 잡는 자세 — 머리 앞쪽에 그린다)
+    if (isHang) {
+      drawCuteArm(g, pal, 26.0, 47.0, 22.2, 15.0, 3.8);
+      drawCuteArm(g, pal, 50.0, 47.0, 53.8, 15.0, 3.8);
     }
 
     g.restore();
   }
-
 
   var SPRITES = [null, null];
   function buildMonkeySprite(pal, pose) {
     var cv = document.createElement('canvas');
     cv.width = CHIP_DW * CHIP_RES; cv.height = CHIP_DH * CHIP_RES;
     var g = cv.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    try { g.imageSmoothingQuality = 'high'; } catch (e) {}
     g.scale(CHIP_RES, CHIP_RES);
     g.translate(CHIP_PADX, CHIP_PADY);
     drawChibiMonkey(g, pal, pose);
     return cv;
   }
 
-  var SPRITES = [null, null];
   var BANANA_SPRITE = null;
 
-  function buildBananaSprite() {
-    var W = 22, H = 16;
-    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    var g = cv.getContext('2d');
-    var img = g.createImageData(W, H), D = img.data;
-    function setPx(x, y, c) {
-      x = Math.round(x); y = Math.round(y);
-      if (x < 0 || y < 0 || x >= W || y >= H) return;
-      var i = (y * W + x) * 4; D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255;
-    }
-    function clearPx(x, y) {
-      x = Math.round(x); y = Math.round(y);
-      if (x < 0 || y < 0 || x >= W || y >= H) return;
-      D[(y * W + x) * 4 + 3] = 0;
-    }
-    function ell(cx, cy, rx, ry, c, isClear) {
-      for (var y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry + 1); y++) {
-        for (var x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx + 1); x++) {
-          var nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry;
-          if (nx * nx + ny * ny <= 1) { if (isClear) clearPx(x, y); else setPx(x, y, c); }
-        }
-      }
-    }
-    var ink = [46, 30, 8], yel = [255, 217, 59], hi = [255, 246, 176], dk = [214, 160, 26], dk2 = [150, 104, 18];
-    // 잉크 실루엣
-    ell(11, 8, 10.2, 7.2, ink);
-    // 노란 몸통
-    ell(11, 8.4, 8.4, 5.6, yel);
-    // 위-오른쪽을 파내 초승달 모양으로
-    ell(14.2, 5.2, 7.0, 4.6, ink, true);
-    // 끝부분(꼭지) 어둡게
-    ell(3.6, 6.2, 2.2, 2.2, dk);
-    ell(17.4, 11.4, 1.9, 1.9, dk2);
-    // 하이라이트
-    ell(9.4, 9.2, 2.6, 1.0, hi);
-    ell(13.4, 10.6, 2.0, 0.9, hi);
-    g.putImageData(img, 0, 0);
-    return cv;
-  }
-
   function buildSprites() {
+    SPRITES = [null, null];
     for (var i = 0; i < 2; i++) {
       SPRITES[i] = {
         idle: buildMonkeySprite(CHIBI_PALS[i], 'idle'),
@@ -486,14 +607,13 @@
         hang: buildMonkeySprite(CHIBI_PALS[i], 'hang')
       };
     }
-    BANANA_SPRITE = buildBananaSprite();
   }
 
   /* ======================================================================
    *  캔버스 크기 / 좌표계
    * ==================================================================== */
   function fitCanvas() {
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var dpr = Math.min(3, window.devicePixelRatio || 1);
     var cssW = window.innerWidth, cssH = window.innerHeight;
     canvas.width = Math.max(1, Math.round(cssW * dpr));
     canvas.height = Math.max(1, Math.round(cssH * dpr));
@@ -550,12 +670,12 @@
   function spawnRing(x, y, color) {
     for (var i = 0; i < 12; i++) {
       var a = (i / 12) * 6.283;
-      spawnParticle(x, y, Math.cos(a) * 210, Math.sin(a) * 210, 0.33, color, 3.5, 0, 'square');
+      spawnParticle(x, y, Math.cos(a) * 210, Math.sin(a) * 210, 0.33, color, 3.5, 0, 'circle');
     }
   }
   function spawnDust(x, y, n, col) {
     for (var i = 0; i < n; i++) {
-      spawnParticle(x + (Math.random() - 0.5) * 22, y, (Math.random() - 0.5) * 150, -20 - Math.random() * 80, 0.35 + Math.random() * 0.25, col || 'rgba(255,255,255,0.8)', 3, 140, 'square');
+      spawnParticle(x + (Math.random() - 0.5) * 22, y, (Math.random() - 0.5) * 150, -20 - Math.random() * 80, 0.35 + Math.random() * 0.25, col || 'rgba(255,255,255,0.8)', 3, 140, 'circle');
     }
   }
   function spawnJumpDust(m, e) {
@@ -582,26 +702,90 @@
     var cols = ['#ffd84d', '#ff8c42', '#2fd6d3', '#7ef0a6', '#ff9ad2', '#fff'];
     for (var i = 0; i < 80; i++) {
       var cx = cam.x + Math.random() * view.w;
-      spawnParticle(cx, cam.y - 20 + Math.random() * 80, (Math.random() - 0.5) * 120, 60 + Math.random() * 180, 1.6 + Math.random() * 1.2, cols[i % cols.length], 3 + Math.random() * 4, 160, 'square');
+      spawnParticle(cx, cam.y - 20 + Math.random() * 80, (Math.random() - 0.5) * 120, 60 + Math.random() * 180, 1.6 + Math.random() * 1.2, cols[i % cols.length], 3 + Math.random() * 4, 160, 'rect');
     }
   }
 
   /* ======================================================================
-   *  카메라
+   *  카메라 — v9: 세로(Y)는 스테이지 높이에 고정, 가로(X)만 매끄럽게 스크롤
+   *   - 점프·하강·매달림 등 원숭이가 공중에 뜬 동안에는 camY가 절대 움직이지 않는다.
+   *   - 착지해 있을 때만(아주 큰 높이 변화) 시정수 1.6초·최대 26px/s로 아주 느리게 보정.
+   *   - 기본 지면/발판 윗선은 화면 아래 1/3 선(화면 높이의 66% 지점)에 안정적으로 고정.
    * ==================================================================== */
+  var GROUND_REF = 520;        // 기본 지면 높이(스테이지 기준선)
+  var CAM_Y_FRAC = 0.66;       // 발판 윗선이 놓이는 화면 세로 비율(위에서부터 66% = 아래 1/3 선 부근)
+
+  function camYForAnchor(anchor) {
+    return anchor - view.h * CAM_Y_FRAC;
+  }
+  /* 현재 카메라 세로 기준(anchor)이 가야 할 발판 높이.
+   * 착지한 원숭이가 딛고 있는 발판만 사용한다 — 점프 중에는 아무도 착지해 있지 않아 null(=> 동결). */
+  function stageAnchorTarget() {
+    if (!world) return GROUND_REF;
+    var a = world.monkeys[0], b = world.monkeys[1];
+    var ys = [], n = 0;
+    for (var i = 0; i < 2; i++) {
+      var m = world.monkeys[i];
+      if (m.onGround && !m.hanging && m.standingPlat >= 0) {
+        var p = LEVEL.platforms[m.standingPlat];
+        if (p) { ys.push(p.y); n++; }
+      }
+    }
+    if (n) {
+      var avg = 0;
+      for (var k = 0; k < ys.length; k++) avg += ys[k];
+      avg /= ys.length;
+      // 한 명이 매달려 있으면 아주 천천히 아래로 내려가 둘 다 화면에 들어오게 한다
+      if (a.hanging || b.hanging) {
+        var hy = a.hanging ? a.y : b.y;
+        avg = Math.max(avg, hy + 90);
+      }
+      return avg;
+    }
+    return null;
+  }
+
+  function nearestGroundAnchor() {
+    if (!world) return GROUND_REF;
+    var best = null, bestD = 1e9;
+    for (var i = 0; i < 2; i++) {
+      var m = world.monkeys[i];
+      for (var k = 0; k < LEVEL.platforms.length; k++) {
+        var p = LEVEL.platforms[k];
+        if (m.x >= p.x - 6 && m.x <= p.x + p.w + 6) {
+          var d = Math.abs(p.y - (m.y + m.halfH));
+          if (d < bestD) { bestD = d; best = p.y; }
+        }
+      }
+    }
+    return best == null ? GROUND_REF : best;
+  }
+
   function updateCamera(dt, snap) {
     if (!world) return;
     var a = world.monkeys[0], b = world.monkeys[1];
     var fx = (a.x + b.x) / 2 + 30;
-    var fy = (a.y + b.y) / 2;
-    var hanging = a.hanging || b.hanging;
     var tx = clamp(fx - view.w / 2, 0, Math.max(0, LEVEL.width - view.w));
-    var tall = Math.max(0, view.h - 540);
-    var ty = clamp(fy - view.h * 0.54 + (hanging ? 110 : 0), -140 - tall * 0.32, 380 + tall * 0.6);
-    if (snap) { cam.x = tx; cam.y = ty; return; }
-    var k = 1 - Math.exp(-dt * 7);
-    cam.x += (tx - cam.x) * k;
-    cam.y += (ty - cam.y) * k;
+    if (snap) {
+      var t0 = stageAnchorTarget();
+      cam.anchor = (t0 == null) ? nearestGroundAnchor() : t0;
+      cam.x = tx;
+      cam.y = camYForAnchor(cam.anchor);
+      return;
+    }
+    // 가로: 부드러운 추적 스크롤
+    var kx = 1 - Math.exp(-dt * 5.5);
+    cam.x += (tx - cam.x) * kx;
+    // 세로: 착지해 있을 때만 아주 느리게 보정 (공중·매달림 중에는 tg=null → camY 완전 고정)
+    var tg = stageAnchorTarget();
+    if (tg != null) {
+      var k = 1 - Math.exp(-dt / 1.6);
+      var dy = (tg - cam.anchor) * k;
+      var maxStep = 26 * dt;
+      if (dy > maxStep) dy = maxStep; else if (dy < -maxStep) dy = -maxStep;
+      cam.anchor += dy;
+    }
+    cam.y = camYForAnchor(cam.anchor);
   }
 
   /* ======================================================================
@@ -619,370 +803,508 @@
     g.closePath();
   }
 
-  function drawPixelMountain(g, cx, baseY, halfW, height, step, color, capColor) {
-    step = step || 20;
-    for (var dy = 0; dy < height; dy += step) {
-      var w = halfW * (1 - dy / height);
-      if (w <= 0) break;
-      var x0 = Math.round((cx - w) / step) * step;
-      var x1 = Math.round((cx + w) / step) * step;
-      g.fillStyle = (capColor && dy < step * 1.6) ? capColor : color;
-      g.fillRect(x0, baseY - dy - step, Math.max(step, x1 - x0), step);
+  /* ======================================================================
+   *  렌더링 — v9 고화질 카툰 가을 숲 배경 (부드러운 레이어드 숲 · 햇살 · 나뭇잎)
+   * ==================================================================== */
+  var LEAF_COLS = ['#ffb23e', '#ff8f3a', '#ffd15c', '#f2632e', '#ffc45e', '#e8562c'];
+
+  /* 단풍잎 모양 (매끄러운 베지어 잎 + 잎맥) */
+  function drawLeaf(g, x, y, r, rot, color, vein) {
+    g.save();
+    g.translate(x, y); g.rotate(rot);
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(0, -r * 1.15);
+    g.bezierCurveTo(r * 0.22, -r * 0.72, r * 0.42, -r * 0.58, r * 0.95, -r * 0.46);
+    g.bezierCurveTo(r * 0.56, -r * 0.22, r * 0.55, 0, r * 0.82, r * 0.12);
+    g.bezierCurveTo(r * 0.42, r * 0.16, r * 0.3, r * 0.36, r * 0.26, r * 0.58);
+    g.bezierCurveTo(r * 0.1, r * 0.42, -r * 0.1, r * 0.42, -r * 0.26, r * 0.58);
+    g.bezierCurveTo(-r * 0.3, r * 0.36, -r * 0.42, r * 0.16, -r * 0.82, r * 0.12);
+    g.bezierCurveTo(-r * 0.55, 0, -r * 0.56, -r * 0.22, -r * 0.95, -r * 0.46);
+    g.bezierCurveTo(-r * 0.42, -r * 0.58, -r * 0.22, -r * 0.72, 0, -r * 1.15);
+    g.closePath();
+    g.fill();
+    if (vein) {
+      g.strokeStyle = vein; g.lineWidth = Math.max(0.7, r * 0.085); g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(0, r * 0.5); g.lineTo(0, -r * 0.92);
+      g.moveTo(0, -r * 0.16); g.lineTo(r * 0.56, -r * 0.34);
+      g.moveTo(0, -r * 0.16); g.lineTo(-r * 0.56, -r * 0.34);
+      g.moveTo(0, r * 0.14); g.lineTo(r * 0.46, r * 0.1);
+      g.moveTo(0, r * 0.14); g.lineTo(-r * 0.46, r * 0.1);
+      g.stroke();
     }
+    g.restore();
   }
 
-  function drawPixelPine(g, x, baseY, h, w, col, colHi, step) {
-    step = step || 10;
-    // 계단식 삼각 잎
-    var tiers = 3;
-    for (var tI = 0; tI < tiers; tI++) {
-      var by = baseY - h * 0.22 - (h * 0.72 / tiers) * tI;
-      var th = (h * 0.72 / tiers) + 4;
-      var tw = w * (1 - tI * 0.24);
-      for (var dy = 0; dy < th; dy += step) {
-        var ww = Math.max(step, tw * (dy + step) / th);
-        var x0 = Math.round((x - ww / 2) / step) * step;
-        g.fillStyle = col;
-        g.fillRect(x0, by - dy - step, Math.round(ww / step) * step, step);
-        if (dy === 0) {
-          g.fillStyle = colHi;
-          g.fillRect(x0 + step, by - dy - step, Math.max(step, Math.round(ww / step) * step - step * 2), Math.max(2, step * 0.35));
-        }
-      }
+  function starPath(g, cx, cy, r, n, inner) {
+    g.beginPath();
+    for (var i = 0; i < n * 2; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / n;
+      var rr = i % 2 === 0 ? r : inner;
+      var px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
     }
-    // 줄기
-    g.fillStyle = col;
-    g.fillRect(Math.round((x - w * 0.09) / step) * step, baseY - h * 0.26, Math.max(step, Math.round(w * 0.18 / step) * step), h * 0.26);
+    g.closePath();
   }
 
-  function drawCloudPx(g, x, y, s) {
-    g.fillStyle = 'rgba(255,255,255,0.72)';
-    g.fillRect(Math.round(x), Math.round(y), Math.round(96 * s), Math.round(18 * s));
-    g.fillRect(Math.round(x + 14 * s), Math.round(y - 14 * s), Math.round(50 * s), Math.round(18 * s));
-    g.fillRect(Math.round(x + 30 * s), Math.round(y - 24 * s), Math.round(28 * s), Math.round(14 * s));
-    g.fillStyle = 'rgba(255,255,255,0.9)';
-    g.fillRect(Math.round(x + 20 * s), Math.round(y - 12 * s), Math.round(36 * s), Math.round(8 * s));
+  /* 캐노피(잎 무리): 겹치는 둥근 잎 덩어리로 부드러운 수채화 느낌 */
+  function drawCanopy(g, cx, cy, r, cols, seed) {
+    for (var i = 0; i < 9; i++) {
+      var a = (i / 9) * Math.PI * 2 + hash(seed + i * 1.7) * 0.7;
+      var rr2 = r * (0.32 + hash(seed + i * 2.3) * 0.28);
+      var px = cx + Math.cos(a) * r * (0.28 + hash(seed + i * 0.9) * 0.44);
+      var py = cy + Math.sin(a) * r * (0.20 + hash(seed + i * 1.3) * 0.28);
+      g.fillStyle = cols[(i + Math.floor(seed)) % cols.length];
+      g.beginPath(); g.ellipse(px, py, rr2, rr2 * 0.85, 0, 0, 6.283); g.fill();
+    }
+    g.fillStyle = cols[cols.length - 1];
+    g.beginPath(); g.ellipse(cx, cy, r * 0.6, r * 0.48, 0, 0, 6.283); g.fill();
+  }
+
+  /* 나무 한 켤레 층 — 부드러운 줄기 + 가지 + 잎 무리 (패럴랙스) */
+  function drawTreeLayer(g, c, par, every, baseFrac, tallFrac, trunkW, trunkCol, trunkHi, canopyR, canopyCols, seed, alpha) {
+    setParallaxX(par, c);
+    var ox = c.x * par;
+    var i0 = Math.floor(ox / every) - 2, i1 = Math.ceil((ox + view.w) / every) + 1;
+    var baseY = c.y + view.h * baseFrac;
+    for (var i = i0; i <= i1; i++) {
+      var x = i * every + hash(i * 3.7 + seed) * every * 0.55;
+      var hVar = 0.8 + hash(i * 1.9 + seed * 1.3) * 0.4;
+      var h = view.h * tallFrac * hVar;
+      var w = trunkW * (0.82 + hash(i * 2.6 + seed * 0.7) * 0.36);
+      var topY = baseY - h;
+      g.save();
+      if (alpha != null) g.globalAlpha = alpha;
+      // 줄기 (위로 갈수록 가늘어지는 곡선)
+      g.fillStyle = trunkCol;
+      g.beginPath();
+      g.moveTo(x - w * 0.62, baseY);
+      g.bezierCurveTo(x - w * 0.46, baseY - h * 0.3, x - w * 0.42, baseY - h * 0.7, x - w * 0.28, topY);
+      g.lineTo(x + w * 0.28, topY);
+      g.bezierCurveTo(x + w * 0.42, baseY - h * 0.7, x + w * 0.5, baseY - h * 0.3, x + w * 0.72, baseY);
+      g.closePath(); g.fill();
+      // 왼쪽 하이라이트
+      g.strokeStyle = trunkHi; g.lineWidth = Math.max(1.5, w * 0.1); g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x - w * 0.3, baseY - h * 0.06); g.quadraticCurveTo(x - w * 0.3, baseY - h * 0.5, x - w * 0.16, baseY - h * 0.86); g.stroke();
+      // 오른쪽 그늘
+      g.fillStyle = 'rgba(70,35,18,0.16)';
+      g.beginPath();
+      g.moveTo(x + w * 0.12, baseY);
+      g.bezierCurveTo(x + w * 0.2, baseY - h * 0.4, x + w * 0.24, baseY - h * 0.7, x + w * 0.24, topY);
+      g.lineTo(x + w * 0.28, topY);
+      g.bezierCurveTo(x + w * 0.42, baseY - h * 0.7, x + w * 0.5, baseY - h * 0.3, x + w * 0.72, baseY);
+      g.closePath(); g.fill();
+      // 가지
+      g.strokeStyle = trunkCol; g.lineWidth = Math.max(2, w * 0.24); g.lineCap = 'round';
+      var bdir = hash(i * 5.3 + seed) > 0.5 ? 1 : -1;
+      g.beginPath(); g.moveTo(x, baseY - h * 0.62); g.quadraticCurveTo(x + bdir * w * 1.2, baseY - h * 0.74, x + bdir * w * 2.6, baseY - h * 0.86); g.stroke();
+      // 잎 무리
+      var cr = canopyR * (0.85 + hash(i * 4.4 + seed) * 0.35);
+      drawCanopy(g, x + bdir * cr * 0.35, topY + cr * 0.35, cr, canopyCols, i * 7.1 + seed);
+      drawCanopy(g, x - bdir * cr * 0.55, topY + cr * 0.85, cr * 0.74, canopyCols, i * 9.7 + seed + 3);
+      drawCanopy(g, x + bdir * cr * 1.05, topY + cr * 0.95, cr * 0.62, canopyCols, i * 5.9 + seed + 5);
+      g.restore();
+    }
   }
 
   function drawBackdrop(c, t) {
     var g = ctx;
     setWorldTransform(c.x, c.y);
-    var vs = Math.max(1, view.h / 600);   // 세로(모바일) 화면에서 배경 산·숲을 키워 화면을 채운다
-    // 민트빛 하늘
-    var grd = g.createLinearGradient(0, c.y - 140, 0, c.y + view.h + 40);
-    grd.addColorStop(0, '#a9e2e6');
-    grd.addColorStop(0.42, '#c4efee');
-    grd.addColorStop(0.75, '#dff8ea');
-    grd.addColorStop(1, '#f0fbe0');
-    g.fillStyle = grd;
-    g.fillRect(c.x - 30, c.y - 30, view.w + 60, view.h + 60);
+    var top = c.y, H = view.h, W = view.w;
 
-    // 햇살 광원 (오른쪽 위 고정 느낌)
+    // 1) 하늘 — 따뜻한 크림/복숭아 그라데이션
+    var sky = g.createLinearGradient(0, top - 40, 0, top + H + 40);
+    sky.addColorStop(0, '#fff3d4');
+    sky.addColorStop(0.32, '#ffe4b0');
+    sky.addColorStop(0.62, '#ffd096');
+    sky.addColorStop(1, '#f7b478');
+    g.fillStyle = sky;
+    g.fillRect(c.x - 20, top - 20, W + 40, H + 40);
+
+    // 2) 햇살 광원 (오른쪽 위)
     setParallaxX(0.03, c);
-    var sx = c.x * 0.03 + view.w * 0.8, sy = c.y + 84;
-    var glow = g.createRadialGradient(sx, sy, 8, sx, sy, 260);
-    glow.addColorStop(0, 'rgba(255,252,214,0.95)');
-    glow.addColorStop(0.22, 'rgba(255,244,178,0.55)');
-    glow.addColorStop(0.6, 'rgba(255,244,178,0.18)');
-    glow.addColorStop(1, 'rgba(255,244,178,0)');
-    g.fillStyle = glow; g.beginPath(); g.arc(sx, sy, 260, 0, 6.283); g.fill();
-    // 픽셀 해
-    g.fillStyle = '#fff8cf';
-    g.fillRect(Math.round(sx - 30), Math.round(sy - 30), 60, 60);
-    g.fillStyle = 'rgba(255,255,255,0.75)';
-    g.fillRect(Math.round(sx - 38), Math.round(sy - 20), 76, 40);
-    g.fillRect(Math.round(sx - 20), Math.round(sy - 38), 40, 76);
-    g.fillStyle = '#fffbe4';
-    g.fillRect(Math.round(sx - 26), Math.round(sy - 26), 52, 52);
+    var sx = W * 0.78, sy = top + H * 0.10;
+    var glow = g.createRadialGradient(sx, sy, 6, sx, sy, W * 0.9);
+    glow.addColorStop(0, 'rgba(255,253,235,0.95)');
+    glow.addColorStop(0.18, 'rgba(255,246,206,0.62)');
+    glow.addColorStop(0.5, 'rgba(255,240,190,0.20)');
+    glow.addColorStop(1, 'rgba(255,240,190,0)');
+    g.fillStyle = glow; g.beginPath(); g.arc(sx, sy, W * 0.9, 0, 6.283); g.fill();
+    g.fillStyle = 'rgba(255,252,238,0.85)'; g.beginPath(); g.arc(sx, sy, W * 0.055, 0, 6.283); g.fill();
 
-    // 비스듬한 햇살 빔
+    // 비스듬한 햇살 빔 (은은하게)
     g.save();
-    g.globalAlpha = 0.16;
-    g.fillStyle = '#ffffff';
-    for (var b = 0; b < 4; b++) {
-      var bx = sx - 120 - b * 210;
+    g.globalAlpha = 0.09;
+    g.fillStyle = '#fffbe8';
+    for (var b = 0; b < 3; b++) {
+      var bx = sx - W * (0.12 + b * 0.34);
       g.beginPath();
-      g.moveTo(bx, sy - 10);
-      g.lineTo(bx + 54, sy - 10);
-      g.lineTo(bx - 170, sy + view.h + 40);
-      g.lineTo(bx - 260, sy + view.h + 40);
+      g.moveTo(bx, sy - H * 0.06);
+      g.lineTo(bx + W * 0.055, sy - H * 0.06);
+      g.lineTo(bx - W * 0.34, top + H * 1.05);
+      g.lineTo(bx - W * 0.5, top + H * 1.05);
       g.closePath(); g.fill();
     }
     g.restore();
 
-    // 픽셀 구름
-    setParallaxX(0.07, c);
-    var cx0 = c.x * 0.07, cx1 = cx0 + view.w;
-    var ci0 = Math.floor(cx0 / 460) - 1, ci1 = Math.ceil(cx1 / 460) + 1;
-    for (var ci = ci0; ci <= ci1; ci++) {
-      var clx = ci * 460 + hash(ci * 3.3 + 1.7) * 240;
-      var cly = c.y + 26 + hash(ci * 1.9 + 5) * 130 * (0.6 + 0.4 * vs);
-      drawCloudPx(g, clx, cly, 0.8 + hash(ci + 8) * 0.6);
+    // 3) 먼 숲 (아주 연한 복숭아빛 실루엣)
+    drawTreeLayer(g, c, 0.08, 300, 0.98, 0.92, 26, '#f3c08c', '#ffd9ae', 150, ['#ffd8a2', '#ffcd8e', '#ffe2b4'], 11, 0.78);
+    // 4) 중간 먼 숲 (금빛 노란 나무)
+    drawTreeLayer(g, c, 0.16, 360, 1.0, 0.96, 34, '#dba06a', '#f4c08c', 135, ['#ffc66e', '#ffb857', '#ffd583', '#ffab4a'], 23, 0.9);
+    // 5) 중간 숲 (주황·단풍빛 나무)
+    drawTreeLayer(g, c, 0.30, 470, 1.03, 1.02, 48, '#b8744a', '#de9d6c', 150, ['#ff9e42', '#f47f38', '#ffb555', '#ffc56b'], 37, 0.96);
+    // 6) 가까운 숲 (진한 단풍빛 큰 나무)
+    drawTreeLayer(g, c, 0.48, 660, 1.08, 1.12, 72, '#935a38', '#c88655', 190, ['#f2632e', '#e8522a', '#ff8535', '#ff9d3e', '#ffb44a'], 51, 1);
+
+    // 7) 아래쪽 숲 안개 — 따뜻하게 마무리
+    var fog = g.createLinearGradient(0, top + H * 0.72, 0, top + H);
+    fog.addColorStop(0, 'rgba(255,214,150,0)');
+    fog.addColorStop(1, 'rgba(255,206,140,0.40)');
+    g.fillStyle = fog; g.fillRect(c.x - 10, top + H * 0.7, W + 20, H * 0.32);
+
+    // 8) 위쪽을 감싸는 단풍잎 캐노피 프레임
+    setParallaxX(0.55, c);
+    var ox = c.x * 0.55;
+    var li0 = Math.floor(ox / 88) - 1, li1 = Math.ceil((ox + W) / 88) + 1;
+    for (var li = li0; li <= li1; li++) {
+      var lx = li * 88 + hash(li * 2.3 + 1.1) * 60;
+      var ly = top - 14 + hash(li * 1.7 + 4.2) * H * 0.085;
+      var lr = 17 + hash(li * 3.1 + 7.7) * 13;
+      var sway = Math.sin(t * 0.9 + li * 1.3) * 0.10;
+      drawLeaf(g, lx, ly + Math.sin(t * 1.3 + li) * 2.5, lr, 0.35 + hash(li * 5.1) * 0.9 + sway, LEAF_COLS[li % LEAF_COLS.length], 'rgba(180,70,20,0.35)');
+      if (hash(li * 8.3 + 2.9) > 0.35) {
+        drawLeaf(g, lx + 26, ly - 10 + hash(li * 6.1) * 18, lr * 0.72, -0.5 + hash(li * 3.3) * 0.8 - sway, LEAF_COLS[(li + 3) % LEAF_COLS.length], 'rgba(150,55,15,0.3)');
+      }
     }
 
-    // 먼 산 1 (연한 민트-틸) — 지평선 위로 우뚝 솟은 계단식 실루엣
-    setParallaxX(0.12, c);
-    var bottom = c.y + view.h + 40;
-    var mx0 = c.x * 0.12, mx1 = mx0 + view.w;
-    var step = 22;
-    var i0 = Math.floor(mx0 / 340) - 1, i1 = Math.ceil(mx1 / 340) + 1;
-    for (var i = i0; i <= i1; i++) {
-      var px = i * 340 + hash(i * 2.7 + 0.4) * 130;
-      var h = (290 + hash(i * 1.3 + 3.1) * 150) * vs;
-      drawPixelMountain(g, px, bottom - 30, (220 + hash(i + 2) * 70) * (0.8 + 0.2 * vs), h, step, '#9ad7d3', '#b8e8e2');
+    // 9) 살랑살랑 떨어지는 나뭇잎 (패럴랙스 0.85)
+    setParallaxX(0.85, c);
+    var fx0 = c.x * 0.85;
+    for (var k = 0; k < 18; k++) {
+      var seed = k * 7.3 + 1.9;
+      var fallSpeed = 0.035 + hash(seed + 0.4) * 0.035;
+      var prog = (hash(seed + 1.2) + t * fallSpeed) % 1;
+      var fy = top - 30 + prog * (H + 60);
+      var fx = fx0 + hash(seed + 2.6) * (W + 80) + Math.sin(t * 0.9 + seed) * 34 - prog * 70;
+      var fr = 7.5 + hash(seed + 3.9) * 6.5;
+      var rot = t * (0.5 + hash(seed + 4.8) * 0.7) * (hash(seed + 5.2) > 0.5 ? 1 : -1) + seed;
+      g.globalAlpha = 0.9 * Math.min(1, Math.min(prog * 8, (1 - prog) * 8));
+      drawLeaf(g, fx, fy, fr, rot, LEAF_COLS[(k * 2 + 1) % LEAF_COLS.length], 'rgba(170,65,20,0.35)');
     }
-    // 먼 산 2 (조금 진한 틸)
-    setParallaxX(0.22, c);
-    var nx0 = c.x * 0.22, nx1 = nx0 + view.w;
-    var j0 = Math.floor(nx0 / 260) - 1, j1 = Math.ceil(nx1 / 260) + 1;
-    for (var j = j0; j <= j1; j++) {
-      var jx = j * 260 + hash(j * 4.1 + 2.2) * 100;
-      var jh = (190 + hash(j * 1.7 + 7.7) * 130) * vs;
-      drawPixelMountain(g, jx, bottom - 16, (170 + hash(j + 5) * 50) * (0.8 + 0.2 * vs), jh, 18, '#74c4bf', '#93d6cf');
-    }
-    // 먼 숲 실루엣 (작은 계단 능선 + 픽셀 소나무)
-    setParallaxX(0.34, c);
-    var fx0 = c.x * 0.34, fx1 = fx0 + view.w;
-    g.fillStyle = '#55ab8f';
-    var ridgeStep = 14;
-    for (var rx = Math.floor(fx0 / ridgeStep) * ridgeStep; rx < fx1 + 40; rx += ridgeStep) {
-      var rh = (96 + Math.round(hash(rx * 0.031) * 4) * 14) * vs;
-      g.fillRect(rx, bottom - 20 - rh, ridgeStep, rh + 26);
-    }
-    var t0 = Math.floor(fx0 / 190) - 1, t1 = Math.ceil(fx1 / 190) + 1;
-    for (var tt = t0; tt <= t1; tt++) {
-      var tx = tt * 190 + hash(tt * 5.1 + 1.2) * 80;
-      var th = (180 + hash(tt * 2.3 + 4.4) * 100) * vs;
-      drawPixelPine(g, tx, bottom - 10, th, th * 0.62, '#3f9476', '#57ad88', 10);
-    }
-    // 중간 숲 (진한 초록-틸)
-    setParallaxX(0.56, c);
-    var gx0 = c.x * 0.56, gx1 = gx0 + view.w;
-    g.fillStyle = '#2f7f68';
-    for (var gx = Math.floor(gx0 / ridgeStep) * ridgeStep; gx < gx1 + 40; gx += ridgeStep) {
-      var gh = (50 + Math.round(hash(gx * 0.047 + 9) * 3) * 12) * vs;
-      g.fillRect(gx, bottom - 14 - gh, ridgeStep, gh + 20);
-    }
-    var u0 = Math.floor(gx0 / 260) - 1, u1 = Math.ceil(gx1 / 260) + 1;
-    for (var u = u0; u <= u1; u++) {
-      var ux = u * 260 + hash(u * 3.7 + 6.1) * 100;
-      var uh = (230 + hash(u * 1.9 + 2.8) * 110) * vs;
-      drawPixelPine(g, ux, bottom - 4, uh, uh * 0.6, '#26705c', '#3a8a72', 12);
-    }
+    g.globalAlpha = 1;
   }
 
   /* ======================================================================
-   *  렌더링 — 픽셀 지형 · 발판
+   *  렌더링 — v9 카툰 발판 (흙 기둥·황금빛 잔디 · 나무 판자 · 파란 무빙 발판)
    * ==================================================================== */
-  var INK = '#1d2418';
-  var GRASS_DARK = '#2f9b3f', GRASS = '#57d152', GRASS_HI = '#9bf06a', GRASS_TOP = '#c6ff8c';
-  var DIRT = '#5d3423', DIRT_D = '#472619', DIRT_L = '#74452d', DIRT_HI = '#8a5638';
-
-  function pxRect(g, x, y, w, h, col) {
-    g.fillStyle = col;
-    g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  function roundRectPath(g, x, y, w, h, r) {
+    if (w < 2 * r) r = w / 2;
+    if (h < 2 * r) r = h / 2;
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
   }
 
-  function drawGrassTop(g, p, t) {
-    var step = 8;
-    // 잔디 상단 블록 (픽셀 계단)
-    pxRect(g, p.x - 4, p.y - 6, p.w + 8, 20, INK);
-    pxRect(g, p.x - 2, p.y - 4, p.w + 4, 15, GRASS_DARK);
-    pxRect(g, p.x - 2, p.y - 4, p.w + 4, 9, GRASS);
-    pxRect(g, p.x - 2, p.y - 4, p.w + 4, 4, GRASS_HI);
-    // 픽셀 풀잎 (작은 블록)
-    for (var x = p.x; x < p.x + p.w - 8; x += 22) {
-      var i = Math.floor(x / 22);
-      var hh = 4 + Math.round(hash(i * 3.7 + p.id * 5.1) * 2) * 4;
-      var bx = x + Math.round(hash(i + p.id) * 14);
-      pxRect(g, bx, p.y - 4 - hh, 8, hh, GRASS_HI);
-      pxRect(g, bx + 8, p.y - 4 - Math.min(hh, 4), 8, Math.min(hh, 4), GRASS);
+  function drawGrassCap(g, p, t) {
+    var x = p.x, y = p.y, w = p.w, h = 17;
+    // 캡 아래 부드러운 그림자
+    g.fillStyle = 'rgba(70,32,12,0.30)';
+    roundRectPath(g, x + 2, y + 11, w - 4, 12, 6); g.fill();
+    // 잔디 캡 본체 (윗면 둥근 모서리 + 아랫면 물결 스캘럽)
+    g.beginPath();
+    g.moveTo(x, y + 10);
+    g.quadraticCurveTo(x, y, x + 10, y);
+    g.lineTo(x + w - 10, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + 10);
+    var seg = 24;
+    var bx = x + w;
+    while (bx > x + 1) {
+      var nx = Math.max(x, bx - seg);
+      g.quadraticCurveTo(bx - (bx - nx) * 0.5, y + h + 6, nx, y + h - 1);
+      bx = nx;
     }
-    // 드문드문 흙빛 잔디 경계
-    for (var k = 0; k < p.w / 64; k++) {
-      var dx = p.x + 10 + Math.round(hash(p.id * 3.3 + k * 7.7) * (p.w - 30));
-      pxRect(g, dx, p.y + 9, 16, 4, GRASS_DARK);
-      pxRect(g, dx + 16, p.y + 13, 8, 4, GRASS_DARK);
+    g.closePath();
+    var gr = g.createLinearGradient(0, y, 0, y + h + 6);
+    gr.addColorStop(0, '#ffe086');
+    gr.addColorStop(0.35, '#ffc24f');
+    gr.addColorStop(0.75, '#ff9d2e');
+    gr.addColorStop(1, '#e57a1e');
+    g.fillStyle = gr; g.fill();
+    g.lineWidth = 2.2; g.strokeStyle = '#6e3b14'; g.lineJoin = 'round'; g.stroke();
+    // 윗면 하이라이트
+    g.fillStyle = 'rgba(255,248,205,0.8)';
+    roundRectPath(g, x + 6, y + 2.2, w - 12, 4.2, 2.1); g.fill();
+    // 잔디 풀잎 (바람에 살랑)
+    var n = Math.floor(w / 20);
+    for (var i = 0; i <= n; i++) {
+      var gx = x + 10 + (w - 20) * (i / Math.max(1, n)) + (hash(p.id * 3.7 + i * 5.1) - 0.5) * 8;
+      var gh = 6 + hash(p.id * 2.3 + i * 1.9) * 8;
+      var sway = Math.sin(t * 1.8 + i * 0.7 + p.id) * 2.2;
+      g.strokeStyle = i % 2 === 0 ? '#ffc94f' : '#ff9a2a';
+      g.lineWidth = 3.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(gx, y + 1.5);
+      g.quadraticCurveTo(gx + sway * 0.4, y - gh * 0.6, gx + sway, y - gh);
+      g.stroke();
+    }
+    // 작은 단풍잎 포인트
+    for (var k = 0; k < Math.floor(w / 120); k++) {
+      var lx = x + 24 + hash(p.id * 8.1 + k * 4.7) * (w - 48);
+      drawLeaf(g, lx, y + 5.5 + hash(p.id + k) * 3, 5.5, hash(p.id * 2.1 + k) * 3, LEAF_COLS[(p.id + k) % 3], null);
     }
   }
 
   function drawDirtBody(g, p, depth) {
-    var x = Math.round(p.x), y = Math.round(p.y + 12), w = Math.round(p.w), h = Math.round(depth);
-    pxRect(g, x - 4, y, w + 8, h, INK);                 // 외곽 잉크
-    pxRect(g, x, y, w, h, DIRT);                        // 흙
-    // 수평 줄무늬
-    var stripe = 18;
-    for (var sy = y + 8; sy < y + h - 4; sy += stripe) {
-      var idx = Math.floor((sy - y) / stripe);
-      pxRect(g, x, sy, w, 6, idx % 2 === 0 ? DIRT_L : DIRT_D);
-      pxRect(g, x, sy, w, 2, idx % 2 === 0 ? DIRT_HI : DIRT_D);
+    var x = p.x, y = p.y + 12, w = p.w, h = depth;
+    var gr = g.createLinearGradient(0, y, 0, y + Math.min(h, 800));
+    gr.addColorStop(0, '#96552f');
+    gr.addColorStop(0.3, '#824525');
+    gr.addColorStop(0.65, '#6b371e');
+    gr.addColorStop(1, '#4d2716');
+    g.fillStyle = gr;
+    g.fillRect(x, y, w, h);
+    // 왼쪽 밝은 면 / 오른쪽 그늘
+    g.fillStyle = 'rgba(255,200,130,0.16)'; g.fillRect(x + 2, y, Math.min(12, w * 0.12), h);
+    var sw = Math.max(10, Math.min(20, w * 0.12));
+    g.fillStyle = 'rgba(32,12,4,0.25)'; g.fillRect(x + w - sw, y, sw, h);
+    // 부드러운 흙결 줄무늬
+    var idx = 0;
+    for (var sy = y + 26; sy < y + h; sy += 46) {
+      g.fillStyle = idx % 2 === 0 ? 'rgba(58,26,12,0.30)' : 'rgba(156,92,52,0.26)';
+      roundRectPath(g, x + 4, sy, w - 8, 9, 4.5); g.fill();
+      if (idx % 3 === 0) {
+        g.fillStyle = 'rgba(255,205,140,0.14)';
+        roundRectPath(g, x + 4, sy - 3, w - 8, 3, 1.5); g.fill();
+      }
+      idx++;
     }
-    // 픽셀 자갈/돌기
-    for (var k = 0; k < Math.min(14, Math.floor(w / 70)); k++) {
-      var rx = x + 16 + Math.round(hash(p.id * 11.3 + k * 3.1) * (w - 40));
-      var ry = y + 26 + Math.round(hash(p.id * 5.7 + k * 9.2) * Math.max(10, Math.min(h - 40, 120)));
-      pxRect(g, rx, ry, 12, 8, DIRT_D);
-      pxRect(g, rx + 4, ry - 4, 8, 4, DIRT_L);
+    // 자갈·돌기
+    var nPeb = Math.min(10, Math.floor(w / 52));
+    for (var k = 0; k < nPeb; k++) {
+      var rx = x + 16 + hash(p.id * 11.3 + k * 3.1) * Math.max(4, w - 34);
+      var ry = y + 34 + hash(p.id * 5.7 + k * 9.2) * Math.max(10, Math.min(240, h - 60));
+      var rw = 5 + hash(p.id * 2.9 + k) * 6;
+      g.fillStyle = '#5a3019'; g.beginPath(); g.ellipse(rx, ry, rw, rw * 0.66, 0, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(255,200,140,0.28)'; g.beginPath(); g.ellipse(rx - rw * 0.25, ry - rw * 0.24, rw * 0.55, rw * 0.3, 0, 0, 6.283); g.fill();
     }
-    // 좌우 픽셀 모서리
-    pxRect(g, x - 4, y + 2, 6, h - 2, INK);
-    pxRect(g, x + w - 2, y + 2, 6, h - 2, INK);
+    // 좌우 외곽선
+    g.fillStyle = '#4a2614';
+    g.fillRect(x - 1.5, y, 3, h);
+    g.fillRect(x + w - 1.5, y, 3, h);
+  }
+
+  function drawVines(g, p, t) {
+    var n = Math.floor(p.w / 150);
+    for (var i = 0; i < n; i++) {
+      var vx = p.x + 60 + i * 150 + hash(p.id * 29 + i) * 50;
+      var vl = 28 + hash(p.id * 3 + i) * 34;
+      var sw = Math.sin(t * 1.3 + i * 0.9 + p.id) * 6;
+      g.strokeStyle = '#3f8f45'; g.lineWidth = 3.4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(vx, p.y + 14);
+      g.bezierCurveTo(vx + sw * 0.4, p.y + 14 + vl * 0.4, vx - sw * 0.4, p.y + 14 + vl * 0.7, vx + sw, p.y + 14 + vl);
+      g.stroke();
+      drawLeaf(g, vx + sw * 0.7, p.y + 14 + vl * 0.55, 6.5, 0.9 + sw * 0.03, '#5aa84a', null);
+      drawLeaf(g, vx + sw, p.y + 14 + vl, 7.5, 2.4 + sw * 0.03, '#74bd55', null);
+    }
+  }
+
+  function drawPlank(g, p) {
+    var x = p.x, y = p.y, w = p.w, h = 15;
+    g.fillStyle = 'rgba(60,28,10,0.28)';
+    roundRectPath(g, x + 4, y + h, w - 8, 11, 5.5); g.fill();
+    var gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, '#f0c07c'); gr.addColorStop(0.4, '#d39a55'); gr.addColorStop(1, '#9a632f');
+    roundRectPath(g, x, y, w, h, 7.5); g.fillStyle = gr; g.fill();
+    g.lineWidth = 2.6; g.strokeStyle = '#4a2a12'; g.stroke();
+    g.fillStyle = 'rgba(255,240,200,0.72)'; roundRectPath(g, x + 5, y + 2.4, w - 10, 3.4, 1.7); g.fill();
+    g.strokeStyle = 'rgba(110,62,26,0.42)'; g.lineWidth = 1.3; g.lineCap = 'round';
+    for (var gx = x + 22; gx < x + w - 14; gx += 30) {
+      g.beginPath(); g.moveTo(gx, y + 5.5); g.quadraticCurveTo(gx + 7, y + 8.5, gx + 14, y + 6.5); g.stroke();
+    }
+    g.strokeStyle = 'rgba(90,50,20,0.4)'; g.lineWidth = 1.4;
+    for (var sx = x + 46; sx < x + w - 16; sx += 46) { g.beginPath(); g.moveTo(sx, y + 2.5); g.lineTo(sx, y + h - 2.5); g.stroke(); }
+    [x + 9, x + w - 9].forEach(function (bx) {
+      g.fillStyle = '#6a421f'; g.beginPath(); g.arc(bx, y + h * 0.5, 2.4, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(255,225,180,0.65)'; g.beginPath(); g.arc(bx - 0.7, y + h * 0.5 - 0.7, 0.9, 0, 6.283); g.fill();
+    });
+  }
+
+  function drawBluePlatform(g, p, t) {
+    var x = p.x, y = p.y, w = p.w, h = Math.max(14, p.h);
+    var isMoveX = !!p.move && (p.move.dx || 0) > 0 && !(p.move.dy || 0);
+    if (!isMoveX && p.kind === 'lift') {
+      g.strokeStyle = '#2c4f7c'; g.lineWidth = 6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x + 18, y - 2); g.lineTo(x + 18, y - 96); g.moveTo(x + w - 18, y - 2); g.lineTo(x + w - 18, y - 96); g.stroke();
+      g.strokeStyle = 'rgba(170,215,255,0.55)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x + 16, y - 6); g.lineTo(x + 16, y - 92); g.moveTo(x + w - 20, y - 6); g.lineTo(x + w - 20, y - 92); g.stroke();
+    }
+    g.fillStyle = 'rgba(30,70,130,0.22)';
+    roundRectPath(g, x + 3, y + h, w - 6, 12, 6); g.fill();
+    var gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, '#a9ddff'); gr.addColorStop(0.32, '#63b0f5'); gr.addColorStop(0.78, '#3f86da'); gr.addColorStop(1, '#2a62b4');
+    roundRectPath(g, x, y, w, h, Math.min(10, Math.max(4, h / 2))); g.fillStyle = gr; g.fill();
+    g.lineWidth = 2.6; g.strokeStyle = '#1c3f6c'; g.stroke();
+    g.fillStyle = 'rgba(240,250,255,0.78)'; roundRectPath(g, x + 5, y + 2.6, w - 10, 3.6, 1.8); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.22)'; roundRectPath(g, x + 3, y + 3, 9, h - 6, 4); g.fill();
+    roundRectPath(g, x + w - 12, y + 3, 9, h - 6, 4); g.fill();
+    for (var bx = x + 18; bx < x + w - 14; bx += 22) {
+      g.fillStyle = '#cfe9ff'; g.beginPath(); g.arc(bx + 3, y + h * 0.56, 2.1, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(20,50,90,0.55)'; g.beginPath(); g.arc(bx + 3.7, y + h * 0.56 + 0.7, 1.0, 0, 6.283); g.fill();
+    }
+    // 이동 방향 배지
+    var bob = Math.sin(t * 3.2 + p.id) * 2;
+    var ax = x + w / 2, ay = y - 20 + bob;
+    g.fillStyle = 'rgba(20,45,85,0.55)'; g.beginPath(); g.arc(ax, ay, 11.5, 0, 6.283); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.arc(ax, ay, 9, 0, 6.283); g.fill();
+    g.fillStyle = '#f2fbff'; g.font = '900 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(isMoveX ? '↔' : '↕', ax, ay + 0.5);
   }
 
   function drawPlatform(p, t) {
     var g = ctx;
-    // v7: 발판 비주얼 다양화 — 굵은 흙 기둥(pillar) · 얇은 나무 판자(plank) · 파란 움직이는 발판(blue)
     var style = p.style || (p.kind === 'ground' ? 'ground' : ((p.kind === 'log' || p.kind === 'lift') ? 'blue' : 'plank'));
     if (style === 'ground' || style === 'pillar') {
       var depth = style === 'pillar'
-        ? Math.max(760, p.h + 620)   // 굵은 흙 기둥: 화면 아래까지 깊게 이어지는 흙 몸통
-        : Math.min(p.h, 340 + Math.max(0, view.h - 540));   // 세로 화면에선 흙 단면을 더 깊게
+        ? Math.max(760, p.h + 620)
+        : Math.max(p.h, 420 + Math.max(0, view.h - 700));
       drawDirtBody(g, p, depth);
-      drawGrassTop(g, p, t);
-      // 늘어진 픽셀 덩굴 (넓은 땅에만)
+      drawGrassCap(g, p, t);
       if (style === 'ground') {
-        g.fillStyle = '#2f8f4a';
-        for (var i = 0; i < p.w / 150; i++) {
-          var vx = p.x + 70 + i * 150 + hash(p.id * 29 + i) * 60;
-          var vl = 26 + hash(p.id * 3 + i) * 34 + Math.sin(t * 1.5 + i + p.id) * 3;
-          var sw = Math.sin(t * 1.2 + i + p.id) * 5;
-          for (var s = 0; s < vl; s += 8) {
-            pxRect(g, vx + sw * (s / vl), p.y + 24 + s, 8, 8, s % 16 === 0 ? '#3aa85a' : '#2f8f4a');
-          }
-          pxRect(g, vx + sw - 4, p.y + 24 + vl, 16, 8, '#48b866');
-        }
+        drawVines(g, p, t);
       } else {
-        // 기둥 몸통의 돌기 두엄/이끼 포인트
         for (var pk = 0; pk < 3; pk++) {
-          var px2 = p.x + 16 + Math.round(hash(p.id * 7.1 + pk * 3.3) * (p.w - 40));
-          var py2 = p.y + 46 + pk * 84 + Math.round(hash(p.id * 2.9 + pk) * 20);
-          pxRect(g, px2, py2, 16, 10, DIRT_D);
-          pxRect(g, px2 + 4, py2 - 4, 8, 5, DIRT_L);
+          var px2 = p.x + 16 + hash(p.id * 7.1 + pk * 3.3) * Math.max(4, p.w - 40);
+          var py2 = p.y + 48 + pk * 80 + hash(p.id * 2.9 + pk) * 16;
+          g.fillStyle = '#4f8c3f'; g.beginPath(); g.ellipse(px2, py2, 9, 4.5, 0, 0, 6.283); g.fill();
+          g.fillStyle = 'rgba(160,220,110,0.55)'; g.beginPath(); g.ellipse(px2 - 2, py2 - 1.2, 4.5, 2, 0, 0, 6.283); g.fill();
         }
       }
     } else if (style === 'plank') {
-      // v7: 얇은 나무 판자 발판 (참고 f_003·f_007)
-      var th = 16;
-      pxRect(g, p.x - 4, p.y - 4, p.w + 8, th + 10, INK);          // 외곽 잉크
-      pxRect(g, p.x - 1, p.y - 1, p.w + 2, th, '#b07a3c');          // 판자 본체
-      pxRect(g, p.x - 1, p.y - 1, p.w + 2, 4, '#d9a869');           // 윗면 밝게
-      pxRect(g, p.x - 1, p.y + th - 5, p.w + 2, 4, '#7c4d22');      // 아랫면 그늘
-      // 나뭇결·판자 이음매
-      for (var px3 = p.x + 20; px3 < p.x + p.w - 8; px3 += 28) {
-        pxRect(g, px3, p.y + 1, 2, th - 3, '#8a5a2f');
-        pxRect(g, px3 + 5, p.y + 4, 7, 2, '#c89660');
-      }
-      // 판자 끝 못
-      pxRect(g, p.x + 5, p.y + 4, 3, 3, '#6b4520');
-      pxRect(g, p.x + p.w - 10, p.y + 4, 3, 3, '#6b4520');
+      drawPlank(g, p);
     } else if (style === 'blue') {
-      // v7: 파란색 움직이는 발판 (참고 f_027·f_031)
-      var isMoveX = !!p.move && (p.move.dx || 0) > 0 && !(p.move.dy || 0);
-      // 수직 리프트는 위로 이어진 안내 레일
-      if (!isMoveX && p.kind === 'lift') {
-        pxRect(g, p.x + 14, p.y - 92, 6, 92, '#274a7a');
-        pxRect(g, p.x + p.w - 20, p.y - 92, 6, 92, '#274a7a');
-      }
-      pxRect(g, p.x - 5, p.y - 5, p.w + 10, p.h + 12, INK);
-      pxRect(g, p.x, p.y, p.w, p.h, '#3f86d6');                 // 파랑 본체
-      pxRect(g, p.x, p.y, p.w, 6, '#8ecbff');                   // 윗면 하이라이트
-      pxRect(g, p.x, p.y, p.w, 2, '#d9eeff');
-      pxRect(g, p.x, p.y + p.h - 7, p.w, 7, '#255a9e');         // 아랫면 그늘
-      // 금속 바 끝 캡 + 볼트
-      pxRect(g, p.x - 4, p.y + 3, 10, p.h - 4, '#5fa3ea');
-      pxRect(g, p.x + p.w - 6, p.y + 3, 10, p.h - 4, '#5fa3ea');
-      for (var bx2 = p.x + 16; bx2 < p.x + p.w - 10; bx2 += 22) {
-        pxRect(g, bx2, p.y + 9, 5, 5, '#9ed0ff');
-        pxRect(g, bx2, p.y + 10, 5, 2, '#e6f4ff');
-      }
-      // 이동 방향 표시
-      g.fillStyle = '#eaf6ff'; g.font = '900 14px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.strokeStyle = 'rgba(10,30,60,0.65)'; g.lineWidth = 4;
-      var ar = isMoveX ? '↔' : '↕';
-      g.strokeText(ar, p.x + p.w / 2, p.y - 18); g.fillText(ar, p.x + p.w / 2, p.y - 18);
+      drawBluePlatform(g, p, t);
     }
   }
 
   function drawStartSign(x, y) {
     var g = ctx;
-    pxRect(g, x - 5, y - 60, 10, 60, INK);
-    pxRect(g, x - 3, y - 58, 6, 56, '#b07a3c');
-    pxRect(g, x - 44, y - 96, 88, 40, INK);
-    pxRect(g, x - 40, y - 92, 80, 32, '#e8c078');
-    pxRect(g, x - 40, y - 92, 80, 6, '#f6d898');
-    g.fillStyle = '#4a2808'; g.font = '900 18px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('START', x, y - 74);
+    var pg = g.createLinearGradient(x - 6, 0, x + 6, 0);
+    pg.addColorStop(0, '#d59a5c'); pg.addColorStop(0.5, '#b5773d'); pg.addColorStop(1, '#8a5226');
+    roundRectPath(g, x - 5, y - 62, 10, 62, 4); g.fillStyle = pg; g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = '#4a2a12'; g.stroke();
+    g.fillStyle = 'rgba(60,30,10,0.25)'; roundRectPath(g, x - 45, y - 94, 92, 40, 10); g.fill();
+    var bg = g.createLinearGradient(0, y - 100, 0, y - 58);
+    bg.addColorStop(0, '#ffe3a3'); bg.addColorStop(1, '#e6b061');
+    roundRectPath(g, x - 46, y - 98, 92, 40, 11); g.fillStyle = bg; g.fill();
+    g.lineWidth = 2.8; g.strokeStyle = '#4a2a12'; g.stroke();
+    g.fillStyle = 'rgba(255,248,220,0.65)'; roundRectPath(g, x - 40, y - 94, 80, 5.5, 2.7); g.fill();
+    g.fillStyle = '#5a3410'; g.font = '900 19px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('START', x, y - 76);
+    drawLeaf(g, x + 42, y - 100, 8, 0.7, '#ff9d3e', null);
+    drawLeaf(g, x - 42, y - 62, 6.5, -0.6, '#ffc94f', null);
   }
 
   function drawFlag(cp, idx, active, t) {
     var g = ctx;
     var x = cp.x, y = cp.y;
-    // 깃대
-    pxRect(g, x - 3, y - 92, 6, 92, INK);
-    pxRect(g, x - 1, y - 90, 3, 88, '#e6cf94');
-    pxRect(g, x - 6, y - 98, 12, 10, active ? '#ffe14d' : '#cfe4d6');
-    pxRect(g, x - 6, y - 98, 12, 4, active ? '#fff6b0' : '#eef7f1');
-    // 펄럭이는 픽셀 깃발
-    var wave = Math.round(Math.sin(t * 4 + idx) * 3);
-    var col = active ? '#ffd84d' : 'rgba(255,255,255,0.55)';
-    var colD = active ? '#d9a21a' : 'rgba(0,0,0,0.2)';
-    for (var i = 0; i < 5; i++) {
-      var ww = 36 - Math.abs(i - 2) * 4;
-      var yy = y - 88 + i * 8 + Math.round(Math.sin(t * 4 + idx + i * 0.6) * 2) + (i > 2 ? wave : 0);
-      pxRect(g, x + 2, yy, ww, 8, INK);
-      pxRect(g, x + 4, yy + 2, ww - 4, 4, i % 2 === 0 ? col : colD);
-      if (i === 1) { pxRect(g, x + 8, yy + 2, 12, 4, col); }
-      if (i === 3) { pxRect(g, x + 8, yy + 2, 8, 4, col); }
-    }
+    var pg = g.createLinearGradient(x - 3, 0, x + 3, 0);
+    pg.addColorStop(0, '#fff0c2'); pg.addColorStop(1, '#c79a55');
+    roundRectPath(g, x - 2.6, y - 96, 5.2, 96, 2.5); g.fillStyle = pg; g.fill();
+    g.lineWidth = 2; g.strokeStyle = '#4a2a12'; g.stroke();
+    g.beginPath(); g.arc(x, y - 100, 6.5, 0, 6.283);
+    g.fillStyle = active ? '#ffe055' : '#e6efe0'; g.fill();
+    g.lineWidth = 2; g.strokeStyle = '#4a2a12'; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.65)'; g.beginPath(); g.arc(x - 2, y - 102, 2.1, 0, 6.283); g.fill();
+    var wv = Math.sin(t * 4.2 + idx * 1.2) * 4.5, wv2 = Math.sin(t * 4.2 + idx * 1.2 + 1.1) * 3.2;
+    g.beginPath();
+    g.moveTo(x + 2, y - 93);
+    g.bezierCurveTo(x + 18, y - 96 + wv * 0.5, x + 32, y - 90 - wv * 0.5, x + 46, y - 88 + wv);
+    g.bezierCurveTo(x + 44, y - 80 + wv * 0.4, x + 44, y - 70 + wv2, x + 40, y - 64 + wv * 0.7);
+    g.bezierCurveTo(x + 28, y - 68 - wv * 0.4, x + 15, y - 68 + wv * 0.4, x + 2, y - 66);
+    g.closePath();
+    var fg = g.createLinearGradient(x + 2, y - 92, x + 44, y - 66);
+    if (active) { fg.addColorStop(0, '#fff08a'); fg.addColorStop(0.55, '#ffc93c'); fg.addColorStop(1, '#f0921e'); }
+    else { fg.addColorStop(0, 'rgba(255,250,235,0.72)'); fg.addColorStop(1, 'rgba(210,200,180,0.55)'); }
+    g.fillStyle = fg; g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = '#4a2a12'; g.lineJoin = 'round'; g.stroke();
+    g.fillStyle = active ? '#fffbe0' : 'rgba(255,255,255,0.6)';
+    starPath(g, x + 22, y - 80 + wv * 0.4, 6.5, 5, 2.9); g.fill();
     g.font = '800 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    g.lineWidth = 3.5; g.strokeStyle = 'rgba(0,0,0,0.55)';
-    g.fillStyle = active ? '#fff3b0' : 'rgba(255,255,255,0.75)';
-    g.strokeText(idx + '번 깃발', x + 10, y - 104);
-    g.fillText(idx + '번 깃발', x + 10, y - 104);
+    g.lineWidth = 4; g.strokeStyle = 'rgba(60,30,10,0.72)'; g.lineJoin = 'round';
+    g.fillStyle = active ? '#fff3b0' : 'rgba(255,250,240,0.8)';
+    g.strokeText(idx + '번 깃발', x + 12, y - 106); g.fillText(idx + '번 깃발', x + 12, y - 106);
   }
 
   function drawGoal(t) {
     var g = ctx;
     var gx = LEVEL.goal.x, gy = LEVEL.goal.y;
-    // 픽셀 기둥
-    pxRect(g, gx - 86, gy - 160, 22, 160, INK);
-    pxRect(g, gx - 82, gy - 156, 14, 156, '#b07a3c');
-    pxRect(g, gx - 82, gy - 156, 5, 156, '#d19a54');
-    pxRect(g, gx + 64, gy - 160, 22, 160, INK);
-    pxRect(g, gx + 68, gy - 156, 14, 156, '#b07a3c');
-    pxRect(g, gx + 68, gy - 156, 5, 156, '#d19a54');
-    // 윗 대들보
-    pxRect(g, gx - 98, gy - 182, 196, 26, INK);
-    pxRect(g, gx - 94, gy - 178, 188, 18, '#a8713c');
-    pxRect(g, gx - 94, gy - 178, 188, 6, '#c89660');
-    // 현판
-    pxRect(g, gx - 64, gy - 168, 128, 48, INK);
-    pxRect(g, gx - 60, gy - 164, 120, 40, '#ffd84d');
-    pxRect(g, gx - 60, gy - 164, 120, 8, '#fff3b0');
-    g.fillStyle = '#5a3a00'; g.font = '900 26px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('골인', gx, gy - 142);
-    // 반짝이
+    [gx - 78, gx + 66].forEach(function (px) {
+      var pg = g.createLinearGradient(px - 10, 0, px + 10, 0);
+      pg.addColorStop(0, '#d59a5c'); pg.addColorStop(0.5, '#b5773d'); pg.addColorStop(1, '#8a5226');
+      roundRectPath(g, px - 9, gy - 164, 18, 164, 6); g.fillStyle = pg; g.fill();
+      g.lineWidth = 2.8; g.strokeStyle = '#4a2a12'; g.stroke();
+    });
+    var bg = g.createLinearGradient(0, gy - 186, 0, gy - 160);
+    bg.addColorStop(0, '#f0bf7c'); bg.addColorStop(1, '#a86f38');
+    roundRectPath(g, gx - 98, gy - 186, 196, 26, 12); g.fillStyle = bg; g.fill();
+    g.lineWidth = 2.8; g.strokeStyle = '#4a2a12'; g.stroke();
+    g.fillStyle = 'rgba(255,240,200,0.6)'; roundRectPath(g, gx - 90, gy - 182, 180, 5, 2.5); g.fill();
+    g.fillStyle = 'rgba(60,30,10,0.25)'; roundRectPath(g, gx - 62, gy - 162, 128, 52, 15); g.fill();
+    var sg = g.createLinearGradient(0, gy - 168, 0, gy - 118);
+    sg.addColorStop(0, '#fff39a'); sg.addColorStop(0.5, '#ffd543'); sg.addColorStop(1, '#f5a623');
+    roundRectPath(g, gx - 64, gy - 168, 128, 50, 15); g.fillStyle = sg; g.fill();
+    g.lineWidth = 2.8; g.strokeStyle = '#4a2a12'; g.stroke();
+    g.fillStyle = '#5a3600'; g.font = '900 27px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('골인', gx, gy - 141);
     for (var i = 0; i < 6; i++) {
       var a = t * 1.5 + i * 1.047;
-      var sx = gx + Math.cos(a) * 92, sy = gy - 112 + Math.sin(a * 2) * 40;
-      var sz = 6 + Math.round(Math.sin(a * 3) * 3);
-      pxRect(g, sx - sz / 2, sy - sz / 2, sz, sz, 'rgba(255,246,170,0.85)');
+      var sx = gx + Math.cos(a) * 96, sy = gy - 110 + Math.sin(a * 2.2) * 40;
+      var sz = 4.5 + Math.sin(a * 3) * 2.2;
+      g.fillStyle = 'rgba(255,246,180,' + (0.55 + 0.35 * Math.sin(a * 2)).toFixed(2) + ')';
+      starPath(g, sx, sy, sz, 4, sz * 0.42); g.fill();
     }
+  }
+
+  /* 바나나: 부드러운 벡터 초승달 (은은한 뒤광 + 반짝임) */
+  function drawBananaShape(g, x, y, s, rot) {
+    g.save();
+    g.translate(x, y); g.rotate(rot); g.scale(s, s);
+    g.beginPath();
+    g.moveTo(-15, -3.5);
+    g.bezierCurveTo(-13, 8.5, -2, 13.5, 13.5, 9.5);
+    g.bezierCurveTo(16.5, 8.7, 17, 5.5, 14.5, 4.5);
+    g.bezierCurveTo(2, 8.5, -7.5, 5.5, -10.6, -5.5);
+    g.bezierCurveTo(-11.6, -7.2, -14.8, -6.4, -15, -3.5);
+    g.closePath();
+    var gr = g.createLinearGradient(0, -7, 0, 12);
+    gr.addColorStop(0, '#fff5b0'); gr.addColorStop(0.42, '#ffd83f'); gr.addColorStop(1, '#f0a51c');
+    g.fillStyle = gr; g.fill();
+    g.lineWidth = 2.3; g.strokeStyle = '#5b3a0c'; g.lineJoin = 'round'; g.stroke();
+    g.beginPath(); g.moveTo(-9.5, 0.5); g.quadraticCurveTo(-4, 7.5, 5.5, 8.2);
+    g.lineWidth = 2.0; g.strokeStyle = 'rgba(255,252,224,0.8)'; g.lineCap = 'round'; g.stroke();
+    g.fillStyle = '#7a4a16';
+    g.beginPath(); g.ellipse(-13.2, -4.6, 2.1, 1.6, 0.5, 0, 6.283); g.fill();
+    g.beginPath(); g.ellipse(14.8, 7.0, 2.0, 1.5, -0.4, 0, 6.283); g.fill();
+    g.restore();
   }
 
   function drawBanana(x, y, t, id) {
     var g = ctx;
     var bob = Math.sin(t * 3 + id * 0.9) * 3;
-    g.save();
-    g.translate(Math.round(x), Math.round(y + bob));
-    g.rotate(Math.sin(t * 2 + id) * 0.16);
-    g.imageSmoothingEnabled = false;
-    g.drawImage(BANANA_SPRITE, -22, -16, 44, 32);
-    g.restore();
-    g.imageSmoothingEnabled = true;
-    // 반짝임
+    var rot = -0.35 + Math.sin(t * 2 + id) * 0.18;
+    var gl = g.createRadialGradient(x, y + bob, 2, x, y + bob, 26);
+    gl.addColorStop(0, 'rgba(255,240,150,0.34)'); gl.addColorStop(1, 'rgba(255,240,150,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(x, y + bob, 26, 0, 6.283); g.fill();
+    drawBananaShape(g, x, y + bob, 1.05, rot);
     var tw = Math.sin(t * 4 + id * 1.7);
-    if (tw > 0.45) pxRect(g, x + 10, y - 18 + bob, 4, 4, '#fff7c2');
+    if (tw > 0.35) {
+      g.fillStyle = 'rgba(255,252,220,' + (0.55 + tw * 0.4).toFixed(2) + ')';
+      starPath(g, x + 12, y - 12 + bob, 3.2 + tw * 1.8, 4, 1.2); g.fill();
+    }
   }
 
   /* ======================================================================
@@ -990,8 +1312,10 @@
    * ==================================================================== */
   function ropeHand(m, other) {
     var d = other && other.x >= m.x ? 1 : -1;
-    if (m.hanging) return { x: m.x + d * 16, y: m.y - 30 };
-    return { x: m.x + d * 8.5, y: m.y + 0.5 };
+    // v9: 새 스프라이트의 손 위치에 맞춤 (매달림은 머리 위로 뻗은 손, 평소엔 몸 옆 손)
+    if (m.hanging) return { x: m.x + d * 13.5, y: m.y - 30 };
+    if (m.propelling) return { x: m.x - d * 20, y: m.y + 4 };
+    return { x: m.x + d * 12.5, y: m.y + 6 };
   }
 
   function drawRope(t) {
@@ -1015,7 +1339,7 @@
     var mx, my;
     if (!strained) {
       // 평소: 줄이 자연스럽게 U자로 처지고 천천히 출렁인다
-      var sag = (rest - d) * 0.40 + 12;
+      var sag = Math.min(20, (rest - d) * 0.14 + 5);   // v9: 처짐이 발판 아래로 파고들지 않게 부드럽게 제한
       mx = (pa.x + pb.x) / 2 + Math.sin(t * 2.1) * 3;
       my = (pa.y + pb.y) / 2 + sag + Math.sin(t * 2.8) * 2;
     } else {
@@ -1113,69 +1437,74 @@
    * ==================================================================== */
   function drawMonkey(m, t) {
     var g = ctx;
-    // v7: 홀드 상승(rise) / 꺾임 급강하(fall) / 매달림(hang) / 정지(idle) 포즈 분기
+    // v9: 홀드 상승(rise) / 하강(fall) / 매달림(hang) / 정지(idle) 포즈
     var pose = m.hanging ? 'hang' : (m.propelling ? 'rise' : (!m.onGround ? 'fall' : 'idle'));
     var spr = SPRITES[m.idx][pose] || SPRITES[m.idx].fall;
     var s = SPR_SCALE;
     var x = m.x, y = m.y;
 
     if (m.onGround && !m.hanging) {
-      g.fillStyle = 'rgba(20,40,25,0.25)';
-      g.beginPath(); g.ellipse(m.x, m.y + m.halfH + 3, 15, 4.4, 0, 0, 6.283); g.fill();
+      // 부드러운 타원 그림자 (발밑 접지감)
+      g.fillStyle = 'rgba(70,35,12,0.26)';
+      g.beginPath(); g.ellipse(m.x, m.y + m.halfH + 3, 16, 4.6, 0, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(70,35,12,0.16)';
+      g.beginPath(); g.ellipse(m.x, m.y + m.halfH + 3, 23, 6.4, 0, 0, 6.283); g.fill();
     }
     if (m.respawnInvuln > 0 && Math.floor(t * 20) % 2 === 0) g.globalAlpha = 0.45;
 
     var rot = 0, bob = 0, sqx = 1, sqy = 1, jx = 0;
     if (m.propelling) {
-      // 홀드 추진 중: 대각선 상승 방향으로 살짝 기울고 늘어난 자세 + 빠른 미세 진동
       var hp = clamp((m.holdTime || 0) / CFG.HOLD_TIME, 0, 1);
-      sqx = 0.94 + Math.sin(t * 46) * 0.022;
-      sqy = 1.05 + 0.05 * hp;
-      jx = Math.sin(t * 58) * 1.0;
-      rot = 0.10 + Math.sin(t * 46) * 0.018;
+      sqx = 0.95 + Math.sin(t * 46) * 0.020;
+      sqy = 1.04 + 0.045 * hp;
+      jx = Math.sin(t * 58) * 0.9;
+      rot = 0.09 + Math.sin(t * 46) * 0.016;
     } else if (m.hanging) {
-      rot = Math.sin(t * 3.4 + m.idx * 1.3) * 0.13;
+      rot = Math.sin(t * 3.4 + m.idx * 1.3) * 0.12;
       bob = Math.sin(t * 3.4 + m.idx * 1.3) * 2;
     } else if (!m.onGround) {
-      // 하강: 속도가 붙을수록 살짝 앞으로 꺾이며 묵직하게 떨어지는 자세
-      rot = clamp(m.vy / 6500, -0.03, 0.10);
+      rot = clamp(m.vy / 7000, -0.03, 0.09);
     } else if (m.onGround) {
-      bob = Math.sin(t * 4.5 + m.idx * 2.1) * 1.0;
+      bob = Math.sin(t * 4.5 + m.idx * 2.1) * 0.9;
     }
-    // v7: 착지 스쿼시 — 발판이 눌렸다가 복원되는 탄성 (State.squash 1 → 0)
+    // 착지 스쿼시 — 발판이 눌렸다가 복원되는 탄성
     var sq = (State.squash && State.squash[m.idx]) || 0;
     if (sq > 0 && m.onGround && !m.hanging) {
       var es = Math.min(1, sq);
-      sqx *= 1 + 0.20 * es;
-      sqy *= 1 - 0.25 * es;
-      bob += 1.5 * es;
+      sqx *= 1 + 0.18 * es;
+      sqy *= 1 - 0.22 * es;
+      bob += 1.2 * es;
     }
 
     g.save();
     g.imageSmoothingEnabled = true;
+    try { g.imageSmoothingQuality = 'high'; } catch (e) {}
     g.translate(x + jx, y + bob);
-    // 피벗: 지면·공중은 발바닥(로컬 y=19), 매달림은 몸 중심 — 스쿼시가 발을 붙인 채 눌리도록
-    var pvx = m.hanging ? 0 : 0;
+    // 피벗: 지면·공중은 발바닥(로컬 y=19), 매달림은 몸 중심
     var pvy = m.hanging ? 0 : 19;
-    g.translate(pvx, pvy);
+    g.translate(0, pvy);
     if (rot) g.rotate(rot);
     g.scale(sqx, sqy);
-    g.translate(-pvx, -pvy);
-    // 스프라이트의 발바닥(디자인 y=64.5)이 m.y+halfH+1 에 오도록 매핑
+    g.translate(0, -pvy);
+    // 스프라이트의 발바닥(디자인 y=CHIP_ANCHOR_Y)이 m.y+halfH 부근에 오도록 매핑 (고해상도 스프라이트)
     g.drawImage(spr, -(CHIP_ANCHOR_X + CHIP_PADX) * s, 19 - (CHIP_ANCHOR_Y + CHIP_PADY) * s, CHIP_DW * s, CHIP_DH * s);
     g.restore();
     g.globalAlpha = 1;
 
-    // 매달림 땀방울
+    // 매달림 땀방울 (부드러운 물방울)
     if (m.hanging) {
-      pxRect(g, m.x - 22, m.y - 30 + Math.sin(t * 6 + m.idx) * 3, 5, 5, '#9be7ff');
-      pxRect(g, m.x + 17, m.y - 36 + Math.cos(t * 5 + m.idx) * 3, 4, 4, '#9be7ff');
+      var dw1 = Math.sin(t * 6 + m.idx) * 3, dw2 = Math.cos(t * 5 + m.idx) * 3;
+      g.fillStyle = 'rgba(170,230,255,0.9)';
+      g.beginPath(); g.ellipse(m.x - 24, m.y - 26 + dw1, 3.2, 4.4, 0.3, 0, 6.283); g.fill();
+      g.beginPath(); g.ellipse(m.x + 23, m.y - 32 + dw2, 2.8, 3.8, -0.3, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.8)';
+      g.beginPath(); g.arc(m.x - 25, m.y - 27.5 + dw1, 1.0, 0, 6.283); g.fill();
     }
   }
 
   function drawNameTag(m, t) {
     var g = ctx;
-    var cx = Math.round(m.x), cy = Math.round(m.y - 48 + Math.sin(t * 4 + m.idx) * 2);
+    var cx = Math.round(m.x), cy = Math.round(m.y - 60 + Math.sin(t * 4 + m.idx) * 2);
     // 이름표만 그린다 (선/후발 물리 보정 수치 배지는 표시하지 않는다)
     g.font = '800 11px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 3.5; g.strokeStyle = 'rgba(15,25,18,0.75)';
@@ -1367,14 +1696,9 @@
       g.globalAlpha = a;
       g.fillStyle = p.color;
       if (p.shape === 'star') {
-        g.beginPath();
-        g.moveTo(p.x, p.y - p.size * 1.5); g.lineTo(p.x + p.size * 0.5, p.y - p.size * 0.4);
-        g.lineTo(p.x + p.size * 1.5, p.y); g.lineTo(p.x + p.size * 0.5, p.y + p.size * 0.4);
-        g.lineTo(p.x, p.y + p.size * 1.5); g.lineTo(p.x - p.size * 0.5, p.y + p.size * 0.4);
-        g.lineTo(p.x - p.size * 1.5, p.y); g.lineTo(p.x - p.size * 0.5, p.y - p.size * 0.4);
-        g.closePath(); g.fill();
+        starPath(g, p.x, p.y, p.size * 1.55, 4, p.size * 0.52); g.fill();
       } else if (p.shape === 'square' || p.shape === 'rect') {
-        g.fillRect(Math.round(p.x - p.size), Math.round(p.y - p.size), Math.round(p.size * 2), Math.round(p.size * 2));
+        roundRectPath(g, p.x - p.size, p.y - p.size, p.size * 2, p.size * 2, p.size * 0.55); g.fill();
       } else {
         g.beginPath(); g.arc(p.x, p.y, p.size, 0, 6.283); g.fill();
       }
@@ -1629,14 +1953,26 @@
         if (online && isLocal) sendEvt({ type: 'jump', idx: e.idx, mult: e.mult, jc: e.jc, vy: e.vy });
         break;
       case 'holdEnd':
+        // v9: 손 떼는 순간 가벼운 '휘익' (공기 빠지는 소리) — 상대 홀드 종료도 함께
+        Audio.release();
         if (online && isLocal) sendEvt({ type: 'holdEnd', idx: e.idx, hold: e.hold });
+        break;
+      case 'twang':
+        // v9: 고무줄이 팽팽해지는 순간 장력에 따라 피치가 오르는 탄성음 '띠용~'
+        Audio.twang(e.tension == null ? 0.4 : e.tension);
         break;
       case 'eoi':
         showEoi(e.idx);
         if (online) sendEvt({ type: 'eoi', idx: e.idx });
         break;
       case 'land':
-        if (e.vy > 480) { Audio.land(e.hard); spawnDust(world.monkeys[e.idx].x, world.monkeys[e.idx].y + world.monkeys[e.idx].halfH, e.hard ? 12 : 6); }
+        if (e.vy > 480) {
+          var lmk = world.monkeys[e.idx];
+          var lpl = lmk && lmk.standingPlat >= 0 ? LEVEL.platforms[lmk.standingPlat] : null;
+          var lstyle = lpl ? (lpl.style || (lpl.kind === 'ground' ? 'ground' : (lpl.kind === 'stone' ? 'plank' : 'blue'))) : 'ground';
+          Audio.land(e.hard, lstyle);
+          spawnDust(lmk.x, lmk.y + lmk.halfH, e.hard ? 12 : 6);
+        }
         break;
       case 'banana':
         Audio.banana();
@@ -1690,11 +2026,13 @@
       case 'authRespawn':
         Audio.respawn(); State.camShake = 10;
         resetTrails();
+        updateCamera(0, true);
         toast('💫 체크포인트에서 다시 시작!', '', 1500);
         break;
       case 'respawn':
         Audio.respawn(); State.camShake = 10;
         resetTrails();
+        updateCamera(0, true);
         toast('💫 둘 다 떨어졌어요! 체크포인트에서 다시 시작', 'warn', 1900);
         break;
       case 'reset':
@@ -2017,6 +2355,7 @@
       case 'holdEnd':
         if (e.idx != null && world.monkeys[e.idx]) { world.monkeys[e.idx].propelling = false; world.monkeys[e.idx].lastHold = e.hold || 0; }
         if (net.remote && e.idx != null && e.idx !== State.localIndex) net.remote.propelling = false;
+        Audio.release();
         break;
       case 'eoi':
         if (e.idx != null) showEoi(e.idx);
@@ -2190,16 +2529,16 @@
         var u = 0.28 + Math.random() * 0.44;
         var rx = ra.x + (rb.x - ra.x) * u + (Math.random() - 0.5) * 10;
         var ry = ra.y + (rb.y - ra.y) * u - 8 + (Math.random() - 0.5) * 10;
-        spawnParticle(rx, ry, (Math.random() - 0.5) * 170, -40 - Math.random() * 90, 0.20 + Math.random() * 0.18, tautT > 0.72 ? '#ff5a2e' : '#ffb347', 2.2 + Math.random() * 1.8, 260, 'square');
+        spawnParticle(rx, ry, (Math.random() - 0.5) * 170, -40 - Math.random() * 90, 0.20 + Math.random() * 0.18, tautT > 0.72 ? '#ff5a2e' : '#ffb347', 2.2 + Math.random() * 1.8, 260, 'circle');
       }
-      if (tautT > 0.80) State.camShake = Math.max(State.camShake, 2.4 * tautT);
+      // v9: 고무줄 장력으로 인한 카메라 흔들림은 없앤다 (화면 출렁임 방지 — 텐션은 줄 색·진동·스파크로만)
     }
 
     // 홀드 추진 중 불꽃 파티클 (안쪽 원숭이 모두)
     for (var mi = 0; mi < 2; mi++) {
       var mm = world.monkeys[mi];
       if (mm.propelling && Math.random() < 0.6) {
-        spawnParticle(mm.x - 4 + (Math.random() - 0.5) * 14, mm.y + 12 + Math.random() * 6, -70 - Math.random() * 90, 70 + Math.random() * 90, 0.25, 'rgba(255,226,120,0.9)', 2.5, -140, 'square');
+        spawnParticle(mm.x - 4 + (Math.random() - 0.5) * 14, mm.y + 12 + Math.random() * 6, -70 - Math.random() * 90, 70 + Math.random() * 90, 0.25, 'rgba(255,226,120,0.9)', 2.5, -140, 'circle');
       }
     }
     // "어이!!" 말풍선 수명 감소
@@ -2228,14 +2567,14 @@
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (!world) {
       lobbyCam.x = (t * 42) % Math.max(1, LEVEL.width - view.w);
-      lobbyCam.y = 150;
+      lobbyCam.y = camYForAnchor(GROUND_REF);
       drawScene(lobbyCam, t, true);
       return;
     }
+    // v9: 카메라 흔들림은 가로 방향으로만 — 세로(Y)는 어떤 경우에도 출렁이지 않는다
     var sh = State.camShake;
     var cx = cam.x + (sh > 0.15 ? (Math.random() - 0.5) * sh : 0);
-    var cy = cam.y + (sh > 0.15 ? (Math.random() - 0.5) * sh : 0);
-    drawScene({ x: cx, y: cy }, t, false);
+    drawScene({ x: cx, y: cam.y }, t, false);
   }
 
   function loop(now) {
@@ -2299,6 +2638,9 @@
     get cam() { return cam; },
     get view() { return view; },
     get audio() { return Audio; },
+    get spriteSize() { return (SPRITES && SPRITES[0] && SPRITES[0].idle) ? { w: SPRITES[0].idle.width, h: SPRITES[0].idle.height } : null; },
+    get spriteRes() { return CHIP_RES; },
+    get chipScale() { return CHIP_SCALE; },
     get eoiAudio() { return eoiAudio; },
     get eoiAudioReady() { return eoiAudioReady; },
     startPractice: startPractice,
