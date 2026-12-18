@@ -1,8 +1,10 @@
 /* =========================================================================
- *  🐒 몽키 점프 v11 — 게임 클라이언트
+ *  🐒 몽키 점프 v12 — 게임 클라이언트
  *  도트(픽셀) 렌더링 · 홀드 점프(완만한 사선 상승 → 사선 아치 낙하) · 턴 교대 · "어이!" · 온라인 동기화
  *  v11: 상단 가이드 토스트 제거 · 무빙 발판 공중 레일/방향 화살표 제거 ·
  *       Stage 1(가을 낮 숲) → Stage 2(황혼 노을 숲) 멀티 스테이지 & 새 맵
+ *  v12: 코드 도형 대신 고퀄 2D 카툰 원숭이 일러스트 스프라이트(assets/monkey_p1.png·monkey_p2.png)로 교체 +
+ *       상태별(idle/rise/fall/hang/squash) 모션 연출 · 스프라이트 손 비율에 맞춘 밧줄 연결
  * ========================================================================= */
 (function () {
   'use strict';
@@ -295,7 +297,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261218v11');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261218v12');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -352,6 +354,34 @@
   var CHIP_RES = 5;                                // 디자인 단위당 5px 고해상도 슈퍼샘플링
   var CHIP_SCALE = 0.84;                           // 디자인 단위 → 월드 px
   var SPR_W = 80, SPR_H = 86, SPR_SCALE = CHIP_SCALE, SPR_CX = 38, SPR_FOOT = 73.7;
+
+  /* v12: 고퀄 2D 카툰 원숭이 일러스트 스프라이트 (256×256 투명 PNG)
+   *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
+   *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
+   *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261218v12', 'assets/monkey_p2.png?v=20261218v12'];
+  var MONKEY_IMGS = [null, null];
+  var MONKEY_IMG_OK = [false, false];
+  var IMG_SPR = 66;                              // 256px 스프라이트를 월드에 그리는 한 변(px)
+  var IMG_FOOT_FRAC = 0.965;                     // 스프라이트 안 발바닥 y 비율
+  var IMG_HAND_L = { x: 0.372, y: 0.762 };       // 화면 왼쪽 손(비율)
+  var IMG_HAND_R = { x: 0.706, y: 0.758 };       // 화면 오른쪽 손(비율)
+  var IMG_ANCHOR_Y = 19;                         // m.y 기준 발바닥 로컬 y
+  function imgHandLocal(side) {
+    var h = side > 0 ? IMG_HAND_R : IMG_HAND_L;
+    return { x: (h.x - 0.5) * IMG_SPR, y: (IMG_ANCHOR_Y - IMG_FOOT_FRAC * IMG_SPR) + h.y * IMG_SPR };
+  }
+  function loadMonkeyImages() {
+    for (var i = 0; i < 2; i++) {
+      (function (idx) {
+        var im = new Image();
+        im.onload = function () { MONKEY_IMGS[idx] = im; MONKEY_IMG_OK[idx] = true; };
+        im.onerror = function () { MONKEY_IMG_OK[idx] = false; };
+        im.src = MONKEY_IMG_SRC[idx];
+        MONKEY_IMGS[idx] = im;
+      })(i);
+    }
+  }
 
   var CHIBI_PALS = [
     {   // P1 — 따뜻한 황금빛 카라멜 브라운
@@ -1353,10 +1383,12 @@
    * ==================================================================== */
   function ropeHand(m, other) {
     var d = other && other.x >= m.x ? 1 : -1;
-    // v10: 오른쪽을 바라보는 측면 스프라이트의 실제 손 위치에 맞춤
-    if (m.hanging) return { x: m.x + d * 3, y: m.y - 30 };
-    if (m.propelling) return d > 0 ? { x: m.x + 15.5, y: m.y - 1.5 } : { x: m.x - 10.5, y: m.y + 4.5 };
-    return d > 0 ? { x: m.x + 11, y: m.y + 6.5 } : { x: m.x - 8, y: m.y + 6.5 };
+    // v12: 카툰 일러스트 스프라이트의 양손 위치(IMG_HAND_L/R 비율)에 맞춰 밧줄을 연결한다.
+    //  - 상대가 오른쪽(d>0)이면 화면 오른쪽 손, 왼쪽이면 화면 왼쪽 손에 매듭이 놓인다.
+    //  - 매달림에서도 손에 줄을 쥔 모습이 자연스럽고, drawMonkey가 같은 손을 피벗으로 흔들린다.
+    var h = imgHandLocal(d);
+    var lift = m.hanging ? 0 : (m.propelling ? 1.5 : 0);
+    return { x: m.x + h.x, y: m.y + h.y - lift };
   }
 
   function drawRope(t) {
@@ -1479,7 +1511,8 @@
   function drawMonkey(m, t) {
     var g = ctx;
     // v9: 홀드 상승(rise) / 하강(fall) / 매달림(hang) / 정지(idle) 포즈
-    var pose = m.hanging ? 'hang' : (m.propelling ? 'rise' : (!m.onGround ? 'fall' : 'idle'));
+    var isRise = !!m.propelling, isHang = !!m.hanging, isAir = !m.onGround && !isHang;
+    var pose = isHang ? 'hang' : (isRise ? 'rise' : (!m.onGround ? 'fall' : 'idle'));
     var spr = SPRITES[m.idx][pose] || SPRITES[m.idx].fall;
     var s = SPR_SCALE;
     var x = m.x, y = m.y;
@@ -1494,52 +1527,98 @@
     if (m.respawnInvuln > 0 && Math.floor(t * 20) % 2 === 0) g.globalAlpha = 0.45;
 
     var rot = 0, bob = 0, sqx = 1, sqy = 1, jx = 0;
-    if (m.propelling) {
+    if (isRise) {
+      // 상승: 살짝 앞으로 기울임 + 위로 늘어난 스트레치 + 빠른 미세 진동
       var hp = clamp((m.holdTime || 0) / CFG.HOLD_TIME, 0, 1);
-      sqx = 0.95 + Math.sin(t * 46) * 0.020;
-      sqy = 1.04 + 0.045 * hp;
+      sqx = 0.945 + Math.sin(t * 46) * 0.018;
+      sqy = 1.07 + 0.055 * hp + Math.sin(t * 46) * 0.012;
       jx = Math.sin(t * 58) * 0.9;
-      rot = 0.09 + Math.sin(t * 46) * 0.016;
-    } else if (m.hanging) {
-      rot = Math.sin(t * 3.4 + m.idx * 1.3) * 0.12;
-      bob = Math.sin(t * 3.4 + m.idx * 1.3) * 2;
+      rot = 0.11 + Math.sin(t * 46) * 0.02;
+    } else if (isHang) {
+      // 매달림: 손을 피벗으로 좌우 스윙 + 살짝 늘어난 자세
+      rot = Math.sin(t * 3.4 + m.idx * 1.3) * 0.16;
+      sqx = 0.985; sqy = 1.05;
     } else if (!m.onGround) {
-      rot = clamp(m.vy / 7000, -0.03, 0.09);
+      // 하강: 아래로 살짝 기울임 + 놀란 듯한 떨림
+      var vk = clamp((m.vy || 0) / 900, 0, 1);
+      rot = 0.045 + vk * 0.075 + Math.sin(t * 52 + m.idx) * 0.022;
+      jx = Math.sin(t * 54 + m.idx) * 0.75;
+      sqx = 0.975; sqy = 1.045;
     } else if (m.onGround) {
-      bob = Math.sin(t * 4.5 + m.idx * 2.1) * 0.9;
+      // 정지: 귀여운 숨쉬기 바운스
+      var br = Math.sin(t * 3.2 + m.idx * 2.1);
+      bob = br * 1.05;
+      sqy *= 1 + 0.028 * br;
+      sqx *= 1 - 0.016 * br;
+      rot = Math.sin(t * 1.6 + m.idx * 1.9) * 0.02;
     }
     // 착지 스쿼시 — 발판이 눌렸다가 복원되는 탄성
     var sq = (State.squash && State.squash[m.idx]) || 0;
     if (sq > 0 && m.onGround && !m.hanging) {
       var es = Math.min(1, sq);
-      sqx *= 1 + 0.18 * es;
-      sqy *= 1 - 0.22 * es;
-      bob += 1.2 * es;
+      sqx *= 1 + 0.20 * es;
+      sqy *= 1 - 0.24 * es;
+      bob += 1.5 * es;
     }
 
-    g.save();
-    g.imageSmoothingEnabled = true;
-    try { g.imageSmoothingQuality = 'high'; } catch (e) {}
-    g.translate(x + jx, y + bob);
-    // 피벗: 지면·공중은 발바닥(로컬 y=19), 매달림은 몸 중심
-    var pvy = m.hanging ? 0 : 19;
-    g.translate(0, pvy);
-    if (rot) g.rotate(rot);
-    g.scale(sqx, sqy);
-    g.translate(0, -pvy);
-    // 스프라이트의 발바닥(디자인 y=CHIP_ANCHOR_Y)이 m.y+halfH 부근에 오도록 매핑 (고해상도 스프라이트)
-    g.drawImage(spr, -(CHIP_ANCHOR_X + CHIP_PADX) * s, 19 - (CHIP_ANCHOR_Y + CHIP_PADY) * s, CHIP_DW * s, CHIP_DH * s);
-    g.restore();
+    var useImg = !!(MONKEY_IMG_OK[m.idx] && MONKEY_IMGS[m.idx]);
+    if (useImg) {
+      // v12: 고퀄 2D 카툰 일러스트 스프라이트 렌더링
+      // 피벗: 지면·공중은 발바닥, 매달림은 밧줄을 쥔 손(ropeHand와 같은 손) — 스윙해도 줄이 떨어지지 않는다.
+      var pivotX = 0, pivotY = IMG_ANCHOR_Y;
+      if (isHang) {
+        var oth = (world && world.monkeys) ? world.monkeys[1 - m.idx] : null;
+        var side = (oth && oth.x >= m.x) ? 1 : -1;
+        var hl = imgHandLocal(side);
+        pivotX = hl.x; pivotY = hl.y;
+      }
+      g.save();
+      g.imageSmoothingEnabled = true;
+      try { g.imageSmoothingQuality = 'high'; } catch (e) {}
+      g.translate(x + jx, y + bob);
+      g.translate(pivotX, pivotY);
+      if (rot) g.rotate(rot);
+      g.scale(sqx, sqy);
+      g.translate(-pivotX, -pivotY);
+      // 스프라이트 안 발바닥(IMG_FOOT_FRAC)이 m.y + IMG_ANCHOR_Y에 오도록 매핑
+      g.drawImage(MONKEY_IMGS[m.idx], -0.5 * IMG_SPR, IMG_ANCHOR_Y - IMG_FOOT_FRAC * IMG_SPR, IMG_SPR, IMG_SPR);
+      g.restore();
+    } else {
+      // 폴백: 이미지 로드 전/실패 시 기존 벡터 치비 스프라이트
+      g.save();
+      g.imageSmoothingEnabled = true;
+      try { g.imageSmoothingQuality = 'high'; } catch (e) {}
+      g.translate(x + jx, y + bob);
+      var pvy = isHang ? 0 : 19;
+      g.translate(0, pvy);
+      if (rot) g.rotate(rot);
+      g.scale(sqx, sqy);
+      g.translate(0, -pvy);
+      g.drawImage(spr, -(CHIP_ANCHOR_X + CHIP_PADX) * s, 19 - (CHIP_ANCHOR_Y + CHIP_PADY) * s, CHIP_DW * s, CHIP_DH * s);
+      g.restore();
+    }
     g.globalAlpha = 1;
+
+    // 하강 중 놀란 표정의 '!' 표시 (빠르게 떨어질 때만)
+    if (isAir && !isRise && (m.vy || 0) > 120) {
+      var ex = m.x + 20, ey = m.y - 39 + Math.sin(t * 32 + m.idx) * 1.4;
+      g.save();
+      g.font = '900 20px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 5; g.strokeStyle = 'rgba(46,24,10,0.9)'; g.lineJoin = 'round';
+      g.strokeText('!', ex, ey);
+      g.fillStyle = '#ffe14d'; g.fillText('!', ex, ey);
+      g.restore();
+    }
 
     // 매달림 땀방울 (부드러운 물방울)
     if (m.hanging) {
       var dw1 = Math.sin(t * 6 + m.idx) * 3, dw2 = Math.cos(t * 5 + m.idx) * 3;
-      g.fillStyle = 'rgba(170,230,255,0.9)';
-      g.beginPath(); g.ellipse(m.x - 24, m.y - 26 + dw1, 3.2, 4.4, 0.3, 0, 6.283); g.fill();
-      g.beginPath(); g.ellipse(m.x + 23, m.y - 32 + dw2, 2.8, 3.8, -0.3, 0, 6.283); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.8)';
-      g.beginPath(); g.arc(m.x - 25, m.y - 27.5 + dw1, 1.0, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(170,230,255,0.92)';
+      g.beginPath(); g.ellipse(m.x - 26, m.y - 24 + dw1, 3.2, 4.4, 0.3, 0, 6.283); g.fill();
+      g.beginPath(); g.ellipse(m.x + 25, m.y - 30 + dw2, 2.8, 3.8, -0.3, 0, 6.283); g.fill();
+      g.beginPath(); g.ellipse(m.x - 17, m.y - 34 - dw1 * 0.6, 2.2, 3.0, 0.15, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.85)';
+      g.beginPath(); g.arc(m.x - 27, m.y - 25.5 + dw1, 1.0, 0, 6.283); g.fill();
     }
   }
 
@@ -2766,6 +2845,7 @@
   function boot() {
     fitCanvas();
     buildSprites();
+    loadMonkeyImages();
     initEoiAudio();
     try {
       var savedNick = localStorage.getItem('mj_nick');
@@ -2799,6 +2879,8 @@
     get spriteSize() { return (SPRITES && SPRITES[0] && SPRITES[0].idle) ? { w: SPRITES[0].idle.width, h: SPRITES[0].idle.height } : null; },
     get spriteRes() { return CHIP_RES; },
     get chipScale() { return CHIP_SCALE; },
+    get monkeyImgOk() { return MONKEY_IMG_OK.slice(); },
+    get monkeyImgSize() { return IMG_SPR; },
     get eoiAudio() { return eoiAudio; },
     get eoiAudioReady() { return eoiAudioReady; },
     startSolo: startSolo,
