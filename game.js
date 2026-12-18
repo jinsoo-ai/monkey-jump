@@ -1,6 +1,6 @@
 /* =========================================================================
- *  🐒 몽키 점프 v2 — 게임 클라이언트
- *  도트(픽셀) 렌더링 · 원버튼 차지 점프 · 턴 교대 UI · 사운드 · 온라인 동기화
+ *  🐒 몽키 점프 v3 — 게임 클라이언트
+ *  도트(픽셀) 렌더링 · 누르면 즉시 홀드 점프 · 턴 교대 · "어이!" · 온라인 동기화
  * ========================================================================= */
 (function () {
   'use strict';
@@ -47,12 +47,14 @@
   var elBtnJump = $('btn-jump');
 
   /* ======================================================================
-   *  사운드 (Web Audio API)
+   *  사운드 (Web Audio API + "어이!" TTS 파일)
    * ==================================================================== */
   var Audio = {
     ctx: null,
     muted: false,
     master: null,
+    lastEoiVia: '',
+    eoiCount: 0,
     init: function () {
       if (!this.ctx) {
         var AC = window.AudioContext || window.webkitAudioContext;
@@ -81,12 +83,10 @@
       o.start(t0); o.stop(t0 + dur + 0.03);
     },
     click: function () { this.tone(620, 0.07, 'triangle', 0.08, 880); },
-    chargeStart: function () { this.tone(260, 0.08, 'triangle', 0.05, 360); },
-    chargeFull: function () { this.tone(880, 0.09, 'triangle', 0.07, 1320); },
-    jump: function (mult, power) {
-      var m = (mult || 1) * (0.82 + 0.4 * (power == null ? 0.5 : power));
-      this.tone(300 * m, 0.13, 'square', 0.06, 600 * m);
-      this.tone(660 * m, 0.08, 'triangle', 0.04, 900 * m, 0.04);
+    jump: function (mult) {
+      var m = mult || 1;
+      this.tone(320 * m, 0.12, 'square', 0.06, 600 * m);
+      this.tone(680 * m, 0.08, 'triangle', 0.04, 920 * m, 0.04);
     },
     jumpHang: function () { this.tone(300, 0.16, 'sawtooth', 0.06, 820); this.tone(900, 0.22, 'triangle', 0.06, 1500, 0.12); },
     snap: function () { this.tone(240, 0.14, 'sawtooth', 0.08, 960); this.tone(1200, 0.18, 'sine', 0.07, 520, 0.08); },
@@ -103,8 +103,54 @@
     },
     respawn: function () { this.tone(520, 0.3, 'sawtooth', 0.06, 160); },
     hang: function () { this.tone(420, 0.16, 'sine', 0.08, 240); },
-    land: function (hard) { this.tone(hard ? 95 : 130, 0.07, 'sine', hard ? 0.14 : 0.06, 60); }
+    land: function (hard) { this.tone(hard ? 95 : 130, 0.07, 'sine', hard ? 0.14 : 0.06, 60); },
+    /* "어이!" — TTS 파일(eoi.mp3)을 우선 재생, 불가/로드 전/실패 시 Web Audio 2음절 폴백 */
+    eoi: function () {
+      this.eoiCount++;
+      var self = this;
+      function mark(v) {
+        self.lastEoiVia = v;
+        if (State && State.lastEoi) State.lastEoi.via = v;
+      }
+      if (this.muted) { mark('muted'); return; }
+      if (eoiAudio && eoiAudioReady) {
+        try {
+          eoiAudio.pause();
+          eoiAudio.currentTime = 0;
+          eoiAudio.volume = 1;
+          var pr = eoiAudio.play();
+          if (pr && pr.then) {
+            pr.then(function () { mark('tts'); }, function () { mark('tts-fallback'); self.eoiTone(); });
+          } else {
+            mark('tts');
+          }
+          return;
+        } catch (e) { /* 폴백으로 */ }
+      }
+      mark('webaudio');
+      this.eoiTone();
+    },
+    eoiTone: function () {
+      // 익살맞은 "어-이!" 2음절 효과음 (Web Audio 폴백)
+      if (this.muted || !this.ctx) return;
+      this.tone(540, 0.13, 'sawtooth', 0.12, 360, 0);
+      this.tone(420, 0.09, 'square', 0.06, 320, 0.03);
+      this.tone(470, 0.20, 'sawtooth', 0.13, 900, 0.13);
+      this.tone(720, 0.18, 'triangle', 0.08, 1080, 0.14);
+    }
   };
+
+  var eoiAudio = null, eoiAudioReady = false;
+  function initEoiAudio() {
+    try {
+      eoiAudio = new window.Audio('eoi.mp3?v=20261218v3');
+      eoiAudio.preload = 'auto';
+      eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
+      eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
+      eoiAudio.addEventListener('error', function () { eoiAudioReady = false; });
+      try { eoiAudio.load(); } catch (e) {}
+    } catch (e) { eoiAudio = null; }
+  }
 
   /* ======================================================================
    *  상태
@@ -117,16 +163,19 @@
     screen: 'lobby',        // lobby | waiting | game | result
     mode: null,             // practice | online
     localIndex: 0,
-    keyCharge: false,
-    pointerCharge: false,
-    btnCharge: false,
+    keyHold: false,
+    pointerHold: false,
+    btnHold: false,
+    pressLatch: false,      // 아주 짧은 탭도 1스텝은 누른 것으로 잡아주는 래치
     pointerId: null,
-    chargeHeld: false,
+    holdHeld: false,
     camShake: 0,
     lastTime: 0,
     acc: 0,
     resultShown: false,
-    fullTonePlayed: false
+    eoiBubbles: [],         // [{ idx, life, max }] — "어이!!" 말풍선
+    lastEoi: null,          // { idx, via, at } — 테스트/디버그용
+    eoiCount: 0
   };
   var particles = [];
   var floatTexts = [];
@@ -134,8 +183,10 @@
 
   /* ======================================================================
    *  픽셀 스프라이트 (도트 원숭이 · 바나나)
+   *  v3: 28×34 세로형 — 머리는 크고 몸통은 슬림하게 "얄상
+   *  하고 귀엽게" 다듬은 실루엣
    * ==================================================================== */
-  var SPR_W = 28, SPR_H = 28, SPR_SCALE = 2.0;
+  var SPR_W = 28, SPR_H = 34, SPR_SCALE = 1.8, SPR_CX = 14, SPR_FOOT = 32.8;
 
   var PIX_PALS = [
     { // P1 : 갈색 꼬마 원숭이
@@ -207,54 +258,56 @@
       }
     }
 
-    var tail = [[8, 20], [5, 22], [2, 21], [1, 18], [1, 15], [3, 12], [5, 12]];
+    var tail = [[10.6, 26.8], [7.6, 28.0], [5.2, 26.4], [4.3, 23.6], [5.4, 21.6], [7.2, 21.9], [7.7, 23.4]];
     function shapes(o, lw, fill) {
       thickLine(tail, lw, fill);
-      ell(4, 10, 3 + o, 3 + o, fill);
-      ell(23, 10, 3 + o, 3 + o, fill);
+      ell(7.7, 11.0, 2.4 + o, 2.4 + o, fill);      // 왼쪽 귀
+      ell(20.3, 11.0, 2.4 + o, 2.4 + o, fill);     // 오른쪽 귀
       if (pose === 'air') {
-        ell(4.5, 13.5, 2.5 + o, 2.5 + o, fill);
-        ell(22.5, 13.5, 2.5 + o, 2.5 + o, fill);
+        ell(6.3, 16.8, 1.8 + o, 2.3 + o, fill);
+        ell(21.7, 16.8, 1.8 + o, 2.3 + o, fill);
       } else if (pose === 'hang') {
-        ell(5.5, 8.5, 2.5 + o, 2.5 + o, fill);
-        ell(21.5, 8.5, 2.5 + o, 2.5 + o, fill);
+        ell(4.6, 5.2, 1.8 + o, 2.3 + o, fill);
+        ell(23.4, 5.2, 1.8 + o, 2.3 + o, fill);
       } else {
-        ell(6.5, 16.5, 2.5 + o, 2.5 + o, fill);
-        ell(20.5, 16.5, 2.5 + o, 2.5 + o, fill);
+        ell(9.5, 22.8, 1.6 + o, 2.2 + o, fill);
+        ell(18.5, 22.8, 1.6 + o, 2.2 + o, fill);
       }
-      ell(13.5, 19.5, 5.5 + o, 4.5 + o, fill);   // body
-      ell(9.5, 24, 2.5 + o, 2 + o, fill);         // feet
-      ell(17.5, 24, 2.5 + o, 2 + o, fill);
-      ell(13, 10.5, 9 + o, 6.5 + o, fill);        // head
-      ell(13.4, 3.0, 5.4 + o, 3.0 + o, fill);     // banana
+      ell(14.0, 23.2, 3.8 + o, 5.4 + o, fill);     // 슬림한 몸통
+      ell(11.8, 30.2, 2.2 + o, 1.8 + o, fill);     // 발
+      ell(16.2, 30.2, 2.2 + o, 1.8 + o, fill);
+      ell(14.0, 12.0, 6.1 + o, 6.0 + o, fill);     // 큼직한 머리
     }
 
     // 1) 굵은 검정(짙은 잉크) 아웃라인 실루엣
-    shapes(1.3, 4, pal.ink);
+    shapes(1.1, 4.4, pal.ink);
     // 2) 몸 색상
-    shapes(0, 2, pal.body);
+    shapes(0, 2.2, pal.body);
 
     // 3) 디테일
-    thickLine(tail, 2, pal.body);
-    ell(4, 10, 2, 2, pal.ear);
-    ell(23, 10, 2, 2, pal.ear);
-    ell(13.5, 20, 3.5, 3, pal.light);            // 배
-    ell(9.5, 24, 1.5, 1, pal.shade);
-    ell(17.5, 24, 1.5, 1, pal.shade);
-    ell(13.5, 11.5, 5.5, 4.5, pal.light);        // 얼굴
-    [11, 16].forEach(function (ex) {
-      ell(ex, 10, 2, 2, pal.white);              // 흰 눈
-      rect(ex - 1, 9, ex, 11, pal.pupil);        // 검은 눈동자
+    thickLine(tail, 2.2, pal.body);
+    ell(7.6, 11.0, 1.5, 1.5, pal.ear);
+    ell(20.4, 11.0, 1.5, 1.5, pal.ear);
+    ell(14.0, 23.8, 2.4, 3.4, pal.light);        // 배
+    ell(11.8, 30.5, 1.3, 0.8, pal.shade);
+    ell(16.2, 30.5, 1.3, 0.8, pal.shade);
+    ell(14.0, 13.4, 4.4, 3.9, pal.light);        // 얼굴 마스크
+    // 큰 눈 (오른쪽을 바라보는 눈동자 + 반짝이)
+    [11.8, 16.2].forEach(function (ex) {
+      ell(ex, 12.0, 2.0, 2.1, pal.white);
+      ell(ex + 0.5, 12.2, 1.1, 1.3, pal.pupil);
+      rect(Math.floor(ex - 0.7), 11, Math.floor(ex - 0.3), 11, pal.white);
     });
-    ell(9, 13, 1, 1, pal.cheek);                 // 볼
-    ell(18, 13, 1, 1, pal.cheek);
-    thickLine([[13, 13], [14, 14], [15, 13]], 1, pal.mouth);
-    // 바나나 (머리 위 초승달)
-    ell(13.4, 3.0, 5.4, 3.0, pal.banana);
-    ell(14.2, 4.2, 4.4, 2.2, pal.body);          // 아래쪽 파내기(초승달 모양)
-    rect(8, 2, 9, 3, pal.bd);
-    rect(18, 2, 19, 3, pal.bd);
-    thickLine([[11, 1], [15, 1]], 1, pal.bshine);
+    ell(10.1, 14.8, 1.15, 0.85, pal.cheek);       // 볼
+    ell(17.9, 14.8, 1.15, 0.85, pal.cheek);
+    thickLine([[13.2, 15.2], [14.0, 16.0], [14.8, 15.2]], 1, pal.mouth);
+    // 머리 위 노란 바나나 (초승달)
+    ell(14.0, 4.0, 5.0 + 1.0, 2.8 + 1.0, pal.ink);
+    ell(14.0, 4.1, 5.0, 2.8, pal.banana);
+    ell(15.6, 5.6, 4.3, 1.8, pal.body);           // 아랫-오른쪽 파내기(초승달 모양)
+    ell(8.9, 4.9, 1.2, 0.9, pal.bd);              // 꼭지(어두운 끝)
+    ell(18.9, 5.6, 1.0, 0.8, pal.bd);
+    thickLine([[11.6, 2.2], [16.2, 2.2]], 1, pal.bshine);
 
     g.putImageData(img, 0, 0);
     return cv;
@@ -376,7 +429,7 @@
   }
   function spawnJumpDust(m, e) {
     spawnDust(m.x, m.y + m.halfH, 5);
-    if (e && e.power > 0.85) spawnRing(m.x, m.y, 'rgba(255,225,90,0.85)');
+    if (e && e.mult > 1) spawnRing(m.x, m.y, 'rgba(255,225,90,0.85)');
   }
   function addFloatText(x, y, text, color) { floatTexts.push({ x: x, y: y, text: text, color: color || '#fff', life: 1.1, max: 1.1 }); }
   function updateParticles(dt) {
@@ -799,7 +852,8 @@
    * ==================================================================== */
   function ropeHand(m, other) {
     var d = other && other.x >= m.x ? 1 : -1;
-    return { x: m.x + d * 13, y: m.y + (m.hanging ? -8 : 1) };
+    if (m.hanging) return { x: m.x + d * 16, y: m.y - 30 };
+    return { x: m.x + d * 8.5, y: m.y + 0.5 };
   }
 
   function drawRope(t) {
@@ -880,7 +934,7 @@
   }
 
   /* ======================================================================
-   *  렌더링 — 원숭이 · 배지 · 턴 인디케이터 · 차지 게이지
+   *  렌더링 — 원숭이 · 배지 · 턴 인디케이터 · "어이!!" 말풍선
    * ==================================================================== */
   function drawMonkey(m, t) {
     var g = ctx;
@@ -891,17 +945,18 @@
 
     if (m.onGround && !m.hanging) {
       g.fillStyle = 'rgba(20,40,25,0.25)';
-      g.beginPath(); g.ellipse(m.x, m.y + m.halfH + 3, 20, 5.5, 0, 0, 6.283); g.fill();
+      g.beginPath(); g.ellipse(m.x, m.y + m.halfH + 3, 17, 5, 0, 0, 6.283); g.fill();
     }
     if (m.respawnInvuln > 0 && Math.floor(t * 20) % 2 === 0) g.globalAlpha = 0.45;
 
     var rot = 0, bob = 0, sqx = 1, sqy = 1, jx = 0;
-    var charging = (world.charge.holder === m.idx) || (State.mode === 'online' && m.idx !== State.localIndex && world.remoteCharge.charging);
-    if (charging) {
-      var p = (world.charge.holder === m.idx) ? world.charge.power : world.remoteCharge.power;
-      sqx = 1 + 0.07 * p + Math.sin(t * 42) * 0.02 * p;
-      sqy = 1 - 0.10 * p;
-      jx = (Math.random() - 0.5) * 2 * p;
+    if (m.propelling) {
+      // 홀드 추진 중: 살짝 늘어난 자세 + 빠른 미세 진동 (추진 느낌)
+      var hp = clamp((m.holdTime || 0) / CFG.HOLD_TIME, 0, 1);
+      sqx = 0.95 + Math.sin(t * 46) * 0.025;
+      sqy = 1.05 + 0.035 * hp;
+      jx = Math.sin(t * 58) * 1.1;
+      rot = -0.05;
     } else if (m.hanging) {
       rot = Math.sin(t * 3.4 + m.idx * 1.3) * 0.13;
       bob = Math.sin(t * 3.4 + m.idx * 1.3) * 2;
@@ -916,16 +971,16 @@
     g.translate(x + jx, y + bob);
     if (rot) g.rotate(rot);
     g.scale(sqx, sqy);
-    // 스프라이트의 발(26행)이 m.y+halfH(18)에 오도록 매핑
-    g.drawImage(spr, -(13.5 * s), 18 - 26 * s, SPR_W * s, SPR_H * s);
+    // 스프라이트의 발(SPR_FOOT행)이 m.y+halfH(18)에 오도록 매핑
+    g.drawImage(spr, -(SPR_CX * s), 18 - SPR_FOOT * s, SPR_W * s, SPR_H * s);
     g.restore();
     g.imageSmoothingEnabled = true;
     g.globalAlpha = 1;
 
     // 매달림 땀방울
     if (m.hanging) {
-      pxRect(g, m.x - 24, m.y - 24 + Math.sin(t * 6 + m.idx) * 3, 5, 5, '#9be7ff');
-      pxRect(g, m.x + 18, m.y - 30 + Math.cos(t * 5 + m.idx) * 3, 4, 4, '#9be7ff');
+      pxRect(g, m.x - 22, m.y - 30 + Math.sin(t * 6 + m.idx) * 3, 5, 5, '#9be7ff');
+      pxRect(g, m.x + 17, m.y - 36 + Math.cos(t * 5 + m.idx) * 3, 4, 4, '#9be7ff');
     }
   }
 
@@ -935,7 +990,7 @@
     if (m.boostState === 'trail') { label = '+10%'; fill = '#b9f7c9'; ink = '#0a5a2b'; }
     else if (m.boostState === 'lead') { label = '-10%'; fill = '#ffc9bd'; ink = '#8a1a0a'; }
     else { label = '100%'; fill = 'rgba(255,255,255,0.92)'; ink = '#345046'; }
-    var cx = Math.round(m.x), cy = Math.round(m.y - 52 + Math.sin(t * 4 + m.idx) * 2);
+    var cx = Math.round(m.x), cy = Math.round(m.y - 58 + Math.sin(t * 4 + m.idx) * 2);
     var w = 54, h = 22;
     // 잉크 테두리 픽셀 배지
     g.fillStyle = '#1d2418';
@@ -966,7 +1021,7 @@
     if (!world || world.cleared) return;
     if (world.turnOwner !== m.idx) return;
     var g = ctx;
-    var cx = Math.round(m.x), cy = Math.round(m.y - 88 + Math.sin(t * 5 + m.idx) * 3);
+    var cx = Math.round(m.x), cy = Math.round(m.y - 104 + Math.sin(t * 5 + m.idx) * 3);
     // 주황색 역삼각형 ▼ (픽셀)
     g.fillStyle = '#2a1808';
     g.beginPath(); g.moveTo(cx - 12, cy - 11); g.lineTo(cx + 12, cy - 11); g.lineTo(cx, cy + 9); g.closePath(); g.fill();
@@ -974,38 +1029,59 @@
     g.beginPath(); g.moveTo(cx - 8, cy - 8); g.lineTo(cx + 8, cy - 8); g.lineTo(cx, cy + 5); g.closePath(); g.fill();
     g.fillStyle = '#ffd58a';
     g.fillRect(cx - 5, cy - 8, 10, 2);
+    // 턴 표시 중이 누구인지 알기 쉽게 미니 라벨
+    if (m.propelling) {
+      g.font = '900 11px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 3.5; g.strokeStyle = 'rgba(10,18,12,0.8)';
+      g.fillStyle = '#ffe58a';
+      g.strokeText('홀드 중!', cx, cy - 20); g.fillText('홀드 중!', cx, cy - 20);
+    }
   }
 
-  function drawChargeGauge(m, t) {
-    if (!world || world.cleared) return;
-    var isLocal = world.charge.holder === m.idx;
-    var isRemote = State.mode === 'online' && m.idx !== State.localIndex && world.remoteCharge.charging;
-    if (!isLocal && !isRemote) return;
-    var power = isLocal ? world.charge.power : world.remoteCharge.power;
+  /* "어이!!" — 차례 아닐 때 성급하게 눌렀을 때 큼직하게 팝업되는 다이내믹 말풍선 */
+  function drawEoiBubbles(t) {
+    if (!State.eoiBubbles || !State.eoiBubbles.length || !world) return;
     var g = ctx;
-    var w = 72, h = 14;
-    var x = Math.round(m.x - w / 2), y = Math.round(m.y - 112);
-    // 테두리 잉크 + 배경
-    pxRect(g, x - 3, y - 3, w + 6, h + 6, '#1d2418');
-    pxRect(g, x, y, w, h, '#2b3a30');
-    // 채워지는 게이지 (픽셀 블록)
-    var segs = 12;
-    var filled = Math.ceil(power * segs);
-    for (var i = 0; i < segs; i++) {
-      var on = i < filled;
-      var col;
-      if (i / segs < 0.45) col = '#5be06a';
-      else if (i / segs < 0.8) col = '#ffd94a';
-      else col = '#ff6b3d';
-      if (!on) col = '#3a4b3f';
-      pxRect(g, x + 2 + i * (w - 4) / segs, y + 2, (w - 4) / segs - 1.5, h - 4, col);
-      if (on) pxRect(g, x + 2 + i * (w - 4) / segs, y + 2, (w - 4) / segs - 1.5, 3, 'rgba(255,255,255,0.35)');
+    for (var i = 0; i < State.eoiBubbles.length; i++) {
+      var b = State.eoiBubbles[i];
+      var m = world.monkeys[b.idx];
+      if (!m) continue;
+      var age = b.max - b.life;
+      // 팝!: 작게 시작 → 오버슈트로 확 커졌다가 정착
+      var sc;
+      if (age < 0.16) sc = 0.25 + (age / 0.16) * 0.95 * 1.16;
+      else if (age < 0.26) sc = 1.16 - ((age - 0.16) / 0.10) * 0.16;
+      else sc = 1;
+      var alpha = b.life < 0.22 ? clamp(b.life / 0.22, 0, 1) : 1;
+      var wob = Math.sin(t * 36 + i * 1.7) * 0.055 * Math.min(1, age / 0.15);
+      var cx = m.x + Math.sin(t * 50) * 1.5;
+      var cy = m.y - 122 - Math.min(16, age * 80) + Math.sin(t * 7 + i) * 2;
+      g.save();
+      g.globalAlpha = alpha;
+      g.translate(cx, cy);
+      g.rotate(wob);
+      g.scale(sc, sc);
+      // 1) 잉크 실루엣 (꼬리 + 몸통)
+      g.fillStyle = '#1d2418';
+      g.beginPath(); g.moveTo(-16, 15); g.lineTo(0, 48); g.lineTo(18, 15); g.closePath(); g.fill();
+      rr(g, -68, -32, 136, 64, 26); g.fill();
+      // 2) 속 흰색 (꼬리 + 몸통)
+      g.fillStyle = '#fffdf2';
+      g.beginPath(); g.moveTo(-8, 17); g.lineTo(0, 36); g.lineTo(10, 17); g.closePath(); g.fill();
+      rr(g, -62, -26, 124, 52, 20); g.fill();
+      // 3) 살짝 노란 강조 줄무늬
+      g.fillStyle = 'rgba(255,216,77,0.35)';
+      rr(g, -54, 14, 108, 6, 3); g.fill();
+      // 4) "어이!!" 텍스트 (굵은 잉크 테두리 + 주황빛 빨강)
+      g.font = '900 34px ' + FONT;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 7; g.strokeStyle = '#1d2418'; g.lineJoin = 'round';
+      g.strokeText('어이!!', 0, 0);
+      g.fillStyle = '#ff5a2e';
+      g.fillText('어이!!', 0, 0);
+      g.restore();
     }
-    g.font = '800 11px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'bottom';
-    g.lineWidth = 3; g.strokeStyle = 'rgba(10,18,12,0.75)';
-    g.fillStyle = '#fff6c0';
-    g.strokeText(Math.round(power * 100) + '%', m.x, y - 4);
-    g.fillText(Math.round(power * 100) + '%', m.x, y - 4);
+    g.globalAlpha = 1;
   }
 
   function drawParticles() {
@@ -1073,7 +1149,7 @@
       for (k = 0; k < 2; k++) drawMonkey(world.monkeys[k], t);
       drawParticles();
       for (k = 0; k < 2; k++) { drawBoostChip(world.monkeys[k], t); drawTurnMarker(world.monkeys[k], t); }
-      for (k = 0; k < 2; k++) drawChargeGauge(world.monkeys[k], t);
+      drawEoiBubbles(t);
       drawFloatTexts();
     }
   }
@@ -1110,30 +1186,31 @@
 
     // 턴 표시
     var turn = world.turnOwner;
-    var holder = world.charge.holder;
+    var holder = -1;
+    if (world.monkeys[0].propelling) holder = 0;
+    else if (world.monkeys[1].propelling) holder = 1;
     if (elChipP1) elChipP1.classList.toggle('active', turn === 0);
     if (elChipP2) elChipP2.classList.toggle('active', turn === 1);
 
     var turnTxt;
     if (world.cleared) turnTxt = '🏁 골인!';
-    else if (holder >= 0) turnTxt = '🔋 ' + nameOf(holder) + ' 차지 중…';
+    else if (holder >= 0) turnTxt = '🚀 ' + nameOf(holder) + ' 홀드 추진 중…';
     else if (turn >= 0) {
       if (State.mode === 'online') turnTxt = (turn === State.localIndex) ? '🎯 내 차례!' : '⏳ ' + nameOf(turn) + ' 차례';
       else turnTxt = '🎯 ' + nameOf(turn) + ' 차례';
     } else turnTxt = '🪂 착지하는 쪽이 다음 턴!';
     if (elHudTurn && elHudTurn.textContent !== turnTxt) elHudTurn.textContent = turnTxt;
 
-    // 하단 차지 게이지 바
+    // 하단 홀드 추진 게이지 바 (누르고 있는 동안 남은 추진 시간 표시)
     if (elChargeBar) {
-      var charging = null;
-      if (holder >= 0) charging = { idx: holder, power: world.charge.power };
-      else if (State.mode === 'online' && world.remoteCharge.charging) charging = { idx: 1 - State.localIndex, power: world.remoteCharge.power };
-      if (charging) {
-        var cp = Math.round(charging.power * 100);
+      if (holder >= 0) {
+        var hm = world.monkeys[holder];
+        var remain = clamp(1 - (hm.holdTime || 0) / CFG.HOLD_TIME, 0, 1);
+        var cp = Math.round(remain * 100);
         elCbPct.textContent = cp + '%';
         elCbFill.style.width = cp + '%';
-        elCbFill.style.background = cp < 45 ? '#4ade80' : (cp < 80 ? '#facc15' : '#fb6a3d');
-        var ct = nameOf(charging.idx) + ' 차지 중…';
+        elCbFill.style.background = cp > 50 ? '#4ade80' : (cp > 20 ? '#facc15' : '#fb6a3d');
+        var ct = '🚀 ' + nameOf(holder) + ' 추진 중 — 놓으면 낙하!';
         if (elCbTurn.textContent !== ct) elCbTurn.textContent = ct;
         elChargeBar.classList.add('charging');
       } else {
@@ -1143,11 +1220,11 @@
         var idleTxt;
         if (world.cleared) idleTxt = '🏁 골인!';
         else if (State.mode === 'online') {
-          if (turn === State.localIndex) idleTxt = '내 차례! 꾹 눌러 차지 → 놓으면 점프';
+          if (turn === State.localIndex) idleTxt = '🎯 내 차례 — 누르면 바로 점프! 길게 누르면 더 멀리!';
           else if (turn >= 0) idleTxt = nameOf(turn) + ' 차례를 기다리는 중…';
-          else idleTxt = '착지하는 쪽이 다음 턴!';
+          else idleTxt = '🪂 착지하는 쪽이 다음 턴!';
         } else {
-          if (turn === State.localIndex) idleTxt = '🎯 내 차례 — 꾹 눌러 차지 → 놓으면 점프!';
+          if (turn === State.localIndex) idleTxt = '🎯 내 차례 — 누르면 바로 점프! 길게 누르면 더 멀리!';
           else if (turn === 1) idleTxt = '🤖 AI 파트너 차례…';
           else idleTxt = '🪂 착지하는 쪽이 다음 턴!';
         }
@@ -1175,8 +1252,8 @@
     State.screen = 'game';
     State.resultShown = false;
     State.acc = 0;
-    State.keyCharge = false; State.pointerCharge = false; State.btnCharge = false; State.chargeHeld = false;
-    State.fullTonePlayed = false;
+    State.keyHold = false; State.pointerHold = false; State.btnHold = false; State.holdHeld = false; State.pressLatch = false;
+    State.eoiBubbles.length = 0;
     particles.length = 0; floatTexts.length = 0;
     elLobby.classList.add('hidden');
     elWaiting.classList.add('hidden');
@@ -1200,13 +1277,14 @@
     world = MJ.createWorld({ mode: 'practice', localIndex: 0, name0: nick, name1: 'AI 파트너' });
     enterGame();
     toast('🤖 AI 파트너와 연습을 시작합니다!', 'gold', 2200);
-    toast('꾹 눌러 차지 → 손을 떼면 점프! (Space / 화면 꾹 누르기)', '', 3600);
+    toast('누르면 바로 점프! 길게 누르면 더 멀리 (Space / 화면 누르기)', '', 3600);
   }
 
   function goHome() {
     leaveNet();
     world = null; State.mode = null; State.screen = 'lobby';
-    State.keyCharge = false; State.pointerCharge = false; State.btnCharge = false; State.chargeHeld = false;
+    State.keyHold = false; State.pointerHold = false; State.btnHold = false; State.holdHeld = false; State.pressLatch = false;
+    State.eoiBubbles.length = 0;
     elHud.classList.add('hidden');
     elTouch.classList.add('hidden');
     elChargeBar.classList.add('hidden');
@@ -1307,20 +1385,36 @@
     sendClaim({ kind: 'fell' });
   }
 
+  /* "어이!!" 말풍선 + 실제 소리 (TTS 우선, Web Audio 폴백) */
+  function showEoi(idx) {
+    if (!world) return;
+    State.eoiBubbles.push({ idx: idx, life: 1.3, max: 1.3 });
+    if (State.eoiBubbles.length > 4) State.eoiBubbles.shift();
+    State.eoiCount++;
+    Audio.eoi();
+    State.lastEoi = { idx: idx, via: Audio.lastEoiVia, at: performance.now() };
+    State.camShake = Math.max(State.camShake, 5);
+    var m = world.monkeys[idx];
+    if (m) spawnBurst(m.x, m.y - 30, 6, '#ffd84d');
+  }
+
   function processEvent(e) {
     var online = State.mode === 'online';
     var isHost = !online || net.role === 'host';
     var isLocal = !online || e.idx === State.localIndex;
     switch (e.type) {
-      case 'chargeStart':
-        if (isLocal) { Audio.chargeStart(); State.fullTonePlayed = false; }
-        break;
       case 'jump':
         if (online && !isLocal) break; // 상대 점프는 evt로 처리
-        if (State.fullTonePlayed) State.fullTonePlayed = false;
-        Audio.jump(e.mult, e.power);
+        Audio.jump(e.mult);
         spawnJumpDust(world.monkeys[e.idx], e);
-        if (online && isLocal) sendEvt({ type: 'jump', idx: e.idx, power: e.power, mult: e.mult, jc: e.jc });
+        if (online && isLocal) sendEvt({ type: 'jump', idx: e.idx, mult: e.mult, jc: e.jc, vy: e.vy });
+        break;
+      case 'holdEnd':
+        if (online && isLocal) sendEvt({ type: 'holdEnd', idx: e.idx, hold: e.hold });
+        break;
+      case 'eoi':
+        showEoi(e.idx);
+        if (online) sendEvt({ type: 'eoi', idx: e.idx });
         break;
       case 'land':
         if (e.vy > 480) { Audio.land(e.hard); spawnDust(world.monkeys[e.idx].x, world.monkeys[e.idx].y + world.monkeys[e.idx].halfH, e.hard ? 12 : 6); }
@@ -1443,12 +1537,11 @@
   function sendLocalState() {
     if (!world) return;
     var m = world.monkeys[State.localIndex];
-    var charging = world.charge.holder === State.localIndex;
     send('state', {
       i: State.localIndex, x: +m.x.toFixed(1), y: +m.y.toFixed(1),
       vx: Math.round(m.vx), vy: Math.round(m.vy), f: m.facing,
       g: m.onGround ? 1 : 0, h: m.hanging ? 1 : 0, sq: m.jumpSeq, n: net.nick,
-      c: charging ? 1 : 0, cp: Math.round(world.charge.power * 100)
+      p: m.propelling ? 1 : 0, ht: Math.round((m.holdTime || 0) * 100)
     });
   }
 
@@ -1579,7 +1672,7 @@
     sendStart();
     sendSnapshotNow();
     toast('🎮 ' + guestNick + ' 님이 입장했어요! 함께 출발!', 'gold', 2400);
-    toast('꾹 눌러 차지 → 손을 떼면 점프! 번갈아가며 뛰어요', '', 3800);
+    toast('누르면 바로 점프! 길게 누르면 더 멀리 — 번갈아 뛰어요', '', 3800);
   }
 
   function onHello(p) {
@@ -1609,21 +1702,24 @@
     lobbyMsg('');
     enterGame();
     toast('🎮 ' + hostNick + ' 님의 방에 입장! 함께 출발!', 'gold', 2400);
-    toast('꾹 눌러 차지 → 손을 떼면 점프! 번갈아가며 뛰어요', '', 3800);
+    toast('누르면 바로 점프! 길게 누르면 더 멀리 — 번갈아 뛰어요', '', 3800);
   }
 
   function onRemoteState(p) {
     if (!world || State.mode !== 'online') return;
     if (p.i === State.localIndex) return;
-    if (!net.remote) net.remote = { x: p.x, y: p.y, tx: p.x, ty: p.y, has: false, facing: 1, onGround: 0, hanging: 0, jumpSeq: 0 };
+    if (!net.remote) net.remote = { x: p.x, y: p.y, tx: p.x, ty: p.y, has: false, facing: 1, onGround: 0, hanging: 0, jumpSeq: 0, propelling: false, holdTime: 0 };
     var r = net.remote;
     if (typeof p.x !== 'number' || typeof p.y !== 'number') return;
     if (!r.has || Math.abs(p.x - r.tx) > 420 || Math.abs(p.y - r.ty) > 420) { r.x = p.x; r.y = p.y; }
     r.tx = p.x; r.ty = p.y; r.has = true;
     r.facing = p.f || 1; r.onGround = p.g ? 1 : 0; r.hanging = p.h ? 1 : 0; r.jumpSeq = p.sq || 0;
-    // 상대 차지 상태 (턴·게이지 동기화)
-    world.remoteCharge.charging = !!p.c;
-    world.remoteCharge.power = clamp((p.cp || 0) / 100, 0, 1);
+    // 상대 홀드(추진) 상태 — 턴 판정·"어이!" 동기화
+    r.propelling = !!p.p;
+    r.holdTime = (p.ht || 0) / 100;
+    var rm = world.monkeys[1 - State.localIndex];
+    rm.propelling = r.propelling;
+    rm.holdTime = r.holdTime;
     if (p.n && net.role === 'host' && p.n !== world.monkeys[1].name) { world.monkeys[1].name = p.n; elP2Name.textContent = p.n; }
     if (p.n && net.role === 'guest' && p.n !== world.monkeys[0].name) { world.monkeys[0].name = p.n; elP1Name.textContent = p.n; }
     r.lastSeen = performance.now();
@@ -1644,6 +1740,8 @@
     rm.onGround = !!r.onGround;
     rm.hanging = !!r.hanging;
     rm.jumpSeq = r.jumpSeq || 0;
+    rm.propelling = !!r.propelling;
+    rm.holdTime = r.holdTime || 0;
     rm.respawnInvuln = 0;
   }
 
@@ -1689,11 +1787,19 @@
     var m = world.monkeys[e.idx != null ? e.idx : (1 - State.localIndex)];
     switch (e.type) {
       case 'jump':
-        // 상대 점프 → 턴·점프 카운터 동기화
-        if (e.idx != null) world.lastJumper = e.idx;
+        // 상대 점프 → 턴·점프 카운터·홀드 상태 동기화
+        if (e.idx != null) { world.lastJumper = e.idx; if (world.monkeys[e.idx]) { world.monkeys[e.idx].propelling = true; world.monkeys[e.idx].holdTime = 0; } }
         if (e.jc != null) world.jumpCount = Math.max(world.jumpCount, e.jc);
-        Audio.jump(e.mult || 1, e.power);
+        if (net.remote && e.idx != null && e.idx !== State.localIndex) net.remote.propelling = true;
+        Audio.jump(e.mult || 1);
         spawnJumpDust(m, e);
+        break;
+      case 'holdEnd':
+        if (e.idx != null && world.monkeys[e.idx]) { world.monkeys[e.idx].propelling = false; world.monkeys[e.idx].lastHold = e.hold || 0; }
+        if (net.remote && e.idx != null && e.idx !== State.localIndex) net.remote.propelling = false;
+        break;
+      case 'eoi':
+        if (e.idx != null) showEoi(e.idx);
         break;
       case 'hang': Audio.hang(); break;
       case 'banana':
@@ -1752,7 +1858,8 @@
     }
     switch (e.code) {
       case 'Space': case 'ArrowUp': case 'KeyW':
-        State.keyCharge = true;
+        if (!State.keyHold) State.pressLatch = true;
+        State.keyHold = true;
         e.preventDefault(); break;
       case 'KeyR': if (!e.repeat) requestCheckpointReturn(); break;
       case 'KeyM': if (!e.repeat) toggleMute(); break;
@@ -1763,33 +1870,34 @@
   window.addEventListener('keyup', function (e) {
     switch (e.code) {
       case 'Space': case 'ArrowUp': case 'KeyW':
-        State.keyCharge = false; break;
+        State.keyHold = false; break;
     }
   });
   window.addEventListener('blur', function () {
-    State.keyCharge = false; State.pointerCharge = false; State.btnCharge = false; State.pointerId = null;
+    State.keyHold = false; State.pointerHold = false; State.btnHold = false; State.pressLatch = false; State.pointerId = null;
   });
 
-  // 캔버스(화면 아무 곳) 꾹 누르기
+  // 캔버스(화면 아무 곳) 누르기 = 즉시 점프, 누르고 있으면 홀드 추진
   canvas.addEventListener('pointerdown', function (e) {
     if (State.screen !== 'game') return;
     if (e.button != null && e.button !== 0) return;
     State.pointerId = e.pointerId;
-    State.pointerCharge = true;
+    if (!State.pointerHold) State.pressLatch = true;
+    State.pointerHold = true;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     e.preventDefault();
   });
   function releasePointer(e) {
     if (State.pointerId != null && e && e.pointerId != null && e.pointerId !== State.pointerId) return;
     State.pointerId = null;
-    State.pointerCharge = false;
+    State.pointerHold = false;
   }
   canvas.addEventListener('pointerup', releasePointer);
   canvas.addEventListener('pointercancel', releasePointer);
   window.addEventListener('pointerup', releasePointer);
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
-  // 모바일 점프 버튼 (꾹 누르기)
+  // 모바일 점프 버튼 (누르면 바로 점프·홀드 추진)
   (function bindJumpButton(btn) {
     if (!btn) return;
     var activeId = null;
@@ -1800,13 +1908,14 @@
       activeId = e.pointerId;
       try { btn.setPointerCapture(e.pointerId); } catch (err) {}
       btn.classList.add('active');
-      State.btnCharge = true;
+      State.pressLatch = true;
+      State.btnHold = true;
     });
     function release(e) {
       if (activeId === null || (e && e.pointerId != null && e.pointerId !== activeId)) return;
       activeId = null;
       btn.classList.remove('active');
-      State.btnCharge = false;
+      State.btnHold = false;
     }
     btn.addEventListener('pointerup', release);
     btn.addEventListener('pointercancel', release);
@@ -1855,16 +1964,27 @@
   function gameTick(dt) {
     if (!world) return;
     if (State.mode === 'online') applyRemote(dt);
-    State.chargeHeld = State.keyCharge || State.pointerCharge || State.btnCharge;
+    State.holdHeld = State.keyHold || State.pointerHold || State.btnHold;
     var local = State.localIndex;
     var inputs = [{}, {}];
-    inputs[local] = { charge: State.chargeHeld };
+    // 누르는 순간(짧은 탭 포함)을 놓치지 않게 pressLatch를 1스텝만 합쳐서 전달
+    inputs[local] = { hold: State.holdHeld || State.pressLatch };
+    State.pressLatch = false;
     MJ.step(world, dt, inputs);
-    // 차지 100% 도달음
-    if (world.charge.holder === local && world.charge.power >= 1 && !State.fullTonePlayed) {
-      State.fullTonePlayed = true; Audio.chargeFull();
-    }
     handleEvents();
+
+    // 홀드 추진 중 불꽃 파티클 (안쪽 원숭이 모두)
+    for (var mi = 0; mi < 2; mi++) {
+      var mm = world.monkeys[mi];
+      if (mm.propelling && Math.random() < 0.6) {
+        spawnParticle(mm.x - 4 + (Math.random() - 0.5) * 14, mm.y + 12 + Math.random() * 6, -70 - Math.random() * 90, 70 + Math.random() * 90, 0.25, 'rgba(255,226,120,0.9)', 2.5, -140, 'square');
+      }
+    }
+    // "어이!!" 말풍선 수명 감소
+    for (var bi = State.eoiBubbles.length - 1; bi >= 0; bi--) {
+      State.eoiBubbles[bi].life -= dt;
+      if (State.eoiBubbles[bi].life <= 0) State.eoiBubbles.splice(bi, 1);
+    }
 
     if (State.mode === 'online' && net.channel) {
       net.sendAcc += dt;
@@ -1927,6 +2047,7 @@
   function boot() {
     fitCanvas();
     buildSprites();
+    initEoiAudio();
     try {
       var savedNick = localStorage.getItem('mj_nick');
       if (savedNick) elNick.value = savedNick;
@@ -1956,9 +2077,13 @@
     get net() { return net; },
     get cam() { return cam; },
     get view() { return view; },
+    get audio() { return Audio; },
+    get eoiAudio() { return eoiAudio; },
+    get eoiAudioReady() { return eoiAudioReady; },
     startPractice: startPractice,
     goHome: goHome,
     showResult: showResult,
+    showEoi: showEoi,
     createRoom: createRoom,
     joinRoom: joinRoom,
     sendClaim: sendClaim,

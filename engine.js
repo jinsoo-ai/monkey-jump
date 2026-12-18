@@ -1,11 +1,15 @@
 /* =========================================================================
- *  🐒 몽키 점프 — 게임 엔진 (원버튼 차지 점프 · 턴 교대 · 고무줄 물리 · AI)
+ *  🐒 몽키 점프 — 게임 엔진 (홀드 점프 · 턴 교대 · "어이!" · 고무줄 물리 · AI)
  *  DOM 비의존 순수 로직. 브라우저와 헤드리스 테스트(QuickJS)에서 함께 쓴다.
  *
- *  2차 개편 핵심
- *   - 좌/우 이동 없음. 버튼을 꾹 눌러 차지(0~100%) → 떼면 오른쪽 포물선 점프.
- *   - 턴 교대: 착지한 원숭이만 차지 가능. 손을 떼 점프가 발사되는 순간
- *     상대에게 턴이 넘어간다. 공중/매달린 원숭이는 턴을 갖지 못한다.
+ *  3차 개편 핵심
+ *   - 좌/우 이동 없음. 누르는 '그 순간' 즉시 이륙(vx, vy 발사)!
+ *   - 누르고 있는 동안(최대 HOLD_TIME)은 중력이 약해지고 전진 추진력이 붙어
+ *     더 높이·더 멀리 날아간다. 손을 떼는 순간(또는 최대 홀드 도달) 추진이
+ *     끝나고 일반 중력으로 포물선 낙하.
+ *   - 턴 교대: A가 누르고(추진 중) 있는 동안 B는 못 뛰고, A가 손을 뗐을 때부터
+ *     착지해 있는 B가 점프 가능. 공중/매달린 원숭이는 턴을 갖지 못한다.
+ *   - 차례가 아닌데 성급하게 누르면 "어이!!" 이벤트(eoi)가 터진다.
  *   - 고무줄: 평소엔 부드러운 장력, 떨어져 매달리면(hanging) 강한 탄성으로
  *     위 원숭이의 점프에 끌려 올라와 발판에 착지하면 구출 성공.
  * ========================================================================= */
@@ -18,12 +22,15 @@
     HALF_W: 14,
     HALF_H: 18,
 
-    /* ── 차지 점프 ─────────────────────────────────────────── */
-    CHARGE_TIME: 0.85,        // 0 → 100% 차지 시간(초)
-    JUMP_VX_MIN: 130,         // 최소 차지 수평 발사 속도
-    JUMP_VX_MAX: 400,         // 최대 차지 수평 발사 속도
-    JUMP_VY_MIN: 520,         // 최소 차지 수직 발사 속도
-    JUMP_VY_MAX: 1020,        // 최대 차지 수직 발사 속도
+    /* ── 홀드 점프 ─────────────────────────────────────────── */
+    JUMP_VX: 190,             // 누르는 순간 전진 발사 속도
+    JUMP_VY: 560,             // 누르는 순간 상승 발사 속도
+    HOLD_TIME: 0.50,          // 최대 홀드(추진) 시간(초) — 이만큼 누르면 최대 비거리
+    HOLD_GRAVITY: 760,        // 홀드 중 약화된 중력(일반 2400)
+    HOLD_ACCEL_X: 540,        // 홀드 중 전진 가속도
+    HOLD_VX_MAX: 460,         // 홀드 중 전진 속도 상한
+    HOLD_MAX_VY: 420,         // 홀드 중 하강 속도 상한(안전장치)
+    EOI_COOLDOWN: 0.28,       // "어이!" 연타 방지 쿨다운(초)
 
     /* ── 고무줄(평소) ──────────────────────────────────────── */
     ROPE_REST: 260,           // 줄 기본 길이(restLength)
@@ -151,7 +158,8 @@
       jumpSeq: 0, airTime: 0, lastFallVy: 0,
       boost: 1, boostState: 'even', boostMultApplied: 1,
       kinematic: false, respawnInvuln: 0,
-      lastPower: 0, charging: false
+      /* 홀드 점프 상태 */
+      propelling: false, holdTime: 0, lastHold: 0, prevHold: false, eoiCooldown: 0
     };
   }
 
@@ -181,9 +189,7 @@
       fellLatch: false,
       lastCheckpointTime: 0,
       lastDt: CFG.STEP,
-      /* 차지 / 턴 상태 */
-      charge: { holder: -1, power: 0 },           // 로컬 조작 원숭이의 차지
-      remoteCharge: { charging: false, power: 0 },// 온라인 상대 차지 표시용
+      /* 홀드 / 턴 상태 */
       lastJumper: 1,                              // 1 → P1부터 시작
       jumpCount: 0,
       turnOwner: 0,                               // -1 없음, 0/1
@@ -209,11 +215,10 @@
       m.respawnInvuln = CFG.RESPAWN_INVULN;
       m.airTime = 0; m.lastFallVy = 0; m.facing = 1;
       m.boost = 1; m.boostState = 'even';
-      m.charging = false; m.lastPower = 0;
+      m.propelling = false; m.holdTime = 0; m.lastHold = 0; m.prevHold = false; m.eoiCooldown = 0;
+      m.boostMultApplied = 1;
     }
     world.fellLatch = false;
-    world.charge.holder = -1; world.charge.power = 0;
-    world.remoteCharge.charging = false; world.remoteCharge.power = 0;
     world.lastJumper = 1; // P1(호스트/플레이어)부터 시작
     world.turnOwner = 0;
   }
@@ -315,15 +320,14 @@
   /* ---------------------------------------------------------------------
    *  턴 규칙
    * ------------------------------------------------------------------- */
-  function isEligible(m) { return !!m && m.onGround && !m.hanging; }
+  function isEligible(m) { return !!m && m.onGround && !m.hanging && !m.propelling; }
 
   function computeTurn(world) {
     var a = world.monkeys[0], b = world.monkeys[1];
+    // 누군가 홀드(추진) 중이면 그 원숭이가 턴을 쥐고 있다 — 손을 뗄 때까지 상대는 못 뛴다
+    if (a.propelling) return 0;
+    if (b.propelling) return 1;
     var e0 = isEligible(a), e1 = isEligible(b);
-    if (world.charge.holder >= 0) {
-      var h = world.monkeys[world.charge.holder];
-      if (isEligible(h)) return world.charge.holder;
-    }
     if (e0 && e1) return world.lastJumper === 0 ? 1 : 0; // 시작(lastJumper=1) → P1(0)
     if (e0) return 0;
     if (e1) return 1;
@@ -362,47 +366,62 @@
       }
     }
 
-    // 차지 입력 · 손 떼면 점프 발사
+    // ── 1) 입력 상태 파악 + 홀드(추진) 종료 판정 ───────────────────
+    //    손을 떼거나 최대 홀드 시간에 도달하면 그 스텝부터 추진이 즉시 끝나고
+    //    일반 중력으로 포물선 낙하한다.
+    var wantHold = [false, false];
     for (i = 0; i < 2; i++) {
       m = monkeys[i];
       if (m.kinematic) continue;
-      var inp = inputs[i] || {};
+      var inp0 = inputs[i] || {};
+      wantHold[i] = !!inp0.hold;
       if (m.respawnInvuln > 0) m.respawnInvuln -= dt;
       if (m.hangCooldown > 0) m.hangCooldown -= dt;
-      var canStand = isEligible(m);
-
-      if (world.charge.holder === i) {
-        if (!canStand) {
-          cancelCharge(world, i);
-        } else if (inp.charge) {
-          world.charge.power = Math.min(1, world.charge.power + dt / CFG.CHARGE_TIME);
-        } else {
-          var pw = world.charge.power;
-          world.charge.holder = -1; world.charge.power = 0;
-          m.charging = false;
-          doChargeJump(world, i, pw, dt);
+      if (m.eoiCooldown > 0) m.eoiCooldown -= dt;
+      if (m.propelling) {
+        if (!wantHold[i] || m.holdTime >= CFG.HOLD_TIME) {
+          m.propelling = false;
+          m.lastHold = m.holdTime;
+          world.events.push({ type: 'holdEnd', idx: i, hold: m.holdTime, x: m.x, y: m.y });
         }
-      } else if (world.charge.holder < 0 && inp.charge) {
-        if (canStand && world.turnOwner === i) {
-          world.charge.holder = i;
-          world.charge.power = Math.min(1, dt / CFG.CHARGE_TIME);
-          m.charging = true;
-          world.events.push({ type: 'chargeStart', idx: i });
+      }
+    }
+
+    // ── 2) 새로 누른 순간(press edge): 즉시 이륙! 턴이 아니면 "어이!" ──
+    for (i = 0; i < 2; i++) {
+      m = monkeys[i];
+      if (m.kinematic) continue;
+      var w = wantHold[i], was = m.prevHold;
+      m.prevHold = w;
+      if (m.propelling) continue; // 이미 추진 중이면 유지/종료만
+      if (w && !was) {
+        if (isEligible(m) && computeTurn(world) === i) {
+          startJump(world, i, dt);
           if (!world.started && i === world.playerIdx) {
             world.started = true; world.startAt = world.time;
             world.events.push({ type: 'start' });
           }
+        } else if (m.eoiCooldown <= 0) {
+          // 차례가 아닌데 성급하게 눌렀다 → 말풍선 "어이!!" + 실제 소리
+          m.eoiCooldown = CFG.EOI_COOLDOWN;
+          world.events.push({ type: 'eoi', idx: i, turn: computeTurn(world) });
         }
-      } else if (world.charge.holder !== i) {
-        m.charging = false;
       }
     }
+    world.turnOwner = computeTurn(world);
 
-    // 중력
+    // 중력 (홀드 중에는 약화된 중력 + 전진 추진)
     for (i = 0; i < 2; i++) {
       m = monkeys[i];
       if (m.kinematic) continue;
-      m.vy = Math.min(CFG.MAX_FALL, m.vy + CFG.GRAVITY * dt);
+      if (m.propelling) {
+        m.holdTime += dt;
+        m.vy = Math.min(CFG.HOLD_MAX_VY, m.vy + CFG.HOLD_GRAVITY * dt);
+        var bm = m.boostMultApplied || 1;
+        m.vx = Math.min(CFG.HOLD_VX_MAX * bm, m.vx + CFG.HOLD_ACCEL_X * bm * dt);
+      } else {
+        m.vy = Math.min(CFG.MAX_FALL, m.vy + CFG.GRAVITY * dt);
+      }
     }
 
     // 줄 장력(고무줄 스프링)
@@ -430,12 +449,6 @@
     return world;
   }
 
-  function cancelCharge(world, i) {
-    world.charge.holder = -1; world.charge.power = 0;
-    if (world.monkeys[i]) world.monkeys[i].charging = false;
-    world.events.push({ type: 'chargeCancel', idx: i });
-  }
-
   /* ---------------------------------------------------------------------
    *  점프 · 부스트
    * ------------------------------------------------------------------- */
@@ -447,19 +460,16 @@
     return { mult: 1, state: 'even' };
   }
 
-  function launchVelocity(power) {
-    var p = Math.max(0, Math.min(1, power));
-    return {
-      vx: CFG.JUMP_VX_MIN + (CFG.JUMP_VX_MAX - CFG.JUMP_VX_MIN) * p,
-      vy: CFG.JUMP_VY_MIN + (CFG.JUMP_VY_MAX - CFG.JUMP_VY_MIN) * p
-    };
+  /* 누르는 순간의 초기 발사 속도(부스트 반영 전) */
+  function launchVelocity() {
+    return { vx: CFG.JUMP_VX, vy: CFG.JUMP_VY };
   }
 
-  function doChargeJump(world, i, power, dt) {
+  function startJump(world, i, dt) {
     var m = world.monkeys[i];
     var o = world.monkeys[1 - i];
     var b = computeBoost(world, i);
-    var lv = launchVelocity(power);
+    var lv = launchVelocity();
     var vx = lv.vx * b.mult;
     var vy = -lv.vy * b.mult;
 
@@ -479,8 +489,9 @@
     m.airTime = 0;
     m.jumpSeq++;
     m.boostMultApplied = b.mult;
-    m.lastPower = power;
-    m.charging = false;
+    m.propelling = true;
+    m.holdTime = 0;
+    m.lastHold = 0;
 
     world.lastJumper = i;
     world.jumpCount += 1;
@@ -492,7 +503,7 @@
     }
 
     world.events.push({
-      type: 'jump', idx: i, power: power, mult: b.mult, state: b.state,
+      type: 'jump', idx: i, mult: b.mult, state: b.state,
       vx: vx, vy: vy, jc: world.jumpCount
     });
   }
@@ -625,6 +636,7 @@
       m.airTime = 0;
       m.lastFallVy = 0;
       m.vx = 0; // 착지 후 미끄러지지 않음(이동 입력 없음)
+      if (m.propelling) { m.propelling = false; m.lastHold = m.holdTime; }
       if (!wasOnGround && preVy > 380) {
         return { type: 'land', hard: preVy > 1250, vy: preVy };
       }
@@ -713,6 +725,7 @@
           m.wasHanging = true;
           m.onGround = false;
           m.standingPlat = -1;
+          if (m.propelling) { m.propelling = false; m.lastHold = m.holdTime; world.events.push({ type: 'holdEnd', idx: i, hold: m.holdTime, x: m.x, y: m.y }); }
           if (dist > CFG.HANG_LEN) {
             var ux = ddx / dist, uy = ddy / dist;
             m.x = o.x + ux * CFG.HANG_LEN;
@@ -781,10 +794,11 @@
 
   /* ---------------------------------------------------------------------
    *  점프 예측 시뮬레이션 (AI · 봇 플래너용)
-   *  현재 상태에서 power로 점프하면 어디에 착지하는지 실제 물리와 같은 식으로 미리 계산.
+   *  현재 상태에서 holdTime만큼 홀드(누르기)하고 손을 떼면 어디에 착지하는지
+   *  실제 물리와 같은 식으로 미리 계산.
    *  파트너가 착지(앵커) 또는 매달림 상태일 때 정확하도록 모델링.
    * ------------------------------------------------------------------- */
-  function simulateJump(world, i, power, opts) {
+  function simulateJump(world, i, holdTime, opts) {
     opts = opts || {};
     var maxT = opts.maxT || 2.4;
     var dt = CFG.STEP;
@@ -792,12 +806,14 @@
     if (!isEligible(m0)) return null;
 
     var b = computeBoost(world, i);
-    var lv = launchVelocity(power);
+    var lv = launchVelocity();
+    var holdSteps = Math.max(0, Math.min(Math.round(CFG.HOLD_TIME / dt), Math.round((holdTime || 0) / dt)));
     var sm = {
       idx: i, x: m0.x, y: m0.y, vx: lv.vx * b.mult, vy: -lv.vy * b.mult,
       halfW: m0.halfW, halfH: m0.halfH, onGround: false, standingPlat: -1,
       hanging: false, hangTime: 0, hangCooldown: 0, wasHanging: false,
-      kinematic: false, jumpSeq: 0, respawnInvuln: 0
+      kinematic: false, jumpSeq: 0, respawnInvuln: 0,
+      propelling: holdSteps > 0, holdTime: 0, holdSteps: holdSteps, boostMultApplied: b.mult
     };
     if (m0.standingPlat >= 0 && dt > 0) {
       var sp0 = LEVEL.platforms[m0.standingPlat];
@@ -823,8 +839,15 @@
       platsCache.length = 0;
       for (var k = 0; k < LEVEL.platforms.length; k++) platsCache.push(platRectAt(LEVEL.platforms[k], sim.time));
 
-      // 중력
-      sm.vy = Math.min(CFG.MAX_FALL, sm.vy + CFG.GRAVITY * dt);
+      // 홀드 중에는 약화된 중력 + 전진 추진, 손을 뗀 뒤엔 일반 중력
+      if (sm.propelling && s < holdSteps) {
+        sm.holdTime += dt;
+        sm.vy = Math.min(CFG.HOLD_MAX_VY, sm.vy + CFG.HOLD_GRAVITY * dt);
+        sm.vx = Math.min(CFG.HOLD_VX_MAX * b.mult, sm.vx + CFG.HOLD_ACCEL_X * b.mult * dt);
+      } else {
+        sm.propelling = false;
+        sm.vy = Math.min(CFG.MAX_FALL, sm.vy + CFG.GRAVITY * dt);
+      }
       if (!so.onGround) so.vy = Math.min(CFG.MAX_FALL, so.vy + CFG.GRAVITY * dt);
 
       // 고무줄 스프링 (sim 전용 페어)
@@ -846,7 +869,7 @@
       var ev = moveBody(sm, platsCache, dt);
       if (sm.onGround) {
         hitPlatform = sm.standingPlat;
-        return { landPlat: hitPlatform, landX: sm.x, landY: sm.y, time: t, power: power, mult: b.mult };
+        return { landPlat: hitPlatform, landX: sm.x, landY: sm.y, time: t, hold: holdTime, mult: b.mult };
       }
 
       // 매달림 / 구출 (시뮬레이션용 간이 처리)
@@ -872,7 +895,7 @@
               if (mm.y < pk.y) {
                 mm.y = pk.y - mm.halfH; mm.vy = 0; mm.vx = 0;
                 mm.onGround = true; mm.standingPlat = pk.id; mm.hanging = false;
-                if (mm === sm) return { landPlat: pk.id, landX: sm.x, landY: sm.y, time: t, power: power, mult: b.mult, rescued: so.wasHanging };
+                if (mm === sm) return { landPlat: pk.id, landX: sm.x, landY: sm.y, time: t, hold: holdTime, mult: b.mult, rescued: so.wasHanging };
               } else {
                 if (mm.x < pk.x + pk.w * 0.5) { mm.x = pk.x - mm.halfW; if (mm.vx > 0) mm.vx = 0; }
                 else { mm.x = pk.x + pk.w + mm.halfW; if (mm.vx < 0) mm.vx = 0; }
@@ -885,15 +908,15 @@
           var safeO = !oo.hanging && oo.y < CFG.DEATH_Y - 20 && oo.y < mm.y - 40;
           if (!mm.onGround && mm.y > oo.y + 60 && safeO && (mm.y > CFG.DEATH_Y || dd > CFG.HANG_LEN) && mm.vy > -150) {
             mm.hanging = true; mm.wasHanging = true; mm.onGround = false; mm.standingPlat = -1; mm.hangTime = 0;
-            if (mm === sm) return { landPlat: -1, landX: sm.x, landY: sm.y, time: t, power: power, mult: b.mult, hung: true };
+            if (mm === sm) return { landPlat: -1, landX: sm.x, landY: sm.y, time: t, hold: holdTime, mult: b.mult, hung: true };
           }
         }
       }
       if (sm.y > CFG.DEATH_Y + 80) {
-        return { landPlat: -1, landX: sm.x, landY: sm.y, time: t, power: power, mult: b.mult, dead: true };
+        return { landPlat: -1, landX: sm.x, landY: sm.y, time: t, hold: holdTime, mult: b.mult, dead: true };
       }
     }
-    return { landPlat: -1, landX: sm.x, landY: sm.y, time: t, power: power, mult: b.mult, timeout: true };
+    return { landPlat: -1, landX: sm.x, landY: sm.y, time: t, hold: holdTime, mult: b.mult, timeout: true };
   }
 
   function ropePairStep(a, b, dt) {
@@ -947,29 +970,29 @@
    *  AI · 봇 플래너
    * ------------------------------------------------------------------- */
   function createAI() {
-    return { charging: false, power: 0.5, lastPlanPower: -1 };
+    return { targetHold: 0.25, holding: false };
   }
 
   /**
-   * 현재 상태에서 가장 멀리(그러나 안전하게) 착지하는 차지 파워를 찾는다.
-   * 착지 가능한 파워가 없으면 null.
+   * 현재 상태에서 가장 멀리(그러나 안전하게) 착지하는 홀드 시간을 찾는다.
+   * 착지 가능한 홀드가 없으면 null.
    */
   function planJump(world, i) {
     var m = world.monkeys[i];
     if (!isEligible(m)) return null;
     var cands = [];
-    var p;
-    // 후보 파워 스캔 (0.10 ~ 1.00, 0.05 간격)
-    for (p = 0.10; p <= 1.0001; p += 0.05) {
-      var pw = Math.min(1, Math.round(p * 100) / 100);
-      var out = simulateJump(world, i, pw);
+    var h;
+    // 후보 홀드 시간 스캔 (0.00 ~ HOLD_TIME, 0.02초 간격)
+    for (h = 0; h <= CFG.HOLD_TIME + 1e-6; h += 0.02) {
+      var ht = Math.min(CFG.HOLD_TIME, Math.round(h * 100) / 100);
+      var out = simulateJump(world, i, ht);
       if (!out || out.landPlat < 0) continue;
       var progress = out.landX - m.x;
       if (progress < 8) continue; // 제자리 점프는 제외
       var plat = LEVEL.platforms[out.landPlat];
       var pr = platRectAt(plat, world.time + out.time);
       cands.push({
-        power: pw, x: out.landX, y: out.landY, plat: out.landPlat, time: out.time,
+        hold: ht, x: out.landX, y: out.landY, plat: out.landPlat, time: out.time,
         roomR: (pr.x + pr.w) - out.landX, roomL: out.landX - pr.x
       });
     }
@@ -982,39 +1005,33 @@
     var pool = safe.length ? safe : cands;
     pool.sort(function (a, b) { return b.x - a.x; });
     var best = pool[0];
-    // 파워를 한 단계(0.05) 낮춰도 같은 발판에 여유롭게 착지하면 살짝 낮춘다
-    if (best.power > 0.2) {
-      var lower = Math.round((best.power - 0.05) * 100) / 100;
+    // 홀드를 한 단계(0.02초) 줄여도 같은 발판에 여유롭게 착지하면 살짝 줄인다
+    if (best.hold > 0.04) {
+      var lower = Math.round((best.hold - 0.02) * 100) / 100;
       var lo = simulateJump(world, i, lower);
       if (lo && lo.landPlat === best.plat) {
         var lp = platRectAt(LEVEL.platforms[lo.landPlat], world.time + lo.time);
         if ((lp.x + lp.w) - lo.landX >= 16 && (lo.landX - lp.x) >= 4) {
-          best = { power: lower, x: lo.landX, y: lo.landY, plat: lo.landPlat, time: lo.time };
+          best = { hold: lower, x: lo.landX, y: lo.landY, plat: lo.landPlat, time: lo.time };
         }
       }
     }
-    return { power: best.power, x: best.x, y: best.y, plat: best.plat, time: best.time };
+    return { hold: best.hold, x: best.x, y: best.y, plat: best.plat, time: best.time };
   }
 
   function stepAI(world, dt) {
-    var input = { charge: false };
+    var input = { hold: false };
     var p = world.monkeys[0], ai = world.monkeys[1], a = world.ai;
     if (world.cleared || ai.kinematic) return input;
 
-    // AI가 차지 중이면 목표 파워까지 홀드 후 손 떼기
-    if (world.charge.holder === 1) {
-      var stepPow = dt / CFG.CHARGE_TIME;
-      if (a.power >= 0.98) {
-        if (world.charge.power < 1) { input.charge = true; return input; }
-      } else if (world.charge.power + stepPow * 0.6 < a.power) {
-        input.charge = true; return input;
-      }
-      input.charge = false;
-      a.charging = false;
+    // AI가 홀드(추진) 중이면 목표 홀드 시간까지 누르고 있다가 손을 뗀다
+    if (ai.propelling) {
+      a.holding = ai.holdTime + dt < a.targetHold;
+      input.hold = a.holding;
       return input;
     }
 
-    a.charging = false;
+    a.holding = false;
     if (!isEligible(ai)) return input;
     if (world.turnOwner !== 1) return input;
     // 플레이어가 공중이면 착지/매달림을 기다린 뒤 계획한다
@@ -1022,9 +1039,9 @@
 
     var plan = planJump(world, 1);
     if (!plan) return input;
-    a.power = plan.power;
-    a.charging = true;
-    input.charge = true;
+    a.targetHold = plan.hold;
+    a.holding = true;
+    input.hold = true;
     return input;
   }
 
@@ -1083,13 +1100,19 @@
     return best;
   }
   function jumpReach(dy, mult) {
-    var v0 = CFG.JUMP_VY_MAX * (mult || 1);
-    var vx = CFG.JUMP_VX_MAX * (mult || 1);
-    var g = CFG.GRAVITY;
-    var disc = v0 * v0 - 2 * g * (dy || 0);
-    if (disc < 0) return 0;
-    var t = (v0 + Math.sqrt(disc)) / g;
-    return vx * t;
+    // 최대 홀드(만충 추진) 기준 대략적인 수평 도달 거리 (테스트/디버그용)
+    var m = mult || 1;
+    var vx = CFG.JUMP_VX * m, vy = -CFG.JUMP_VY * m;
+    var dt = CFG.STEP;
+    var steps = Math.round(CFG.HOLD_TIME / dt);
+    var x = 0, y = 0;
+    for (var s = 0; s < 600; s++) {
+      if (s < steps) { vy = Math.min(CFG.HOLD_MAX_VY, vy + CFG.HOLD_GRAVITY * dt); vx = Math.min(CFG.HOLD_VX_MAX * m, vx + CFG.HOLD_ACCEL_X * m * dt); }
+      else vy = Math.min(CFG.MAX_FALL, vy + CFG.GRAVITY * dt);
+      x += vx * dt; y += vy * dt;
+      if (s >= steps && y >= -(dy || 0)) return x;
+    }
+    return 0;
   }
 
   var MJ = {
