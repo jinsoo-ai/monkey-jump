@@ -19,25 +19,24 @@
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
 <meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="eoi.mp3?v=20261218v15" as="audio">
-<link rel="stylesheet" href="style.css?v=20261218v15">
+<link rel="preload" href="eoi.mp3?v=20261219v16" as="audio">
+<link rel="stylesheet" href="style.css?v=20261219v16">
 </head>
 <body>
 <div id="app">
   <canvas id="game" aria-label="몽키 점프 게임 화면"></canvas>
 
-  <!-- ================= 미니멀 HUD ================= -->
+  <!-- ================= 미니멀 HUD (v16: 스테이지 숫자 · 🍌 바나나 · ⏱ 시간 · ❤️ 하트 3개만 단정하게) ================= -->
   <div id="hud" class="hidden">
     <div class="hud-corner left">
       <button id="btn-mute" class="icon-btn" title="소리 켜기/끄기" aria-label="소리 켜기/끄기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9.2h3.6L13 5.2v13.6l-4.9-4H4.5z" fill="#ffffff" stroke="#182a20" stroke-width="2.4"/><path class="wave" d="M15.8 9c1.5 1.7 1.5 4.3 0 6M18.6 6.6c2.8 2.9 2.8 7.9 0 10.8" stroke="#182a20" stroke-width="4"/><path class="wave" d="M15.8 9c1.5 1.7 1.5 4.3 0 6M18.6 6.6c2.8 2.9 2.8 7.9 0 10.8" stroke="#ffffff" stroke-width="1.9"/><path class="mute-x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="#182a20" stroke-width="4"/><path class="mute-x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="#ffffff" stroke-width="1.9"/></g></svg></button>
       <button id="btn-leave" class="icon-btn" title="나가기" aria-label="나가기">✕</button>
     </div>
     <div class="hud-center">
-      <div id="hud-stage" class="hud-big">1</div>
-      <div class="hud-sub">
-        <span id="hud-bananas">0/115</span>
-        <span class="sep">·</span>
-        <span id="hud-time">00:00</span>
+      <div class="hud-stats">
+        <span id="hud-stage" class="hud-badge" title="스테이지">1</span>
+        <span class="hud-chip" title="바나나"><svg class="hud-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4.8 7.6c.4 6.2 5.1 10.6 11.3 11 1.5.1 2.8-.3 3.3-1 .4-.6.1-1.4-.6-1.5-5-.4-8.8-3.5-10.3-8.2-.5-1.4-2.2-1.4-2.8-.5-.3.6-.8.5-.9.2z" fill="#ffd83f" stroke="#5b3a0c" stroke-width="1.8" stroke-linejoin="round"/></svg><b id="hud-bananas">0/297</b></span>
+        <span class="hud-chip" title="시간"><svg class="hud-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="13.2" r="7.6" fill="none" stroke="#ffffff" stroke-width="2.1"/><path d="M12 8.8v4.4l3 1.9M9.4 3.4h5.2" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/></svg><b id="hud-time">00:00</b></span>
       </div>
       <!-- v15: 하트 3개 실시간 생명력 게이지 (각 하트가 아래에서부터 서서히 비워진다) -->
       <div id="hud-hearts" class="hearts" role="img" aria-label="생명력 하트 3개">
@@ -84,7 +83,6 @@
           </svg>
         </div>
       </div>
-      <div class="rope-mini"><div id="hud-rope-fill"></div></div>
     </div>
     <div class="hud-corner right">
       <button id="btn-help" class="icon-btn" title="도움말" aria-label="도움말">?</button>
@@ -94,11 +92,10 @@
   <!-- ================= 도움말 (？ 버튼 토글) ================= -->
   <div id="help-pop" class="hidden" role="dialog" aria-label="도움말">
     <b>화면 아무 곳이나 누르면 점프!</b>
-    <span>길게 누르면 완만한 사선 상승, 떼면 앞으로 사선 하강 · 줄이 팽팽하면 탄성으로 튕겨요</span>
-    <span>🐵 1인 플레이: 손을 떼면 턴이 넘어가 P1·P2를 내가 번갈아 조작</span>
-    <span>번갈아 점프 · 매달리면 다른 원숭이 점프로 구출 · Stage 1 (가을→황혼→청록→별빛→황금, 다섯 구간이 하나로 이어진 대장정)</span>
+    <span>누르고 있으면 사선 상승 · 떼면 사선 하강 · 줄이 팽팽하면 탄성으로 튕겨요</span>
+    <span>🍄 점프 버섯은 높이 튕겨 줘요 · 🪵 금 간 판자는 흔들리다 부서져요</span>
+    <span>❤️ 하트 3개: 시간이 지나면 줄고, 바나나로 회복 · 떨어지면 1개 소모</span>
     <span>PC: Space/↑/W · R 체크포인트 · M 음소거</span>
-    <span>❤️ 하트 3개 생명력: 시간이 지날수록 빨리 줄어요 · 바나나로 회복 · 떨어지면 하트 1개 소모 후 부활(1개 미만이면 게임 오버)</span>
   </div>
 
   <!-- v8: 하단 홀드 게이지 바 제거 / v9: 고화질 카툰 렌더링·효과음 개선 / v10: 측면 카툰 원숭이·1인 플레이 / v11: 상단 가이드·레일·방향 표시 제거 / v13: 체크포인트 그래픽 숨김 / v14: Stage 1~5를 심리스 통합 Stage 1(고저차·긴장감 리뉴얼) + 구간별 배경 테마 크로스페이드 -->
@@ -119,8 +116,8 @@
         <div class="how"><span>🚀</span><div><b>누르고 있으면 사선 상승</b><small>손 떼면 앞으로 미끄러지듯 사선 하강!</small></div></div>
         <div class="how"><span>🔁</span><div><b>번갈아 점프</b><small>손을 떼면 턴이 넘어가요 — 1인 플레이는 P1·P2를 내가 번갈아!</small></div></div>
         <div class="how"><span>🤝</span><div><b>줄에 끌리는 탄성 협동!</b><small>앞서면 줄이 당기고, 뒤처지면 줄이 이끌어 줘요</small></div></div>
+        <div class="how"><span>🍄</span><div><b>점프 버섯 · 사라지는 판자</b><small>버섯은 통통 튕겨 주고, 금 간 판자는 0.95초 뒤 부서져요</small></div></div>
         <div class="how"><span>🪢</span><div><b>고무줄 구출</b><small>매달린 친구는 위 친구 점프로!</small></div></div>
-        <div class="how"><span>😤</span><div><b>성급하면 “어이!!”</b><small>내 차례 아닐 때 누르면 어이! (2인 온라인)</small></div></div>
       </div>
 
       <label class="field">
@@ -166,7 +163,7 @@
       <p class="sub" id="result-sub">둘의 호흡이 완벽했어요!</p>
       <div class="stats">
         <div class="stat"><span>⏱ 클리어 시간</span><b id="result-time">00:00.0</b></div>
-        <div class="stat"><span>🍌 모은 바나나</span><b id="result-bananas">0 / 115</b></div>
+        <div class="stat"><span>🍌 모은 바나나</span><b id="result-bananas">0 / 297</b></div>
         <div class="stat"><span>🎉 구출 횟수</span><b id="result-rescues">0</b></div>
         <div class="stat"><span>💥 낙하 횟수</span><b id="result-falls">0</b></div>
       </div>
@@ -185,7 +182,7 @@
       <p class="sub" id="gameover-sub">시간이 흐를수록 생명력이 빨리 줄어요. 바나나를 먹어 하트를 채우며 다시 도전해 보세요!</p>
       <div class="stats">
         <div class="stat"><span>🗺 진행도</span><b id="gameover-progress">0%</b></div>
-        <div class="stat"><span>🍌 모은 바나나</span><b id="gameover-bananas">0 / 115</b></div>
+        <div class="stat"><span>🍌 모은 바나나</span><b id="gameover-bananas">0 / 297</b></div>
         <div class="stat"><span>⏱ 플레이 시간</span><b id="gameover-time">00:00</b></div>
         <div class="stat"><span>💥 낙하 횟수</span><b id="gameover-falls">0회</b></div>
       </div>
@@ -198,7 +195,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261218v15" defer></script>
-<script src="game.js?v=20261218v15" defer></script>
+<script src="engine.js?v=20261219v16" defer></script>
+<script src="game.js?v=20261219v16" defer></script>
 </body>
 </html>

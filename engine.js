@@ -1,13 +1,26 @@
 /* =========================================================================
- *  🐒 몽키 점프 v15 — 게임 엔진 (홀드 점프 · 완만한 사선 상승/사선 낙하 · 턴 교대 · "어이!" · 고무줄 탄성 물리 · AI · 하트 3개 생명력)
+ *  🐒 몽키 점프 v16 — 게임 엔진 (25,200px 대장정 · 사라지는 발판 · 점프 버섯 · 윗길/아랫길 분기 · 홀드 점프 · 고무줄 탄성 물리 · 하트 3개 생명력)
  *  DOM 비의존 순수 로직. 브라우저와 헤드리스 테스트(QuickJS)에서 함께 쓴다.
+ *
+ *  v16 핵심 — "더 심플하고 재미있고 더 길게"
+ *   - 25,200px 대장정 Stage 1: 기존 9,000px(32발판·바나나 115)에서 2.8배 확장(발판 90개 · 바나나 260~320개 · 숨겨진 체크포인트 26개).
+ *     5개 테마 구간(autumn→dusk→mist→night→golden)을 각 20%씩 유지한 채 내용을 2.8배로 늘렸다.
+ *   - 사라지는 발판 (kind/type 'crumble'): 착지하면 부들부들 흔들리며 0.95초 카운트다운(착지할 때마다 새로 시작)
+ *     → 아래로 부서져 사라짐(충돌 해제) → 2.8초 뒤 반투명에서 0.45초에 걸쳐 서서히 재생. 상태는 world.time 기반 결정론 타이머라
+ *     makeSnapshot의 cr 필드로 게스트와 그대로 동기화된다.
+ *   - 점프 버섯 (kind/type 'mushroom'): 밟는 순간 높고 멀리 튕겨 오른다(vy -880 · 최소 전진 440) — 단독 버섯 발판 또는
+ *     발판 위 버섯(윗길 진입용). 'mushroom' 이벤트로 소리·찌그러짐 애니메이션을 낸다.
+ *   - 윗길(하이리스크 바나나 루트) vs 아랫길(안정 루트) 분기 4곳(분기 1·2·3·5): 윗길은 사라지는 발판·좁은 판자·점프 버섯으로
+ *     이어지고 바나나가 촘촘하다. 두 길은 병합 발판에서 다시 만난다.
+ *   - 하트 3개 밸런스(10분=600초 기준): 바나나 없이 619초 생존(HP_BASE_DRAIN 0.0020 · ACCEL 0.0046),
+ *     바나나 회복 = 현재 drainRate×10초(0.03~0.14 클램프).
  *
  *  v15 핵심 — 생명력(하트 3개) 시스템
  *   - world.hp = 3.0 (MAX_HP = 3.0, 하트 1칸 = 1.0).
  *   - 게임이 진행 중일 때(시작 후 · 클리어/게임오버 전) 매 프레임 dt만큼 생명력이 줄고,
  *     시간이 지날수록 감소 속도가 가속한다: drainRate(t) = BASE_DRAIN * (1 + 0.0045 * t).
- *     (BASE_DRAIN 0.0022/초 → 2분에 0.335 소모로 초반 여유, 5분 2.35배, 10분 3.7배 ≈ 2분에 1하트)
- *   - 바나나를 먹으면 현재 drainRate에 비례해 회복: heal = clamp(drainRate * 14, 0.035, 0.18) (최대 3.0 캡).
+ *     (v16: BASE_DRAIN 0.0020/초 · ACCEL 0.0046 → 무바나나 619초 생존, 5분 2.38배, 10분 3.76배)
+ *   - 바나나를 먹으면 현재 drainRate에 비례해 회복: heal = clamp(drainRate * 10, 0.03, 0.14) (최대 3.0 캡).
  *   - 두 원숭이가 모두 추락해 부활(applyRespawn)할 때 하트 1개(1.0)를 소모하며,
  *     남은 하트가 1개 미만(hp < 1.0)이면 부활 불가 → world.gameOver = true.
  *   - 시간 경과로 hp <= 0이 되어도 즉시 게임 오버(world.hp = 0, world.gameOver = true).
@@ -117,40 +130,52 @@
     /* ── v11: 멀티 스테이지 ─────────────────────────────── */
     STAGE_CLEAR_TIME: 1.6,     // Stage 클리어 연출(클리어 배너) 후 다음 Stage로 자동 전환까지(초)
 
-    /* ── v15: 생명력(하트 3개) ──────────────────────────── */
+    /* ── v15: 생명력(하트 3개) — v16: 25,200px(약 10분) 대장정에 맞춰 재튜닝 ── */
     MAX_HP: 3.0,               // 최대·초기 생명력 (하트 1칸 = 1.0)
-    HP_BASE_DRAIN: 0.0022,     // 시작 시 초당 감소량(/초) ≈ 7.5분에 1하트
-    HP_DRAIN_ACCEL: 0.0045,    // 시간 가속 계수: drainRate(t) = BASE * (1 + 0.0045 * t) — 5분 2.35배, 10분 3.7배
-    HP_HEAL_RATE_SEC: 14,      // 바나나 회복량 = 현재 drainRate × 14초 분량
-    HP_HEAL_MIN: 0.035,        // 초반 최소 회복량
-    HP_HEAL_MAX: 0.18,         // 최대 회복량 캡
-    HP_REVIVE_COST: 1.0        // 부활 1회에 소모하는 하트
+    HP_BASE_DRAIN: 0.0020,     // 시작 시 초당 감소량(/초) — v16: 무바나나 생존 619초(10분 부근)
+    HP_DRAIN_ACCEL: 0.0046,    // 시간 가속 계수: drainRate(t) = BASE * (1 + 0.0046 * t) — 5분 2.38배, 10분 3.76배
+    HP_HEAL_RATE_SEC: 10,      // 바나나 회복량 = 현재 drainRate × 10초 분량 (v16: 14→10 — 3배 길어진 맵의 바나나 290개에 맞춤)
+    HP_HEAL_MIN: 0.03,         // 초반 최소 회복량
+    HP_HEAL_MAX: 0.14,         // 최대 회복량 캡
+    HP_REVIVE_COST: 1.0,       // 부활 1회에 소모하는 하트
+
+    /* ── v16: 사라지는 발판( crumbe ) · 점프 버섯( mushroom ) ────── */
+    CRUMBLE_DELAY: 0.95,       // 착지 후 부들부들 흔들리다 아래로 부서지기까지(초) — 착지할 때마다 새로 시작
+    CRUMBLE_REVIVE: 2.8,       // 사라진 뒤 다시 반투명으로 재생되기까지(초)
+    CRUMBLE_REVIVE_FADE: 0.45, // 반투명 → 원래 모습으로 서서히 재생되는 시간(초)
+    MUSHROOM_VY: 1030,         // 점프 버섯이 튕겨 올리는 상승 속도(px/s) — 상승 약 195px(홀드 점프 최대 184.4를 넘는 높이)
+    MUSHROOM_VX: 440           // 점프 버섯에 밟힌 순간 보장되는 전진 속도(px/s) — 높고 멀리
   };
 
   /* ---------------------------------------------------------------------
    *  레벨 데이터 (차지 점프 거리·고무줄 길이에 맞춰 재밸런싱)
    * ------------------------------------------------------------------- */
-  // v7: style — 'ground'(기본 흙+잔디) · 'pillar'(굵은 흙 기둥) · 'plank'(얇은 나무 판자) · 'blue'(파란 움직이는 발판)
+  /* v16: 발판 도우미 — P() 일반 발판 · C() 사라지는 발판(crumble) · M() 점프 버섯(mushroom) · B() 좌표 */
   function P(x, y, w, h, kind, move, style) {
-    return { x: x, y: y, w: w, h: h, kind: kind || 'ground', move: move || null, style: style || null };
+    var o = { x: x, y: y, w: w, h: h, kind: kind || 'ground', move: move || null, style: style || null };
+    if (o.kind === 'crumble') o.type = 'crumble';
+    else if (o.kind === 'mushroom') o.type = 'mushroom';
+    return o;
   }
+  function C(x, y, w) { return { x: x, y: y, w: w || 115, h: 26, kind: 'crumble', type: 'crumble', move: null, style: 'crumble' }; }
+  function M(x, y, w) { return { x: x, y: y, w: w || 110, h: 24, kind: 'mushroom', type: 'mushroom', move: null, style: 'mushroom' }; }
   function B(x, y) { return { x: x, y: y }; }
 
-  /* v14: 기존 Stage 1~5를 하나로 통합한 심리스 단일 Stage 1 (추후 Stage 2 추가 가능한 배열 구조 유지)
-   *   구간 1 (0~20%)   가을 낮 숲    autumn — 출발 → 계단식 판자 오르막 → 좁은 기둥
-   *   구간 2 (20~40%)  황혼 노을 숲  dusk   — 최고 고지대(y=205) → 우회/장력 절벽(간격 340) → 3단 계단 낙하 → 저지대(y=500)
-   *   구간 3 (40~60%)  안개 청록 숲  mist   — 좁은 기둥 · 수평 무빙 · 수직 리프트 연속 돌파 → 매달림→구출 절벽(간격 330)
-   *   구간 4 (60~80%)  별빛 밤 숲    night  — 깊은 협곡(y=530) 낙하 → 리프트 등반 → 좁은 기둥 → 장거리 무빙 발판 다리
-   *   구간 5 (80~100%) 황금 구름 정상 golden — 고지대 등반 → 좁은 기둥 · 수평 무빙 → 최고봉 판자(y=200) → 정상 광장 골인
-   *   - 고저차: 최고 고지대 y=200~205 · 깊은 저지대 y=500~540 (약 340px)
-   *   - 숨겨진 체크포인트 11개(출발 포함): 구간 전환부·어려운 구간 직전마다 배치
-   *   - 바나나 115개: 봇 주행 동선을 따라 자연스럽게 배치, 전량 도달 가능 검증 */
+  /* v16: 약 25,200px 대장정 Stage 1 — 9,000px(v14/v15)을 약 2.8배로 확장(발판 90개·바나나 297개·숨겨진 체크포인트 26개).
+   *   구간 1 (0~20%%)   가을 낮 숲    autumn — 출발 → 계단식 판자 오르막 → 좁은 기둥 → 사라지는 발판·점프 버섯 첫 등장
+   *   구간 2 (20~40%%)  황혼 노을 숲  dusk   — 최고 고지대 → 분기 1(윗길 사라지는 판자 / 아랫길) → 사라지는 발판 → 점프 버섯 → 무빙
+   *   구간 3 (40~60%%)  안개 청록 숲  mist   — 리프트·무빙 → 장력 우회 절벽 → 분기 2(발판 위 점프 버섯 윗길 / 아랫길) → 리프트 등반
+   *   구간 4 (60~80%%)  별빛 밤 숲    night  — 밤 협곡 낙하 → 리프트 등반 → 장거리 무빙 다리 → 분기 3(사라지는 판자 윗길 / 아랫길) → 무빙
+   *   구간 5 (80~100%%) 황금 구름 정상 golden — 분기 5(발판 위 점프 버섯 윗길 / 아랫길) → 최후의 등반 → 사라지는 발판 → 정상 광장 골인
+   *   - 숨겨진 체크포인트 26개(출발 포함): 구간 전환부·분기 갈림길/병합·어려운 구간 직전마다 배치(화면에는 표시하지 않음)
+   *   - 분기(윗길/아랫길) 4곳: 윗길은 crumble·좁은 판자·점프 버섯으로 이어지고 바나나가 촘촘한 하이리스크 루트,
+   *     아랫길은 넓은 흙 발판의 안정 루트. 두 길은 병합 발판에서 다시 만난다. */
   var STAGES = [
   {
     id: 1,
     name: '빛깔 정글 대장정',
     theme: 'autumn',
-    width: 9000,
+    width: 25200,
     deathY: 700,
     zones: [
       { from: 0.00, to: 0.20, theme: 'autumn', name: '가을 낮 숲' },
@@ -160,74 +185,162 @@
       { from: 0.80, to: 1.00, theme: 'golden', name: '황금 구름 정상' }
     ],
     platforms: [
-      /* ── 구간 1 · 가을 낮 숲 : 출발 → 계단식 판자 오르막 → 좁은 기둥 ── */
-      P(0,    540, 480, 420, 'ground'),                        // 0  출발
-      P(600,  505, 210, 440, 'ground'),                        // 1  (120, +35)
-      P(935,  468, 120, 26, 'stone', null, 'plank'),           // 2  (125, +37)
-      P(1180, 430, 120, 26, 'stone', null, 'plank'),           // 3  (125, +38)
-      P(1425, 388, 110, 26, 'stone', null, 'plank'),           // 4  (125, +42)
-      P(1660, 345, 100, 420, 'ground'),                        // 5  좁은 기둥 (125, +43)
-      /* ── 구간 2 · 황혼 노을 숲 : 최고 고지대 → 3단 계단 낙하 → 우회 절벽 → 저지대 ── */
-      P(1890, 300, 250, 420, 'ground'),                        // 6  (130, +45)  CP1
-      P(2275, 252, 135, 26, 'stone', null, 'plank'),           // 7  (135, +48)
-      P(2545, 205, 210, 420, 'ground'),                        // 8  최고 고지대 (135, +47)  CP2
-      P(2875, 310, 115, 26, 'stone', null, 'plank'),           // 9  낙하 1 (120, -105)
-      P(3110, 415, 115, 26, 'stone', null, 'plank'),           // 10 낙하 2 (120, -105)
-      P(3345, 500, 110, 420, 'ground'),                        // 11 저지대 (120, -85)  CP3
-      P(3550, 420, 140, 26, 'stone', null, 'plank'),           // 12 우회 절벽 위쪽 판자 (95, +80) — 절벽 간격 340 우회로
-      /* ── 구간 3 · 안개 청록 숲 : 좁은 기둥 · 무빙 · 리프트 연속 돌파 → 매달림→구출 절벽 ── */
-      P(3795, 500, 110, 420, 'ground'),                        // 13 절벽 건너편 좁은 기둥 (105, -80 / 절벽 간격 340)  CP4
-      P(4000, 500, 120, 26, 'log', { dx: 60, dy: 0, period: 4.0, phase: 0 }, 'blue'),   // 14 수평 무빙 (95~155)
-      P(4300, 460, 95, 420, 'ground'),                         // 15 좁은 기둥 (120~180, +40)
-      P(4500, 460, 115, 26, 'lift', { dx: 0, dy: -80, period: 4.0, phase: 0 }, 'blue'), // 16 수직 리프트 (105, 460↔380)
-      P(4700, 400, 110, 420, 'ground'),                        // 17 좁은 기둥 (85, +60)  CP5
-      P(5140, 400, 260, 420, 'ground'),                        // 18 구출 절벽 건너편 (간격 330)  CP6
-      /* ── 구간 4 · 별빛 밤 숲 : 깊은 협곡 낙하 → 리프트 등반 → 좁은 기둥 → 무빙 발판 다리 ── */
-      P(5510, 470, 115, 26, 'stone', null, 'plank'),           // 19 낙하 (130, -70)
-      P(5710, 530, 130, 420, 'ground'),                        // 20 깊은 협곡 (85, -60)  CP7
-      P(5960, 520, 115, 26, 'lift', { dx: 0, dy: -80, period: 4.0, phase: 0 }, 'blue'), // 21 수직 리프트 (120, 520↔440)
-      P(6160, 470, 120, 26, 'stone', null, 'plank'),           // 22 (85, +50)
-      P(6370, 420, 95, 420, 'ground'),                         // 23 좁은 기둥 (90, +50)
-      P(6595, 370, 170, 420, 'ground'),                        // 24 (130, +50)  CP8
-      P(6835, 370, 110, 26, 'log', { dx: 170, dy: 0, period: 5.0, phase: 0 }, 'blue'),  // 25 장거리 수평 무빙 다리 (70~240)
-      P(7165, 370, 150, 420, 'ground'),                        // 26 다리 건너편 (50~220)
-      /* ── 구간 5 · 황금 구름 정상 : 고지대 등반 → 좁은 기둥 · 무빙 → 정상 광장 골인 ── */
-      P(7435, 320, 130, 26, 'stone', null, 'plank'),           // 27 (120, +50)
-      P(7700, 275, 100, 420, 'ground'),                        // 28 좁은 기둥 (135, +45)
-      P(7935, 260, 120, 26, 'log', { dx: 60, dy: 0, period: 3.6, phase: 0.8 }, 'blue'), // 29 수평 무빙 (135, 135~195)
-      P(8200, 200, 140, 26, 'stone', null, 'plank'),           // 30 최고봉 판자 (85~145, +60)
-      P(8450, 225, 520, 420, 'ground')                         // 31 정상 광장 (110, -25)  CP9 · 골인
+      /* ── 구간 1 · 가을 낮 숲 (0~20%) : 출발 → 계단식 판자 오르막 → 좁은 기둥 → 사라지는 발판 · 점프 버섯 첫 등장 ── */
+      P(0, 540, 480, 420, 'ground', null, null),                     // 0 CP0
+      P(600, 505, 210, 440, 'ground', null, null),                   // 1 g1
+      P(980, 468, 190, 26, 'stone', null, 'plank'),                  // 2 p1
+      P(1340, 426, 190, 26, 'stone', null, 'plank'),                 // 3 p2
+      P(1710, 345, 100, 420, 'ground', null, null),                  // 4 좁은 기둥
+      P(1940, 300, 250, 420, 'ground', null, null),                  // 5 CP1
+      P(2325, 252, 135, 26, 'stone', null, 'plank'),                 // 6 p4
+      P(2595, 205, 210, 420, 'ground', null, null),                  // 7 CP2
+      C(2925, 240, 115),                                             // 8 사라지는 발판
+      C(3180, 275, 115),                                             // 9 사라지는 발판
+      P(3420, 310, 200, 420, 'ground', null, null),                  // 10 CP3
+      M(3750, 330, 110),                                             // 11 점프 버섯
+      P(4035, 300, 240, 420, 'ground', null, null),                  // 12 g4
+      C(4410, 330, 115),                                             // 13 사라지는 발판
+      P(4645, 360, 175, 420, 'ground', null, null),                  // 14 g5
+      P(4955, 322, 120, 26, 'stone', null, 'plank'),                 // 15 p5
+      /* ── 구간 2 · 황혼 노을 숲 (20~40%) : 최고 고지대 → 분기 1 → 사라지는 발판 → 점프 버섯 → 무빙 ── */
+      P(5205, 285, 240, 420, 'ground', null, null),                  // 16 CP4
+      P(5575, 240, 140, 26, 'stone', null, 'plank'),                 // 17 p6
+      P(5855, 195, 230, 420, 'ground', null, null),                  // 18 CP5
+      P(6200, 300, 150, 26, 'ground', null, null),                   // 19 b1l1
+      C(6250, 128, 110),                                             // 20 사라지는 발판
+      P(6460, 92, 130, 26, 'stone', null, 'plank'),                  // 21 b1u2
+      P(6470, 345, 310, 26, 'ground', null, null),                   // 22 b1l2
+      C(6700, 108, 120),                                             // 23 사라지는 발판
+      P(6960, 315, 260, 420, 'ground', null, null),                  // 24 CP6
+      C(7330, 349, 115),                                             // 25 사라지는 발판
+      C(7540, 383, 115),                                             // 26 사라지는 발판
+      P(7745, 417, 175, 420, 'ground', null, null),                  // 27 CP7
+      M(8020, 452, 110),                                             // 28 점프 버섯
+      P(8200, 452, 340, 420, 'ground', null, null),                  // 29 g8
+      C(8675, 412, 115),                                             // 30 사라지는 발판
+      P(8895, 372, 150, 26, 'stone', null, 'plank'),                 // 31 p7
+      P(9135, 332, 110, 420, 'ground', null, null),                  // 32 좁은 기둥 · CP8
+      P(9380, 367, 125, 26, 'log', { dx: 60, dy: 0, period: 4.0, phase: 0.0 }, 'blue'),  // 33 수평 무빙
+      P(9665, 402, 230, 420, 'ground', null, null),                  // 34 CP9
+      P(10025, 362, 130, 26, 'lift', { dx: 0, dy: -80, period: 4.0, phase: 0.0 }, 'blue'),  // 35 수직 리프트
+      /* ── 구간 3 · 안개 청록 숲 (40~60%) : 리프트·무빙 → 장력 우회 절벽 → 분기 2 → 리프트 등반 ── */
+      P(10255, 322, 110, 420, 'ground', null, null),                 // 36 좁은 기둥
+      P(10505, 357, 120, 26, 'log', { dx: 60, dy: 0, period: 3.6, phase: 0.8 }, 'blue'),  // 37 수평 무빙
+      P(10745, 397, 170, 420, 'ground', null, null),                 // 38 g10
+      P(11010, 317, 140, 26, 'stone', null, 'plank'),                // 39 bypass1
+      P(11255, 397, 110, 420, 'ground', null, null),                 // 40 좁은 기둥 · CP10
+      P(11510, 477, 400, 420, 'ground', null, null),                 // 41 CP11
+      C(12050, 367, 110),                                            // 42 사라지는 발판
+      P(12070, 522, 150, 26, 'ground', null, null),                  // 43 b2l1
+      P(12255, 322, 130, 26, 'stone', null, 'plank'),                // 44 b2u2
+      P(12370, 537, 400, 26, 'ground', null, null),                  // 45 b2l2
+      M(12455, 332, 110),                                            // 46 점프 버섯
+      P(12670, 222, 160, 26, 'stone', null, 'plank'),                // 47 b2u3
+      P(12925, 420, 260, 420, 'ground', null, null),                 // 48 CP12
+      P(13325, 380, 120, 26, 'lift', { dx: 0, dy: -80, period: 4.0, phase: 0.0 }, 'blue'),  // 49 수직 리프트
+      P(13575, 340, 110, 420, 'ground', null, null),                 // 50 좁은 기둥 · CP13
+      P(13815, 300, 120, 26, 'log', { dx: 70, dy: 0, period: 3.8, phase: 0.5 }, 'blue'),  // 51 수평 무빙
+      P(14055, 260, 230, 420, 'ground', null, null),                 // 52 CP14
+      P(14465, 340, 120, 420, 'ground', null, null),                 // 53 g14
+      P(14765, 460, 140, 420, 'ground', null, null),                 // 54 g15
+      P(15080, 520, 130, 420, 'ground', null, null),                 // 55 CP15
+      /* ── 구간 4 · 별빛 밤 숲 (60~80%) : 밤 협곡 낙하 → 리프트 → 무빙 다리 → 분기 3 → 무빙 ── */
+      P(15350, 515, 120, 26, 'lift', { dx: 0, dy: -90, period: 4.0, phase: 0.0 }, 'blue'),  // 56 수직 리프트
+      P(15620, 425, 100, 420, 'ground', null, null),                 // 57 좁은 기둥 · CP16
+      P(15850, 375, 170, 420, 'ground', null, null),                 // 58 g17
+      P(16100, 375, 110, 26, 'log', { dx: 170, dy: 0, period: 5.0, phase: 0.0 }, 'blue'),  // 59 수평 무빙
+      P(16320, 375, 220, 420, 'ground', null, null),                 // 60 CP17
+      C(16670, 295, 110),                                            // 61 사라지는 발판
+      P(16670, 455, 150, 26, 'ground', null, null),                  // 62 b3l1
+      P(16890, 255, 120, 26, 'stone', null, 'plank'),                // 63 b3u2
+      P(16950, 480, 330, 26, 'ground', null, null),                  // 64 b3l2
+      C(17130, 275, 110),                                            // 65 사라지는 발판
+      P(17390, 420, 260, 420, 'ground', null, null),                 // 66 CP18
+      P(17770, 375, 140, 26, 'stone', null, 'plank'),                // 67 p11
+      P(18040, 335, 110, 420, 'ground', null, null),                 // 68 좁은 기둥 · CP19
+      P(18290, 290, 120, 26, 'log', { dx: 60, dy: 0, period: 3.6, phase: 0.8 }, 'blue'),  // 69 수평 무빙
+      P(18540, 250, 230, 420, 'ground', null, null),                 // 70 CP20
+      P(18930, 290, 140, 26, 'stone', null, 'plank'),                // 71 p12
+      P(19220, 440, 420, 420, 'ground', null, null),                 // 72 CP21
+      C(19780, 340, 110),                                            // 73 사라지는 발판
+      P(19800, 470, 150, 26, 'ground', null, null),                  // 74 b5l1
+      P(19985, 300, 130, 26, 'stone', null, 'plank'),                // 75 b5u2
+      P(20080, 495, 400, 26, 'ground', null, null),                  // 76 b5l2
+      /* ── 구간 5 · 황금 구름 정상 (80~100%) : 분기 5 → 최후의 등반 → 사라지는 발판 → 정상 광장 골인 ── */
+      M(20185, 310, 110),                                            // 77 점프 버섯
+      P(20400, 200, 160, 26, 'stone', null, 'plank'),                // 78 b5u3
+      P(20655, 420, 260, 420, 'ground', null, null),                 // 79 CP22
+      P(21045, 380, 135, 26, 'stone', null, 'plank'),                // 80 p13
+      P(21305, 340, 110, 420, 'ground', null, null),                 // 81 좁은 기둥
+      P(21555, 300, 120, 26, 'log', { dx: 60, dy: 0, period: 3.4, phase: 0.8 }, 'blue'),  // 82 수평 무빙
+      P(21785, 265, 140, 26, 'stone', null, 'plank'),                // 83 p14
+      P(22045, 305, 130, 26, 'lift', { dx: 0, dy: -90, period: 4.0, phase: 0.0 }, 'blue'),  // 84 수직 리프트
+      P(22285, 265, 200, 420, 'ground', null, null),                 // 85 CP23
+      C(22635, 300, 120),                                            // 86 사라지는 발판
+      P(22875, 335, 300, 420, 'ground', null, null),                 // 87 CP24
+      P(23315, 245, 130, 26, 'stone', null, 'plank'),                // 88 p16
+      P(23565, 280, 1200, 420, 'ground', null, null),                // 89 CP25
     ],
     checkpoints: [
-      { x: 0,    y: 540, name: '출발',     spawn: [B(140, 522), B(220, 522)] },
-      { x: 1920, y: 300, name: '구간 2 진입', spawn: [B(1940, 282), B(2005, 282)] },
-      { x: 2585, y: 205, name: '최고 고지대', spawn: [B(2605, 187), B(2670, 187)] },
-      { x: 3365, y: 500, name: '우회 절벽 앞', spawn: [B(3385, 482), B(3427, 482)] },
-      { x: 3815, y: 500, name: '절벽 건너편', spawn: [B(3835, 482), B(3877, 482)] },
-      { x: 4720, y: 400, name: '구출 절벽 앞', spawn: [B(4740, 382), B(4782, 382)] },
-      { x: 5170, y: 400, name: '구출 절벽 건너편', spawn: [B(5195, 382), B(5265, 382)] },
-      { x: 5730, y: 530, name: '밤 협곡', spawn: [B(5750, 512), B(5792, 512)] },
-      { x: 6615, y: 370, name: '무빙 다리 앞', spawn: [B(6635, 352), B(6700, 352)] },
-      { x: 7185, y: 370, name: '구간 5 진입', spawn: [B(7205, 352), B(7270, 352)] },
-      { x: 8480, y: 225, name: '정상 광장', spawn: [B(8500, 207), B(8570, 207)] }
+      { x: 0, y: 540, name: '출발', spawn: [B(140, 522), B(220, 522)] },
+      { x: 1952, y: 300, name: '계단 오르막', spawn: [B(1964, 282), B(2010, 282)] },
+      { x: 2607, y: 205, name: '최고 고지대', spawn: [B(2619, 187), B(2665, 187)] },
+      { x: 3432, y: 310, name: '사라지는 발판 건너편', spawn: [B(3444, 292), B(3490, 292)] },
+      { x: 5217, y: 285, name: '구간 2 진입', spawn: [B(5229, 267), B(5275, 267)] },
+      { x: 5867, y: 195, name: '분기 1 갈림길', spawn: [B(5879, 177), B(5925, 177)] },
+      { x: 6972, y: 315, name: '분기 1 병합', spawn: [B(6984, 297), B(7030, 297)] },
+      { x: 7757, y: 417, name: '협곡 내리막', spawn: [B(7769, 399), B(7815, 399)] },
+      { x: 9147, y: 332, name: '좁은 기둥 위', spawn: [B(9159, 314), B(9205, 314)] },
+      { x: 9677, y: 402, name: '무빙 발판 건너편', spawn: [B(9689, 384), B(9735, 384)] },
+      { x: 11267, y: 397, name: '장력 절벽 건너편', spawn: [B(11279, 379), B(11325, 379)] },
+      { x: 11522, y: 477, name: '분기 2 갈림길', spawn: [B(11534, 459), B(11580, 459)] },
+      { x: 12937, y: 420, name: '분기 2 병합', spawn: [B(12949, 402), B(12995, 402)] },
+      { x: 13587, y: 340, name: '리프트 오르막', spawn: [B(13599, 322), B(13645, 322)] },
+      { x: 14067, y: 260, name: '구간 3 정상', spawn: [B(14079, 242), B(14125, 242)] },
+      { x: 15092, y: 520, name: '별빛 밤 협곡', spawn: [B(15104, 502), B(15150, 502)] },
+      { x: 15632, y: 425, name: '밤 리프트 위', spawn: [B(15644, 407), B(15690, 407)] },
+      { x: 16332, y: 375, name: '무빙 다리 건너편', spawn: [B(16344, 357), B(16390, 357)] },
+      { x: 17402, y: 420, name: '분기 3 병합', spawn: [B(17414, 402), B(17460, 402)] },
+      { x: 18052, y: 335, name: '별빛 계단', spawn: [B(18064, 317), B(18110, 317)] },
+      { x: 18552, y: 250, name: '구간 5 진입', spawn: [B(18564, 232), B(18610, 232)] },
+      { x: 19232, y: 440, name: '분기 5 갈림길', spawn: [B(19244, 422), B(19290, 422)] },
+      { x: 20667, y: 420, name: '분기 5 병합', spawn: [B(20679, 402), B(20725, 402)] },
+      { x: 22297, y: 265, name: '최후의 등반', spawn: [B(22309, 247), B(22355, 247)] },
+      { x: 22887, y: 335, name: '사라지는 발판 앞', spawn: [B(22899, 317), B(22945, 317)] },
+      { x: 23577, y: 280, name: '정상 광장', spawn: [B(23589, 262), B(23635, 262)] }
     ],
-    goal: { x: 8800, y: 225 },
+    goal: { x: 24565, y: 280 },
     bananasRaw: [
-      [309, 381], [363, 377], [409, 438], [550, 426], [642, 362], [698, 390], [853, 377], [937, 317],
-      [990, 367], [1113, 368], [1196, 310], [1250, 327], [1358, 335], [1427, 286], [1478, 298], [1587, 293],
-      [1656, 244], [1707, 266], [1822, 245], [1905, 187], [1958, 196], [2038, 207], [2162, 135], [2240, 92],
-      [2291, 157], [2360, 197], [2473, 105], [2564, 42], [2616, 101], [2698, 142], [2798, 58], [2858, 91],
-      [2909, 188], [3011, 38], [3064, 131], [3111, 262], [3217, 123], [3273, 209], [3324, 348], [3404, 439],
-      [3501, 359], [3569, 312], [3614, 343], [3730, 325], [3790, 305], [3837, 380], [3965, 395], [4055, 333],
-      [4108, 383], [4212, 385], [4284, 333], [4327, 366], [4433, 363], [4495, 319], [4642, 262], [4688, 328],
-      [4754, 338], [4809, 368], [4924, 281], [5033, 205], [5084, 308], [5277, 294], [5339, 317],
-      [5456, 300], [5518, 259], [5541, 334], [5628, 280], [5688, 410], [5776, 444], [5882, 377], [5959, 342],
-      [6010, 400], [6118, 365], [6176, 330], [6218, 382], [6313, 258], [6359, 335], [6508, 292], [6608, 221],
-      [6661, 254], [6826, 235], [6931, 162], [6985, 242], [7097, 218], [7158, 186], [7188, 258], [7256, 286],
-      [7374, 211], [7447, 166], [7501, 223], [7614, 225], [7683, 176], [7735, 188], [7856, 173], [7940, 112],
-      [8001, 152], [8124, 152], [8218, 87], [8275, 95], [8401, 95], [8491, 33], [8547, 93], [8636, 111],
-      [8764, 48], [8837, 24], [8892, 102], [154, 444], [326, 444], [3168, 319], [4558, 265], [5223, 304],
-      [6018, 325], [6418, 324], [7081, 274], [8804, 129]
+      [463, 506], [683, 377], [748, 470], [967, 310], [1065, 433], [1143, 433], [1285, 273], [1363, 274], [1401, 391], [1499, 391],
+      [1621, 231], [1721, 268], [1738, 310], [1791, 311], [1957, 150], [2011, 151], [2063, 265], [2143, 265], [2282, 105], [2364, 154],
+      [2399, 217], [2619, 58], [2718, 170], [2785, 170], [2935, 88], [2983, 177], [3022, 207], [3229, 156], [3289, 242], [3504, 148],
+      [3642, 275], [3808, 188], [3860, 309], [3948, 278], [4164, 267], [4381, 158], [4425, 220], [4455, 296], [4517, 297], [4731, 206],
+      [4800, 327], [5012, 237], [5057, 288], [5276, 163], [5335, 250], [5414, 250], [5555, 90], [5634, 153], [5671, 205], [5891, 45],
+      [5988, 160], [6068, 160], [6208, 0], [6277, 266], [6287, 63], [6343, 93], [6464, 136], [6529, 8], [6565, -30], [6576, 310],
+      [6583, 58], [6636, 267], [6679, 214], [6729, 310], [6798, 73], [6871, 174], [6946, 227], [7009, 280], [7038, -2], [7115, 281],
+      [7158, 239], [7202, 280], [7229, 120], [7303, 167], [7385, 314], [7422, 120], [7437, 318], [7512, 252], [7538, 329], [7590, 348],
+      [7605, 154], [7773, 382], [7809, 252], [7907, 384], [7979, 359], [8111, 273], [8112, 432], [8227, 417], [8445, 334], [8483, 417],
+      [8703, 296], [8779, 379], [8993, 288], [9042, 339], [9230, 298], [9448, 234], [9449, 172], [9550, 334], [9766, 239], [9828, 367],
+      [9884, 367], [10049, 233], [10135, 319], [10316, 282], [10549, 249], [10620, 323], [10780, 362], [10837, 254], [10849, 354], [10947, 362],
+      [10965, 226], [11091, 563], [11117, 283], [11308, 350], [11545, 442], [11548, 258], [11628, 444], [11730, 306], [11737, 442], [11843, 342],
+      [11845, 429], [11900, 443], [12102, 487], [12133, 332], [12210, 487], [12364, 290], [12365, 230], [12437, 384], [12448, 235], [12461, 502],
+      [12528, 269], [12537, 502], [12555, 189], [12577, 272], [12631, 130], [12638, 195], [12677, 420], [12684, 190], [12754, 504], [12768, 136],
+      [12800, 191], [12857, 90], [12884, 136], [12923, 170], [12949, 61], [12961, 342], [12962, 262], [12974, 108], [12980, 385], [13003, 143],
+      [13033, 239], [13040, 181], [13057, 385], [13057, 336], [13084, 271], [13118, 365], [13162, 385], [13276, 225], [13374, 331], [13615, 251],
+      [13671, 306], [13889, 181], [13934, 265], [14080, 124], [14151, 110], [14230, 225], [14447, 130], [14471, 181], [14538, 305], [14747, 267],
+      [14830, 425], [14889, 426], [15050, 265], [15108, 379], [15180, 486], [15400, 357], [15451, 394], [15661, 340], [15707, 392], [15917, 305],
+      [15957, 340], [16177, 181], [16205, 340], [16245, 282], [16325, 222], [16372, 340], [16421, 226], [16466, 279], [16511, 340], [16592, 180],
+      [16698, 420], [16707, 262], [16886, 308], [16925, 164], [16963, 100], [16984, 221], [16985, 445], [17082, 445], [17101, 319], [17162, 445],
+      [17170, 372], [17228, 240], [17243, 445], [17267, 309], [17384, 310], [17462, 137], [17472, 385], [17588, 374], [17677, 388], [17692, 225],
+      [17756, 327], [17835, 332], [18040, 180], [18143, 302], [18339, 163], [18353, 215], [18426, 256], [18648, 98], [18737, 215], [18958, 56],
+      [18975, 178], [19060, 256], [19246, 290], [19289, 123], [19306, 405], [19440, 332], [19492, 405], [19527, 295], [19623, 405], [19711, 245],
+      [19816, 306], [19818, 435], [19875, 305], [19982, 435], [20031, 389], [20033, 217], [20092, 223], [20149, 460], [20174, 369], [20219, 462],
+      [20343, 353], [20427, 385], [20433, 168], [20472, 462], [20512, 107], [20530, 169], [20593, 108], [20644, 194], [20675, 301], [20683, 372],
+      [20707, 93], [20771, 169], [20795, 385], [20814, 259], [20848, 353], [20900, 385], [21014, 225], [21112, 331], [21162, 287], [21243, 228],
+      [21324, 240], [21356, 292], [21612, 209], [21699, 266], [21903, 230], [21943, 108], [22112, 192], [22151, 272], [22161, 181], [22232, 213],
+      [22306, 50], [22313, 155], [22376, 122], [22395, 166], [22442, 230], [22660, 123], [22671, 188], [22742, 267], [22957, 173], [22962, 105],
+      [23032, 300], [23125, 300], [23251, 140], [23347, 165], [23420, 211], [23572, 50], [23641, 53], [23703, 245], [23805, 245], [23922, 85],
+      [24025, 86], [24061, 245], [24172, 245], [24280, 85], [24392, 85], [24422, 245], [24644, 122]
     ]
   }
   ];
@@ -241,6 +354,10 @@
       p.prevY = p.y;
       p.dx = 0;
       p.dy = 0;
+      // v16: 사라지는 발판 상태 (world.time 기반 결정론 타이머)
+      if (p.kind === 'crumble') p.type = 'crumble';
+      else if (p.kind === 'mushroom') p.type = 'mushroom';
+      if (p.type === 'crumble') p.crumble = { s: 'solid', breakAt: 0, reviveAt: 0, shakeAt: -99 };
     });
     st.bananas = st.bananasRaw.map(function (b, i) { return { id: i, x: b[0], y: b[1], taken: false }; });
     st.bananaTotal = st.bananas.length;
@@ -338,6 +455,8 @@
     for (var i = 0; i < lv.platforms.length; i++) {
       var p = lv.platforms[i];
       p.x = p.baseX; p.y = p.baseY; p.prevX = p.x; p.prevY = p.y; p.dx = 0; p.dy = 0;
+      // v16: 사라지는 발판은 매 판 시작 시 온전한( solid ) 상태로 초기화
+      if (p.type === 'crumble') p.crumble = { s: 'solid', breakAt: 0, reviveAt: 0, shakeAt: -99 };
     }
     world.bananas = lv.bananasRaw.map(function (b, i) {
       return { id: i, x: b[0], y: b[1], taken: world.bananaSet.has(stageNum + ':' + i) };
@@ -474,6 +593,22 @@
     }
     world.cleared = !!snap.c;
     if (snap.c) world.finishedTime = snap.ft;
+    // v16: 사라지는 발판 상태 동기화 (호스트 권위 · world.time 기반 결정론 타이머)
+    if (snap.cr) {
+      var crPlats = world.level.platforms;
+      for (var ci = 0; ci < crPlats.length; ci++) {
+        if (crPlats[ci].type === 'crumble' && crPlats[ci].crumble) crPlats[ci].crumble.s = 'solid';
+      }
+      for (var cj = 0; cj < snap.cr.length; cj++) {
+        var ce = snap.cr[cj];
+        var cp = world.level.platforms[ce[0]];
+        if (cp && cp.type === 'crumble' && cp.crumble) {
+          cp.crumble.s = ce[1] === 1 ? 'shake' : (ce[1] === 2 ? 'gone' : 'revive');
+          cp.crumble.breakAt = ce[2] || 0;
+          cp.crumble.reviveAt = ce[3] || 0;
+        }
+      }
+    }
     // v15: 호스트 권위 생명력·게임오버·감소 속도 동기화
     if (typeof snap.hp === 'number') world.hp = Math.max(0, Math.min(CFG.MAX_HP, snap.hp));
     if (typeof snap.dr === 'number') world.drainRate = snap.dr;
@@ -501,9 +636,9 @@
     return { x: p.baseX + (mv.dx || 0) * f, y: p.baseY + (mv.dy || 0) * f };
   }
   function platRectAt(p, t) {
-    if (!p.move) return { id: p.id, x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY };
+    if (!p.move) return { id: p.id, x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null };
     var off = moveOffset(p, t);
-    return { id: p.id, x: off.x, y: off.y, w: p.w, h: p.h, kind: p.kind, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY };
+    return { id: p.id, x: off.x, y: off.y, w: p.w, h: p.h, kind: p.kind, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null };
   }
 
   function updatePlatforms(world) {
@@ -520,6 +655,54 @@
       p.y = p.baseY + (mv.dy || 0) * f;
       p.dx = p.x - p.prevX; p.dy = p.y - p.prevY;
     }
+  }
+
+  /* ---------------------------------------------------------------------
+   *  v16: 사라지는 발판 (crumble) — 착지하면 0.95초 카운트다운, 부서져 사라짐, 2.8초 뒤 재생
+   *   - 상태는 world.time 기반 결정론 타이머( solid → shake → gone → revive → solid ).
+   *   - 착지할 때마다 0.95초 카운트다운이 새로 시작된다(두 원숭이가 번갈아 착지해도 0.95초의 반응 여유).
+   *   - 'gone' 상태에서는 충돌이 해제되고, 'revive' 상태에서는 반투명으로 다시 재생되며 충돌이 살아난다.
+   *   - makeSnapshot()의 cr 필드로 호스트→게스트 상태가 그대로 동기화된다.
+   * ------------------------------------------------------------------- */
+  function touchCrumble(world, p, m) {
+    if (!p || p.type !== 'crumble' || !p.crumble) return;
+    var c = p.crumble;
+    if (c.s === 'gone') return;
+    c.s = 'shake';
+    c.breakAt = world.time + CFG.CRUMBLE_DELAY;
+    c.shakeAt = world.time;
+    world.events.push({ type: 'crumbleShake', id: p.id, idx: m ? m.idx : -1, x: p.x + p.w / 2, y: p.y, x0: p.x, w: p.w });
+  }
+  function updateCrumbles(world) {
+    var plats = world.level.platforms;
+    var t = world.time;
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      if (p.type !== 'crumble' || !p.crumble) continue;
+      var c = p.crumble;
+      if (c.s === 'shake' && t >= c.breakAt) {
+        c.s = 'gone';
+        c.reviveAt = t + CFG.CRUMBLE_REVIVE;
+        // 이 발판을 딛고 있던 원숭이는 아래로 떨어진다(충돌 해제)
+        for (var mi = 0; mi < 2; mi++) {
+          var m = world.monkeys[mi];
+          if (m && m.onGround && m.standingPlat === p.id) { m.onGround = false; m.standingPlat = -1; }
+        }
+        world.events.push({ type: 'crumbleBreak', id: p.id, x: p.x + p.w / 2, y: p.y });
+      } else if (c.s === 'gone' && t >= c.reviveAt) {
+        c.s = 'revive';
+        world.events.push({ type: 'crumbleRevive', id: p.id, x: p.x + p.w / 2, y: p.y });
+      } else if (c.s === 'revive' && t >= c.reviveAt + CFG.CRUMBLE_REVIVE_FADE) {
+        c.s = 'solid';
+      }
+    }
+  }
+  /* 사라진(또는 재생 중인) 발판이면 충돌에서 제외 — 'gone'만 빠진다 */
+  function crGone(p) {
+    return !!(p && p.type === 'crumble' && ((p.crumble && p.crumble.s === 'gone') || p.cr === 'gone'));
+  }
+  function isMushroom(p) {
+    return !!(p && (p.type === 'mushroom' || p.kind === 'mushroom'));
   }
 
   /* ---------------------------------------------------------------------
@@ -581,6 +764,7 @@
     }
 
     updatePlatforms(world);
+    updateCrumbles(world);   // v16: 사라지는 발판 타이머(흔들림 → 부서짐 → 재생)
     world.turnOwner = computeTurn(world);
 
     // 구 연습 모드(AI 파트너): 'solo' 1인 플레이에서는 AI를 돌리지 않는다
@@ -903,12 +1087,14 @@
     var wasOnGround = m.onGround;
     var preVy = m.vy;
     var k, p;
+    m.landedPlat = -1;
 
     // 가로 이동
     if (m.vx !== 0) {
       var nx = m.x + m.vx * dt;
       for (k = 0; k < plats.length; k++) {
         p = plats[k];
+        if (crGone(p)) continue;
         if (nx + hw > p.x && nx - hw < p.x + p.w && m.y + hh > p.y + 1.5 && m.y - hh < p.y + p.h) {
           if (m.vx > 0) nx = p.x - hw; else nx = p.x + p.w + hw;
           m.vx = 0;
@@ -925,9 +1111,21 @@
     var bonk = false;
     for (k = 0; k < plats.length; k++) {
       p = plats[k];
+      if (crGone(p)) continue;
       if (!(m.x + hw > p.x + 0.5 && m.x - hw < p.x + p.w - 0.5)) continue;
       if (m.vy >= 0) {
         if (oldFeet <= p.y + 2.5 && ny + hh >= p.y) {
+          // v16: 점프 버섯 — 밟는 순간 높고 멀리 튕겨 오른다 (착지하지 않고 튕겨 나감)
+          if (isMushroom(p)) {
+            m.y = p.y - hh;
+            var dirB = m.vx < 0 ? -1 : 1;
+            m.vx = dirB * Math.max(Math.abs(m.vx), CFG.MUSHROOM_VX);
+            m.vy = -CFG.MUSHROOM_VY;
+            m.onGround = false; m.standingPlat = -1; m.airTime = 0; m.lastFallVy = 0;
+            if (m.propelling) { m.propelling = false; m.lastHold = m.holdTime; }
+            m.mushBounces = (m.mushBounces || 0) + 1;
+            return { type: 'bounce', plat: p.id, vy: m.vy };
+          }
           ny = p.y - hh; m.vy = 0; landedOn = p.id;
           break;
         }
@@ -942,6 +1140,9 @@
     if (landedOn >= 0) {
       m.onGround = true;
       m.standingPlat = landedOn;
+      // v16: 이번 스텝에 새로 착지했을 때만 landedPlat을 올린다 (서 있는 동안 매 스텝 착지로 오인해
+      //      사라지는 발판 카운트다운이 계속 리셋되는 것을 막는다)
+      if (!wasOnGround) m.landedPlat = landedOn;
       m.airTime = 0;
       m.lastFallVy = 0;
       m.vx = 0; // 착지 후 미끄러지지 않음(이동 입력 없음)
@@ -961,9 +1162,15 @@
 
   function moveMonkey(world, m, dt) {
     var ev = moveBody(m, world.level.platforms, dt);
+    // v16: 사라지는 발판 착지 → 0.95초 카운트다운 시작(흔들림)
+    if (m.landedPlat >= 0) {
+      var lp = world.level.platforms[m.landedPlat];
+      if (lp && lp.type === 'crumble') touchCrumble(world, lp, m);
+    }
     if (ev) {
       if (ev.type === 'land') world.events.push({ type: 'land', idx: m.idx, hard: ev.hard, vy: ev.vy });
       else if (ev.type === 'bonk') world.events.push({ type: 'bonk', idx: m.idx });
+      else if (ev.type === 'bounce') world.events.push({ type: 'mushroom', idx: m.idx, plat: ev.plat, x: m.x, y: m.y + m.halfH, vy: ev.vy });
     }
     // 낙하 중 데드존 아래로 너무 멀리 가면 좌표 제한(무한 낙하 방지)
     if (m.y > CFG.DEATH_Y + 220) { m.y = CFG.DEATH_Y + 220; if (m.vy > 0) m.vy = 0; }
@@ -1002,10 +1209,22 @@
         // (moveBody와 같은 0.5px 안쪽 여유를 써서 모서리에 걸친 채 '착지→다음 스텝에 추락'하지 않게 한다)
         for (var k = 0; k < plats.length; k++) {
           var p = plats[k];
+          if (crGone(p)) continue;
           if (m.x + m.halfW > p.x + 0.5 && m.x - m.halfW < p.x + p.w - 0.5 &&
               m.y + m.halfH > p.y && m.y - m.halfH < p.y + p.h) {
             if (m.y < p.y) {
-              m.y = p.y - m.halfH; m.vy = 0; m.vx = 0; m.onGround = true; m.standingPlat = p.id;
+              if (isMushroom(p)) {
+                // v16: 끌려 올라와 점프 버섯을 밟으면 그대로 튕겨 오른다
+                m.y = p.y - m.halfH;
+                m.vx = Math.max(Math.abs(m.vx), CFG.MUSHROOM_VX);
+                m.vy = -CFG.MUSHROOM_VY;
+                m.hanging = false; m.hangTime = 0; m.hangCooldown = CFG.HANG_COOLDOWN;
+                m.onGround = false; m.standingPlat = -1;
+                ev.push({ type: 'mushroom', idx: i, plat: p.id, x: m.x, y: m.y + m.halfH, vy: m.vy });
+              } else {
+                m.y = p.y - m.halfH; m.vy = 0; m.vx = 0; m.onGround = true; m.standingPlat = p.id;
+                if (p.type === 'crumble') touchCrumble(world, p, m);
+              }
             } else {
               if (m.x < p.x + p.w * 0.5) { m.x = p.x - m.halfW; if (m.vx > 0) m.vx = 0; }
               else { m.x = p.x + p.w + m.halfW; if (m.vx < 0) m.vx = 0; }
@@ -1183,11 +1402,21 @@
     var rescueWait = opts.rescueWait == null ? 0.8 : opts.rescueWait;   // 점프한 쪽이 먼저 착지한 뒤에도 매달린 파트너의 구출 착지를 지켜보는 시간
 
     var lvSim = world.level;
+    /* v16: 시뮬레이션은 점프 시작점 주변 발판만 본다(전체 90개 발판을 매 스텝 훑지 않게 — 같은 결과, 훨씬 빠름) */
+    var winLo = Math.min(m0.x, o0.x) - 520, winHi = Math.max(m0.x, o0.x) + 1200;
+    var simPlats = [], simIndex = {};
+    for (var k0 = 0; k0 < lvSim.platforms.length; k0++) {
+      var pl0 = lvSim.platforms[k0];
+      var keep = (pl0.x + pl0.w >= winLo && pl0.x <= winHi) || pl0.id === m0.standingPlat || pl0.id === o0.standingPlat;
+      if (!keep) continue;
+      simIndex[pl0.id] = simPlats.length;
+      simPlats.push(pl0);
+    }
     for (var s = 0; s < maxSteps; s++) {
       sim.time += dt; t += dt;
       // 발판 위치(움직이는 발판은 시간에 따라 예측)
       platsCache.length = 0;
-      for (var k = 0; k < lvSim.platforms.length; k++) platsCache.push(platRectAt(lvSim.platforms[k], sim.time));
+      for (var k = 0; k < simPlats.length; k++) platsCache.push(platRectAt(simPlats[k], sim.time));
 
       // 홀드 중에는 아주 약한 중력(가로 속도는 등속), 손을 떼는 스텝에서 step()과 똑같이
       // kinkOnRelease(vx ×0.68 유지 + 상승 속도를 부드럽게 꺾어 사선 하강)를 적용한 뒤 일반 중력.
@@ -1216,7 +1445,8 @@
       if (so.onGround) {
         // 착지한 파트너는 앵커. 움직이는 발판 위면 같이 움직여 준다.
         if (so.standingPlat >= 0) {
-          var pp = platsCache[so.standingPlat];
+          var spk = simIndex[so.standingPlat];
+          var pp = spk != null ? platsCache[spk] : null;
           if (pp && pp.move) {
             var prev = platRectAt(lvSim.platforms[so.standingPlat], sim.time - dt);
             so.x += pp.x - prev.x; so.y += pp.y - prev.y;
@@ -1551,8 +1781,23 @@
       go: world.gameOver ? 1 : 0,     // v15: 게임 오버 여부
       gr: world.gameOver ? (world.gameOverReason || 'fell') : undefined,  // v15: 게임 오버 사유('drain' | 'fell')
       dr: Math.round((world.drainRate || CFG.HP_BASE_DRAIN) * 100000) / 100000,      // v15: 현재 초당 감소 속도
+      cr: crumbleSnapshot(world),     // v16: 사라지는 발판 상태 [[id, 1=shake|2=gone|3=revive, breakAt, reviveAt], ...]
       authoritative: true             // v13: 호스트 권위 스냅샷(같은 jumpCount에서도 lastJumper(구출 후 턴 포함)를 반영)
     };
+  }
+
+  /* v16: 호스트 → 게스트 동기화용 사라지는 발판 상태 목록 (solid는 생략) */
+  function crumbleSnapshot(world) {
+    var out = [];
+    var plats = world.level.platforms;
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      if (p.type !== 'crumble' || !p.crumble) continue;
+      var s = p.crumble.s;
+      if (s === 'solid') continue;
+      out.push([p.id, s === 'shake' ? 1 : (s === 'gone' ? 2 : 3), Math.round(p.crumble.breakAt * 1000) / 1000, Math.round(p.crumble.reviveAt * 1000) / 1000]);
+    }
+    return out;
   }
 
   /* 호환용 유틸 (테스트/디버그) */
@@ -1628,7 +1873,10 @@
     planJump: planJump,
     kinkOnRelease: kinkOnRelease,
     tautLaunchKick: tautLaunchKick,
-    ropeSpringForce: ropeSpringForce
+    ropeSpringForce: ropeSpringForce,
+    touchCrumble: touchCrumble,
+    updateCrumbles: updateCrumbles,
+    crumbleSnapshot: crumbleSnapshot
   };
 
   global.MJ = MJ;

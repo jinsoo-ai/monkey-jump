@@ -1,6 +1,11 @@
 /* =========================================================================
- *  🐒 몽키 점프 v15 — 게임 클라이언트
+ *  🐒 몽키 점프 v16 — 게임 클라이언트
  *  도트(픽셀) 렌더링 · 홀드 점프(완만한 사선 상승 → 사선 아치 낙하) · 턴 교대 · "어이!" · 온라인 동기화
+ *  v16 (더 심플하고 재미있고 더 길게):
+ *   - 25,200px 대장정 Stage 1 — 사라지는 발판(crumble: 금 간 낡은 나무판자, 0.95초 뒤 부서짐 → 2.8초 뒤 반투명 재생),
+ *     점프 버섯(mushroom: 통통 튀는 주황/빨강 갓, 찌그러졌다 펴지는 애니메이션 + playMushroomBounce),
+ *     윗길(하이리스크 바나나 루트) vs 아랫길(안정 루트) 분기 4곳
+ *   - HUD 다이어트: 스테이지 번호 · 🍌 바나나 · ⏱ 시간 · ❤️ 하트 3개만 단정하게 (고무줄 미니 바 제거)
  *  v15: 하트 3개 생명력 — 상단 HUD에 실시간으로 비워지는 하트 게이지 3칸 · 바나나 회복 반짝임 ·
  *       하트 1개 미만 위험 맥박 · 시간 가속 감소 · 게임 오버 화면(💔 생명력이 다했어요! + 진행도·바나나·시간 + 🔁 다시 도전 / 🏠 로비로)
  *  v11: 상단 가이드 토스트 제거 · 무빙 발판 공중 레일/방향 화살표 제거
@@ -278,6 +283,28 @@
       this.toneEx({ f0: 196.0, f1: 130.8, dur: 0.75, type: 'sine', vol: 0.075, atk: 0.02, delay: 0.68 });
       this.noise({ f0: 900, f1: 180, dur: 0.4, vol: 0.022, type: 'lowpass', delay: 0.64 });
     },
+    /* v16: 점프 버섯 — 밟는 순간 '통통~!' 하고 튀어 오르는 탄성음 */
+    playMushroomBounce: function () {
+      this.toneEx({ f0: 210, f1: 560, dur: 0.15, type: 'sine', vol: 0.16, atk: 0.004, slide: 0.11 });
+      this.toneEx({ f0: 430, f1: 1040, dur: 0.20, type: 'triangle', vol: 0.11, atk: 0.004, delay: 0.035 });
+      this.toneEx({ f0: 140, f1: 68, dur: 0.12, type: 'sine', vol: 0.10, atk: 0.003 });
+      this.toneEx({ f0: 780, f1: 1320, dur: 0.16, type: 'sine', vol: 0.055, atk: 0.004, delay: 0.08 });
+      this.noise({ f0: 760, f1: 2600, dur: 0.08, vol: 0.026, type: 'bandpass', q: 1.2 });
+    },
+    /* v16: 사라지는 발판 — 착지하면 드르륵 흔들림 · 부서지면 콰직 · 재생되면 반짝 */
+    crumbleShake: function () {
+      this.noise({ f0: 1500, f1: 620, dur: 0.16, vol: 0.034, type: 'bandpass', q: 1.6, atk: 0.02 });
+      this.toneEx({ f0: 190, f1: 140, dur: 0.11, type: 'triangle', vol: 0.05, atk: 0.004 });
+    },
+    crumbleBreak: function () {
+      this.noise({ f0: 2000, f1: 220, dur: 0.30, vol: 0.07, type: 'lowpass', q: 0.8 });
+      this.toneEx({ f0: 150, f1: 55, dur: 0.22, type: 'square', vol: 0.045, atk: 0.004, lp: 900 });
+      this.toneEx({ f0: 330, f1: 90, dur: 0.15, type: 'triangle', vol: 0.05, atk: 0.003, delay: 0.02 });
+    },
+    crumbleRevive: function () {
+      this.toneEx({ f0: 520, f1: 800, dur: 0.16, type: 'sine', vol: 0.04, atk: 0.02 });
+      this.toneEx({ f0: 800, f1: 1080, dur: 0.14, type: 'triangle', vol: 0.028, atk: 0.02, delay: 0.07 });
+    },
     /* "어이!" — TTS 파일(eoi.mp3)을 우선 재생, 불가/로드 전/실패 시 Web Audio 2음절 폴백 */
     eoi: function () {
       this.eoiCount++;
@@ -316,7 +343,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261218v15');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261219v16');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -360,7 +387,10 @@
     hpShown: null,          // 화면에 표시 중인 생명력(회복 시 부드럽게 차오르도록 보간)
     heartHealUntil: 0,      // 바나나 회복 반짝임 종료 시각(performance.now)
     gameOverShown: false,
-    gameOverReason: ''
+    gameOverReason: '',
+    /* v16: 점프 버섯 찌그러짐 애니메이션 시작 시각(초) — 발판 id별 · 사라지는 발판 흔들림 소리 쓰로틀 */
+    mushAnim: {},
+    crumbleSoundAt: {}
   };
   var particles = [];
   var floatTexts = [];
@@ -383,7 +413,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261218v15', 'assets/monkey_p2.png?v=20261218v15'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261219v16', 'assets/monkey_p2.png?v=20261219v16'];
   var MONKEY_IMGS = [null, null];
   var MONKEY_IMG_OK = [false, false];
   var IMG_SPR = 66;                              // 256px 스프라이트를 월드에 그리는 한 변(px)
@@ -1465,8 +1495,144 @@
     }
   }
 
+  /* ======================================================================
+   *  v16: 사라지는 발판(crumble) — 금 간 낡은 나무판자 · 점프 버섯(mushroom)
+   * ==================================================================== */
+  function drawCrumble(g, p, t) {
+    var c = p.crumble || { s: 'solid' };
+    if (c.s === 'gone') return;                       // 부서져 사라진 상태 — 충돌도 없다
+    var now = world ? world.time : t;
+    var x = p.x, y = p.y, w = p.w, h = 16;
+    var alpha = 1, sx = 0, sy = 0, rot = 0, crack = 0.26, lift = 0;
+    if (c.s === 'shake') {
+      var k = clamp(1 - (c.breakAt - now) / CFG.CRUMBLE_DELAY, 0, 1);   // 0 → 1
+      var amp = 0.8 + 2.6 * k;
+      sx = Math.sin(now * 64 + p.id * 1.7) * amp;
+      sy = Math.abs(Math.sin(now * 51 + p.id * 0.9)) * (0.6 + 1.2 * k);
+      rot = Math.sin(now * 57 + p.id * 2.1) * (0.008 + 0.016 * k);
+      crack = 0.26 + 0.74 * k;
+    } else if (c.s === 'revive') {
+      var rk = clamp((now - c.reviveAt) / CFG.CRUMBLE_REVIVE_FADE, 0, 1);
+      alpha = 0.16 + 0.84 * rk;                       // 반투명에서 서서히 재생
+      crack = 1 - rk * 0.7;
+      lift = (1 - rk) * (1 - rk) * 8;
+    }
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(x + w / 2 + sx, y + sy - lift);
+    g.rotate(rot);
+    g.translate(-(x + w / 2), -y);
+    // 그림자
+    g.fillStyle = 'rgba(40,22,8,0.22)';
+    roundRectPath(g, x + 4, y + h + 2, w - 8, 9, 4.5); g.fill();
+    // 낡아 바랜 나무판자 (회색빗 갈색 — 멀쩡한 판자와 바로 구분된다)
+    var gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, '#b7a58d'); gr.addColorStop(0.45, '#8d7d68'); gr.addColorStop(1, '#5f5342');
+    roundRectPath(g, x, y, w, h, 6); g.fillStyle = gr; g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = '#332a1e'; g.lineJoin = 'round'; g.stroke();
+    // 나뭇결
+    g.strokeStyle = 'rgba(80,55,30,0.42)'; g.lineWidth = 1.2; g.lineCap = 'round';
+    for (var gx = x + 16; gx < x + w - 12; gx += 24) {
+      g.beginPath(); g.moveTo(gx, y + 4.5); g.quadraticCurveTo(gx + 6, y + 8, gx + 12, y + 5.5); g.stroke();
+    }
+    // 금 간 틈 (흔들수록 벌어지고 길어진다)
+    g.strokeStyle = '#2f1f10'; g.lineWidth = 1.6 + crack * 1.4;
+    var nc = 2 + Math.floor(w / 60);
+    for (var ci = 0; ci < nc; ci++) {
+      var cx = x + 14 + (w - 28) * ((ci + 0.5) / nc) + Math.sin(p.id * 3.1 + ci * 2.3) * 6;
+      var len = (5 + crack * 13) * (0.7 + 0.5 * hash(p.id * 5.3 + ci));
+      g.beginPath();
+      g.moveTo(cx, y + (ci % 2 === 0 ? 0 : h));
+      g.lineTo(cx + 3.5, y + h * (ci % 2 === 0 ? 0.45 : 0.55));
+      g.lineTo(cx - 3, y + h * (ci % 2 === 0 ? 0.8 : 0.2));
+      if (len > h * 0.6) g.lineTo(cx + 1.5, y + (ci % 2 === 0 ? h : 0));
+      g.stroke();
+    }
+    // 모서리 못
+    [x + 8, x + w - 8].forEach(function (bx2) {
+      g.fillStyle = '#5b4a36'; g.beginPath(); g.arc(bx2, y + h * 0.45, 2.0, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(255,235,200,0.5)'; g.beginPath(); g.arc(bx2 - 0.6, y + h * 0.45 - 0.6, 0.8, 0, 6.283); g.fill();
+    });
+    // 흔들릴 때 아래로 떨어지는 부스러기
+    if (c.s === 'shake' && crack > 0.25) {
+      g.fillStyle = 'rgba(120,88,52,' + (0.5 + 0.4 * crack).toFixed(2) + ')';
+      for (var di = 0; di < 3; di++) {
+        var dx = x + 12 + ((p.id * 37 + di * 53) % Math.max(1, w - 24));
+        var dy = y + h + 6 + ((now * 90 + di * 17) % 14);
+        g.fillRect(dx, dy, 2.4, 2.4);
+      }
+    }
+    g.restore();
+  }
+
+  function drawMushroom(g, p, t) {
+    var x = p.x, y = p.y, w = p.w, h = p.h || 24;
+    var cx = x + w / 2;
+    var sqy = 1, sqx = 1;
+    var t0 = State.mushAnim ? State.mushAnim[p.id] : null;
+    if (t0 != null) {
+      var dtm = t - t0;
+      if (dtm >= 0 && dtm < 0.55) {
+        if (dtm < 0.07) { var q = dtm / 0.07; sqy = 1 - 0.34 * q; sqx = 1 + 0.22 * q; }   // 통통 찌그러짐
+        else {
+          var q2 = (dtm - 0.07) / 0.48;
+          var e = Math.exp(-q2 * 5.2) * Math.cos(q2 * Math.PI * 3.2);                      // 촐랑촐랑 되돌아옴
+          sqy = 1 + 0.26 * e; sqx = 1 - 0.14 * e;
+        }
+      }
+    }
+    var bob = Math.sin(t * 2.2 + p.id) * 1.5;
+    // 줄기 (크림빗)
+    var stemW = Math.min(30, w * 0.30);
+    var stemTop = y + 10, stemBot = y + h + 12;
+    g.fillStyle = 'rgba(40,22,8,0.20)';
+    g.beginPath(); g.ellipse(cx, stemBot + 2, stemW * 0.85, 5, 0, 0, 6.283); g.fill();
+    var sg = g.createLinearGradient(cx - stemW / 2, 0, cx + stemW / 2, 0);
+    sg.addColorStop(0, '#fff1d2'); sg.addColorStop(0.55, '#f2d7a4'); sg.addColorStop(1, '#c9a26a');
+    g.beginPath();
+    g.moveTo(cx - stemW * 0.5, stemTop);
+    g.quadraticCurveTo(cx - stemW * 0.72, stemBot - 10, cx - stemW * 0.55, stemBot);
+    g.lineTo(cx + stemW * 0.55, stemBot);
+    g.quadraticCurveTo(cx + stemW * 0.72, stemBot - 10, cx + stemW * 0.5, stemTop);
+    g.closePath();
+    g.fillStyle = sg; g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = '#5a3a1a'; g.lineJoin = 'round'; g.stroke();
+    // 갓 (찌그러짐은 갓 아랫면을 기준으로 발바닥에 붙은 채 눌린다)
+    g.save();
+    g.translate(cx, y + h);
+    g.scale(sqx, sqy);
+    g.translate(-cx, -(y + h));
+    g.translate(0, bob * 0.5);
+    var capW = w * 0.52, capH = h + 12;
+    g.beginPath();
+    g.moveTo(cx - capW, y + h - 2);
+    g.bezierCurveTo(cx - capW, y - capH * 0.72, cx - capW * 0.42, y - capH * 0.5, cx, y - capH * 0.5);
+    g.bezierCurveTo(cx + capW * 0.42, y - capH * 0.5, cx + capW, y - capH * 0.72, cx + capW, y + h - 2);
+    g.quadraticCurveTo(cx, y + h + 7, cx - capW, y + h - 2);
+    g.closePath();
+    var cg = g.createLinearGradient(0, y - capH * 0.5, 0, y + h + 4);
+    cg.addColorStop(0, '#ffb45c'); cg.addColorStop(0.42, '#ff7a3d'); cg.addColorStop(1, '#d9372c');
+    g.fillStyle = cg; g.fill();
+    g.lineWidth = 2.8; g.strokeStyle = '#4d1a12'; g.lineJoin = 'round'; g.stroke();
+    g.fillStyle = 'rgba(255,236,200,0.45)';
+    g.beginPath(); g.ellipse(cx - capW * 0.38, y - capH * 0.16, capW * 0.26, capH * 0.12, -0.45, 0, 6.283); g.fill();
+    // 크림빗 점박이
+    var spots = [[-0.5, 0.05, 7], [0.05, -0.22, 9], [0.52, 0.02, 6.5], [-0.18, 0.28, 5.5], [0.3, 0.3, 5]];
+    for (var si = 0; si < spots.length; si++) {
+      var sp = spots[si];
+      var px2 = cx + capW * sp[0], py2 = y + capH * (0.28 + sp[1] * 0.8);
+      g.fillStyle = 'rgba(255,243,214,0.92)';
+      g.beginPath(); g.ellipse(px2, py2, sp[2], sp[2] * 0.72, 0, 0, 6.283); g.fill();
+    }
+    g.strokeStyle = 'rgba(90,20,10,0.35)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(cx - capW * 0.85, y + h - 3); g.quadraticCurveTo(cx, y + h + 5, cx + capW * 0.85, y + h - 3); g.stroke();
+    g.restore();
+  }
+
   function drawPlatform(p, t) {
     var g = ctx;
+    if (p.type === 'crumble') { drawCrumble(g, p, t); return; }
+    if (p.type === 'mushroom') { drawMushroom(g, p, t); return; }
     var style = p.style || (p.kind === 'ground' ? 'ground' : ((p.kind === 'log' || p.kind === 'lift') ? 'blue' : 'plank'));
     if (style === 'ground' || style === 'pillar') {
       var depth = style === 'pillar'
@@ -2089,23 +2255,16 @@
   function updateHud() {
     if (!world) return;
     var s = MJ.getStats(world);
-    // v11: 중앙 상단 숫자 = 현재 스테이지 번호 (1 → 2, 최종 완주 시 🏁)
+    // v11: 상단 숫자 = 현재 스테이지 번호 (1 → 2, 최종 완주 시 🏁)
     if (elStage) {
       var stageTxt = world.cleared ? '🏁' : String(world.stage || 1);
       if (elStage.textContent !== stageTxt) elStage.textContent = stageTxt;
     }
     if (elTime) elTime.textContent = fmtTime(s.time);
     if (elBananas) elBananas.textContent = s.bananas + '/' + s.totalBananas;
-    // 고무줄 장력: 얇은 미니 바 (장력이 있을 때만 은은하게 — v7: 시각 텐션(tension)에 따라 초록→노랑→빨강)
-    var tautT = (world.rope && typeof world.rope.tension === 'number') ? world.rope.tension : 0;
-    var pct = Math.round(tautT * 100);
-    if (elRopeFill) {
-      elRopeFill.style.width = Math.min(100, pct) + '%';
-      elRopeFill.style.background = tautT < 0.33 ? '#4ade80' : (tautT < 0.66 ? '#fbbf24' : '#ef4444');
-      if (elRopeFill.parentNode) elRopeFill.parentNode.style.opacity = tautT > 0.04 ? '0.9' : '0';
-    }
+    // v16: HUD 다이어트 — 고무줄 미니 바(장식) 제거. 스테이지 번호 · 🍌 바나나 · ⏱ 시간 · ❤️ 하트 3개만.
+    //      (고무줄 장력은 줄 색·진동·스파크로만 보여준다)
     updateHearts();
-    // v8: 하단 홀드 게이지 바 없음 — 추진 중 느낌은 머리 위 ▼·원숭이 자세·흰 궤적·로프 색/진동으로만 전달
   }
 
   /* v15: 상단 하트 3개 실시간 게이지 — hp를 1.0 단위 3칸으로 나눠 각 하트를 아래에서부터
@@ -2174,6 +2333,7 @@
     State.eoiBubbles.length = 0;
     State.squash = [0, 0]; State.wasGround = [true, true];
     State.stageBanner = null;
+    State.mushAnim = {}; State.crumbleSoundAt = {};
     resetTrails();
     particles.length = 0; floatTexts.length = 0;
     elLobby.classList.add('hidden');
@@ -2208,6 +2368,7 @@
     State.eoiBubbles.length = 0;
     State.squash = [0, 0]; State.wasGround = [true, true];
     State.stageBanner = null;
+    State.mushAnim = {}; State.crumbleSoundAt = {};
     resetTrails();
     elHud.classList.add('hidden');
     if (elHelpPop) elHelpPop.classList.add('hidden');
@@ -2298,6 +2459,7 @@
       State.stageBanner = null;
       State.screen = 'game'; State.resultShown = false; State.gameOverShown = false;
       State.hpShown = null; State.heartHealUntil = 0;
+      State.mushAnim = {}; State.crumbleSoundAt = {};
       State.lastTime = performance.now();
       resetTrails();
       updateCamera(0, true);
@@ -2319,6 +2481,7 @@
     State.stageBanner = null;
     State.screen = 'game'; State.resultShown = false; State.gameOverShown = false;
     State.hpShown = null; State.heartHealUntil = 0;
+    State.mushAnim = {}; State.crumbleSoundAt = {};
     State.lastTime = performance.now();
     resetTrails();
     updateCamera(0, true);
@@ -2409,8 +2572,7 @@
         }
         break;
       case 'banana':
-        Audio.banana();
-        spawnBurst(e.x, e.y, 10, '#ffe14d');
+        Audio.banana();        spawnBurst(e.x, e.y, 10, '#ffe14d');
         addFloatText(e.x, e.y - 18, '+1 🍌', '#ffe14d');
         // v15: 바나나 회복 피드백 — 하트가 반짝이며 차오른다 (회복이 1% 미만으로 미미하면 문구는 생략)
         if (e.heal > 0) {
@@ -2426,6 +2588,34 @@
         Audio.hang();
         // v11: 상단 배너 없이 캔버스의 "구해줘!!" 말풍선 연출만 유지
         if (online && isLocal) sendEvt({ type: 'hang', idx: e.idx });
+        break;
+      case 'mushroom':
+        // v16: 점프 버섯 — 통통~! 튕김 소리 + 찌그러졌다 펴지는 애니메이션 + 포인트
+        Audio.playMushroomBounce();
+        State.mushAnim[e.plat] = (State.lastTime || 0) / 1000;
+        spawnBurst(e.x, e.y - 2, 9, '#ffb347');
+        spawnRing(e.x, e.y - 8, 'rgba(255,190,90,0.9)');
+        State.camShake = Math.max(State.camShake, 3);
+        break;
+      case 'crumbleShake':
+        // v16: 사라지는 발판 착지 — 드르륵 흔들림 (같은 발판 소리는 0.22초 간격으로 조절)
+        var nowSh = (State.lastTime || 0) / 1000;
+        if (!State.crumbleSoundAt[e.id] || nowSh - State.crumbleSoundAt[e.id] > 0.22) {
+          State.crumbleSoundAt[e.id] = nowSh;
+          Audio.crumbleShake();
+        }
+        spawnDust(e.x, e.y, 3, 'rgba(205,176,140,0.9)');
+        break;
+      case 'crumbleBreak':
+        // v16: 발판이 아래로 부서지며 사라짐 — 나무 부스러기 파티클
+        Audio.crumbleBreak();
+        for (var cb = 0; cb < 10; cb++) {
+          spawnParticle(e.x + (Math.random() - 0.5) * (e.w || 115), e.y + 6 + Math.random() * 8, (Math.random() - 0.5) * 160, -40 - Math.random() * 120, 0.55 + Math.random() * 0.35, cb % 2 ? '#a5845f' : '#6f5639', 3 + Math.random() * 3, 900, 'rect');
+        }
+        State.camShake = Math.max(State.camShake, 4);
+        break;
+      case 'crumbleRevive':
+        Audio.crumbleRevive();
         break;
       case 'rescue':
         Audio.rescue();
