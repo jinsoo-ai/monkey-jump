@@ -4,9 +4,9 @@
  *
  *  3차 개편 핵심
  *   - 좌/우 이동 없음. 누르는 '그 순간' 즉시 이륙(vx, vy 발사)!
- *   - 누르고 있는 동안(최대 HOLD_TIME)은 중력이 약해지고 전진 추진력이 붙어
- *     더 높이·더 멀리 날아간다. 손을 떼는 순간(또는 최대 홀드 도달) 추진이
- *     끝나고 일반 중력으로 포물선 낙하.
+ *   - 누르고 있는 동안(최대 HOLD_TIME)은 중력이 약해지고 가로 속도는 이륙부터
+ *     착지까지 일정(등속, HOLD_ACCEL_X=0)하다. 홀드 시간이 높이·거리를 조절하고,
+ *     손을 떼는 순간(또는 최대 홀드 도달) 일반 중력으로 포물선 낙하한다.
  *   - 턴 교대: A가 누르고(추진 중) 있는 동안 B는 못 뛰고, A가 손을 뗐을 때부터
  *     착지해 있는 B가 점프 가능. 공중/매달린 원숭이는 턴을 갖지 못한다.
  *   - 차례가 아닌데 성급하게 누르면 "어이!!" 이벤트(eoi)가 터진다.
@@ -23,12 +23,12 @@
     HALF_H: 18,
 
     /* ── 홀드 점프 ─────────────────────────────────────────── */
-    JUMP_VX: 190,             // 누르는 순간 전진 발사 속도
+    JUMP_VX: 320,             // 점프 내내 일정한 전진(가로) 속도
     JUMP_VY: 560,             // 누르는 순간 상승 발사 속도
     HOLD_TIME: 0.50,          // 최대 홀드(추진) 시간(초) — 이만큼 누르면 최대 비거리
     HOLD_GRAVITY: 760,        // 홀드 중 약화된 중력(일반 2400)
-    HOLD_ACCEL_X: 540,        // 홀드 중 전진 가속도
-    HOLD_VX_MAX: 460,         // 홀드 중 전진 속도 상한
+    HOLD_ACCEL_X: 0,          // 홀드 중 전진 가속 없음 — 처음부터 끝까지 등속
+    HOLD_VX_MAX: 460,         // 전진 속도 상한(부스트 포함 안전장치, JUMP_VX 이상)
     HOLD_MAX_VY: 420,         // 홀드 중 하강 속도 상한(안전장치)
     EOI_COOLDOWN: 0.28,       // "어이!" 연타 방지 쿨다운(초)
 
@@ -410,7 +410,7 @@
     }
     world.turnOwner = computeTurn(world);
 
-    // 중력 (홀드 중에는 약화된 중력 + 전진 추진)
+    // 중력 (홀드 중에는 약화된 중력, 가로 속도는 등속 유지)
     for (i = 0; i < 2; i++) {
       m = monkeys[i];
       if (m.kinematic) continue;
@@ -839,7 +839,7 @@
       platsCache.length = 0;
       for (var k = 0; k < LEVEL.platforms.length; k++) platsCache.push(platRectAt(LEVEL.platforms[k], sim.time));
 
-      // 홀드 중에는 약화된 중력 + 전진 추진, 손을 뗀 뒤엔 일반 중력
+      // 홀드 중에는 약화된 중력(가로 속도는 등속), 손을 뗀 뒤엔 일반 중력
       if (sm.propelling && s < holdSteps) {
         sm.holdTime += dt;
         sm.vy = Math.min(CFG.HOLD_MAX_VY, sm.vy + CFG.HOLD_GRAVITY * dt);
