@@ -1,5 +1,5 @@
 /* =========================================================
-   🐒 몽키 점프 v7 — 스타일 (도트 감성 · 화면 전체 터치 점프 · 홀드 추진 UI)
+   🐒 몽키 점프 v8 — 스타일 (도트 감성 · 화면 전체 터치 점프 · 하단 바 없는 미니멀 HUD)
    ========================================================= */
 :root {
   --p1: #a85f33;
@@ -109,22 +109,8 @@ button { cursor: pointer; }
 #help-pop b { font-size: 12.5px; color: #ffe58a; }
 #help-pop span { opacity: .9; }
 
-/* ============ 하단 미니 홀드 추진 게이지 (누르는 동안만) ============ */
-#chargebar {
-  position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  width: min(170px, 42vw);
-  padding: 0; border: none; background: none; box-shadow: none;
-  z-index: 11; pointer-events: none;
-  opacity: 0; transition: opacity .12s;
-}
-#chargebar.charging { opacity: 0.95; }
-.cb-track { height: 5px; border-radius: 99px; background: rgba(8, 24, 16, 0.35); overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.28); }
-#cb-fill { height: 100%; width: 0%; background: #4ade80; border-radius: 99px; transition: width .05s linear, background .12s; }
-#cb-pct {
-  margin-top: 2px; text-align: center; font-size: 10.5px; font-weight: 800;
-  color: #ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.65); font-variant-numeric: tabular-nums;
-}
+/* ============ 하단 홀드 게이지 바 없음 (v8에서 제거) ============
+   추진 중 느낌은 머리 위 ▼ 인디케이터 · 원숭이 자세 · 흰 궤적 · 고무줄 색/진동으로만 전달한다. */
 
 /* ============ 토스트 ============ */
 #toasts {
@@ -307,7 +293,6 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .rope-mini { width: 90px; }
   .icon-btn { width: 32px; height: 32px; font-size: 19px; }
   #toasts { top: 76px; }
-  #chargebar { bottom: max(16px, env(safe-area-inset-bottom)); }
 }
 @media (max-height: 700px) {
   .howto { display: none; }
@@ -319,6 +304,5 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .overlay { align-items: flex-start; padding-top: 8px; }
   .logo { display: none; }
   .tagline { margin-bottom: 6px; }
-  #chargebar { bottom: 8px; }
 }
 

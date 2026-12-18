@@ -1,7 +1,8 @@
 /* =========================================================================
- *  🐒 몽키 점프 v7 — 게임 클라이언트
- *  도트(픽셀) 렌더링 · 홀드 점프(꼭지점 꺾임 급강하) · 턴 교대 · "어이!" · 온라인 동기화
+ *  🐒 몽키 점프 v8 — 게임 클라이언트
+ *  도트(픽셀) 렌더링 · 홀드 점프(완만한 사선 상승 → 사선 아치 낙하) · 턴 교대 · "어이!" · 온라인 동기화
  *  v7: 화면 전체 터치 점프(점프 버튼 제거) · 캐릭터 포즈/스쿼시 · 발판 다양화 · 고무줄 텐션 연출
+ *  v8: 점프 궤적 완만·사선 낙하 튜닝, 하단 홀드 게이지 바 제거(머리 위 ▼ + 로프 색/진동만으로 느낌 전달)
  * ========================================================================= */
 (function () {
   'use strict';
@@ -40,7 +41,7 @@
   var elRoomCode = $('room-code'), elInviteLink = $('invite-link'), elCopy = $('btn-copy');
   var elStage = $('hud-stage'), elTime = $('hud-time'), elBananas = $('hud-bananas');
   var elRopeFill = $('hud-rope-fill');
-  var elChargeBar = $('chargebar'), elCbPct = $('cb-pct'), elCbFill = $('cb-fill');
+  // v8: 하단 홀드 게이지 바(#chargebar) 제거 — DOM이 없어도 오류 없이 동작하도록 참조하지 않는다
   var elBtnMute = $('btn-mute'), elBtnHelp = $('btn-help'), elHelpPop = $('help-pop');
 
   /* ======================================================================
@@ -140,7 +141,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261218v7');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261218v8');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -1454,25 +1455,7 @@
       elRopeFill.style.background = tautT < 0.33 ? '#4ade80' : (tautT < 0.66 ? '#fbbf24' : '#ef4444');
       if (elRopeFill.parentNode) elRopeFill.parentNode.style.opacity = tautT > 0.04 ? '0.9' : '0';
     }
-    // 하단 미니 홀드 게이지: 누르고 있는 동안만 표시
-    var holder = -1;
-    if (world.monkeys[0].propelling) holder = 0;
-    else if (world.monkeys[1].propelling) holder = 1;
-    if (elChargeBar) {
-      if (holder >= 0) {
-        var hm = world.monkeys[holder];
-        var remain = clamp(1 - (hm.holdTime || 0) / CFG.HOLD_TIME, 0, 1);
-        var cp = Math.round(remain * 100);
-        if (elCbPct) elCbPct.textContent = cp + '%';
-        if (elCbFill) {
-          elCbFill.style.width = cp + '%';
-          elCbFill.style.background = cp > 50 ? '#4ade80' : (cp > 20 ? '#facc15' : '#fb6a3d');
-        }
-        elChargeBar.classList.add('charging');
-      } else {
-        elChargeBar.classList.remove('charging');
-      }
-    }
+    // v8: 하단 홀드 게이지 바 없음 — 추진 중 느낌은 머리 위 ▼·원숭이 자세·흰 궤적·로프 색/진동으로만 전달
   }
 
   /* ======================================================================
@@ -1502,7 +1485,6 @@
     elWaiting.classList.add('hidden');
     elResult.classList.add('hidden');
     elHud.classList.remove('hidden');
-    elChargeBar.classList.remove('hidden');
     if (elHelpPop) elHelpPop.classList.add('hidden');
     updateCamera(0, true);
     updateHud();
@@ -1517,7 +1499,7 @@
     world = MJ.createWorld({ mode: 'practice', localIndex: 0, name0: nick, name1: 'AI 파트너' });
     enterGame();
     toast('🤖 AI 파트너와 연습을 시작합니다!', 'gold', 2200);
-    toast('화면 아무 곳이나 누르면 점프! 길게 누르면 대각선 상승, 떼면 뚝 꺾여 급강하', '', 3600);
+    toast('화면 아무 곳이나 누르면 점프! 길게 누르면 사선 상승, 떼면 앞으로 미끄러지듯 사선 하강', '', 3600);
   }
 
   function goHome() {
@@ -1528,7 +1510,6 @@
     State.squash = [0, 0]; State.wasGround = [true, true];
     resetTrails();
     elHud.classList.add('hidden');
-    elChargeBar.classList.add('hidden');
     if (elHelpPop) elHelpPop.classList.add('hidden');
     elResult.classList.add('hidden');
     elWaiting.classList.add('hidden');
@@ -1557,7 +1538,6 @@
     $('result-rank').innerHTML = ranks.map(function (r) { return '<span>' + r + '</span>'; }).join('');
     $('result-sub').textContent = s.rescues > 0 ? '고무줄 탄성으로 서로를 구해내며 끝까지 도착했어요!' : (s.falls === 0 ? '한 번도 떨어지지 않은 완벽한 호흡!' : '둘의 호흡이 빛났어요!');
     elResult.classList.remove('hidden');
-    elChargeBar.classList.add('hidden');
     Audio.clear();
     spawnConfetti();
   }
@@ -1568,7 +1548,6 @@
     if (State.mode === 'practice') {
       MJ.resetRun(world);
       elResult.classList.add('hidden');
-      elChargeBar.classList.remove('hidden');
       State.squash = [0, 0]; State.wasGround = [true, true];
       State.screen = 'game'; State.resultShown = false;
       State.lastTime = performance.now();
@@ -1584,7 +1563,6 @@
   function hostRestart() {
     MJ.resetRun(world);
     elResult.classList.add('hidden');
-    elChargeBar.classList.remove('hidden');
     State.squash = [0, 0]; State.wasGround = [true, true];
     State.screen = 'game'; State.resultShown = false;
     State.lastTime = performance.now();
@@ -1917,7 +1895,7 @@
     sendStart();
     sendSnapshotNow();
     toast('🎮 ' + guestNick + ' 님이 입장했어요! 함께 출발!', 'gold', 2400);
-    toast('화면 아무 곳이나 누르면 점프! 길게 누르면 대각선 상승 — 번갈아 뛰어요', '', 3800);
+    toast('화면 아무 곳이나 누르면 점프! 길게 누르면 사선 상승 — 번갈아 뛰어요', '', 3800);
   }
 
   function onHello(p) {
@@ -1946,7 +1924,7 @@
     lobbyMsg('');
     enterGame();
     toast('🎮 ' + hostNick + ' 님의 방에 입장! 함께 출발!', 'gold', 2400);
-    toast('화면 아무 곳이나 누르면 점프! 길게 누르면 대각선 상승 — 번갈아 뛰어요', '', 3800);
+    toast('화면 아무 곳이나 누르면 점프! 길게 누르면 사선 상승 — 번갈아 뛰어요', '', 3800);
   }
 
   function onRemoteState(p) {
@@ -1998,7 +1976,6 @@
     if (world.cleared && !wasCleared && State.screen === 'game') showResult();
     if (!world.cleared && State.screen === 'result') {
       elResult.classList.add('hidden');
-      elChargeBar.classList.remove('hidden');
       State.screen = 'game'; State.resultShown = false;
       State.lastTime = performance.now();
       updateCamera(0, true);
