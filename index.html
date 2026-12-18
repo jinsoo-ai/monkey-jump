@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
-<title>🐒 몽키 점프 — 2인 협동 정글 점프</title>
-<meta name="description" content="탄성 줄로 이어진 두 원숭이의 2인 온라인 협동 정글 점프 게임! 앞서면 −10%, 뒤처지면 +10%. 줄을 늘려 슬링샷으로 날아가고, 떨어진 친구는 구해주세요.">
-<meta name="theme-color" content="#0d3323">
+<title>🐒 몽키 점프 — 원버튼 차지 점프 2인 협동 게임</title>
+<meta name="description" content="버튼을 꾹 눌러 차지! 손을 떼면 포물선으로 날아가는 원버튼 2인 협동 정글 점프 게임. 번갈아 점프하고, 고무줄 탄성으로 떨어진 친구를 구해주세요!">
+<meta name="theme-color" content="#bfeef0">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="몽키 점프">
-<meta property="og:title" content="🐒 몽키 점프 — 둘이서 줄 하나로!">
-<meta property="og:description" content="탄성 줄로 이어진 두 원숭이의 2인 협동 정글 점프 게임. 앞서면 −10%, 뒤처지면 +10%! 줄 탄성 슬링샷과 서로 구하기로 함께 클리어해 보세요.">
+<meta property="og:title" content="🐒 몽키 점프 — 꾹 눌러 차지, 놓으면 점프!">
+<meta property="og:description" content="버튼을 꾹 눌러 차지하고 손을 떼면 포물선 점프! 원버튼 2인 협동 정글 점프 게임. 번갈아 점프하고, 고무줄 탄성으로 친구를 구해주세요.">
 <meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://jinsoo-ai.github.io/monkey-jump/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="🐒 몽키 점프 — 2인 협동 정글 점프">
-<meta name="twitter:description" content="탄성 줄로 이어진 두 원숭이의 2인 협동 정글 점프 게임!">
+<meta name="twitter:title" content="🐒 몽키 점프 — 꾹 눌러 차지, 놓으면 점프!">
+<meta name="twitter:description" content="버튼을 꾹 눌러 차지하고 손을 떼면 포물선 점프! 원버튼 2인 협동 정글 점프 게임.">
 <meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -28,18 +28,19 @@
   <!-- ================= HUD ================= -->
   <div id="hud" class="hidden">
     <div class="hud-group left">
-      <div class="pchip p1"><i></i><span class="pname" id="hud-p1-name">P1</span><span class="boost even" id="hud-p1-boost">100%</span></div>
-      <div class="pchip p2"><i></i><span class="pname" id="hud-p2-name">P2</span><span class="boost even" id="hud-p2-boost">100%</span></div>
+      <div class="pchip p1" id="chip-p1"><i></i><span class="pname" id="hud-p1-name">P1</span><span class="boost even" id="hud-p1-boost">100%</span></div>
+      <div class="pchip p2" id="chip-p2"><i></i><span class="pname" id="hud-p2-name">P2</span><span class="boost even" id="hud-p2-boost">100%</span></div>
     </div>
     <div class="hud-group center">
       <div class="hud-line">
+        <span class="hud-pill turn" id="hud-turn">🎯 P1 차례</span>
         <span class="hud-pill">🚩 <b id="hud-cp">0/5</b></span>
         <span class="hud-pill timer" id="hud-time">00:00</span>
-        <span class="hud-pill">🍌 <b id="hud-bananas">0</b>/<span id="hud-bananas-total">54</span></span>
+        <span class="hud-pill">🍌 <b id="hud-bananas">0</b>/<span id="hud-bananas-total">57</span></span>
         <span class="hud-pill">🎉 <b id="hud-rescues">0</b></span>
       </div>
       <div class="rope-wrap">
-        <div class="rope-head"><span>🪢 줄 장력</span><b id="hud-rope-pct">0%</b></div>
+        <div class="rope-head"><span>🪢 고무줄 장력</span><b id="hud-rope-pct">0%</b></div>
         <div class="rope-bar"><div id="hud-rope-fill" class="rope-fill"></div></div>
       </div>
     </div>
@@ -49,15 +50,17 @@
     </div>
   </div>
 
+  <!-- ================= 하단 차지 게이지 바 ================= -->
+  <div id="chargebar" class="hidden">
+    <div class="cb-head"><span id="cb-turn">🎯 내 차례 — 꾹 눌러 차지 → 놓으면 점프!</span><b id="cb-pct">0%</b></div>
+    <div class="cb-track"><div id="cb-fill"></div></div>
+  </div>
+
   <div id="toasts" aria-live="polite"></div>
 
   <!-- ================= 모바일 터치 컨트롤 ================= -->
   <div id="touch" class="hidden">
-    <div class="touch-left">
-      <button class="tbtn" id="btn-left" aria-label="왼쪽 이동">◀</button>
-      <button class="tbtn" id="btn-right" aria-label="오른쪽 이동">▶</button>
-    </div>
-    <button class="tbtn jump" id="btn-jump" aria-label="점프">점프</button>
+    <button class="tbtn jump" id="btn-jump" aria-label="점프 (꾹 누르기)"><span>점프</span><small>꾹 누르기</small></button>
   </div>
 
   <!-- ================= 로비 ================= -->
@@ -65,13 +68,13 @@
     <div class="lobby-card">
       <div class="logo">🐒</div>
       <h1>몽키 점프</h1>
-      <p class="tagline">탄성 줄로 이어진 두 원숭이의 <b>2인 협동</b> 정글 점프!</p>
+      <p class="tagline">꾹 눌러 차지, 놓으면 점프! <b>원버튼 2인 협동</b> 정글 점프!</p>
 
       <div class="howto">
-        <div class="how"><span>🏃</span><div><b>앞선 원숭이 −10%</b><small>줄에 끌려 점프력이 줄어요</small></div></div>
-        <div class="how"><span>🚀</span><div><b>뒤처진 원숭이 +10%</b><small>줄이 끌어줘 더 높이!</small></div></div>
-        <div class="how"><span>🪢</span><div><b>슬링샷 반동</b><small>줄이 팽팽할 때 점프 = 탄성 튕김</small></div></div>
-        <div class="how"><span>🧗</span><div><b>서로 구하기</b><small>떨어진 친구는 줄에 매달려요</small></div></div>
+        <div class="how"><span>🔋</span><div><b>꾹 눌러 차지 점프</b><small>게이지를 채우고 손을 떼면 포물선!</small></div></div>
+        <div class="how"><span>🔁</span><div><b>번갈아 점프</b><small>손을 떼는 순간 턴이 상대에게!</small></div></div>
+        <div class="how"><span>🚀</span><div><b>앞선 −10% · 뒤처진 +10%</b><small>선두는 줄에 끌려 약해져요</small></div></div>
+        <div class="how"><span>🪢</span><div><b>고무줄 구출</b><small>매달린 친구는 위 친구 점프로!</small></div></div>
       </div>
 
       <label class="field">
@@ -89,7 +92,7 @@
         </div>
       </div>
       <div id="lobby-msg" class="msg"></div>
-      <div class="controls-hint">PC: ← → 또는 A/D 이동 · Space/↑/W 점프 · R 체크포인트 복귀 · M 음소거<br>모바일: 하단 ◀ ▶ / 점프 버튼 (이동하면서 점프 가능)</div>
+      <div class="controls-hint">PC: <b>Space / ↑ / W</b> 또는 <b>마우스 꾹 누르기</b> → 놓으면 점프 · R 체크포인트 복귀 · M 음소거<br>모바일: 점프 버튼(또는 화면 아무 곳) <b>꾹 누르기</b> → 놓으면 점프</div>
     </div>
   </div>
 
@@ -117,7 +120,7 @@
       <p class="sub" id="result-sub">둘의 호흡이 완벽했어요!</p>
       <div class="stats">
         <div class="stat"><span>⏱ 클리어 시간</span><b id="result-time">00:00.0</b></div>
-        <div class="stat"><span>🍌 모은 바나나</span><b id="result-bananas">0 / 54</b></div>
+        <div class="stat"><span>🍌 모은 바나나</span><b id="result-bananas">0 / 57</b></div>
         <div class="stat"><span>🎉 구출 횟수</span><b id="result-rescues">0</b></div>
         <div class="stat"><span>💥 낙하 횟수</span><b id="result-falls">0</b></div>
       </div>
