@@ -19,8 +19,8 @@
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
 <meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="eoi.mp3?v=20261218v14" as="audio">
-<link rel="stylesheet" href="style.css?v=20261218v14">
+<link rel="preload" href="eoi.mp3?v=20261218v15" as="audio">
+<link rel="stylesheet" href="style.css?v=20261218v15">
 </head>
 <body>
 <div id="app">
@@ -39,6 +39,51 @@
         <span class="sep">·</span>
         <span id="hud-time">00:00</span>
       </div>
+      <!-- v15: 하트 3개 실시간 생명력 게이지 (각 하트가 아래에서부터 서서히 비워진다) -->
+      <div id="hud-hearts" class="hearts" role="img" aria-label="생명력 하트 3개">
+        <div class="heart" data-i="0">
+          <svg viewBox="0 0 32 30" aria-hidden="true">
+            <defs>
+              <linearGradient id="hg0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa3b4"/><stop offset="0.45" stop-color="#ff4d6d"/><stop offset="1" stop-color="#d61e46"/></linearGradient>
+              <clipPath id="hc0"><rect class="heart-clip" x="0" y="0" width="32" height="30"/></clipPath>
+            </defs>
+            <path class="heart-empty" d="M16 27.6C14.2 26 2.4 18.3 2.4 10.4 2.4 5.7 6.1 2.2 10.5 2.2 13 2.2 15 3.4 16 5.4 17 3.4 19 2.2 21.5 2.2 25.9 2.2 29.6 5.7 29.6 10.4 29.6 18.3 17.8 26 16 27.6Z"/>
+            <g clip-path="url(#hc0)">
+              <path class="heart-fill" d="M16 27.6C14.2 26 2.4 18.3 2.4 10.4 2.4 5.7 6.1 2.2 10.5 2.2 13 2.2 15 3.4 16 5.4 17 3.4 19 2.2 21.5 2.2 25.9 2.2 29.6 5.7 29.6 10.4 29.6 18.3 17.8 26 16 27.6Z"/>
+              <ellipse class="heart-shine" cx="9.6" cy="8.1" rx="3.3" ry="2" transform="rotate(-28 9.6 8.1)"/>
+            </g>
+            <path class="heart-line" d="M16 27.6C14.2 26 2.4 18.3 2.4 10.4 2.4 5.7 6.1 2.2 10.5 2.2 13 2.2 15 3.4 16 5.4 17 3.4 19 2.2 21.5 2.2 25.9 2.2 29.6 5.7 29.6 10.4 29.6 18.3 17.8 26 16 27.6Z"/>
+          </svg>
+        </div>
+        <div class="heart" data-i="1">
+          <svg viewBox="0 0 32 30" aria-hidden="true">
+            <defs>
+              <linearGradient id="hg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa3b4"/><stop offset="0.45" stop-color="#ff4d6d"/><stop offset="1" stop-color="#d61e46"/></linearGradient>
+              <clipPath id="hc1"><rect class="heart-clip" x="0" y="0" width="32" height="30"/></clipPath>
+            </defs>
+            <path class="heart-empty" d="M16 27.6C14.2 26 2.4 18.3 2.4 10.4 2.4 5.7 6.1 2.2 10.5 2.2 13 2.2 15 3.4 16 5.4 17 3.4 19 2.2 21.5 2.2 25.9 2.2 29.6 5.7 29.6 10.4 29.6 18.3 17.8 26 16 27.6Z"/>
+            <g clip-path="url(#hc1)">
+              <path class="heart-fill" d="M16 27.6C14.2 26 2.4 18.3 2.4 10.4 2.4 5.7 6.1 2.2 10.5 2.2 13 2.2 15 3.4 16 5.4 17 3.4 19 2.2 21.5 2.2 25.9 2.2 29.6 5.7 29.6 10.4 29.6 18.3 17.8 26 16 27.6Z"/>
+              <ellipse class="heart-shine" cx="9.6" cy="8.1" rx="3.3" ry="2" transform="rotate(-28 9.6 8.1)"/>
+            </g>
+            <path class="heart-line" d="M16 27.6C14.2 26 2.4 18.3 2.4 10.4 2.4 5.7 6.1 2.2 10.5 2.2 13 2.2 15 3.4 16 5.4 17 3.4 19 2.2 21.5 2.2 25.9 2.2 29.6 5.7 29.6 10.4 29.6 18.3 17.8 26 16 27.6Z"/>
+          </svg>
+        </div>
+        <div class="heart" data-i="2">
+          <svg viewBox="0 0 32 30" aria-hidden="true">
+            <defs>
+              <linearGradient id="hg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa3b4"/><stop offset="0.45" stop-color="#ff4d6d"/><stop offset="1" stop-color="#d61e46"/></linearGradient>
+              <clipPath id="hc2"><rect class="heart-clip" x="0" y="0" width="32" height="30"/></clipPath>
+            </defs>
+            <path class="heart-empty" d="M16 27.6C14.2 26 2.4 18.3 2.4 10.4 2.4 5.7 6.1 2.2 10.5 2.2 13 2.2 15 3.4 16 5.4 17 3.4 19 2.2 21.5 2.2 25.9 2.2 29.6 5.7 29.6 10.4 29.6 18.3 17.8 26 16 27.6Z"/>
+            <g clip-path="url(#hc2)">
+              <path class="heart-fill" d="M16 27.6C14.2 26 2.4 18.3 2.4 10.4 2.4 5.7 6.1 2.2 10.5 2.2 13 2.2 15 3.4 16 5.4 17 3.4 19 2.2 21.5 2.2 25.9 2.2 29.6 5.7 29.6 10.4 29.6 18.3 17.8 26 16 27.6Z"/>
+              <ellipse class="heart-shine" cx="9.6" cy="8.1" rx="3.3" ry="2" transform="rotate(-28 9.6 8.1)"/>
+            </g>
+            <path class="heart-line" d="M16 27.6C14.2 26 2.4 18.3 2.4 10.4 2.4 5.7 6.1 2.2 10.5 2.2 13 2.2 15 3.4 16 5.4 17 3.4 19 2.2 21.5 2.2 25.9 2.2 29.6 5.7 29.6 10.4 29.6 18.3 17.8 26 16 27.6Z"/>
+          </svg>
+        </div>
+      </div>
       <div class="rope-mini"><div id="hud-rope-fill"></div></div>
     </div>
     <div class="hud-corner right">
@@ -53,6 +98,7 @@
     <span>🐵 1인 플레이: 손을 떼면 턴이 넘어가 P1·P2를 내가 번갈아 조작</span>
     <span>번갈아 점프 · 매달리면 다른 원숭이 점프로 구출 · Stage 1 (가을→황혼→청록→별빛→황금, 다섯 구간이 하나로 이어진 대장정)</span>
     <span>PC: Space/↑/W · R 체크포인트 · M 음소거</span>
+    <span>❤️ 하트 3개 생명력: 시간이 지날수록 빨리 줄어요 · 바나나로 회복 · 떨어지면 하트 1개 소모 후 부활(1개 미만이면 게임 오버)</span>
   </div>
 
   <!-- v8: 하단 홀드 게이지 바 제거 / v9: 고화질 카툰 렌더링·효과음 개선 / v10: 측면 카툰 원숭이·1인 플레이 / v11: 상단 가이드·레일·방향 표시 제거 / v13: 체크포인트 그래픽 숨김 / v14: Stage 1~5를 심리스 통합 Stage 1(고저차·긴장감 리뉴얼) + 구간별 배경 테마 크로스페이드 -->
@@ -131,10 +177,28 @@
       </div>
     </div>
   </div>
+  <!-- ================= 게임 오버 (v15: 생명력 소진) ================= -->
+  <div id="gameover" class="overlay hidden">
+    <div class="lobby-card result-card gameover-card">
+      <div class="trophy">💔</div>
+      <h2>생명력이 다했어요!</h2>
+      <p class="sub" id="gameover-sub">시간이 흐를수록 생명력이 빨리 줄어요. 바나나를 먹어 하트를 채우며 다시 도전해 보세요!</p>
+      <div class="stats">
+        <div class="stat"><span>🗺 진행도</span><b id="gameover-progress">0%</b></div>
+        <div class="stat"><span>🍌 모은 바나나</span><b id="gameover-bananas">0 / 115</b></div>
+        <div class="stat"><span>⏱ 플레이 시간</span><b id="gameover-time">00:00</b></div>
+        <div class="stat"><span>💥 낙하 횟수</span><b id="gameover-falls">0회</b></div>
+      </div>
+      <div class="result-btns">
+        <button id="btn-go-retry" class="btn primary">🔁 다시 도전</button>
+        <button id="btn-go-home" class="btn ghost">🏠 로비로</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261218v14" defer></script>
-<script src="game.js?v=20261218v14" defer></script>
+<script src="engine.js?v=20261218v15" defer></script>
+<script src="game.js?v=20261218v15" defer></script>
 </body>
 </html>

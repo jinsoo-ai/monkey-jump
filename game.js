@@ -1,6 +1,8 @@
 /* =========================================================================
- *  🐒 몽키 점프 v14 — 게임 클라이언트
+ *  🐒 몽키 점프 v15 — 게임 클라이언트
  *  도트(픽셀) 렌더링 · 홀드 점프(완만한 사선 상승 → 사선 아치 낙하) · 턴 교대 · "어이!" · 온라인 동기화
+ *  v15: 하트 3개 생명력 — 상단 HUD에 실시간으로 비워지는 하트 게이지 3칸 · 바나나 회복 반짝임 ·
+ *       하트 1개 미만 위험 맥박 · 시간 가속 감소 · 게임 오버 화면(💔 생명력이 다했어요! + 진행도·바나나·시간 + 🔁 다시 도전 / 🏠 로비로)
  *  v11: 상단 가이드 토스트 제거 · 무빙 발판 공중 레일/방향 화살표 제거
  *  v12: 코드 도형 대신 고퀄 2D 카툰 원숭이 일러스트 스프라이트(assets/monkey_p1.png·monkey_p2.png)로 교체 +
  *       상태별(idle/rise/fall/hang/squash) 모션 연출 · 스프라이트 손 비율에 맞춘 밧줄 연결
@@ -51,12 +53,15 @@
    * ==================================================================== */
   var canvas = $('game');
   var ctx = canvas.getContext('2d');
-  var elLobby = $('lobby'), elWaiting = $('waiting'), elResult = $('result'), elHud = $('hud');
+  var elLobby = $('lobby'), elWaiting = $('waiting'), elResult = $('result'), elHud = $('hud'), elGameOver = $('gameover');
   var elToasts = $('toasts');
   var elNick = $('nickname'), elJoinCode = $('join-code'), elLobbyMsg = $('lobby-msg');
   var elRoomCode = $('room-code'), elInviteLink = $('invite-link'), elCopy = $('btn-copy');
   var elStage = $('hud-stage'), elTime = $('hud-time'), elBananas = $('hud-bananas');
   var elRopeFill = $('hud-rope-fill');
+  // v15: 상단 하트 3개 게이지
+  var elHearts = $('hud-hearts');
+  var heartEls = [], heartClips = [];
   // v8: 하단 홀드 게이지 바(#chargebar) 제거 — DOM이 없어도 오류 없이 동작하도록 참조하지 않는다
   var elBtnMute = $('btn-mute'), elBtnHelp = $('btn-help'), elHelpPop = $('help-pop');
 
@@ -263,6 +268,16 @@
       this.toneEx({ f0: 300, f1: 90, dur: 0.40, type: 'sine', vol: 0.065, atk: 0.012, delay: 0.05 });
       this.noise({ f0: 480, f1: 110, dur: 0.24, vol: 0.038, type: 'lowpass', delay: 0.30 });
     },
+    /* v15: 게임 오버 — 힘없이 가라앉는 아쉬움의 멜로디 */
+    gameOver: function () {
+      var s = [523.3, 440.0, 349.2, 261.6];
+      for (var i = 0; i < s.length; i++) {
+        this.toneEx({ f0: s[i], f1: s[i] * 0.94, dur: 0.30, type: 'triangle', vol: 0.10, atk: 0.008, delay: i * 0.16, lp: 1500, lp1: 700 });
+        this.toneEx({ f0: s[i] * 0.5, dur: 0.34, type: 'sine', vol: 0.06, atk: 0.01, delay: i * 0.16 });
+      }
+      this.toneEx({ f0: 196.0, f1: 130.8, dur: 0.75, type: 'sine', vol: 0.075, atk: 0.02, delay: 0.68 });
+      this.noise({ f0: 900, f1: 180, dur: 0.4, vol: 0.022, type: 'lowpass', delay: 0.64 });
+    },
     /* "어이!" — TTS 파일(eoi.mp3)을 우선 재생, 불가/로드 전/실패 시 Web Audio 2음절 폴백 */
     eoi: function () {
       this.eoiCount++;
@@ -301,7 +316,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261218v14');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261218v15');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -340,7 +355,12 @@
     eoiCount: 0,
     soloOwner: -1,          // v10 1인 플레이: 지금 누른 손가락이 배정된 원숭이 (누를 때마다 한 마리)
     soloDown: false,
-    stageBanner: null       // v11: Stage 클리어/시작 연출 배너 { text, sub, life, max, key }
+    stageBanner: null,      // v11: Stage 클리어/시작 연출 배너 { text, sub, life, max, key }
+    /* v15: 하트 3개 생명력 UI 피드백 */
+    hpShown: null,          // 화면에 표시 중인 생명력(회복 시 부드럽게 차오르도록 보간)
+    heartHealUntil: 0,      // 바나나 회복 반짝임 종료 시각(performance.now)
+    gameOverShown: false,
+    gameOverReason: ''
   };
   var particles = [];
   var floatTexts = [];
@@ -363,7 +383,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261218v14', 'assets/monkey_p2.png?v=20261218v14'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261218v15', 'assets/monkey_p2.png?v=20261218v15'];
   var MONKEY_IMGS = [null, null];
   var MONKEY_IMG_OK = [false, false];
   var IMG_SPR = 66;                              // 256px 스프라이트를 월드에 그리는 한 변(px)
@@ -2061,6 +2081,11 @@
     if (!world) return i === 0 ? 'P1' : 'P2';
     return world.monkeys[i].name || (i === 0 ? 'P1' : 'P2');
   }
+  function initHearts() {
+    if (!elHearts) return;
+    heartEls = Array.prototype.slice.call(elHearts.querySelectorAll('.heart'));
+    heartClips = heartEls.map(function (h) { return h.querySelector('.heart-clip'); });
+  }
   function updateHud() {
     if (!world) return;
     var s = MJ.getStats(world);
@@ -2079,7 +2104,48 @@
       elRopeFill.style.background = tautT < 0.33 ? '#4ade80' : (tautT < 0.66 ? '#fbbf24' : '#ef4444');
       if (elRopeFill.parentNode) elRopeFill.parentNode.style.opacity = tautT > 0.04 ? '0.9' : '0';
     }
+    updateHearts();
     // v8: 하단 홀드 게이지 바 없음 — 추진 중 느낌은 머리 위 ▼·원숭이 자세·흰 궤적·로프 색/진동으로만 전달
+  }
+
+  /* v15: 상단 하트 3개 실시간 게이지 — hp를 1.0 단위 3칸으로 나눠 각 하트를 아래에서부터
+   *  frac만큼 빨갛게 채운다 (hp=2.65 → 하트1 100% · 하트2 100% · 하트3 65%).
+   *  바나나로 회복할 때는 hpShown이 부드럽게 따라 올라가 하트가 차오르는 게 보인다. */
+  var HEART_VB_H = 30;
+  function updateHearts() {
+    if (!elHearts || !heartClips.length) return;
+    var maxHp = CFG.MAX_HP || 3.0;
+    var hp = clamp(world.hp == null ? maxHp : world.hp, 0, maxHp);
+    if (State.hpShown == null) State.hpShown = hp;
+    if (hp > State.hpShown + 0.0005) {
+      State.hpShown = Math.min(hp, State.hpShown + (hp - State.hpShown) * 0.16 + 0.003);
+    } else {
+      State.hpShown = hp;
+    }
+    var shown = State.hpShown;
+    for (var hi = 0; hi < heartClips.length; hi++) {
+      var frac = clamp(shown - hi, 0, 1);
+      var clip = heartClips[hi];
+      if (clip) {
+        var hgt = HEART_VB_H * frac;
+        var hStr = hgt.toFixed(2);
+        var yStr = (HEART_VB_H - hgt).toFixed(2);
+        if (clip.getAttribute('height') !== hStr) clip.setAttribute('height', hStr);
+        if (clip.getAttribute('y') !== yStr) clip.setAttribute('y', yStr);
+      }
+      var he = heartEls[hi];
+      if (he) {
+        var isPart = frac > 0.001 && frac < 0.999;
+        he.classList.toggle('partial', isPart);
+        he.classList.toggle('empty', frac <= 0.001);
+        // 하트 1개 미만(부활 불가 위험)이면 마지막으로 남은 하트(0번째)가 은은하게 맥박
+        he.classList.toggle('danger', hp < 1.0 && hi === 0);
+      }
+    }
+    var hpStr = hp.toFixed(2);
+    if (elHearts.getAttribute('data-hp') !== hpStr) elHearts.setAttribute('data-hp', hpStr);
+    var healing = performance.now() < State.heartHealUntil;
+    if (elHearts.classList.contains('heal') !== healing) elHearts.classList.toggle('heal', healing);
   }
 
   /* ======================================================================
@@ -2099,6 +2165,9 @@
   function enterGame() {
     State.screen = 'game';
     State.resultShown = false;
+    State.gameOverShown = false;
+    State.hpShown = null;
+    State.heartHealUntil = 0;
     State.acc = 0;
     State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
     State.soloOwner = -1; State.soloDown = false;
@@ -2110,6 +2179,7 @@
     elLobby.classList.add('hidden');
     elWaiting.classList.add('hidden');
     elResult.classList.add('hidden');
+    if (elGameOver) elGameOver.classList.add('hidden');
     elHud.classList.remove('hidden');
     if (elHelpPop) elHelpPop.classList.add('hidden');
     updateCamera(0, true);
@@ -2132,6 +2202,7 @@
   function goHome() {
     leaveNet();
     world = null; State.mode = null; State.screen = 'lobby';
+    State.resultShown = false; State.gameOverShown = false; State.hpShown = null; State.heartHealUntil = 0;
     State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
     State.soloOwner = -1; State.soloDown = false;
     State.eoiBubbles.length = 0;
@@ -2141,6 +2212,7 @@
     elHud.classList.add('hidden');
     if (elHelpPop) elHelpPop.classList.add('hidden');
     elResult.classList.add('hidden');
+    if (elGameOver) elGameOver.classList.add('hidden');
     elWaiting.classList.add('hidden');
     elLobby.classList.remove('hidden');
     particles.length = 0; floatTexts.length = 0;
@@ -2187,6 +2259,33 @@
     if (n > total) n = total;
     return n;
   }
+
+  /* v15: 생명력이 다했을 때 게임 오버 화면 — 생명력이 다했어요! + 진행도·바나나·시간 + 다시 도전 / 로비로 */
+  function showGameOver(reason) {
+    if (!world || State.gameOverShown) return;
+    State.gameOverShown = true;
+    State.gameOverReason = reason || 'fell';
+    State.screen = 'gameover';
+    State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
+    var s = MJ.getStats(world);
+    var cps = world.level.checkpoints;
+    var cpDef = cps[world.checkpoint] || cps[0];
+    var pct = Math.round(clamp(cpDef.x / world.level.goal.x, 0, 1) * 100);
+    var elP = $('gameover-progress'), elB = $('gameover-bananas'), elT = $('gameover-time'), elF = $('gameover-falls'), elSub = $('gameover-sub');
+    if (elP) elP.textContent = pct + '%';
+    if (elB) elB.textContent = s.bananas + ' / ' + s.totalBananas;
+    if (elT) elT.textContent = fmtTime(s.time);
+    if (elF) elF.textContent = s.falls + '회';
+    if (elSub) {
+      elSub.textContent = reason === 'drain'
+        ? '시간이 흐를수록 생명력이 빨리 줄어요. 바나나를 먹어 하트를 채우며 다시 도전해 보세요!'
+        : '부활할 하트가 남아 있지 않았어요. 바나나로 하트를 채우며 다시 도전해 보세요!';
+    }
+    if (elGameOver) elGameOver.classList.remove('hidden');
+    Audio.gameOver();
+    State.camShake = Math.max(State.camShake, 14);
+  }
+
   function doRetry(startStage) {
     if (!world) return;
     var stage = normStageNum(startStage);
@@ -2194,12 +2293,15 @@
     if (State.mode === 'solo') {
       MJ.resetRun(world, { stage: stage });
       elResult.classList.add('hidden');
+      if (elGameOver) elGameOver.classList.add('hidden');
       State.squash = [0, 0]; State.wasGround = [true, true];
       State.stageBanner = null;
-      State.screen = 'game'; State.resultShown = false;
+      State.screen = 'game'; State.resultShown = false; State.gameOverShown = false;
+      State.hpShown = null; State.heartHealUntil = 0;
       State.lastTime = performance.now();
       resetTrails();
       updateCamera(0, true);
+      updateHud();
       toast('🔁 다시 도전!', 'gold', 1400);
     } else if (net.role === 'host') {
       hostRestart(stage);
@@ -2212,12 +2314,15 @@
     var stage = normStageNum(startStage);
     MJ.resetRun(world, { stage: stage });
     elResult.classList.add('hidden');
+    if (elGameOver) elGameOver.classList.add('hidden');
     State.squash = [0, 0]; State.wasGround = [true, true];
     State.stageBanner = null;
-    State.screen = 'game'; State.resultShown = false;
+    State.screen = 'game'; State.resultShown = false; State.gameOverShown = false;
+    State.hpShown = null; State.heartHealUntil = 0;
     State.lastTime = performance.now();
     resetTrails();
     updateCamera(0, true);
+    updateHud();
     sendSnapshotNow();
     sendEvt({ type: 'reset', stage: stage });
     toast('🔁 다시 도전!', 'gold', 1400);
@@ -2233,20 +2338,22 @@
   }
 
   function trySoloRespawn() {
-    if (world.respawnCooldown > 0) return;
+    if (world.respawnCooldown > 0 || world.gameOver) return;
     world.respawnCooldown = 0.6;
     MJ.applyRespawn(world, true);
+    if (world.gameOver) return;   // v15: 하트가 1개 미만 → 'gameOver' 이벤트가 게임 오버 화면을 띄운다
     Audio.respawn(); State.camShake = 12;
-    toast('💫 둘 다 떨어졌어요! 체크포인트에서 다시 시작', 'warn', 1900);
+    toast('💔 하트 1개 소모! 체크포인트에서 다시 시작', 'warn', 1900);
   }
   function tryHostRespawn() {
-    if (world.respawnCooldown > 0) return;
+    if (world.respawnCooldown > 0 || world.gameOver) return;
     world.respawnCooldown = 0.6;
     MJ.applyRespawn(world, true);
+    if (world.gameOver) { sendSnapshotNow(); sendEvt({ type: 'gameOver', reason: 'fell' }); return; }
     sendSnapshotNow();
-    sendEvt({ type: 'respawn' });
+    sendEvt({ type: 'respawn', hp: world.hp });
     Audio.respawn(); State.camShake = 12;
-    toast('💫 둘 다 떨어졌어요! 체크포인트에서 다시 시작', 'warn', 1900);
+    toast('💔 하트 1개 소모! 체크포인트에서 다시 시작', 'warn', 1900);
   }
   function requestGuestRespawn() {
     var now = performance.now();
@@ -2305,9 +2412,14 @@
         Audio.banana();
         spawnBurst(e.x, e.y, 10, '#ffe14d');
         addFloatText(e.x, e.y - 18, '+1 🍌', '#ffe14d');
+        // v15: 바나나 회복 피드백 — 하트가 반짝이며 차오른다 (회복이 1% 미만으로 미미하면 문구는 생략)
+        if (e.heal > 0) {
+          State.heartHealUntil = performance.now() + 520;
+          if (e.heal >= 0.01) addFloatText(e.x, e.y - 40, '❤️ +' + Math.round(e.heal * 100) + '%', '#ff8fa3');
+        }
         if (online) {
           if (net.role === 'guest') sendClaim({ kind: 'banana', id: e.id, by: State.localIndex, sg: world.stage });
-          else sendEvt({ type: 'banana', id: e.id, x: e.x, y: e.y, by: State.localIndex });
+          else sendEvt({ type: 'banana', id: e.id, x: e.x, y: e.y, by: State.localIndex, heal: e.heal });
         }
         break;
       case 'hang':
@@ -2369,6 +2481,11 @@
           showResult();
         }
         break;
+      case 'gameOver':
+        // v15: 생명력 소진(시간 감소 또는 부활 불가 추락) → 게임 오버 화면
+        showGameOver(e.reason || 'fell');
+        if (isHost && online) { sendSnapshotNow(); sendEvt({ type: 'gameOver', reason: e.reason || 'fell' }); }
+        break;
       case 'start':
         if (online && net.role === 'guest') sendClaim({ kind: 'start' });
         break;
@@ -2376,13 +2493,13 @@
         Audio.respawn(); State.camShake = 10;
         resetTrails();
         updateCamera(0, true);
-        toast('💫 체크포인트에서 다시 시작!', '', 1500);
+        toast('💔 하트 1개 소모! 체크포인트에서 다시 시작!', '', 1500);
         break;
       case 'respawn':
         Audio.respawn(); State.camShake = 10;
         resetTrails();
         updateCamera(0, true);
-        toast('💫 둘 다 떨어졌어요! 체크포인트에서 다시 시작', 'warn', 1900);
+        toast('💔 하트 1개 소모! 체크포인트에서 다시 시작', 'warn', 1900);
         break;
       case 'reset':
         resetTrails();
@@ -2668,6 +2785,18 @@
       State.lastTime = performance.now();
       updateCamera(0, true);
     }
+    // v15: 게스트 게임 오버 — 호스트 권위 스냅샷의 gameOver(go)를 따라 화면을 띄우고, 해제 시 되돌린다
+    if (world.gameOver && State.screen === 'game' && !State.gameOverShown) {
+      showGameOver(snap.gr || State.gameOverReason || 'fell');
+    }
+    if (!world.gameOver && State.screen === 'gameover') {
+      if (elGameOver) elGameOver.classList.add('hidden');
+      State.gameOverShown = false;
+      State.screen = 'game';
+      State.hpShown = null;
+      State.lastTime = performance.now();
+      updateCamera(0, true);
+    }
   }
 
   function onClaim(p) {
@@ -2677,7 +2806,10 @@
       var bn = world.bananas[p.id];
       if (bn && !bn.taken) {
         bn.taken = true; world.bananaSet.add(world.stage + ':' + bn.id);
+        // v15: 게스트가 주운 바나나도 호스트 월드 생명력을 회복
+        var heal = MJ.bananaHeal(world);
         sendEvt({ type: 'banana', id: bn.id, x: bn.x, y: bn.y, by: p.by, sg: world.stage });
+        if (heal > 0) State.heartHealUntil = performance.now() + 520;
       }
     } else if (p.kind === 'rescue') {
       world.rescues += 1;
@@ -2687,7 +2819,7 @@
     } else if (p.kind === 'start') {
       if (!world.started) { world.started = true; world.startAt = world.time; sendSnapshotNow(); }
     } else if (p.kind === 'restart') {
-      if (State.screen === 'result' || world.cleared) hostRestart(p.stage);
+      if (State.screen === 'result' || State.screen === 'gameover' || world.cleared || world.gameOver) hostRestart(p.stage);
     }
   }
 
@@ -2716,6 +2848,7 @@
         if (e.by === State.localIndex) break;
         Audio.banana();
         if (e.x != null) { spawnBurst(e.x, e.y, 10, '#ffe14d'); addFloatText(e.x, e.y - 18, '+1 🍌', '#ffe14d'); }
+        if (e.heal > 0) State.heartHealUntil = performance.now() + 520;
         break;
       case 'rescue':
         Audio.rescue();
@@ -2728,7 +2861,7 @@
       case 'respawn':
         Audio.respawn(); State.camShake = 10;
         resetTrails();
-        toast('💫 둘 다 떨어졌어요! 체크포인트에서 다시 시작', 'warn', 1900);
+        toast('💔 하트 1개 소모! 체크포인트에서 다시 시작', 'warn', 1900);
         break;
       case 'reset':
         resetTrails();
@@ -2775,7 +2908,7 @@
       return;
     }
     if (State.screen !== 'game') {
-      if (e.code === 'Enter' && State.screen === 'result') { doRetry(); }
+      if (e.code === 'Enter' && (State.screen === 'result' || State.screen === 'gameover')) { doRetry(1); }
       return;
     }
     switch (e.code) {
@@ -2857,6 +2990,10 @@
   $('btn-leave').addEventListener('click', function () { Audio.click(); goHome(); });
   $('btn-retry').addEventListener('click', function () { doRetry(1); });
   $('btn-home').addEventListener('click', function () { Audio.click(); goHome(); });
+  // v15: 게임 오버 화면 버튼
+  var elBtnGoRetry = $('btn-go-retry'), elBtnGoHome = $('btn-go-home');
+  if (elBtnGoRetry) elBtnGoRetry.addEventListener('click', function () { doRetry(1); });
+  if (elBtnGoHome) elBtnGoHome.addEventListener('click', function () { Audio.click(); goHome(); });
 
   /* ======================================================================
    *  메인 루프
@@ -3010,12 +3147,13 @@
       }
       if (steps >= 5) State.acc = 0;
       updateHud();
-      if (State.screen === 'result') { updateParticles(dt); }
-    } else if (State.screen === 'result' && world) {
+      if (State.screen === 'result' || State.screen === 'gameover') { updateParticles(dt); }
+    } else if ((State.screen === 'result' || State.screen === 'gameover') && world) {
       State.acc += dt;
       var s2 = 0;
       while (State.acc >= CFG.STEP && s2 < 3) { State.acc -= CFG.STEP; s2++; updateParticles(CFG.STEP); }
       updateCamera(dt, false);
+      updateHearts();
     } else if (State.acc !== 0) State.acc = 0;
     render(now);
   }
@@ -3028,6 +3166,7 @@
     buildSprites();
     loadMonkeyImages();
     initEoiAudio();
+    initHearts();
     try {
       var savedNick = localStorage.getItem('mj_nick');
       if (savedNick) elNick.value = savedNick;
@@ -3070,6 +3209,7 @@
     startPractice: startSolo,   // 구 별칭 (테스트 호환)
     goHome: goHome,
     showResult: showResult,
+    showGameOver: showGameOver,
     showEoi: showEoi,
     doRetry: doRetry,
     showStageBanner: showStageBanner,

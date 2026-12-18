@@ -1,6 +1,17 @@
 /* =========================================================================
- *  🐒 몽키 점프 v14 — 게임 엔진 (홀드 점프 · 완만한 사선 상승/사선 낙하 · 턴 교대 · "어이!" · 고무줄 탄성 물리 · AI)
+ *  🐒 몽키 점프 v15 — 게임 엔진 (홀드 점프 · 완만한 사선 상승/사선 낙하 · 턴 교대 · "어이!" · 고무줄 탄성 물리 · AI · 하트 3개 생명력)
  *  DOM 비의존 순수 로직. 브라우저와 헤드리스 테스트(QuickJS)에서 함께 쓴다.
+ *
+ *  v15 핵심 — 생명력(하트 3개) 시스템
+ *   - world.hp = 3.0 (MAX_HP = 3.0, 하트 1칸 = 1.0).
+ *   - 게임이 진행 중일 때(시작 후 · 클리어/게임오버 전) 매 프레임 dt만큼 생명력이 줄고,
+ *     시간이 지날수록 감소 속도가 가속한다: drainRate(t) = BASE_DRAIN * (1 + 0.0045 * t).
+ *     (BASE_DRAIN 0.0022/초 → 2분에 0.335 소모로 초반 여유, 5분 2.35배, 10분 3.7배 ≈ 2분에 1하트)
+ *   - 바나나를 먹으면 현재 drainRate에 비례해 회복: heal = clamp(drainRate * 14, 0.035, 0.18) (최대 3.0 캡).
+ *   - 두 원숭이가 모두 추락해 부활(applyRespawn)할 때 하트 1개(1.0)를 소모하며,
+ *     남은 하트가 1개 미만(hp < 1.0)이면 부활 불가 → world.gameOver = true.
+ *   - 시간 경과로 hp <= 0이 되어도 즉시 게임 오버(world.hp = 0, world.gameOver = true).
+ *   - makeSnapshot()에 hp·go(gameOver)·dr(drainRate)를 실어 호스트 권위로 게스트에 동기화.
  *
  *  v14 핵심
  *   - Stage 1~5를 비슷한 반복 구간 없이 하나의 심리스한 Stage 1('빛깔 정글 대장정')로 통합.
@@ -104,7 +115,16 @@
     STEP: 1 / 60,
 
     /* ── v11: 멀티 스테이지 ─────────────────────────────── */
-    STAGE_CLEAR_TIME: 1.6      // Stage 클리어 연출(클리어 배너) 후 다음 Stage로 자동 전환까지(초)
+    STAGE_CLEAR_TIME: 1.6,     // Stage 클리어 연출(클리어 배너) 후 다음 Stage로 자동 전환까지(초)
+
+    /* ── v15: 생명력(하트 3개) ──────────────────────────── */
+    MAX_HP: 3.0,               // 최대·초기 생명력 (하트 1칸 = 1.0)
+    HP_BASE_DRAIN: 0.0022,     // 시작 시 초당 감소량(/초) ≈ 7.5분에 1하트
+    HP_DRAIN_ACCEL: 0.0045,    // 시간 가속 계수: drainRate(t) = BASE * (1 + 0.0045 * t) — 5분 2.35배, 10분 3.7배
+    HP_HEAL_RATE_SEC: 14,      // 바나나 회복량 = 현재 drainRate × 14초 분량
+    HP_HEAL_MIN: 0.035,        // 초반 최소 회복량
+    HP_HEAL_MAX: 0.18,         // 최대 회복량 캡
+    HP_REVIVE_COST: 1.0        // 부활 1회에 소모하는 하트
   };
 
   /* ---------------------------------------------------------------------
@@ -287,6 +307,12 @@
       fellLatch: false,
       lastCheckpointTime: 0,
       lastDt: CFG.STEP,
+      /* v15: 생명력(하트 3개) 상태 */
+      hp: CFG.MAX_HP,
+      maxHp: CFG.MAX_HP,
+      drainRate: CFG.HP_BASE_DRAIN,
+      gameOver: false,
+      gameOverReason: '',
       /* 홀드 / 턴 상태 */
       lastJumper: 1,                              // 1 → P1부터 시작
       jumpCount: 0,
@@ -362,6 +388,13 @@
     world.rescues = 0;
     world.falls = 0;
     world.jumpCount = 0;
+    /* v15: 생명력·게임오버 초기화 */
+    world.hp = CFG.MAX_HP;
+    world.maxHp = CFG.MAX_HP;
+    world.drainRate = CFG.HP_BASE_DRAIN;
+    world.gameOver = false;
+    world.gameOverReason = '';
+    world.respawnCooldown = 0;
     world.startStage = stage;
     world.bananaSet = new Set();
     world.ai = createAI();
@@ -370,11 +403,38 @@
     resetPositions(world, 0);
   }
 
+  /* v15: 드레인 감소 속도(초당) — 플레이 경과 시간 t(초)에 따라 가속 */
+  function drainRateAt(t) {
+    t = Math.max(0, t || 0);
+    return CFG.HP_BASE_DRAIN * (1 + CFG.HP_DRAIN_ACCEL * t);
+  }
+  /* v15: 바나나 1개 회복 — 현재 drainRate의 일정 시간(14초) 분량, 0.035~0.18 클램프, 최대 3.0 캡 */
+  function bananaHeal(world) {
+    if (!world || world.gameOver) return 0;
+    var dr = (typeof world.drainRate === 'number' && world.drainRate > 0) ? world.drainRate : CFG.HP_BASE_DRAIN;
+    var heal = Math.max(CFG.HP_HEAL_MIN, Math.min(CFG.HP_HEAL_MAX, dr * CFG.HP_HEAL_RATE_SEC));
+    var before = world.hp == null ? CFG.MAX_HP : world.hp;
+    if (before >= CFG.MAX_HP) { world.hp = CFG.MAX_HP; return 0; }
+    world.hp = Math.min(CFG.MAX_HP, before + heal);
+    return world.hp - before;
+  }
+
   function applyRespawn(world, countFall) {
-    world.epoch += 1;
+    if (!world || world.gameOver) return;
     if (countFall !== false) world.falls += 1;
-    resetPositions(world, world.checkpoint);
-    world.events.push({ type: 'respawn' });
+    // v15: 부활에 하트 1개 소모 — 남은 하트가 1개 미만이면 부활 불가 → 게임 오버
+    if (world.hp >= CFG.HP_REVIVE_COST) {
+      world.hp = Math.max(0, world.hp - CFG.HP_REVIVE_COST);
+      world.epoch += 1;
+      resetPositions(world, world.checkpoint);
+      world.respawnCooldown = 0.6;
+      world.events.push({ type: 'respawn', hp: world.hp, spent: CFG.HP_REVIVE_COST });
+    } else {
+      world.hp = Math.max(0, world.hp);
+      world.gameOver = true;
+      world.gameOverReason = 'fell';
+      world.events.push({ type: 'gameOver', reason: 'fell' });
+    }
   }
 
   /* 호스트 권위 스냅샷을 게스트 월드에 반영 */
@@ -414,6 +474,11 @@
     }
     world.cleared = !!snap.c;
     if (snap.c) world.finishedTime = snap.ft;
+    // v15: 호스트 권위 생명력·게임오버·감소 속도 동기화
+    if (typeof snap.hp === 'number') world.hp = Math.max(0, Math.min(CFG.MAX_HP, snap.hp));
+    if (typeof snap.dr === 'number') world.drainRate = snap.dr;
+    if (snap.go != null) world.gameOver = !!snap.go;
+    if (snap.gr) world.gameOverReason = snap.gr;
     // 턴 동기화(점프 카운터 기준 — 오래된 스냅샷이 최신 턴을 덮지 않게)
     if (typeof snap.jc === 'number') {
       if (epochChanged || snap.jc > world.jumpCount) {
@@ -483,6 +548,9 @@
     var monkeys = world.monkeys;
     var i, m;
 
+    // v15: 게임 오버 이후에는 세계를 그대로 얼린다
+    if (world.gameOver) return world;
+
     // v11: Stage 클리어 연출 중에는 잠시 정지 — 배너가 끝나면 자동으로 다음 Stage로 전환
     if (world.stageClearTimer > 0) {
       world.stageClearTimer -= dt;
@@ -495,6 +563,22 @@
 
     world.time += dt;
     if (world.respawnCooldown > 0) world.respawnCooldown -= dt;
+
+    // ── v15: 생명력(하트) 시간 경과 감소 + 가속 ────────────────────────
+    //    로비(시작 전)·클리어·게임오버 중에는 줄지 않는다.
+    //    drainRate(t) = BASE * (1 + 0.0045 * t), t = 게임 시작 후 경과 시간(초)
+    var elapsed = world.started ? Math.max(0, world.time - world.startAt) : 0;
+    world.drainRate = drainRateAt(elapsed);
+    if (world.started && !world.cleared && !world.stageCleared) {
+      world.hp -= world.drainRate * dt;
+      if (world.hp <= 0) {
+        world.hp = 0;
+        world.gameOver = true;
+        world.gameOverReason = 'drain';
+        world.events.push({ type: 'gameOver', reason: 'drain' });
+        return world;
+      }
+    }
 
     updatePlatforms(world);
     world.turnOwner = computeTurn(world);
@@ -1002,7 +1086,9 @@
         if (dx * dx + dy * dy < 30 * 30) {
           bn.taken = true;
           world.bananaSet.add(world.stage + ':' + bn.id);
-          ev.push({ type: 'banana', id: bn.id, idx: i, x: bn.x, y: bn.y });
+          // v15: 바나나 1개 = 현재 감소 속도에 비례한 생명력 회복 (이미 가득이면 3.0 유지)
+          var heal = bananaHeal(world);
+          ev.push({ type: 'banana', id: bn.id, idx: i, x: bn.x, y: bn.y, heal: heal });
           break;
         }
       }
@@ -1437,7 +1523,11 @@
       stage: world.stage || 1,
       totalStages: STAGES.length,
       stageName: lv.name,
-      cleared: world.cleared
+      cleared: world.cleared,
+      hp: world.hp == null ? CFG.MAX_HP : world.hp,
+      maxHp: CFG.MAX_HP,
+      drainRate: world.drainRate || CFG.HP_BASE_DRAIN,
+      gameOver: !!world.gameOver
     };
   }
 
@@ -1457,6 +1547,10 @@
       jc: world.jumpCount,
       sg: world.stage,                // v11: 현재 스테이지
       ss: world.startStage || 1,      // v11: 이번 판의 시작 스테이지
+      hp: Math.round((world.hp == null ? CFG.MAX_HP : world.hp) * 10000) / 10000,   // v15: 생명력(하트 3칸)
+      go: world.gameOver ? 1 : 0,     // v15: 게임 오버 여부
+      gr: world.gameOver ? (world.gameOverReason || 'fell') : undefined,  // v15: 게임 오버 사유('drain' | 'fell')
+      dr: Math.round((world.drainRate || CFG.HP_BASE_DRAIN) * 100000) / 100000,      // v15: 현재 초당 감소 속도
       authoritative: true             // v13: 호스트 권위 스냅샷(같은 jumpCount에서도 lastJumper(구출 후 턴 포함)를 반영)
     };
   }
@@ -1525,6 +1619,8 @@
     isEligible: isEligible,
     launchVelocity: launchVelocity,
     getStats: getStats,
+    drainRateAt: drainRateAt,
+    bananaHeal: bananaHeal,
     supportNear: supportNear,
     platformUnderFoot: platformUnderFoot,
     jumpReach: jumpReach,
