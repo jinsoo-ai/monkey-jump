@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<title>🐒 몽키 점프 — 2인 협동 정글 점프</title>
+<meta name="description" content="탄성 줄로 이어진 두 원숭이의 2인 온라인 협동 정글 점프 게임! 앞서면 −10%, 뒤처지면 +10%. 줄을 늘려 슬링샷으로 날아가고, 떨어진 친구는 구해주세요.">
+<meta name="theme-color" content="#0d3323">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="몽키 점프">
+<meta property="og:title" content="🐒 몽키 점프 — 둘이서 줄 하나로!">
+<meta property="og:description" content="탄성 줄로 이어진 두 원숭이의 2인 협동 정글 점프 게임. 앞서면 −10%, 뒤처지면 +10%! 줄 탄성 슬링샷과 서로 구하기로 함께 클리어해 보세요.">
+<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://jinsoo-ai.github.io/monkey-jump/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="🐒 몽키 점프 — 2인 협동 정글 점프">
+<meta name="twitter:description" content="탄성 줄로 이어진 두 원숭이의 2인 협동 정글 점프 게임!">
+<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="몽키 점프 게임 화면"></canvas>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div class="hud-group left">
+      <div class="pchip p1"><i></i><span class="pname" id="hud-p1-name">P1</span><span class="boost even" id="hud-p1-boost">100%</span></div>
+      <div class="pchip p2"><i></i><span class="pname" id="hud-p2-name">P2</span><span class="boost even" id="hud-p2-boost">100%</span></div>
+    </div>
+    <div class="hud-group center">
+      <div class="hud-line">
+        <span class="hud-pill">🚩 <b id="hud-cp">0/5</b></span>
+        <span class="hud-pill timer" id="hud-time">00:00</span>
+        <span class="hud-pill">🍌 <b id="hud-bananas">0</b>/<span id="hud-bananas-total">54</span></span>
+        <span class="hud-pill">🎉 <b id="hud-rescues">0</b></span>
+      </div>
+      <div class="rope-wrap">
+        <div class="rope-head"><span>🪢 줄 장력</span><b id="hud-rope-pct">0%</b></div>
+        <div class="rope-bar"><div id="hud-rope-fill" class="rope-fill"></div></div>
+      </div>
+    </div>
+    <div class="hud-group right">
+      <button id="btn-mute" class="icon-btn" title="소리 켜기/끄기" aria-label="소리 켜기/끄기">🔊</button>
+      <button id="btn-leave" class="icon-btn" title="나가기" aria-label="나가기">✕</button>
+    </div>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+
+  <!-- ================= 모바일 터치 컨트롤 ================= -->
+  <div id="touch" class="hidden">
+    <div class="touch-left">
+      <button class="tbtn" id="btn-left" aria-label="왼쪽 이동">◀</button>
+      <button class="tbtn" id="btn-right" aria-label="오른쪽 이동">▶</button>
+    </div>
+    <button class="tbtn jump" id="btn-jump" aria-label="점프">점프</button>
+  </div>
+
+  <!-- ================= 로비 ================= -->
+  <div id="lobby" class="overlay">
+    <div class="lobby-card">
+      <div class="logo">🐒</div>
+      <h1>몽키 점프</h1>
+      <p class="tagline">탄성 줄로 이어진 두 원숭이의 <b>2인 협동</b> 정글 점프!</p>
+
+      <div class="howto">
+        <div class="how"><span>🏃</span><div><b>앞선 원숭이 −10%</b><small>줄에 끌려 점프력이 줄어요</small></div></div>
+        <div class="how"><span>🚀</span><div><b>뒤처진 원숭이 +10%</b><small>줄이 끌어줘 더 높이!</small></div></div>
+        <div class="how"><span>🪢</span><div><b>슬링샷 반동</b><small>줄이 팽팽할 때 점프 = 탄성 튕김</small></div></div>
+        <div class="how"><span>🧗</span><div><b>서로 구하기</b><small>떨어진 친구는 줄에 매달려요</small></div></div>
+      </div>
+
+      <label class="field">
+        <span>닉네임</span>
+        <input id="nickname" type="text" maxlength="10" placeholder="예: 몽키왕" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+
+      <button id="btn-practice" class="btn primary big">🤖 혼자 연습하기 <small>(AI 파트너)</small></button>
+
+      <div class="online-row">
+        <button id="btn-create" class="btn accent">🎮 방 만들기</button>
+        <div class="join-box">
+          <input id="join-code" type="text" maxlength="4" placeholder="코드 4자리" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="방 코드">
+          <button id="btn-join" class="btn">참가</button>
+        </div>
+      </div>
+      <div id="lobby-msg" class="msg"></div>
+      <div class="controls-hint">PC: ← → 또는 A/D 이동 · Space/↑/W 점프 · R 체크포인트 복귀 · M 음소거<br>모바일: 하단 ◀ ▶ / 점프 버튼 (이동하면서 점프 가능)</div>
+    </div>
+  </div>
+
+  <!-- ================= 방 대기 ================= -->
+  <div id="waiting" class="overlay hidden">
+    <div class="lobby-card waiting-card">
+      <div class="logo" style="font-size:30px">🪢</div>
+      <h2>친구를 기다리는 중…</h2>
+      <div class="room-code" id="room-code">ABCD</div>
+      <p>방 코드를 알려주거나, 아래 초대 링크를 복사해 보내세요.<br>친구가 들어오면 바로 게임이 시작돼요!</p>
+      <div class="link-row">
+        <input id="invite-link" type="text" readonly aria-label="초대 링크">
+        <button id="btn-copy" class="btn accent">복사</button>
+      </div>
+      <div class="spinner"></div>
+      <button id="btn-cancel-wait" class="btn ghost">취소</button>
+    </div>
+  </div>
+
+  <!-- ================= 결과 ================= -->
+  <div id="result" class="overlay hidden">
+    <div class="lobby-card result-card">
+      <div class="trophy">🏆</div>
+      <h2>클리어!</h2>
+      <p class="sub" id="result-sub">둘의 호흡이 완벽했어요!</p>
+      <div class="stats">
+        <div class="stat"><span>⏱ 클리어 시간</span><b id="result-time">00:00.0</b></div>
+        <div class="stat"><span>🍌 모은 바나나</span><b id="result-bananas">0 / 54</b></div>
+        <div class="stat"><span>🎉 구출 횟수</span><b id="result-rescues">0</b></div>
+        <div class="stat"><span>💥 낙하 횟수</span><b id="result-falls">0</b></div>
+      </div>
+      <div id="result-rank" class="rank"></div>
+      <div class="result-btns">
+        <button id="btn-retry" class="btn primary">🔁 다시 도전</button>
+        <button id="btn-home" class="btn ghost">🏠 로비로</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="engine.js" defer></script>
+<script src="game.js" defer></script>
+</body>
+</html>
