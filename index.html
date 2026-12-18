@@ -4,23 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>🐒 몽키 점프 — 누르면 바로 점프! 홀드 추진 2인 협동 게임</title>
-<meta name="description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리 날아가는 원버튼 2인 협동 정글 점프 게임. 5개 스테이지를 번갈아 점프하고, 고무줄 탄성으로 떨어진 친구를 구해주세요!">
+<meta name="description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리 날아가는 원버튼 2인 협동 정글 점프 게임. 가을 숲에서 황금 구름 정상까지 이어지는 다섯 빛깔 대장정을 번갈아 점프하고, 고무줄 탄성으로 떨어진 친구를 구해주세요!">
 <meta name="theme-color" content="#ffdca4">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="몽키 점프">
 <meta property="og:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
-<meta property="og:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 번갈아 점프하고, 고무줄 탄성으로 친구를 구해주세요.">
+<meta property="og:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정을 번갈아 점프하고, 고무줄 탄성으로 친구를 구해주세요.">
 <meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://jinsoo-ai.github.io/monkey-jump/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
-<meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임.">
+<meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
 <meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="eoi.mp3?v=20261218v13" as="audio">
-<link rel="stylesheet" href="style.css?v=20261218v13">
+<link rel="preload" href="eoi.mp3?v=20261218v14" as="audio">
+<link rel="stylesheet" href="style.css?v=20261218v14">
 </head>
 <body>
 <div id="app">
@@ -35,7 +35,7 @@
     <div class="hud-center">
       <div id="hud-stage" class="hud-big">1</div>
       <div class="hud-sub">
-        <span id="hud-bananas">0/187</span>
+        <span id="hud-bananas">0/115</span>
         <span class="sep">·</span>
         <span id="hud-time">00:00</span>
       </div>
@@ -51,11 +51,11 @@
     <b>화면 아무 곳이나 누르면 점프!</b>
     <span>길게 누르면 완만한 사선 상승, 떼면 앞으로 사선 하강 · 줄이 팽팽하면 탄성으로 튕겨요</span>
     <span>🐵 1인 플레이: 손을 떼면 턴이 넘어가 P1·P2를 내가 번갈아 조작</span>
-    <span>번갈아 점프 · 매달리면 다른 원숭이 점프로 구출 · Stage 1~5 (안개 청록 숲·별빛 밤 숲·황금 구름 정상)</span>
+    <span>번갈아 점프 · 매달리면 다른 원숭이 점프로 구출 · Stage 1 (가을→황혼→청록→별빛→황금, 다섯 구간이 하나로 이어진 대장정)</span>
     <span>PC: Space/↑/W · R 체크포인트 · M 음소거</span>
   </div>
 
-  <!-- v8: 하단 홀드 게이지 바 제거 / v9: 고화질 카툰 렌더링·카메라 Y 고정·효과음 개선 / v10: 측면 카툰 원숭이·1인 플레이 / v11: 상단 가이드·레일·방향 표시 제거, 멀티 스테이지 / v13: 체크포인트 그래픽 숨김 · Stage 1~5 확장 · STAGE n CLEAR! 배너 -->
+  <!-- v8: 하단 홀드 게이지 바 제거 / v9: 고화질 카툰 렌더링·효과음 개선 / v10: 측면 카툰 원숭이·1인 플레이 / v11: 상단 가이드·레일·방향 표시 제거 / v13: 체크포인트 그래픽 숨김 / v14: Stage 1~5를 심리스 통합 Stage 1(고저차·긴장감 리뉴얼) + 구간별 배경 테마 크로스페이드 -->
 
   <div id="toasts" aria-live="polite"></div>
 
@@ -120,14 +120,13 @@
       <p class="sub" id="result-sub">둘의 호흡이 완벽했어요!</p>
       <div class="stats">
         <div class="stat"><span>⏱ 클리어 시간</span><b id="result-time">00:00.0</b></div>
-        <div class="stat"><span>🍌 모은 바나나</span><b id="result-bananas">0 / 187</b></div>
+        <div class="stat"><span>🍌 모은 바나나</span><b id="result-bananas">0 / 115</b></div>
         <div class="stat"><span>🎉 구출 횟수</span><b id="result-rescues">0</b></div>
         <div class="stat"><span>💥 낙하 횟수</span><b id="result-falls">0</b></div>
       </div>
       <div id="result-rank" class="rank"></div>
       <div class="result-btns">
-        <button id="btn-retry" class="btn primary">🔁 Stage 1부터</button>
-        <button id="btn-retry-s2" class="btn accent">⏭ Stage 5 재도전</button>
+        <button id="btn-retry" class="btn primary">🔁 다시 도전</button>
         <button id="btn-home" class="btn ghost">🏠 로비로</button>
       </div>
     </div>
@@ -135,7 +134,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261218v13" defer></script>
-<script src="game.js?v=20261218v13" defer></script>
+<script src="engine.js?v=20261218v14" defer></script>
+<script src="game.js?v=20261218v14" defer></script>
 </body>
 </html>

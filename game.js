@@ -1,13 +1,14 @@
 /* =========================================================================
- *  🐒 몽키 점프 v13 — 게임 클라이언트
+ *  🐒 몽키 점프 v14 — 게임 클라이언트
  *  도트(픽셀) 렌더링 · 홀드 점프(완만한 사선 상승 → 사선 아치 낙하) · 턴 교대 · "어이!" · 온라인 동기화
- *  v11: 상단 가이드 토스트 제거 · 무빙 발판 공중 레일/방향 화살표 제거 ·
- *       Stage 1(가을 낮 숲) → Stage 2(황혼 노을 숲) 멀티 스테이지 & 새 맵
+ *  v11: 상단 가이드 토스트 제거 · 무빙 발판 공중 레일/방향 화살표 제거
  *  v12: 코드 도형 대신 고퀄 2D 카툰 원숭이 일러스트 스프라이트(assets/monkey_p1.png·monkey_p2.png)로 교체 +
  *       상태별(idle/rise/fall/hang/squash) 모션 연출 · 스프라이트 손 비율에 맞춘 밧줄 연결
- *  v13: 체크포인트 깃발·안내 그래픽·토스트 숨김(도달/부활 설정은 그대로 조용히 저장) ·
- *       Stage 1~5 확장(안개 청록 숲·별빛 밤 숲·황금 구름 정상 테마 추가) · STAGE n CLEAR! 동적 배너 ·
- *       최종 클리어 결과 화면 'Stage 1부터 / Stage 5 재도전 / 로비로'
+ *  v13: 체크포인트 깃발·안내 그래픽·토스트 숨김(도달/부활 설정은 그대로 조용히 저장) · STAGE n CLEAR! 배너
+ *  v14: Stage 1~5를 하나의 심리스 Stage 1('빛깔 정글 대장정')로 통합 — X 진행률에 따라
+ *       가을(autumn)·황혼(dusk)·청록(mist)·밤(night)·황금(golden) 배경 테마가 경계 부근에서 끊김 없이 크로스페이드(색상 보간) ·
+ *       고저차 큰 맵에 맞춘 지면 기준 부드러운 cam.y 추적(공중 점프 출렁임 0) ·
+ *       결과 화면 '🔁 다시 도전 / 🏠 로비로' 정리
  * ========================================================================= */
 (function () {
   'use strict';
@@ -300,7 +301,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261218v13');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261218v14');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -362,7 +363,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261218v13', 'assets/monkey_p2.png?v=20261218v13'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261218v14', 'assets/monkey_p2.png?v=20261218v14'];
   var MONKEY_IMGS = [null, null];
   var MONKEY_IMG_OK = [false, false];
   var IMG_SPR = 66;                              // 256px 스프라이트를 월드에 그리는 한 변(px)
@@ -721,56 +722,79 @@
   }
 
   /* ======================================================================
-   *  카메라 — v9: 세로(Y)는 스테이지 높이에 고정, 가로(X)만 매끄럽게 스크롤
-   *   - 점프·하강·매달림 등 원숭이가 공중에 뜬 동안에는 camY가 절대 움직이지 않는다.
-   *   - 착지해 있을 때만(아주 큰 높이 변화) 시정수 1.6초·최대 26px/s로 아주 느리게 보정.
-   *   - 기본 지면/발판 윗선은 화면 아래 1/3 선(화면 높이의 66% 지점)에 안정적으로 고정.
+   *  카메라 — v14: 고저차 큰 통합 맵에 맞춘 '지면(발판) 기준' 부드러운 Y 추적 + 매끄러운 X 스크롤
+   *   - 세로(Y) 목표는 원숭이 중심이 아니라 '원숭이 발밑 발판의 높이'다.
+   *     → 같은 발판 위 점프 중에는 목표가 변하지 않으므로 camY 출렁임(멀미) 0.
+   *     → 더 높은 발판으로 건너뛰거나 낙하할 때만 목표가 바뀌고, 지수 스무딩(시정수 0.30s) +
+   *       속도 상한(상승 520px/s · 하강 820px/s)으로 부드럽게 따라간다.
+   *   - 기본 지면/발판 윗선은 화면 아래 1/3 선(화면 높이의 66% 지점)에 놓인다.
    * ==================================================================== */
-  var GROUND_REF = 520;        // 기본 지면 높이(스테이지 기준선)
+  var GROUND_REF = 540;        // 기본 지면 높이(통합 Stage 1 출발 지면)
   var CAM_Y_FRAC = 0.66;       // 발판 윗선이 놓이는 화면 세로 비율(위에서부터 66% = 아래 1/3 선 부근)
 
   function camYForAnchor(anchor) {
     return anchor - view.h * CAM_Y_FRAC;
   }
+
+  /* v14: 화면 초점 원숭이의 '발밑 지면' 높이.
+   *  - 착지해 있으면 딛고 있는 발판 윗면 y.
+   *  - 공중이면 원숭이 바로 아래(가로 범위가 겹치는)에 있는 가장 가까운 발판의 윗면 y.
+   *    (올라가는 점프 중에는 출발 발판이 그대로 잡혀 목표가 변하지 않고, 더 높은 발판 위로
+   *     넘어가거나 낙하하며 아래 발판 위로 들어설 때만 목표가 바뀐다.)
+   *  - 매달림이거나 아래에 발판이 전혀 없으면 null. */
+  function platformBelowY(m) {
+    var lv = curLevel();
+    if (m.onGround && m.standingPlat >= 0) {
+      var sp = lv.platforms[m.standingPlat];
+      if (sp) return sp.y;
+    }
+    if (m.hanging) return null;
+    var feet = m.y + m.halfH;
+    var best = null;
+    for (var k = 0; k < lv.platforms.length; k++) {
+      var q = lv.platforms[k];
+      if (m.x + m.halfW > q.x && m.x - m.halfW < q.x + q.w) {
+        if (q.y >= feet - 4) { if (best == null || q.y < best) best = q.y; }
+      }
+    }
+    return best;
+  }
+
+  /* 화면 초점 원숭이 (1인: 앞선 주자 / 온라인: 내 원숭이) */
+  function focusMonkey() {
+    if (!world) return null;
+    if (State.mode === 'online') return world.monkeys[State.localIndex === 1 ? 1 : 0];
+    var a = world.monkeys[0], b = world.monkeys[1];
+    return a.x >= b.x ? a : b;
+  }
+
   /* 현재 카메라 세로 기준(anchor)이 가야 할 발판 높이.
-   * 착지한 원숭이가 딛고 있는 발판만 사용한다 — 점프 중에는 아무도 착지해 있지 않아 null(=> 동결). */
+   *  - 초점 원숭이의 발밑 지면 → 없으면 파트너의 발밑 지면 → 둘 다 없으면 null(이전 값 유지).
+   *  - 한 명이 매달려 있으면 화면을 조금 더 내려 둘 다 보이게 한다(매달린 원숭이 y - 110). */
   function stageAnchorTarget() {
     if (!world) return GROUND_REF;
-    var a = world.monkeys[0], b = world.monkeys[1];
-    var ys = [], n = 0;
+    var fm = focusMonkey();
+    var om = world.monkeys[0] === fm ? world.monkeys[1] : world.monkeys[0];
+    var fy = platformBelowY(fm);
+    if (fy == null) fy = platformBelowY(om);
+    if (fy == null) return null;
     for (var i = 0; i < 2; i++) {
       var m = world.monkeys[i];
-      if (m.onGround && !m.hanging && m.standingPlat >= 0) {
-        var p = curLevel().platforms[m.standingPlat];
-        if (p) { ys.push(p.y); n++; }
-      }
+      if (m.hanging) fy = Math.max(fy, m.y - 110);
     }
-    if (n) {
-      var avg = 0;
-      for (var k = 0; k < ys.length; k++) avg += ys[k];
-      avg /= ys.length;
-      // 한 명이 매달려 있으면 아주 천천히 아래로 내려가 둘 다 화면에 들어오게 한다
-      if (a.hanging || b.hanging) {
-        var hy = a.hanging ? a.y : b.y;
-        avg = Math.max(avg, hy + 90);
-      }
-      return avg;
-    }
-    return null;
+    return fy;
   }
 
   function nearestGroundAnchor() {
     if (!world) return GROUND_REF;
+    var fm = focusMonkey();
     var best = null, bestD = 1e9;
-    for (var i = 0; i < 2; i++) {
-      var m = world.monkeys[i];
-      var lvN = curLevel();
-      for (var k = 0; k < lvN.platforms.length; k++) {
-        var p = lvN.platforms[k];
-        if (m.x >= p.x - 6 && m.x <= p.x + p.w + 6) {
-          var d = Math.abs(p.y - (m.y + m.halfH));
-          if (d < bestD) { bestD = d; best = p.y; }
-        }
+    var lvN = curLevel();
+    for (var k = 0; k < lvN.platforms.length; k++) {
+      var p = lvN.platforms[k];
+      if (fm.x >= p.x - 6 && fm.x <= p.x + p.w + 6) {
+        var d = Math.abs(p.y - (fm.y + fm.halfH));
+        if (d < bestD) { bestD = d; best = p.y; }
       }
     }
     return best == null ? GROUND_REF : best;
@@ -779,12 +803,16 @@
   /* v10: 카메라 가로(X) 타겟 — 두 원숭이의 중간이 아니라 '내가 보는 원숭이'가 화면 가로 중앙(45%)에 오도록.
    *  - 온라인 2인(mode === 'online'): 각자의 폰에서 자기 원숭이(localIndex)가 중앙 — 호스트는 P1, 게스트는 P2!
    *  - 1인 플레이(mode === 'solo'): 두 마리 중 앞선 주자(max x)가 중앙.
-   *  세로(Y)는 v9 그대로: 공중에서는 camY가 절대 움직이지 않는다. */
+   *  세로(Y)는 v14의 지면 기준 부드러운 추적을 쓴다. */
   function cameraFocusX() {
     var a = world.monkeys[0], b = world.monkeys[1];
     if (State.mode === 'online') return world.monkeys[State.localIndex === 1 ? 1 : 0].x;
     return a.x >= b.x ? a.x : b.x;
   }
+
+  var CAM_Y_TAU = 0.30;        // 세로 추적 시정수(초)
+  var CAM_Y_MAX_UP = 520;      // anchor 감소(화면 상승) 최대 속도 px/s
+  var CAM_Y_MAX_DOWN = 820;    // anchor 증가(화면 하강·낙하 추적) 최대 속도 px/s
 
   function updateCamera(dt, snap) {
     if (!world) return;
@@ -800,14 +828,15 @@
     // 가로: 부드러운 추적 스크롤
     var kx = 1 - Math.exp(-dt * 5.5);
     cam.x += (tx - cam.x) * kx;
-    // 세로: 착지해 있을 때만 아주 느리게 보정 (공중·매달림 중에는 tg=null → camY 완전 고정)
+    // 세로: 지면 기준 목표를 지수 스무딩 + 속도 상한으로 추적 (목표가 없으면 이전 값 유지)
     var tg = stageAnchorTarget();
     if (tg != null) {
-      var k = 1 - Math.exp(-dt / 1.6);
-      var dy = (tg - cam.anchor) * k;
-      var maxStep = 26 * dt;
-      if (dy > maxStep) dy = maxStep; else if (dy < -maxStep) dy = -maxStep;
-      cam.anchor += dy;
+      var k = 1 - Math.exp(-dt / CAM_Y_TAU);
+      var step = (tg - cam.anchor) * k;
+      var upMax = CAM_Y_MAX_UP * dt, downMax = CAM_Y_MAX_DOWN * dt;
+      if (step < -upMax) step = -upMax; else if (step > downMax) step = downMax;
+      cam.anchor += step;
+      if (Math.abs(tg - cam.anchor) < 0.05) cam.anchor = tg;
     }
     cam.y = camYForAnchor(cam.anchor);
   }
@@ -922,9 +951,133 @@
       grass: { shadow: 'rgba(90,48,10,0.28)', top: '#fff1b0', mid: '#ffd268', low: '#ffab3e', deep: '#ec8626', stroke: '#6e3b14', hi: 'rgba(255,252,224,0.86)', bladeA: '#ffe07a', bladeB: '#ffa93a', leafCols: LEAF_COLS_GOLDEN }
     }
   };
+  /* ======================================================================
+   *  v14: 구간별 심리스 배경 테마 크로스페이드
+   *  - 통합 Stage 1의 X 진행률(0..1)에 따라 5개 테마가 구간 경계(20/40/60/80%) 부근에서
+   *    끊김 없이 색상 보간(스무스스텝)된다: autumn → dusk → mist → night → golden.
+   *  - 각 테마의 하늘·노을/햇살·안개·레이어 나무·나뭇잎·잔디 색을 모두 보간해 한 프레임도 튀지 않는다.
+   * ==================================================================== */
+  var THEME_SEQ = ['autumn', 'dusk', 'mist', 'night', 'golden'];
+  var THEME_BLEND_HALF = 0.055;    // 구간 경계 ±5.5%(≈495px) 구간에서 크로스페이드
+  function parseCol(c) {
+    if (!c) return [0, 0, 0, 1];
+    c = String(c).trim();
+    if (c.charAt(0) === '#') {
+      if (c.length >= 7) return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1];
+      return [0, 0, 0, 1];
+    }
+    var m = c.match(/rgba?\(([^)]+)\)/);
+    if (!m) return [0, 0, 0, 1];
+    var p = m[1].split(',');
+    return [parseFloat(p[0]) || 0, parseFloat(p[1]) || 0, parseFloat(p[2]) || 0, p.length > 3 ? (parseFloat(p[3]) || 0) : 1];
+  }
+  function colStr(a) {
+    if (a[3] >= 0.999) return 'rgb(' + Math.round(a[0]) + ',' + Math.round(a[1]) + ',' + Math.round(a[2]) + ')';
+    return 'rgba(' + Math.round(a[0]) + ',' + Math.round(a[1]) + ',' + Math.round(a[2]) + ',' + Math.max(0, Math.min(1, a[3])).toFixed(3) + ')';
+  }
+  function mixCss(c1, c2, t) {
+    var a = parseCol(c1), b = parseCol(c2);
+    return colStr([lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t)]);
+  }
+  function mixCols(colsA, colsB, t) {
+    var n = Math.max(colsA.length, colsB.length), out = [];
+    for (var i = 0; i < n; i++) out.push(mixCss(colsA[i % colsA.length], colsB[i % colsB.length], t));
+    return out;
+  }
+  function sampleStops(stops, pos) {
+    if (pos <= stops[0][0]) return parseCol(stops[0][1]);
+    for (var i = 1; i < stops.length; i++) {
+      if (pos <= stops[i][0]) {
+        var a = parseCol(stops[i - 1][1]), b = parseCol(stops[i][1]);
+        var span = stops[i][0] - stops[i - 1][0] || 1;
+        var t = (pos - stops[i - 1][0]) / span;
+        return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t)];
+      }
+    }
+    return parseCol(stops[stops.length - 1][1]);
+  }
+  function resampleStops(stops, positions) {
+    var out = [];
+    for (var i = 0; i < positions.length; i++) out.push([positions[i], colStr(sampleStops(stops, positions[i]))]);
+    return out;
+  }
+  var STOPS5 = [0, 0.25, 0.5, 0.75, 1];
+  var STOPS3 = [0, 0.5, 1];
+  function blendTheme(A, B, t) {
+    if (!B || t <= 0) return A;
+    if (t >= 1) return B;
+    var out = {}, i;
+    var skyA = resampleStops(A.sky, STOPS5), skyB = resampleStops(B.sky, STOPS5);
+    out.sky = [];
+    for (i = 0; i < STOPS5.length; i++) out.sky.push([STOPS5[i], mixCss(skyA[i][1], skyB[i][1], t)]);
+    out.sunX = lerp(A.sunX, B.sunX, t); out.sunY = lerp(A.sunY, B.sunY, t);
+    out.sunR = lerp(A.sunR, B.sunR, t); out.discR = lerp(A.discR, B.discR, t);
+    var gA = resampleStops(A.glow, STOPS5), gB = resampleStops(B.glow, STOPS5);
+    out.glow = [];
+    for (i = 0; i < STOPS5.length; i++) out.glow.push([STOPS5[i], mixCss(gA[i][1], gB[i][1], t)]);
+    out.disc = mixCss(A.disc, B.disc, t);
+    out.beams = lerp(A.beams, B.beams, t);
+    out.beamCol = mixCss(A.beamCol, B.beamCol, t);
+    out.stars = Math.round(lerp(A.stars, B.stars, t));
+    out.layers = [];
+    for (i = 0; i < A.layers.length; i++) {
+      var la = A.layers[i], lb = B.layers[i] || B.layers[B.layers.length - 1] || la;
+      out.layers.push({
+        par: lerp(la.par, lb.par, t), every: lerp(la.every, lb.every, t),
+        baseFrac: lerp(la.baseFrac, lb.baseFrac, t), tallFrac: lerp(la.tallFrac, lb.tallFrac, t),
+        trunkW: lerp(la.trunkW, lb.trunkW, t), canopyR: lerp(la.canopyR, lb.canopyR, t),
+        trunkCol: mixCss(la.trunkCol, lb.trunkCol, t), trunkHi: mixCss(la.trunkHi, lb.trunkHi, t),
+        cols: mixCols(la.cols, lb.cols, t), seed: la.seed, alpha: lerp(la.alpha, lb.alpha, t)
+      });
+    }
+    var fA = resampleStops(A.fog, STOPS3), fB = resampleStops(B.fog, STOPS3);
+    out.fog = [];
+    for (i = 0; i < STOPS3.length; i++) out.fog.push([STOPS3[i], mixCss(fA[i][1], fB[i][1], t)]);
+    out.leafCols = mixCols(A.leafCols, B.leafCols, t);
+    out.vein1 = mixCss(A.vein1, B.vein1, t); out.vein2 = mixCss(A.vein2, B.vein2, t); out.vein3 = mixCss(A.vein3, B.vein3, t);
+    out.falling = Math.round(lerp(A.falling, B.falling, t));
+    out.fireflies = Math.round(lerp(A.fireflies, B.fireflies, t));
+    var ga = A.grass, gb = B.grass;
+    out.grass = {
+      shadow: mixCss(ga.shadow, gb.shadow, t), top: mixCss(ga.top, gb.top, t), mid: mixCss(ga.mid, gb.mid, t),
+      low: mixCss(ga.low, gb.low, t), deep: mixCss(ga.deep, gb.deep, t), stroke: mixCss(ga.stroke, gb.stroke, t),
+      hi: mixCss(ga.hi, gb.hi, t), bladeA: mixCss(ga.bladeA, gb.bladeA, t), bladeB: mixCss(ga.bladeB, gb.bladeB, t),
+      leafCols: mixCols(ga.leafCols, gb.leafCols, t)
+    };
+    return out;
+  }
+
+  /* 현재 배경 테마의 X 진행률(0..1) — 앞선 원숭이(온라인: 내 원숭이)의 x / 맵 폭 */
+  function themeProgress() {
+    if (!world) return 0;
+    var lv = curLevel();
+    return clamp(cameraFocusX() / Math.max(1, lv.width), 0, 1);
+  }
+  var _themeCache = { key: '', th: null };
   function curTheme() {
-    var nm = (world && world.level && world.level.theme) || 'autumn';
-    return THEMES[nm] || THEMES.autumn;
+    var lv = world ? curLevel() : null;
+    var zones = (lv && lv.zones && lv.zones.length) ? lv.zones : null;
+    var seq = zones ? zones.map(function (z) { return z.theme; }) : THEME_SEQ;
+    var n = seq.length;
+    var p = themeProgress();
+    var key = Math.round(p * 2000) + '|' + seq.join(',');
+    if (_themeCache.key === key && _themeCache.th) return _themeCache.th;
+    var half = THEME_BLEND_HALF;
+    var th = THEMES[seq[0]] || THEMES.autumn;
+    for (var i = 0; i < n - 1; i++) {
+      var b = zones && zones[i + 1] && zones[i + 1].from != null ? zones[i + 1].from : (i + 1) / n;
+      if (p < b - half) { th = THEMES[seq[i]] || THEMES.autumn; break; }
+      if (p <= b + half) {
+        var tt = (p - (b - half)) / (2 * half);
+        tt = tt * tt * (3 - 2 * tt);
+        var A = THEMES[seq[i]] || THEMES.autumn, B = THEMES[seq[i + 1]] || A;
+        th = tt <= 0 ? A : (tt >= 1 ? B : blendTheme(A, B, tt));
+        break;
+      }
+      th = THEMES[seq[i + 1]] || th;
+    }
+    _themeCache.key = key; _themeCache.th = th;
+    return th;
   }
 
   /* 단풍잎 모양 (매끄러운 베지어 잎 + 잎맥) */
@@ -2018,12 +2171,10 @@
     ranks.push('🌴 정글 정복 완료');
     $('result-rank').innerHTML = ranks.map(function (r) { return '<span>' + r + '</span>'; }).join('');
     var subTxt = s.rescues > 0 ? '고무줄 탄성으로 서로를 구해내며 끝까지 도착했어요!' : (s.falls === 0 ? '한 번도 떨어지지 않은 완벽한 호흡!' : '둘의 호흡이 빛났어요!');
-    if (s.totalStages >= 5 && world.startStage === 1) subTxt = '다섯 스테이지 · 황금 구름 정상까지 모두 완주! ' + subTxt;
-    else if (world.startStage === 1 && s.totalStages >= 2) subTxt = 'Stage 1 ~ Stage ' + s.totalStages + ' 모든 스테이지를 완주! ' + subTxt;
+    if (MJ.STAGES.length === 1) subTxt = '가을·노을·청록·밤·황금 — 다섯 빛깔 구간을 하나로 이어 완주! ' + subTxt;
+    else if (world.startStage === 1) subTxt = 'Stage 1 ~ Stage ' + s.totalStages + ' 모든 스테이지를 완주! ' + subTxt;
     $('result-sub').textContent = subTxt;
-    // v13: 결과 화면 재도전 버튼을 최종 스테이지에 맞춰 표시 (Stage 1부터 / Stage 5 재도전 / 로비로)
-    var elRetryS2 = $('btn-retry-s2');
-    if (elRetryS2) elRetryS2.textContent = '⏭ Stage ' + s.totalStages + ' 재도전';
+    // v14: 단일 통합 Stage 1 — 결과 화면은 '🔁 다시 도전' / '🏠 로비로' 두 버튼으로 정리 (index.html)
     elResult.classList.remove('hidden');
     Audio.clear();
     spawnConfetti();
@@ -2505,11 +2656,12 @@
 
   function onWorldSnapshot(snap) {
     if (!world || State.mode !== 'online' || net.role !== 'guest') return;
-    var wasCleared = world.cleared;
     var prevEp = world.epoch;
     MJ.applySnapshot(world, snap);
     if (world.epoch !== prevEp) updateCamera(0, true);
-    if (world.cleared && !wasCleared && State.screen === 'game') showResult();
+    // v14: 게스트는 호스트 권위 스냅샷의 cleared를 기준으로 결과 화면을 띄운다.
+    //  (게스트 로컬 시뮬레이션이 먼저 cleared를 켜 버려도 호스트 스냅샷이 도착하면 반드시 결과 화면 표시)
+    if (world.cleared && State.screen === 'game' && !State.resultShown) showResult();
     if (!world.cleared && State.screen === 'result') {
       elResult.classList.add('hidden');
       State.screen = 'game'; State.resultShown = false;
@@ -2704,8 +2856,6 @@
   });
   $('btn-leave').addEventListener('click', function () { Audio.click(); goHome(); });
   $('btn-retry').addEventListener('click', function () { doRetry(1); });
-  var elBtnRetryS2 = $('btn-retry-s2');
-  if (elBtnRetryS2) elBtnRetryS2.addEventListener('click', function () { doRetry(MJ.STAGES.length); });
   $('btn-home').addEventListener('click', function () { Audio.click(); goHome(); });
 
   /* ======================================================================
@@ -2907,6 +3057,8 @@
     get cam() { return cam; },
     get view() { return view; },
     get audio() { return Audio; },
+    get themeProgress() { return themeProgress(); },
+    get themeInfo() { var t = curTheme(); return { sky0: t.sky[0][1], skyMid: t.sky[2][1], stars: t.stars, fireflies: t.fireflies, grassTop: t.grass.top }; },
     get spriteSize() { return (SPRITES && SPRITES[0] && SPRITES[0].idle) ? { w: SPRITES[0].idle.width, h: SPRITES[0].idle.height } : null; },
     get spriteRes() { return CHIP_RES; },
     get chipScale() { return CHIP_SCALE; },
