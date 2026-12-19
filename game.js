@@ -1,5 +1,11 @@
 /* =========================================================================
- *  🐒 몽키 점프 v19 — 게임 클라이언트
+ *  🐒 몽키 점프 v20 — 게임 클라이언트
+ *  v20 (2인 모드 부활 직후 연속 추락 버그 수정):
+ *   - 호스트 tryHostRespawn 이 부활 직후 net.remote 를 비운다 — 게스트의 옛 추락 위치가 남아
+ *     고무줄이 체크포인트 위 원숭이를 구덩이로 다시 끌어당기던 문제 차단.
+ *   - sendClaim 에 현재 epoch 를 싣고(onClaim 'fell'/'respawnReq' 는 epoch 불일치 무시) — 부활 뒤
+ *     늦게 도착한 옛 클레임이 하트를 또 소모하지 않는다. 게스트 스냅샷 epoch 변화 시 lastFellSent 초기화.
+ *   - 엔진 v20 리스폰 안전장치(안전 발판 강제 스폰·crumble 복구·respawnProtect 0.8s·prune 보존)와 함께 동작.
  *  v19 (자동매칭 · 상호 동의 다시하기 · 2인 협동 1.25× 점수 · 2인 검수):
  *   - ⚡ 빠른 매칭(자동매칭): 전역 대기열 채널(mj-matchmaking-v1) Presence 로 코드 없이 호스트-게스트 자동 연결
  *     (검색 중 id가 가장 작은 사람만 호스트 → invite 브로드캐스트 + presence → 상대가 방 코드로 입장). 매칭 취소·재시도 포함.
@@ -397,7 +403,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261219v19');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261220v20');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -478,7 +484,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261219v19', 'assets/monkey_p2.png?v=20261219v19'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261220v20', 'assets/monkey_p2.png?v=20261220v20'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -486,7 +492,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261219v19', 'assets/skin_' + sid + '_p2.png?v=20261219v19'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261220v20', 'assets/skin_' + sid + '_p2.png?v=20261220v20'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -3327,6 +3333,9 @@
     world.respawnCooldown = 0.6;
     MJ.applyRespawn(world, true);
     if (world.gameOver) { sendSnapshotNow(); sendEvt({ type: 'gameOver', reason: 'fell' }); return; }
+    /* v20: 부활 직후 호스트의 원격 위치 보간을 비운다 — 게스트의 옛(부활 전) 추락 위치가 남아 있으면
+     *  고무줄이 체크포인트 위 원숭이를 그 위치(구덩이)로 다시 끌어당겨 연속 추락·게임오버가 된다. */
+    net.remote = null;
     resetTrails();
     updateCamera(0, true);
     sendSnapshotNow();
@@ -3569,7 +3578,12 @@
     try { net.channel.send({ type: 'broadcast', event: event, payload: payload }); } catch (e) {}
   }
   function sendEvt(e) { send('evt', e); }
-  function sendClaim(c) { send('claim', c); }
+  function sendClaim(c) {
+    /* v20: 클레임에 내 월드 epoch 를 실어 보낸다 — 호스트가 부활한 뒤 늦게 도착한 옛 epoch 의 'fell' 클레임이
+     *  또 한 번 부활(하트 추가 소모)을 일으키지 않게 한다. */
+    if (c && world && typeof c.ep !== 'number') c.ep = world.epoch || 0;
+    send('claim', c);
+  }
   function sendSnapshotNow() { if (world && net.role === 'host') send('world', MJ.makeSnapshot(world)); }
   function sendStart() {
     if (!world) return;
@@ -4007,6 +4021,7 @@
     var runChanged = (world.runSerial || 0) !== prevRun;
     if (world.epoch !== prevEp) {
       if (net.remote) net.remote = null;   // v19: 부활·재시작 뒤 옛 위치 보간 제거
+      net.lastFellSent = 0;                // v20: 부활 뒤 다음 추락은 바로 요청할 수 있게
       if (runChanged) {
         /* v19: 호스트가 새 판(새 시드)으로 다시 시작했다 — 게스트도 같은 시드로 같은 월드를 만들고
          *  화면을 게임으로 되돌린다(『rematchStart』 이벤트가 먼저 오면 이미 처리돼 있어도 안전). */
@@ -4058,6 +4073,8 @@
       world.rescues += 1;
       sendSnapshotNow();
     } else if (p.kind === 'fell' || p.kind === 'respawnReq') {
+      /* v20: 옛 epoch(부활 전) 클레임은 무시 — 부활 직후 늦게 도착해 하트를 또 깎는 것을 막는다 */
+      if (typeof p.ep === 'number' && p.ep !== world.epoch) return;
       tryHostRespawn();
     } else if (p.kind === 'start') {
       if (!world.started) { world.started = true; world.startAt = world.time; sendSnapshotNow(); }

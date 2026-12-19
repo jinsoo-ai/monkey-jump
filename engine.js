@@ -1,5 +1,19 @@
 /* =========================================================================
- *  🐒 몽키 점프 v19 — 게임 엔진 (2인 협동 1.25× 점수 · 상호 동의 다시하기(새 시드 리셋) · 게스트 발판 동기화 수정)
+ *  🐒 몽키 점프 v20 — 게임 엔진 (2인 모드 부활 직후 연속 추락 버그 수정 · 리스폰 안전 발판 보장 · 부활 안정화 창)
+ *
+ *  v20 핵심 — 사용자 제보 "2인모드일때 떨어져서 죽으면 리스폰이 안되고 계속죽고 끝나"
+ *   - 원인: 온라인 2인 호스트는 부활(epoch 변화) 직후에도 게스트의 옛 원격 위치(net.remote)를 그대로 가지고
+ *     있었고, 체크포인트에서 멀리 떨어진 구덩이 위치에 있는 파트너와의 고무줄이 팽팽해져
+ *     SLING_GROUND_TAUT/SLING_GROUND_POP·applyRopeCap 이 방금 스폰된 지면의 원숭이를 구덩이로 다시 끌어당겨
+ *     연속 추락 → 하트 연속 소모 → 게임 오버가 됐다(엔진 단독으로도 픽스처로 재현).
+ *   - ensureSafeCheckpointSpawn: 부활·리셋 시 체크포인트 스폰 아래에 '고체 정지 발판'(비크럼블·비무빙·비버섯)이
+ *     있고, 스폰이 크럼블·점프 버섯·무빙 발판 왕복 범위와 겹치지 않는지 검증한다. 불안전하면 가장 가까운
+ *     안전 발판 중앙(또는 같은 발판의 안전한 위치)으로 강제 스폰하고, 안전한 발판이 없으면 흙 발판을 새로 보장한다.
+ *     범위를 벗어난 체크포인트 인덱스는 마지막 유효 체크포인트로 보정한다.
+ *   - restoreAllCrumbles: 부활 시 사라지는 발판을 모두 solid 로 복구한다.
+ *   - respawnProtect (CFG.RESPAWN_PROTECT=0.8s): 부활 직후 안정화 창 동안 고무줄 스프링·줄 위치 보정이
+ *     지면에 선 원숭이를 끌어내지 않고, bothFell 판정을 보류한다. 부활 직후 vx=vy=0 · 무적 · 카메라 스냅은 game.js 가 보장.
+ *   - pruneWorld 는 현재 체크포인트 스폰이 딛는 발판(platId·스폰 아래 발판)을 절대 지우지 않는다.
  *
  *  v19 핵심
  *   - 모드별 거리 점수 배율: 1인(solo) 1.0× · 2인 협동(host/guest/practice) 1.25× —
@@ -154,6 +168,7 @@
     BOOST_TRAIL: 1.10,        // 뒤처진 원숭이 점프력 +10%
 
     RESPAWN_INVULN: 0.7,
+    RESPAWN_PROTECT: 0.8,     // v20: 부활 직후 안정화 창(초) — 이 동안은 고무줄 슬링샷·줄 위치 보정이 지면의 원숭이를 끌어내지 않고 동반 추락 판정을 보류한다
     STEP: 1 / 60,
 
     /* ── v17: 무한 스테이지 · 거리 점수 · 구간별 난이도 ── */
@@ -506,6 +521,178 @@
     for (var i = 0; i < 2; i++) resolveMonkeyWalls(world, world.monkeys[i]);
   }
 
+  /* ---------------------------------------------------------------------
+   *  v20: 리스폰 안전장치 — 체크포인트 스폰 아래에 실제로 설 수 있는 고체 발판을 보장하고
+   *  사라지는 발판을 모두 복구한다 (2인 온라인 부활 직후 연속 추락 방지)
+   * ------------------------------------------------------------------- */
+  /* 사라지는 발판 전부 복구 — 부활·재시작 시 gone/revive/shake 상태를 모두 solid 로 되돌린다 */
+  function restoreAllCrumbles(world) {
+    var lv = world && world.level;
+    if (!lv || !lv.platforms) return 0;
+    var n = 0;
+    for (var i = 0; i < lv.platforms.length; i++) {
+      var p = lv.platforms[i];
+      if (p && p.type === 'crumble' && p.crumble) {
+        if (p.crumble.s !== 'solid') n++;
+        p.crumble.s = 'solid';
+        p.crumble.breakAt = 0;
+        p.crumble.reviveAt = 0;
+        p.crumble.shakeAt = -99;
+      }
+    }
+    return n;
+  }
+  /* 스폰 좌표 (x, feetY) 아래에 원숭이가 온전히 올라설 수 있는 '고체 정지 발판'이 있는지 찾는다.
+   *  crumble·mushroom·움직이는 발판은 제외한다(부활 직후 사라지거나 움직여서 다시 떨어질 수 있으므로). */
+  function spawnSupportPlat(lv, x, feetY) {
+    if (!lv || !lv.platforms) return null;
+    var best = null, bestDy = 1e9;
+    for (var i = 0; i < lv.platforms.length; i++) {
+      var p = lv.platforms[i];
+      if (!isSafeStatic(p)) continue;
+      if (x - CFG.HALF_W < p.x - 1 || x + CFG.HALF_W > p.x + p.w + 1) continue;
+      var dy = Math.abs(p.y - feetY);
+      if (dy > 6) continue;
+      if (dy < bestDy) { best = p; bestDy = dy; }
+    }
+    return best;
+  }
+  /* 체크포인트 주변에서 가장 가까운 안전한 고체 정지 발판 (두 원숭이가 설 만큼 넓고 데드존보다 충분히 위) */
+  function nearestSafePlat(lv, cp) {
+    if (!lv || !lv.platforms) return null;
+    var deathY = lv.deathY || CFG.DEATH_Y;
+    var cxp = cp && cp.x != null ? cp.x : 0;
+    var cyp = cp && cp.y != null ? cp.y : 300;
+    var minW = CFG.HALF_W * 2 + 24;
+    var best = null, bestScore = 1e15;
+    for (var i = 0; i < lv.platforms.length; i++) {
+      var p = lv.platforms[i];
+      if (!isSafeStatic(p)) continue;
+      if (p.y > deathY - 80) continue;
+      if (p.w < minW) continue;
+      var cx = p.x + p.w / 2;
+      var score = Math.abs(cx - cxp) + Math.abs(p.y - cyp) * 0.6;
+      if (score < bestScore) { bestScore = score; best = p; }
+    }
+    return best;
+  }
+  /* 주어진 발판 위 두 원숭이 스폰 좌표 — 발판 중앙 부근에 나란히, 발이 윗면에 딱 닿도록 */
+  function spawnsOnPlat(p) {
+    var hw = CFG.HALF_W;
+    var left = p.x + hw + 2, right = p.x + p.w - hw - 2;
+    if (right < left) { left = right = p.x + p.w / 2; }
+    var cx = clampN(p.x + p.w / 2, left, right);
+    var half = Math.min(23, Math.max(0, (right - left) / 2));
+    var x0 = clampN(cx - half, left, right);
+    var x1 = clampN(cx + half, left, right);
+    var y = p.y - CFG.HALF_H;
+    return [{ x: Math.round(x0), y: y }, { x: Math.round(x1), y: y }];
+  }
+  /* 유효한 안전 발판이 하나도 없으면 체크포인트 자리에 넓은 흙 발판을 새로 보장한다 */
+  function ensureFallbackPad(world, cp) {
+    var lv = world.level;
+    var y = Math.round(clampN(cp && cp.y != null ? cp.y : 300, CFG.GEN_Y_MIN, CFG.GEN_Y_MAX));
+    var x = Math.round((cp && cp.x != null ? cp.x : 0) - 40);
+    var p = {
+      id: lv.nextPlatId++, x: x, y: y, w: 180, h: 420, kind: 'ground',
+      move: null, style: null, type: null, baseX: x, baseY: y, prevX: x, prevY: y, dx: 0, dy: 0,
+      gen: true, tier: world.tier || 1, role: 'respawnPad'
+    };
+    lv.platforms.push(p); lv.platMap[p.id] = p;
+    if (x + p.w > lv.width) lv.width = x + p.w;
+    return p;
+  }
+  /* v20: 스폰 지점이 크럼블·점프 버섯·움직이는 발판과 겹치지 않는지 — 겹치면 부활 직후 사라지거나 튕기거나
+   *  지나가는 무빙 발판에 실려 체크포인트를 벗어날 수 있다. 움직이는 발판은 왕복 범위 전체로 검사한다. */
+  function spawnPointClear(lv, x, feetY, selfPlat) {
+    if (!lv || !lv.platforms) return true;
+    var hw = CFG.HALF_W + 6;
+    var l = x - hw, r = x + hw;
+    for (var i = 0; i < lv.platforms.length; i++) {
+      var q = lv.platforms[i];
+      if (!q || q === selfPlat) continue;
+      if (q.move) {
+        var mv = q.move;
+        var qx0 = q.baseX, qx1 = q.baseX + q.w + Math.max(0, mv.dx || 0);
+        var qy0 = q.baseY + Math.min(0, mv.dy || 0), qy1 = q.baseY + Math.max(0, mv.dy || 0);
+        if (r > qx0 && l < qx1 && feetY >= qy0 - 26 && feetY <= qy1 + 34) return false;
+        continue;
+      }
+      if (q.type === 'crumble' || q.kind === 'crumble' || q.type === 'mushroom' || q.kind === 'mushroom') {
+        if (r > q.x && l < q.x + q.w && Math.abs(q.y - feetY) < 30) return false;
+      }
+    }
+    return true;
+  }
+  /* 발판 위에서 안전한(장애물과 겹치지 않는) 두 스폰 좌표 쌍을 찾는다 — 발판 중앙에 가까운 후보부터 */
+  function clearSpawnsOnPlat(lv, p) {
+    var hw = CFG.HALF_W;
+    var left = p.x + hw + 2, right = p.x + p.w - hw - 2;
+    if (right < left) { left = right = p.x + p.w / 2; }
+    var half = Math.min(23, Math.max(0, (right - left) / 2));
+    var cx = p.x + p.w / 2;
+    var best = null, bestD = 1e9;
+    var y = p.y - CFG.HALF_H;
+    for (var c = left + half; c <= right - half + 1e-6; c += 6) {
+      var a = c - half, b = c + half;
+      if (a < left - 1e-6 || b > right + 1e-6) continue;
+      if (!spawnPointClear(lv, a, p.y, p) || !spawnPointClear(lv, b, p.y, p)) continue;
+      var d = Math.abs(c - cx);
+      if (d < bestD) { bestD = d; best = [{ x: Math.round(a), y: y }, { x: Math.round(b), y: y }]; }
+    }
+    return best;
+  }
+  /* cp 주변에서 안전한 고체 정지 발판 + 스폰 쌍을 찾는다 (preferPlat 우선) */
+  function findSafeSpawnPair(lv, cp, preferPlat) {
+    var deathY = lv.deathY || CFG.DEATH_Y;
+    var cxp = cp && cp.x != null ? cp.x : 0, cyp = cp && cp.y != null ? cp.y : 300;
+    var minW = CFG.HALF_W * 2 + 12;
+    var best = null, bestPlat = null, bestScore = 1e15;
+    for (var i = 0; i < lv.platforms.length; i++) {
+      var p = lv.platforms[i];
+      if (!isSafeStatic(p)) continue;
+      if (p.y > deathY - 80) continue;
+      if (p.w < minW) continue;
+      var pair = clearSpawnsOnPlat(lv, p);
+      if (!pair) continue;
+      var score = Math.abs((p.x + p.w / 2) - cxp) + Math.abs(p.y - cyp) * 0.6;
+      if (p === preferPlat) score -= 1e6;
+      if (score < bestScore) { bestScore = score; best = pair; bestPlat = p; }
+    }
+    return best ? { pair: best, plat: bestPlat } : null;
+  }
+  /* 체크포인트 스폰을 검증하고, 아래에 안전한 고체 발판이 없으면 가장 가까운 유효 발판 중앙 위로 강제 스폰한다.
+   *  (크럼블·점프 버섯·움직이는 발판·허공·prune 로 사라진 발판 위 스폰 → 부활하자마자 재추락하는 것을 막는다) */
+  function ensureSafeCheckpointSpawn(world, cpIndex) {
+    var lv = world && world.level;
+    var cps = lv && lv.checkpoints;
+    if (!cps || !cps.length) return null;
+    var idx = clampN(Math.floor(cpIndex || 0), 0, cps.length - 1);
+    var cp = cps[idx];
+    var deathY = lv.deathY || CFG.DEATH_Y;
+    function valid(sp) {
+      if (!sp || sp.y + CFG.HALF_H > deathY - 30) return false;
+      var p = spawnSupportPlat(lv, sp.x, sp.y + CFG.HALF_H);
+      if (!p) return false;
+      return spawnPointClear(lv, sp.x, p.y, p);
+    }
+    if (cp.spawn && cp.spawn[0] && cp.spawn[1] && valid(cp.spawn[0]) && valid(cp.spawn[1])) return cp;
+    /* 한쪽이라도 불안전 — 유효한 스폰이 가리키는 발판 우선 → cp 주변의 안전 발판 → 없으면 새 발판 */
+    var prefer = null;
+    if (cp.spawn && cp.spawn[0] && valid(cp.spawn[0])) prefer = spawnSupportPlat(lv, cp.spawn[0].x, cp.spawn[0].y + CFG.HALF_H);
+    if (!prefer && cp.spawn && cp.spawn[1] && valid(cp.spawn[1])) prefer = spawnSupportPlat(lv, cp.spawn[1].x, cp.spawn[1].y + CFG.HALF_H);
+    if (!prefer && cp.platId != null) { var byId = platById(lv, cp.platId); if (isSafeStatic(byId) && byId.y <= deathY - 80 && clearSpawnsOnPlat(lv, byId)) prefer = byId; }
+    var found = findSafeSpawnPair(lv, cp, prefer);
+    if (!found) {
+      var fb = nearestSafePlat(lv, cp) || ensureFallbackPad(world, cp);
+      found = { pair: spawnsOnPlat(fb), plat: fb };
+    }
+    cp.spawn = found.pair;
+    cp.platId = found.plat.id;
+    cp.y = found.plat.y;
+    return cp;
+  }
+
   /* v16 손제작 구간을 복제하고 그 뒤를 이을 무한 생성기 상태를 붙인 새 레벨을 만든다 (월드별 독립) */
   function buildWorldLevel(world, seed) {
     seed = normSeed(seed);
@@ -611,7 +798,7 @@
     var x1 = p.x + Math.min(p.w - 24, Math.max(p.w * 0.62, 44));
     if (x1 <= x0) x1 = p.x + p.w - 24;
     lv.checkpoints.push({
-      x: p.x + 8, y: p.y, name: '무한 구간',
+      x: p.x + 8, y: p.y, name: '무한 구간', platId: p.id,
       spawn: [{ x: x0, y: p.y - 18 }, { x: x1, y: p.y - 18 }]
     });
     g.lastCpX = p.x;
@@ -849,6 +1036,16 @@
       var m = world.monkeys[mi];
       if (m && m.standingPlat >= 0) keep[m.standingPlat] = true;
       if (m && m.landedPlat >= 0) keep[m.landedPlat] = true;
+    }
+    /* v20: 체크포인트 스폰이 실제로 딛고 서는 발판은 어떤 경우에도 보존한다 */
+    if (cp.platId != null) keep[cp.platId] = true;
+    if (cp.spawn) {
+      for (var csi = 0; csi < cp.spawn.length; csi++) {
+        var csp = cp.spawn[csi];
+        if (!csp) continue;
+        var csup = spawnSupportPlat(lv, csp.x, csp.y + CFG.HALF_H);
+        if (csup) keep[csup.id] = true;
+      }
     }
     var out = [], removed = 0;
     for (var i = 0; i < lv.platforms.length; i++) {
@@ -1150,6 +1347,7 @@
       rope: { dist: 0, stretchPx: 0, ratio: 0, pct: 0, taut: false, tautT: 0, tension: 0, hanging: false },
       respawnCooldown: 0,
       fellLatch: false,
+      respawnProtect: 0,
       lastCheckpointTime: 0,
       lastDt: CFG.STEP,
       /* v15: 생명력(하트 3개) 상태 */
@@ -1194,20 +1392,28 @@
 
   function resetPositions(world, cpIndex) {
     var cps = world.level.checkpoints;
-    var cp = cps[cpIndex] || cps[0];
-    for (var i = 0; i < 2; i++) {
-      var m = world.monkeys[i];
-      var sp = cp.spawn[i];
-      m.x = sp.x; m.y = sp.y; m.vx = 0; m.vy = 0;
-      m.onGround = false; m.standingPlat = -1;
-      m.hanging = false; m.hangTime = 0; m.wasHanging = false; m.hangCooldown = 0;
-      m.respawnInvuln = CFG.RESPAWN_INVULN;
-      m.airTime = 0; m.lastFallVy = 0; m.facing = 1;
-      m.boost = 1; m.boostState = 'even';
-      m.propelling = false; m.holdTime = 0; m.lastHold = 0; m.prevHold = false; m.eoiCooldown = 0;
-      m.boostMultApplied = 1;
+    if (!cps || !cps.length) return;
+    var ci = clampN(Math.floor(cpIndex || 0), 0, cps.length - 1);
+    /* v20: 범위를 벗어난 체크포인트 인덱스는 마지막 체크포인트로 보정하고, 스폰 아래 고체 발판을 보장한다 */
+    var cp = ensureSafeCheckpointSpawn(world, ci) || cps[ci] || cps[0];
+    if (cp.spawn && cp.spawn[0] && cp.spawn[1]) {
+      /* v20: 부활 직후 안정화 — 사라지는 발판을 모두 복구해 스폰 발판/주변이 무너진 채로 시작하지 않게 한다 */
+      restoreAllCrumbles(world);
+      for (var i = 0; i < 2; i++) {
+        var m = world.monkeys[i];
+        var sp = cp.spawn[i];
+        m.x = sp.x; m.y = sp.y; m.vx = 0; m.vy = 0;
+        m.onGround = false; m.standingPlat = -1;
+        m.hanging = false; m.hangTime = 0; m.wasHanging = false; m.hangCooldown = 0;
+        m.respawnInvuln = CFG.RESPAWN_INVULN;
+        m.airTime = 0; m.lastFallVy = 0; m.facing = 1;
+        m.boost = 1; m.boostState = 'even';
+        m.propelling = false; m.holdTime = 0; m.lastHold = 0; m.prevHold = false; m.eoiCooldown = 0;
+        m.boostMultApplied = 1;
+      }
     }
     world.fellLatch = false;
+    world.slingGrace = 0;
     world.lastJumper = 1; // P1(호스트/플레이어)부터 시작
     world.turnOwner = 0;
     if (world.rope) { world.rope.taut = false; world.rope.tautT = 0; world.rope.tension = 0; world.rope.hanging = false; }
@@ -1232,6 +1438,7 @@
     world.gameOver = false;
     world.gameOverReason = '';
     world.respawnCooldown = 0;
+    world.respawnProtect = 0;
     world.startStage = 1;
     world.slingGrace = 0;
     world.bananasCollected = 0;
@@ -1267,8 +1474,12 @@
     if (world.hp >= CFG.HP_REVIVE_COST) {
       world.hp = Math.max(0, world.hp - CFG.HP_REVIVE_COST);
       world.epoch += 1;
-      resetPositions(world, world.checkpoint);
+      world.slingGrace = 0;
+      world.fellLatch = false;
+      restoreAllCrumbles(world);   // v20: 사라지는 발판 전부 복구 후 안전 스폰
+      resetPositions(world, world.checkpoint);   // 내부에서 스폰 아래 고체 발판 검증·보정 + respawnProtect 설정
       world.respawnCooldown = 0.6;
+      world.respawnProtect = CFG.RESPAWN_PROTECT;
       world.events.push({ type: 'respawn', hp: world.hp, spent: CFG.HP_REVIVE_COST });
     } else {
       world.hp = Math.max(0, world.hp);
@@ -1325,6 +1536,8 @@
       resetPositions(world, world.checkpoint);
       // resetPositions가 lastJumper를 1로 되돌리므로 스냅샷 값 재적용
       world.lastJumper = snap.tj != null ? snap.tj : 1;
+      /* v20: 게스트 부활 뒤에도 호스트와 같은 안정화 창을 연다 */
+      world.respawnProtect = CFG.RESPAWN_PROTECT;
       /* v19: 재시작(새 판)이면 최대 거리·난이도 구간도 호스트 값으로 '되돌린다' — 예전에는 max()로만 갱신해
        *  게스트 화면의 점수·Lv.가 재시작 뒤에도 남아 있었다. */
       if (typeof snap.mx === 'number') world.maxX = snap.mx;
@@ -1521,6 +1734,7 @@
 
     world.time += dt;
     if (world.respawnCooldown > 0) world.respawnCooldown -= dt;
+    if (world.respawnProtect > 0) world.respawnProtect = Math.max(0, world.respawnProtect - dt);
     if (world.slingGrace > 0) world.slingGrace = Math.max(0, world.slingGrace - dt);
 
     // ── v15: 생명력(하트) 시간 경과 감소 + 가속 ────────────────────────
@@ -1816,7 +2030,7 @@
         ax *= k; ay *= k;
       }
       if (m.onGround) {
-        if (isFollower && tautT >= CFG.SLING_GROUND_TAUT && ax > 0) {
+        if (isFollower && tautT >= CFG.SLING_GROUND_TAUT && ax > 0 && !(world.respawnProtect > 0)) {
           // 서 있던 뒤처진 원숭이도 줄이 팽팽해지면 지면을 박차고 앞·위로 끌려 오른다
           m.onGround = false; m.standingPlat = -1; m.airTime = 0;
           world.slingGrace = Math.max(world.slingGrace || 0, CFG.SLING_GRACE);
@@ -1864,13 +2078,15 @@
       if (a.hanging) { wa = 1; wb = 0; }
       if (b.hanging) { wb = 1; wa = 0; }
       wa *= a.kinematic ? 0 : 1; wb *= b.kinematic ? 0 : 1;
+      /* v20: 부활 안정화 창에는 지면에 선 원숭이를 줄 위치 보정으로 끌어당기지 않는다 */
+      if (world.respawnProtect > 0) { if (a.onGround) wa = 0; if (b.onGround) wb = 0; }
     }
     var sum = wa + wb;
     if (sum <= 0) return;
     wa /= sum; wb /= sum;
 
     // 뒤처진 원숭이가 지면에 붙어 있으면 줄에 낚아채여 공중으로 뜬다
-    if (!anyHang) {
+    if (!anyHang && !(world.respawnProtect > 0)) {
       if (leadIdx === 0 && b.onGround && wb > 0) { b.onGround = false; b.standingPlat = -1; b.airTime = 0; b.vy -= CFG.SLING_GROUND_POP; b.vx += CFG.SLING_KICK_VX; world.slingGrace = Math.max(world.slingGrace || 0, CFG.SLING_GRACE); }
       else if (leadIdx === 1 && a.onGround && wa > 0) { a.onGround = false; a.standingPlat = -1; a.airTime = 0; a.vy -= CFG.SLING_GROUND_POP; a.vx += CFG.SLING_KICK_VX; world.slingGrace = Math.max(world.slingGrace || 0, CFG.SLING_GRACE); }
     }
@@ -2040,6 +2256,9 @@
     var bothFellPushed = false;
     function pushBothFell(idx) {
       if (bothFellPushed) return;
+      /* v20: 부활 직후 안정화 창에는 동반 추락 판정을 보류한다 — 상대의 옛 추락 위치가 늦게 반영되어도
+       *  하트가 연속으로 깎이지 않는다(창이 끝난 뒤에도 여전히 추락 상태면 그때 다시 판정된다). */
+      if (world.respawnProtect > 0) return;
       bothFellPushed = true;
       ev.push({ type: 'bothFell', idx: idx });
     }
@@ -2942,7 +3161,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v19',
+    VERSION: 'v20',
     scoreMultForMode: scoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,
@@ -2969,7 +3188,12 @@
     buildWorldLevel: buildWorldLevel,
     ensureGenerated: ensureGenerated,
     pruneWorld: pruneWorld,
-    updateProgress: updateProgress
+    updateProgress: updateProgress,
+    /* v20: 리스폰 안전장치 (테스트/디버그용) */
+    restoreAllCrumbles: restoreAllCrumbles,
+    spawnSupportPlat: spawnSupportPlat,
+    spawnPointClear: spawnPointClear,
+    ensureSafeCheckpointSpawn: ensureSafeCheckpointSpawn
   };
 
   global.MJ = MJ;
