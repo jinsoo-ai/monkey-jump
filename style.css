@@ -1,5 +1,5 @@
 /* =========================================================
-   🐒 몽키 점프 v16 — 스타일 (심플 HUD · 원버튼 터치 점프 · 고무줄 탄성 협동)
+   🐒 몽키 점프 v17 — 스타일 (무한 스테이지 거리 점수 HUD · 원버튼 터치 점프 · 슬링샷 고무줄 협동)
    ========================================================= */
 :root {
   --p1: #a85f33;
@@ -50,11 +50,56 @@ button { cursor: pointer; }
   pointer-events: none;
   margin-top: -2px;
 }
+/* v17: 거리 점수(크게) · 난이도 구간 · 최고 기록 */
+.hud-score-row {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 2px 10px 2px 4px;
+  border-radius: 999px;
+  background: rgba(14, 24, 18, 0.42);
+  border: 1px solid rgba(255,255,255,0.12);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.hud-tier {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 40px; height: 22px; padding: 0 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe58a, #ffb347);
+  color: #3a1a00; font-size: 12px; font-weight: 900; line-height: 1;
+  letter-spacing: -0.2px;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.25);
+}
+.hud-tier.hot { background: linear-gradient(180deg, #ffd0a0, #ff7a59); color: #3a0d00; }
+.hud-score-wrap {
+  display: inline-flex; align-items: baseline; gap: 2px;
+  color: #ffffff; line-height: 1;
+  text-shadow: 1.5px 0 0 #182a20, -1.5px 0 0 #182a20, 0 1.5px 0 #182a20, 0 -1.5px 0 #182a20,
+    1.5px 1.5px 0 #182a20, -1.5px -1.5px 0 #182a20, 1.5px -1.5px 0 #182a20, -1.5px 1.5px 0 #182a20, 0 3px 6px rgba(0,0,0,0.45);
+}
+.hud-score-wrap b {
+  font-size: 30px; font-weight: 900; letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  color: #ffe04d;
+  text-shadow: 1px 0 0 #2a1408, -1px 0 0 #2a1408, 0 1px 0 #2a1408, 0 -1px 0 #2a1408,
+    1px 1px 0 #2a1408, -1px -1px 0 #2a1408, 1px -1px 0 #2a1408, -1px 1px 0 #2a1408, 0 3px 4px rgba(0,0,0,0.5);
+}
+.hud-score-wrap small { font-size: 12px; font-weight: 900; color: #fff3d0; text-shadow: 1.2px 0 0 #182a20, -1.2px 0 0 #182a20, 0 1.2px 0 #182a20, 0 -1.2px 0 #182a20; }
+.hud-best {
+  font-size: 11.5px; font-weight: 800; color: #ffe9b8; white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(10,24,16,0.85), 0 0 4px rgba(10,24,16,0.55);
+  font-variant-numeric: tabular-nums;
+}
+.hud-best b { font-weight: 900; color: #fff; }
+@media (max-width: 400px) {
+  .hud-score-row { gap: 4px; padding: 2px 7px 2px 3px; }
+  .hud-score-wrap b { font-size: 26px; }
+  .hud-best { font-size: 10.5px; }
+  .hud-tier { min-width: 34px; font-size: 11px; height: 20px; padding: 0 5px; }
+}
 .hud-stats {
   display: flex; align-items: center; gap: 6px;
-  padding: 3px 10px 3px 4px;
+  padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(14, 24, 18, 0.34);
+  background: rgba(14, 24, 18, 0.30);
   border: 1px solid rgba(255,255,255,0.10);
   backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
 }
@@ -311,6 +356,8 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 }
 .stat span { display: block; font-size: 11.5px; color: #a9d6bb; font-weight: 700; }
 .stat b { display: block; font-size: 19px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.stat-score b { color: #ffe58a; font-size: 21px; }
+.gameover-card .stats { grid-template-columns: 1fr 1fr; }
 .rank { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 4px 0 14px; }
 .rank span {
   padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
@@ -331,7 +378,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .online-row > .btn { width: 100%; }
   .hud-badge { min-width: 22px; height: 22px; font-size: 13px; }
   .hud-chip { font-size: 11.5px; }
-  .hud-stats { gap: 5px; padding: 2px 9px 2px 3px; }
+  .hud-stats { gap: 6px; padding: 1px 9px; }
   .hearts { gap: 4px; }
   .heart { width: 26px; height: 25px; }
   .icon-btn { width: 32px; height: 32px; font-size: 19px; }

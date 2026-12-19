@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
-<title>🐒 몽키 점프 — 누르면 바로 점프! 홀드 추진 2인 협동 게임</title>
-<meta name="description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리 날아가는 원버튼 2인 협동 정글 점프 게임. 가을 숲에서 황금 구름 정상까지 이어지는 다섯 빛깔 대장정을 번갈아 점프하고, 고무줄 탄성으로 떨어진 친구를 구해주세요!">
+<title>🐒 몽키 점프 — 무한 스테이지! 누르면 바로 점프, 홀드 추진 2인 협동 게임</title>
+<meta name="description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리 날아가는 원버튼 2인 협동 정글 점프 게임. 가을 숲부터 끝없이 이어지는 무한 스테이지에서 거리 점수를 쌓고, 난이도 구간을 돌파하며, 고무줄 탄성으로 떨어진 친구를 구해주세요!">
 <meta name="theme-color" content="#ffdca4">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="몽키 점프">
@@ -19,8 +19,8 @@
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
 <meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="eoi.mp3?v=20261219v16" as="audio">
-<link rel="stylesheet" href="style.css?v=20261219v16">
+<link rel="preload" href="eoi.mp3?v=20261219v17" as="audio">
+<link rel="stylesheet" href="style.css?v=20261219v17">
 </head>
 <body>
 <div id="app">
@@ -33,9 +33,14 @@
       <button id="btn-leave" class="icon-btn" title="나가기" aria-label="나가기">✕</button>
     </div>
     <div class="hud-center">
+      <!-- v17: 거리 점수 · 난이도 구간 · 최고 기록 + 심플 스탯 -->
+      <div class="hud-score-row">
+        <span id="hud-tier" class="hud-tier" title="난이도 구간">Lv.1</span>
+        <span class="hud-score-wrap" title="거리 점수"><b id="hud-score">0</b><small>점</small></span>
+        <span class="hud-best" title="최고 기록">최고 <b id="hud-best">0</b></span>
+      </div>
       <div class="hud-stats">
-        <span id="hud-stage" class="hud-badge" title="스테이지">1</span>
-        <span class="hud-chip" title="바나나"><svg class="hud-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4.8 7.6c.4 6.2 5.1 10.6 11.3 11 1.5.1 2.8-.3 3.3-1 .4-.6.1-1.4-.6-1.5-5-.4-8.8-3.5-10.3-8.2-.5-1.4-2.2-1.4-2.8-.5-.3.6-.8.5-.9.2z" fill="#ffd83f" stroke="#5b3a0c" stroke-width="1.8" stroke-linejoin="round"/></svg><b id="hud-bananas">0/297</b></span>
+        <span class="hud-chip" title="바나나"><svg class="hud-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4.8 7.6c.4 6.2 5.1 10.6 11.3 11 1.5.1 2.8-.3 3.3-1 .4-.6.1-1.4-.6-1.5-5-.4-8.8-3.5-10.3-8.2-.5-1.4-2.2-1.4-2.8-.5-.3.6-.8.5-.9.2z" fill="#ffd83f" stroke="#5b3a0c" stroke-width="1.8" stroke-linejoin="round"/></svg><b id="hud-bananas">0</b></span>
         <span class="hud-chip" title="시간"><svg class="hud-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="13.2" r="7.6" fill="none" stroke="#ffffff" stroke-width="2.1"/><path d="M12 8.8v4.4l3 1.9M9.4 3.4h5.2" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/></svg><b id="hud-time">00:00</b></span>
       </div>
       <!-- v15: 하트 3개 실시간 생명력 게이지 (각 하트가 아래에서부터 서서히 비워진다) -->
@@ -95,6 +100,7 @@
     <span>누르고 있으면 사선 상승 · 떼면 사선 하강 · 줄이 팽팽하면 탄성으로 튕겨요</span>
     <span>🍄 점프 버섯은 높이 튕겨 줘요 · 🪵 금 간 판자는 흔들리다 부서져요</span>
     <span>❤️ 하트 3개: 시간이 지나면 줄고, 바나나로 회복 · 떨어지면 1개 소모</span>
+    <span>🏁 무한 스테이지: 1점=25px · 1,000점 Lv.2, 이후 2,000점마다 난이도↑ · 🪢 줄이 팽팽하면 친구가 슬링샷처럼 날아가요</span>
     <span>PC: Space/↑/W · R 체크포인트 · M 음소거</span>
   </div>
 
@@ -109,7 +115,7 @@
     <div class="lobby-card">
       <div class="logo">🐒</div>
       <h1>몽키 점프</h1>
-      <p class="tagline">누르면 바로 점프! 누르고 있으면 더 멀리! <b>1인 플레이</b>와 <b>2인 온라인 협동</b> 정글 점프!</p>
+      <p class="tagline">누르면 바로 점프! 누르고 있으면 더 멀리! <b>끝없는 무한 스테이지</b>에서 거리 점수를 쌓는 <b>1인 플레이</b> · <b>2인 온라인 협동</b> 정글 점프!</p>
 
       <div class="howto">
         <div class="how"><span>👆</span><div><b>누르면 바로 점프</b><small>누르는 순간 즉시 이륙!</small></div></div>
@@ -163,7 +169,7 @@
       <p class="sub" id="result-sub">둘의 호흡이 완벽했어요!</p>
       <div class="stats">
         <div class="stat"><span>⏱ 클리어 시간</span><b id="result-time">00:00.0</b></div>
-        <div class="stat"><span>🍌 모은 바나나</span><b id="result-bananas">0 / 297</b></div>
+        <div class="stat"><span>🍌 모은 바나나</span><b id="result-bananas">0</b></div>
         <div class="stat"><span>🎉 구출 횟수</span><b id="result-rescues">0</b></div>
         <div class="stat"><span>💥 낙하 횟수</span><b id="result-falls">0</b></div>
       </div>
@@ -181,9 +187,11 @@
       <h2>생명력이 다했어요!</h2>
       <p class="sub" id="gameover-sub">시간이 흐를수록 생명력이 빨리 줄어요. 바나나를 먹어 하트를 채우며 다시 도전해 보세요!</p>
       <div class="stats">
-        <div class="stat"><span>🗺 진행도</span><b id="gameover-progress">0%</b></div>
-        <div class="stat"><span>🍌 모은 바나나</span><b id="gameover-bananas">0 / 297</b></div>
-        <div class="stat"><span>⏱ 플레이 시간</span><b id="gameover-time">00:00</b></div>
+        <div class="stat stat-score"><span>🏁 최종 거리 점수</span><b id="gameover-score">0점</b></div>
+        <div class="stat"><span>🏆 최고 기록</span><b id="gameover-best">0점</b></div>
+        <div class="stat"><span>🔥 달성 난이도</span><b id="gameover-tier">Lv.1</b></div>
+        <div class="stat"><span>🍌 모은 바나나</span><b id="gameover-bananas">0</b></div>
+        <div class="stat"><span>⏱ 생존 시간</span><b id="gameover-time">00:00</b></div>
         <div class="stat"><span>💥 낙하 횟수</span><b id="gameover-falls">0회</b></div>
       </div>
       <div class="result-btns">
@@ -195,7 +203,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261219v16" defer></script>
-<script src="game.js?v=20261219v16" defer></script>
+<script src="engine.js?v=20261219v17" defer></script>
+<script src="game.js?v=20261219v17" defer></script>
 </body>
 </html>

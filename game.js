@@ -62,7 +62,9 @@
   var elToasts = $('toasts');
   var elNick = $('nickname'), elJoinCode = $('join-code'), elLobbyMsg = $('lobby-msg');
   var elRoomCode = $('room-code'), elInviteLink = $('invite-link'), elCopy = $('btn-copy');
-  var elStage = $('hud-stage'), elTime = $('hud-time'), elBananas = $('hud-bananas');
+  var elTime = $('hud-time'), elBananas = $('hud-bananas');
+  // v17: 거리 점수 · 최고 기록 · 난이도 구간 HUD
+  var elScore = $('hud-score'), elBest = $('hud-best'), elTier = $('hud-tier');
   var elRopeFill = $('hud-rope-fill');
   // v15: 상단 하트 3개 게이지
   var elHearts = $('hud-hearts');
@@ -305,6 +307,22 @@
       this.toneEx({ f0: 520, f1: 800, dur: 0.16, type: 'sine', vol: 0.04, atk: 0.02 });
       this.toneEx({ f0: 800, f1: 1080, dur: 0.14, type: 'triangle', vol: 0.028, atk: 0.02, delay: 0.07 });
     },
+    /* v17: 난이도 구간 돌파 팡파르 */
+    tierUp: function () {
+      var s = [659.3, 880.0, 1108.7, 1318.5];
+      for (var i = 0; i < s.length; i++) {
+        this.toneEx({ f0: s[i], dur: 0.18, type: 'triangle', vol: 0.105, atk: 0.004, delay: i * 0.09 });
+        this.toneEx({ f0: s[i] * 2, dur: 0.14, type: 'sine', vol: 0.04, atk: 0.004, delay: i * 0.09 });
+      }
+      this.toneEx({ f0: 1318.5, dur: 0.34, type: 'triangle', vol: 0.09, atk: 0.006, delay: 0.36 });
+      this.noise({ f0: 3800, f1: 7600, dur: 0.24, vol: 0.02, type: 'highpass', delay: 0.34 });
+    },
+    /* v17: 줄이 팽팽해져 친구가 슬링샷처럼 튕겨 날아갈 때 */
+    sling: function () {
+      this.toneEx({ f0: 240, f1: 880, dur: 0.22, type: 'sawtooth', vol: 0.09, atk: 0.005, lp: 2200, vibRate: 26, vibDepth: 26 });
+      this.toneEx({ f0: 520, f1: 1320, dur: 0.18, type: 'triangle', vol: 0.075, atk: 0.005, delay: 0.03 });
+      this.noise({ f0: 900, f1: 4200, dur: 0.18, vol: 0.04, type: 'bandpass', q: 1.1, atk: 0.02 });
+    },
     /* "어이!" — TTS 파일(eoi.mp3)을 우선 재생, 불가/로드 전/실패 시 Web Audio 2음절 폴백 */
     eoi: function () {
       this.eoiCount++;
@@ -343,7 +361,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261219v16');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261219v17');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -390,7 +408,12 @@
     gameOverReason: '',
     /* v16: 점프 버섯 찌그러짐 애니메이션 시작 시각(초) — 발판 id별 · 사라지는 발판 흔들림 소리 쓰로틀 */
     mushAnim: {},
-    crumbleSoundAt: {}
+    crumbleSoundAt: {},
+    /* v17: 무한 스테이지 거리 점수 · 최고 기록 · 난이도 배지 */
+    bestScore: 0,
+    bestSaved: 0,
+    tierBadge: null,
+    lastTierShown: 1
   };
   var particles = [];
   var floatTexts = [];
@@ -413,7 +436,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261219v16', 'assets/monkey_p2.png?v=20261219v16'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261219v17', 'assets/monkey_p2.png?v=20261219v17'];
   var MONKEY_IMGS = [null, null];
   var MONKEY_IMG_OK = [false, false];
   var IMG_SPR = 66;                              // 256px 스프라이트를 월드에 그리는 한 변(px)
@@ -914,6 +937,7 @@
   var LEAF_COLS_MIST = ['#8fe0cf', '#6cccb8', '#a8ecde', '#58b8a8', '#c2f3e7', '#4aaaa0'];
   var LEAF_COLS_NIGHT = ['#8ea8ff', '#a48cff', '#79cbe8', '#b9a7ff', '#8ab4ff', '#d0c4ff'];
   var LEAF_COLS_GOLDEN = ['#ffe08a', '#ffc65e', '#fff1b8', '#ffab52', '#ffe9a6', '#ffcf78'];
+  var LEAF_COLS_BLOSSOM = ['#ffc2d9', '#ff9ec4', '#fff0f6', '#ff85b3', '#ffd6e6', '#f77fae'];
 
   /* v11: 스테이지별 배경 테마 — Stage 1 가을 낮 숲 / Stage 2 황혼 노을 숲 (v13: + Stage 3 안개 청록 숲 · Stage 4 별빛 밤 숲 · Stage 5 황금 구름 정상) */
   var THEMES = {
@@ -999,6 +1023,23 @@
       leafCols: LEAF_COLS_GOLDEN, vein1: 'rgba(180,110,30,0.36)', vein2: 'rgba(156,94,24,0.3)', vein3: 'rgba(170,102,28,0.36)',
       falling: 14, fireflies: 18,
       grass: { shadow: 'rgba(90,48,10,0.28)', top: '#fff1b0', mid: '#ffd268', low: '#ffab3e', deep: '#ec8626', stroke: '#6e3b14', hi: 'rgba(255,252,224,0.86)', bladeA: '#ffe07a', bladeB: '#ffa93a', leafCols: LEAF_COLS_GOLDEN }
+    },
+    /* v17: 봄 벚꽃 숲 — 무한 스테이지 순환 테마(6번째). 분홍 꽃잎이 흩날리는 봄 숲 */
+    blossom: {
+      sky: [[0, '#fff7fb'], [0.32, '#ffe3f0'], [0.64, '#ffcfe3'], [1, '#f6b6d3']],
+      sunX: 0.76, sunY: 0.12, sunR: 0.9, discR: 0.055,
+      glow: [[0, 'rgba(255,252,246,0.95)'], [0.18, 'rgba(255,240,246,0.62)'], [0.5, 'rgba(255,222,238,0.22)'], [1, 'rgba(255,222,238,0)']],
+      disc: 'rgba(255,252,244,0.88)', beams: 0.10, beamCol: '#fff8fb', stars: 0,
+      layers: [
+        { par: 0.08, every: 300, baseFrac: 0.98, tallFrac: 0.92, trunkW: 26, trunkCol: '#f2c4d6', trunkHi: '#ffe0ec', canopyR: 150, cols: ['#ffd9e8', '#ffc8de', '#ffe9f2'], seed: 11, alpha: 0.72 },
+        { par: 0.16, every: 360, baseFrac: 1.0, tallFrac: 0.96, trunkW: 34, trunkCol: '#d99bb8', trunkHi: '#f4c3d9', canopyR: 135, cols: ['#ffc2da', '#ffb4d0', '#ffd4e3', '#ffa8c8'], seed: 23, alpha: 0.86 },
+        { par: 0.30, every: 470, baseFrac: 1.03, tallFrac: 1.02, trunkW: 48, trunkCol: '#b97799', trunkHi: '#dfa3c0', canopyR: 150, cols: ['#ff9cc2', '#f97fb0', '#ffb6d2', '#ffc7dc'], seed: 37, alpha: 0.94 },
+        { par: 0.48, every: 660, baseFrac: 1.08, tallFrac: 1.12, trunkW: 72, trunkCol: '#8f5675', trunkHi: '#c489a8', canopyR: 190, cols: ['#e96a9e', '#de568f', '#f78ab4', '#ff9fc4', '#ffb8d3'], seed: 51, alpha: 1 }
+      ],
+      fog: [[0, 'rgba(255,214,232,0)'], [0.6, 'rgba(255,220,236,0.30)'], [1, 'rgba(255,226,240,0.60)']],
+      leafCols: LEAF_COLS_BLOSSOM, vein1: 'rgba(180,70,120,0.36)', vein2: 'rgba(156,54,104,0.3)', vein3: 'rgba(170,64,114,0.36)',
+      falling: 22, fireflies: 12,
+      grass: { shadow: 'rgba(60,30,52,0.28)', top: '#d6f7c8', mid: '#8fe0a0', low: '#4dbd7a', deep: '#2f9760', stroke: '#174a30', hi: 'rgba(240,255,232,0.84)', bladeA: '#a8ecae', bladeB: '#63cc8c', leafCols: LEAF_COLS_BLOSSOM }
     }
   };
   /* ======================================================================
@@ -1097,35 +1138,21 @@
     return out;
   }
 
-  /* 현재 배경 테마의 X 진행률(0..1) — 앞선 원숭이(온라인: 내 원숭이)의 x / 맵 폭 */
+  /* 현재 배경 테마의 X 진행률(0..1) — v16 구간 기준(호환용) */
   function themeProgress() {
     if (!world) return 0;
-    var lv = curLevel();
-    return clamp(cameraFocusX() / Math.max(1, lv.width), 0, 1);
+    return clamp(cameraFocusX() / CFG.PREFIX_WIDTH, 0, 1);
   }
   var _themeCache = { key: '', th: null };
+  /* v17: X 위치 기반 테마 — v16 구간은 기존 20/40/60/80% 크로스페이드, 이후 무한 구간은 난이도 경계(±700px)에서 6가지 테마가 순환 크로스페이드 */
   function curTheme() {
-    var lv = world ? curLevel() : null;
-    var zones = (lv && lv.zones && lv.zones.length) ? lv.zones : null;
-    var seq = zones ? zones.map(function (z) { return z.theme; }) : THEME_SEQ;
-    var n = seq.length;
-    var p = themeProgress();
-    var key = Math.round(p * 2000) + '|' + seq.join(',');
+    var x = world ? cameraFocusX() : 0;
+    var startX = world && world.startX != null ? world.startX : CFG.START_X;
+    var tb = MJ.themeAtX(x, startX);
+    var key = Math.round(x / 8) + '|' + tb.a + '|' + tb.b + '|' + Math.round(tb.t * 200);
     if (_themeCache.key === key && _themeCache.th) return _themeCache.th;
-    var half = THEME_BLEND_HALF;
-    var th = THEMES[seq[0]] || THEMES.autumn;
-    for (var i = 0; i < n - 1; i++) {
-      var b = zones && zones[i + 1] && zones[i + 1].from != null ? zones[i + 1].from : (i + 1) / n;
-      if (p < b - half) { th = THEMES[seq[i]] || THEMES.autumn; break; }
-      if (p <= b + half) {
-        var tt = (p - (b - half)) / (2 * half);
-        tt = tt * tt * (3 - 2 * tt);
-        var A = THEMES[seq[i]] || THEMES.autumn, B = THEMES[seq[i + 1]] || A;
-        th = tt <= 0 ? A : (tt >= 1 ? B : blendTheme(A, B, tt));
-        break;
-      }
-      th = THEMES[seq[i + 1]] || th;
-    }
+    var A = THEMES[tb.a] || THEMES.autumn, B = THEMES[tb.b] || A;
+    var th = tb.t <= 0 ? A : (tb.t >= 1 ? B : blendTheme(A, B, tb.t));
     _themeCache.key = key; _themeCache.th = th;
     return th;
   }
@@ -2222,7 +2249,7 @@
     }
     if (c.x < 420) drawStartSign(60, lvS.checkpoints[0].y);
     // v13: 체크포인트 깃발은 화면에 그리지 않는다 (도달 저장·부활은 엔진에서 그대로 동작)
-    if (lvS.goal.x > c.x - 320 && lvS.goal.x < c.x + view.w + 320) drawGoal(t);
+    if (lvS.goal && lvS.goal.x > c.x - 320 && lvS.goal.x < c.x + view.w + 320) drawGoal(t);
     if (world) {
       for (k = 0; k < world.bananas.length; k++) {
         var bn = world.bananas[k];
@@ -2252,18 +2279,37 @@
     heartEls = Array.prototype.slice.call(elHearts.querySelectorAll('.heart'));
     heartClips = heartEls.map(function (h) { return h.querySelector('.heart-clip'); });
   }
+  function fmtNum(n) { return String(Math.max(0, Math.floor(n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function saveBestScore(score) {
+    if (score > State.bestScore) State.bestScore = score;
+    if (State.bestScore > State.bestSaved) {
+      State.bestSaved = State.bestScore;
+      try { localStorage.setItem('mj_best_score_v17', String(State.bestSaved)); } catch (e) {}
+    }
+  }
   function updateHud() {
     if (!world) return;
     var s = MJ.getStats(world);
-    // v11: 상단 숫자 = 현재 스테이지 번호 (1 → 2, 최종 완주 시 🏁)
-    if (elStage) {
-      var stageTxt = world.cleared ? '🏁' : String(world.stage || 1);
-      if (elStage.textContent !== stageTxt) elStage.textContent = stageTxt;
+    // v17: 거리 점수(크게) · 난이도 구간 · 최고 기록 · 바나나/시간 · 하트 3개
+    if (elScore) {
+      var scTxt = fmtNum(s.score);
+      if (elScore.textContent !== scTxt) elScore.textContent = scTxt;
+      if (elScore.getAttribute('data-score') !== String(s.score)) elScore.setAttribute('data-score', String(s.score));
+      if (s.score > State.bestScore) saveBestScore(s.score);
+    }
+    if (elBest) {
+      var bTxt = fmtNum(State.bestScore);
+      if (elBest.textContent !== bTxt) elBest.textContent = bTxt;
+    }
+    if (elTier) {
+      var tTxt = 'Lv.' + (s.tier || 1);
+      if (elTier.textContent !== tTxt) elTier.textContent = tTxt;
+      var hot = (s.tier || 1) >= 2;
+      if (elTier.classList.contains('hot') !== hot) elTier.classList.toggle('hot', hot);
+      if (elTier.getAttribute('data-tier') !== String(s.tier || 1)) elTier.setAttribute('data-tier', String(s.tier || 1));
     }
     if (elTime) elTime.textContent = fmtTime(s.time);
-    if (elBananas) elBananas.textContent = s.bananas + '/' + s.totalBananas;
-    // v16: HUD 다이어트 — 고무줄 미니 바(장식) 제거. 스테이지 번호 · 🍌 바나나 · ⏱ 시간 · ❤️ 하트 3개만.
-    //      (고무줄 장력은 줄 색·진동·스파크로만 보여준다)
+    if (elBananas) elBananas.textContent = String(s.bananas);
     updateHearts();
   }
 
@@ -2334,6 +2380,7 @@
     State.squash = [0, 0]; State.wasGround = [true, true];
     State.stageBanner = null;
     State.mushAnim = {}; State.crumbleSoundAt = {};
+    State.tierBadge = null; State.lastTierShown = 1;
     resetTrails();
     particles.length = 0; floatTexts.length = 0;
     elLobby.classList.add('hidden');
@@ -2354,7 +2401,7 @@
     leaveNet(true);
     State.mode = 'solo'; State.localIndex = 0;
     var nick = getNick(false);
-    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2' });
+    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2', seed: ((Math.random() * 0xFFFFFFFF) >>> 0) });
     enterGame();
     // v11: 게임 시작 시 상단 가이드 토스트 없음 — 도움말은 ? 버튼을 눌렀을 때만
   }
@@ -2369,6 +2416,7 @@
     State.squash = [0, 0]; State.wasGround = [true, true];
     State.stageBanner = null;
     State.mushAnim = {}; State.crumbleSoundAt = {};
+    State.tierBadge = null; State.lastTierShown = 1;
     resetTrails();
     elHud.classList.add('hidden');
     if (elHelpPop) elHelpPop.classList.add('hidden');
@@ -2385,6 +2433,45 @@
     if (State.stageBanner && key && State.stageBanner.key === key && State.stageBanner.life > 0) return;
     State.stageBanner = { text: text, sub: sub || '', life: life || 1.6, max: life || 1.6, key: key || '' };
   }
+  /* v17: 난이도 구간 돌파 배지 — 예) 🔥 1,000점 돌파 · 난이도 Lv.2 */
+  function showTierBadge(tier, boundaryScore) {
+    if (!tier) return;
+    State.tierBadge = {
+      tier: tier, score: boundaryScore != null ? boundaryScore : MJ.tierStartScore(tier),
+      text: '🔥 ' + fmtNum(boundaryScore != null ? boundaryScore : MJ.tierStartScore(tier)) + '점 돌파 · 난이도 Lv.' + tier,
+      life: 2.1, max: 2.1
+    };
+    State.lastTierShown = tier;
+  }
+  function drawTierBadge() {
+    var b = State.tierBadge;
+    if (!b || b.life <= 0) return;
+    var g = ctx, dpr = view.dpr || 1;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var W = view.cssW, H = view.cssH;
+    var age = b.max - b.life;
+    var alpha = b.life < 0.35 ? clamp(b.life / 0.35, 0, 1) : (age < 0.16 ? age / 0.16 : 1);
+    var sc = age < 0.16 ? 0.82 + (age / 0.16) * 0.22 : 1 + Math.max(0, 0.08 - age * 0.5);
+    var fs = Math.round(clamp(W * 0.036, 12.5, 17));
+    g.save();
+    g.globalAlpha = alpha;
+    g.font = '900 ' + fs + 'px ' + FONT;
+    var tw = g.measureText(b.text).width;
+    var bw = Math.min(W * 0.92, tw + fs * 2.1), bh = fs + 16;
+    var cx = W / 2, cy = Math.max(122, H * 0.155);
+    g.translate(cx, cy); g.scale(sc, sc);
+    g.fillStyle = 'rgba(26,14,34,0.72)';
+    rr(g, -bw / 2, -bh / 2, bw, bh, bh / 2); g.fill();
+    g.lineWidth = 2; g.strokeStyle = 'rgba(255,208,110,0.92)'; g.stroke();
+    var grad = g.createLinearGradient(0, -bh / 2, 0, bh / 2);
+    grad.addColorStop(0, '#fffbe4'); grad.addColorStop(0.55, '#ffd55a'); grad.addColorStop(1, '#ff9d3a');
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.lineWidth = 4; g.strokeStyle = 'rgba(42,18,8,0.9)';
+    g.strokeText(b.text, 0, 0.5);
+    g.fillStyle = grad;
+    g.fillText(b.text, 0, 0.5);
+    g.restore();
+  }
 
   function showResult() {
     if (!world || State.resultShown) return;
@@ -2392,12 +2479,12 @@
     State.screen = 'result';
     var s = MJ.getStats(world);
     $('result-time').textContent = fmtTime(s.time, true);
-    $('result-bananas').textContent = s.bananas + ' / ' + s.totalBananas;
+    $('result-bananas').textContent = s.totalBananas ? (s.bananas + ' / ' + s.totalBananas) : String(s.bananas);
     $('result-rescues').textContent = s.rescues + '회';
     $('result-falls').textContent = s.falls + '회';
     var ranks = [];
-    if (s.bananas >= s.totalBananas) ranks.push('🍌 바나나 마스터');
-    else if (s.bananas >= s.totalBananas * 0.65) ranks.push('🍌 바나나 수집가');
+    if (s.totalBananas && s.bananas >= s.totalBananas) ranks.push('🍌 바나나 마스터');
+    else if (s.totalBananas && s.bananas >= s.totalBananas * 0.65) ranks.push('🍌 바나나 수집가');
     if (s.falls === 0) ranks.push('🤝 완벽한 호흡');
     if (s.rescues >= 1) ranks.push('🦸 서로의 구원투수');
     if (s.time <= 240) ranks.push('⚡ 번개 같은 질주');
@@ -2429,12 +2516,14 @@
     State.screen = 'gameover';
     State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
     var s = MJ.getStats(world);
-    var cps = world.level.checkpoints;
-    var cpDef = cps[world.checkpoint] || cps[0];
-    var pct = Math.round(clamp(cpDef.x / world.level.goal.x, 0, 1) * 100);
-    var elP = $('gameover-progress'), elB = $('gameover-bananas'), elT = $('gameover-time'), elF = $('gameover-falls'), elSub = $('gameover-sub');
-    if (elP) elP.textContent = pct + '%';
-    if (elB) elB.textContent = s.bananas + ' / ' + s.totalBananas;
+    // v17: 무한 모드 게임 오버 — 최종 거리 점수 · 최고 기록 · 달성 난이도 · 바나나 · 생존 시간
+    saveBestScore(s.score);
+    var elSc = $('gameover-score'), elBest = $('gameover-best'), elTr = $('gameover-tier');
+    var elB = $('gameover-bananas'), elT = $('gameover-time'), elF = $('gameover-falls'), elSub = $('gameover-sub');
+    if (elSc) elSc.textContent = fmtNum(s.score) + '점';
+    if (elBest) elBest.textContent = fmtNum(State.bestScore) + '점';
+    if (elTr) elTr.textContent = 'Lv.' + (s.tier || 1) + (s.score >= (MJ.tierStartScore(s.tier || 1)) ? ' · ' + fmtNum(MJ.tierStartScore(s.tier || 1)) + '점 구간' : '');
+    if (elB) elB.textContent = fmtNum(s.bananas);
     if (elT) elT.textContent = fmtTime(s.time);
     if (elF) elF.textContent = s.falls + '회';
     if (elSub) {
@@ -2456,7 +2545,7 @@
       elResult.classList.add('hidden');
       if (elGameOver) elGameOver.classList.add('hidden');
       State.squash = [0, 0]; State.wasGround = [true, true];
-      State.stageBanner = null;
+      State.stageBanner = null; State.tierBadge = null; State.lastTierShown = 1;
       State.screen = 'game'; State.resultShown = false; State.gameOverShown = false;
       State.hpShown = null; State.heartHealUntil = 0;
       State.mushAnim = {}; State.crumbleSoundAt = {};
@@ -2478,7 +2567,7 @@
     elResult.classList.add('hidden');
     if (elGameOver) elGameOver.classList.add('hidden');
     State.squash = [0, 0]; State.wasGround = [true, true];
-    State.stageBanner = null;
+    State.stageBanner = null; State.tierBadge = null; State.lastTierShown = 1;
     State.screen = 'game'; State.resultShown = false; State.gameOverShown = false;
     State.hpShown = null; State.heartHealUntil = 0;
     State.mushAnim = {}; State.crumbleSoundAt = {};
@@ -2696,6 +2785,16 @@
         State.stageBanner = null;
         if (e.stage) { State.squash = [0, 0]; State.wasGround = [true, true]; updateCamera(0, true); }
         break;
+      case 'tierUp':
+        // v17: 난이도 구간 돌파 — 가벼운 알림 배지 + 팡파르 (플레이를 가리지 않음)
+        showTierBadge(e.tier, e.boundary != null ? e.boundary : MJ.tierStartScore(e.tier));
+        Audio.tierUp();
+        State.camShake = Math.max(State.camShake, 2.5);
+        break;
+      case 'hangSnap':
+        // v17: 매달린 친구가 고무줄 슬링샷으로 튕겨 오를 때
+        Audio.sling();
+        break;
       case 'chargeCancel':
         break;
     }
@@ -2733,7 +2832,8 @@
     findTimer: null,
     sendAcc: 0, snapAcc: 0,
     lastFellSent: 0,
-    remote: null
+    remote: null,
+    seed: 0   // v17: 방 시드 — 호스트가 만들고 게스트와 공유해 같은 무한 맵을 만든다
   };
 
   function genCode() {
@@ -2751,7 +2851,7 @@
   function sendSnapshotNow() { if (world && net.role === 'host') send('world', MJ.makeSnapshot(world)); }
   function sendStart() {
     if (!world) return;
-    send('start', { hostNick: world.monkeys[0].name, guestNick: world.monkeys[1].name, at: Date.now() });
+    send('start', { hostNick: world.monkeys[0].name, guestNick: world.monkeys[1].name, at: Date.now(), seed: world.seed != null ? world.seed : net.seed });
   }
   function sendLocalState() {
     if (!world) return;
@@ -2794,12 +2894,13 @@
     leaveNet();
     var code = genCode();
     net.role = 'host'; net.code = code; net.nick = nick; net.peer = null; net.started = false; net.remote = null;
+    net.seed = ((Math.random() * 0xFFFFFFFF) >>> 0);   // v17: 이 방의 무한 맵 시드 (게스트와 공유)
     net.channel = sb().channel('mj-room-' + code, { config: { broadcast: { self: false, ack: false }, presence: { key: net.myId } } });
     bindChannel(net.channel);
     net.channel.subscribe(function (status) {
       if (status === 'SUBSCRIBED') {
         net.connected = true;
-        try { net.channel.track({ id: net.myId, nick: net.nick, role: 'host', at: Date.now() }); } catch (e) {}
+        try { net.channel.track({ id: net.myId, nick: net.nick, role: 'host', at: Date.now(), seed: net.seed }); } catch (e) {}
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
         if (State.screen === 'waiting') {
           elWaiting.classList.add('hidden'); elLobby.classList.remove('hidden'); State.screen = 'lobby';
@@ -2885,7 +2986,7 @@
     net.started = true;
     var guestNick = (net.peer && net.peer.nick) || '친구';
     State.mode = 'online'; State.localIndex = 0;
-    world = MJ.createWorld({ mode: 'host', localIndex: 0, name0: net.nick, name1: guestNick });
+    world = MJ.createWorld({ mode: 'host', localIndex: 0, name0: net.nick, name1: guestNick, seed: net.seed });
     net.remote = null;
     enterGame();
     sendStart();
@@ -2896,7 +2997,7 @@
   function onHello(p) {
     if (net.role !== 'host') return;
     if (p && p.id && (!net.peer || net.peer.id !== p.id)) {
-      net.peer = { id: p.id, nick: p.nick || (net.peer && net.peer.nick) || '친구', role: 'guest' };
+      net.peer = { id: p.id, nick: p.nick || (net.peer && net.peer.nick) || '친구', role: 'guest', seed: p.seed };
     }
     if (!net.started) { startOnlineMatch(); return; }
     if (p && p.nick && world) {
@@ -2914,7 +3015,8 @@
     var hostNick = p.hostNick || (net.peer && net.peer.nick) || '호스트';
     var guestNick = net.nick || p.guestNick || '게스트';
     State.mode = 'online'; State.localIndex = 1;
-    world = MJ.createWorld({ mode: 'guest', localIndex: 1, name0: hostNick, name1: guestNick });
+    var seedIn = (typeof p.seed === 'number' && isFinite(p.seed)) ? (p.seed >>> 0) : ((net.peer && typeof net.peer.seed === 'number') ? (net.peer.seed >>> 0) : 0);
+    world = MJ.createWorld({ mode: 'guest', localIndex: 1, name0: hostNick, name1: guestNick, seed: seedIn });
     net.remote = null;
     lobbyMsg('');
     enterGame();
@@ -2959,6 +3061,8 @@
     rm.propelling = !!r.propelling;
     rm.holdTime = r.holdTime || 0;
     rm.respawnInvuln = 0;
+    if (MJ.resolveMonkeyWalls) MJ.resolveMonkeyWalls(world, rm);   // v17: 원격 원숭이도 기둥·발판 벽 안으로 들어가지 않게
+    if (MJ.resolveMonkeyWalls) MJ.resolveMonkeyWalls(world, world.monkeys[State.localIndex]);
   }
 
   function onWorldSnapshot(snap) {
@@ -2993,9 +3097,12 @@
     if (net.role !== 'host' || !world) return;
     if (p.kind === 'banana') {
       if (p.sg != null && p.sg !== world.stage) return;   // v11: 다른 스테이지의 바나나 주장은 무시
-      var bn = world.bananas[p.id];
+      var bn = MJ.bananaById ? MJ.bananaById(world, p.id) : world.bananas[p.id];
       if (bn && !bn.taken) {
-        bn.taken = true; world.bananaSet.add(world.stage + ':' + bn.id);
+        bn.taken = true;
+        var _bk = world.stage + ':' + bn.id;
+        if (!world.bananaSet.has(_bk)) world.bananasCollected = (world.bananasCollected || 0) + 1;
+        world.bananaSet.add(_bk);
         // v15: 게스트가 주운 바나나도 호스트 월드 생명력을 회복
         var heal = MJ.bananaHeal(world);
         sendEvt({ type: 'banana', id: bn.id, x: bn.x, y: bn.y, by: p.by, sg: world.stage });
@@ -3254,6 +3361,11 @@
       State.stageBanner.life -= dt;
       if (State.stageBanner.life <= 0) State.stageBanner = null;
     }
+    // v17: 난이도 돌파 배지 수명 감소
+    if (State.tierBadge) {
+      State.tierBadge.life -= dt;
+      if (State.tierBadge.life <= 0) State.tierBadge = null;
+    }
 
     if (State.mode === 'online' && net.channel) {
       net.sendAcc += dt;
@@ -3319,7 +3431,7 @@
     var sh = State.camShake;
     var cx = cam.x + (sh > 0.15 ? (Math.random() - 0.5) * sh : 0);
     drawScene({ x: cx, y: cam.y }, t, false);
-    if (State.screen === 'game') drawStageBanner();
+    if (State.screen === 'game') { drawTierBadge(); drawStageBanner(); }
   }
 
   function loop(now) {
@@ -3361,6 +3473,8 @@
       var savedNick = localStorage.getItem('mj_nick');
       if (savedNick) elNick.value = savedNick;
       if (localStorage.getItem('mj_muted') === '1') Audio.muted = true;
+      var bs = parseInt(localStorage.getItem('mj_best_score_v17') || '0', 10);
+      if (isFinite(bs) && bs > 0) { State.bestScore = bs; State.bestSaved = bs; }
       updateMuteIcon();
     } catch (e) {}
     try {
@@ -3387,6 +3501,8 @@
     get view() { return view; },
     get audio() { return Audio; },
     get themeProgress() { return themeProgress(); },
+    get themeBlend() { return MJ.themeAtX(world ? cameraFocusX() : 0, world && world.startX != null ? world.startX : CFG.START_X); },
+    get bestScore() { return State.bestScore; },
     get themeInfo() { var t = curTheme(); return { sky0: t.sky[0][1], skyMid: t.sky[2][1], stars: t.stars, fireflies: t.fireflies, grassTop: t.grass.top }; },
     get spriteSize() { return (SPRITES && SPRITES[0] && SPRITES[0].idle) ? { w: SPRITES[0].idle.width, h: SPRITES[0].idle.height } : null; },
     get spriteRes() { return CHIP_RES; },
