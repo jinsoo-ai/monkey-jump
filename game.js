@@ -1,5 +1,11 @@
 /* =========================================================================
- *  🐒 몽키 점프 v18 — 게임 클라이언트
+ *  🐒 몽키 점프 v19 — 게임 클라이언트
+ *  v19 (자동매칭 · 상호 동의 다시하기 · 2인 협동 1.25× 점수 · 2인 검수):
+ *   - ⚡ 빠른 매칭(자동매칭): 전역 대기열 채널(mj-matchmaking-v1) Presence 로 코드 없이 호스트-게스트 자동 연결
+ *     (검색 중 id가 가장 작은 사람만 호스트 → invite 브로드캐스트 + presence → 상대가 방 코드로 입장). 매칭 취소·재시도 포함.
+ *   - 상호 동의 다시하기: 한쪽만 누르면 투표만 하고 대기(1/2), 상대에 “다시하기 요청” 강조 → 둘 다 누르면
+ *     호스트가 새 seed 로 리셋하고 양쪽이 동시에 같은 맵·하트 3·점수 0으로 재시작.
+ *   - 2인 협동 1.25× 점수(HUD “2인 1.25×” 배지) · 게스트 체크포인트/발판 동기화 수정(공중 부양 버그) · 상태 ep 검사.
  *  v18 (오리지널 스킨 · 새 로비 · 월간 시즌 랭킹):
  *   - 오리지널 카툰 원숭이 스킨 5종(탐험가·해적 캡틴·닌자·우주비행사·황금 왕관) × P1/P2 256×256 스프라이트,
  *     최고 거리 점수(mj_best_score_v17) 기준 해금 · 게임 중 해금 토스트 · 온라인 2인 스킨 동기화
@@ -84,6 +90,12 @@
   var elRankModal = $('rank-modal'), elRankList = $('rank-list'), elRankStatus = $('rank-status'),
       elRankMe = $('rank-me'), elRankSeason = $('rank-season');
   var elLobbyPreview = $('lobby-preview');
+  /* v19: 자동매칭 · 상호 동의 다시하기 UI */
+  var elHudMult = $('hud-mult');
+  var elMatchmaking = $('matchmaking'), elMmMsg = $('mm-msg');
+  var elWaitTitle = $('wait-title'), elWaitSub = $('wait-sub'), elBtnCancelWait = $('btn-cancel-wait');
+  var elResultRematch = $('result-rematch'), elGoRematch = $('gameover-rematch');
+  var elBtnQuick = $('btn-quick');
   var elLobbySkinEmoji = $('lobby-skin-emoji'), elLobbySkinName = $('lobby-skin-name'), elLobbySkinNext = $('lobby-skin-next');
   var elGoRank = $('gameover-rank'), elBtnGoRank = $('btn-go-rank');
 
@@ -385,7 +397,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261219v18');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261219v19');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -466,7 +478,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261219v18', 'assets/monkey_p2.png?v=20261219v18'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261219v19', 'assets/monkey_p2.png?v=20261219v19'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -474,7 +486,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261219v18', 'assets/skin_' + sid + '_p2.png?v=20261219v18'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261219v19', 'assets/skin_' + sid + '_p2.png?v=20261219v19'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1275,7 +1287,7 @@
   function curTheme() {
     var x = world ? cameraFocusX() : 0;
     var startX = world && world.startX != null ? world.startX : CFG.START_X;
-    var tb = MJ.themeAtX(x, startX);
+    var tb = MJ.themeAtX(x, startX, world && world.scoreMult);
     var key = Math.round(x / 8) + '|' + tb.a + '|' + tb.b + '|' + Math.round(tb.t * 200);
     if (_themeCache.key === key && _themeCache.th) return _themeCache.th;
     var A = THEMES[tb.a] || THEMES.autumn, B = THEMES[tb.b] || A;
@@ -2424,6 +2436,15 @@
   function updateHud() {
     if (!world) return;
     var s = MJ.getStats(world);
+    // v19: 2인 협동 1.25× 점수 배지 (온라인 2인일 때만 표시)
+    if (elHudMult) {
+      var online = State.mode === 'online';
+      if (elHudMult.classList.contains('hidden') !== !online) elHudMult.classList.toggle('hidden', !online);
+      if (online) {
+        var mTxt = (s.scoreMult && s.scoreMult !== 1 ? '2인 ' + s.scoreMult + '×' : '');
+        if (elHudMult.textContent !== mTxt) elHudMult.textContent = mTxt;
+      }
+    }
     // v17: 거리 점수(크게) · 난이도 구간 · 최고 기록 · 바나나/시간 · 하트 3개
     if (elScore) {
       var scTxt = fmtNum(s.score);
@@ -2829,7 +2850,7 @@
     };
     State.scoreSubmitted = true;
     submitScoreRecord(rec);
-    State.gameOverRankMsg = '🏆 ' + MJ.seasonLabel(rec.season) + ' 랭킹에 등록했어요! (' + (mode === 'solo' ? '1인' : '2인 협동') + ' · ' + fmtNum(s.score) + '점)';
+    State.gameOverRankMsg = '🏆 ' + MJ.seasonLabel(rec.season) + ' 랭킹에 등록했어요! (' + (mode === 'solo' ? '1인' : '2인 협동 1.25×') + ' · ' + fmtNum(s.score) + '점)';
     if (elGoRank) elGoRank.textContent = State.gameOverRankMsg;
   }
   function myNickNow() {
@@ -2982,10 +3003,13 @@
     particles.length = 0; floatTexts.length = 0;
     elLobby.classList.add('hidden');
     elWaiting.classList.add('hidden');
+    if (elMatchmaking) elMatchmaking.classList.add('hidden');
     elResult.classList.add('hidden');
     if (elGameOver) elGameOver.classList.add('hidden');
     elHud.classList.remove('hidden');
     if (elHelpPop) elHelpPop.classList.add('hidden');
+    net.rematch = { my: false, their: false };   // v19: 새 판은 항상 투표 초기화
+    updateRematchUI();
     updateCamera(0, true);
     updateHud();
     State.lastTime = performance.now();
@@ -3009,6 +3033,7 @@
 
   function goHome() {
     leaveNet();
+    leaveMM();
     world = null; State.mode = null; State.screen = 'lobby';
     State.resultShown = false; State.gameOverShown = false; State.scoreSubmitted = false; State.gameOverRankMsg = '';
     if (elGoRank) elGoRank.textContent = '';
@@ -3026,10 +3051,12 @@
     elResult.classList.add('hidden');
     if (elGameOver) elGameOver.classList.add('hidden');
     elWaiting.classList.add('hidden');
+    if (elMatchmaking) elMatchmaking.classList.add('hidden');
     elLobby.classList.remove('hidden');
     particles.length = 0; floatTexts.length = 0;
     lobbyMsg('');
     if (net.findTimer) { clearTimeout(net.findTimer); net.findTimer = null; }
+    updateRematchUI();
     updateLobbyUI();
   }
 
@@ -3100,6 +3127,7 @@
     $('result-sub').textContent = subTxt;
     // v14: 단일 통합 Stage 1 — 결과 화면은 '🔁 다시 도전' / '🏠 로비로' 두 버튼으로 정리 (index.html)
     elResult.classList.remove('hidden');
+    updateRematchUI();   // v19: 2인 온라인은 상대와 둘 다 눌러야 다시 시작
     Audio.clear();
     spawnConfetti();
   }
@@ -3141,51 +3169,117 @@
     // v18: 게임 오버 → 닉네임이 있으면 현재 시즌 랭킹에 자동 등록 (동일 닉네임·모드·시즌은 최고 점수 갱신)
     submitGameOverScore();
     updateLobbyUI();
+    updateRematchUI();   // v19: 2인 온라인은 상대와 둘 다 눌러야 다시 시작
   }
 
-  function doRetry(startStage) {
-    if (!world) return;
-    var stage = normStageNum(startStage);
-    Audio.init(); Audio.click();
-    if (State.mode === 'solo') {
-      MJ.resetRun(world, { stage: stage });
-      elResult.classList.add('hidden');
-      if (elGameOver) elGameOver.classList.add('hidden');
-      State.squash = [0, 0]; State.wasGround = [true, true];
-      State.stageBanner = null; State.tierBadge = null; State.lastTierShown = 1;
-      State.screen = 'game'; State.resultShown = false; State.gameOverShown = false;
-      State.scoreSubmitted = false; State.gameOverRankMsg = ''; if (elGoRank) elGoRank.textContent = '';
-      State.hpShown = null; State.heartHealUntil = 0;
-      State.mushAnim = {}; State.crumbleSoundAt = {};
-      State.lastTime = performance.now();
-      resetTrails();
-      updateCamera(0, true);
-      updateHud();
-      toast('🔁 다시 도전!', 'gold', 1400);
-    } else if (net.role === 'host') {
-      hostRestart(stage);
-    } else {
-      sendClaim({ kind: 'restart', stage: stage });
-      toast('호스트가 다시 시작하기를 기다리는 중…', '', 1400);
-    }
-  }
-  function hostRestart(startStage) {
-    var stage = normStageNum(startStage);
-    MJ.resetRun(world, { stage: stage });
+  /* ======================================================================
+   *  v19: 2인 온라인 상호 동의 다시하기(rematch)
+   *   - 한쪽이 다시하기를 눌러도 즉시 리셋하지 않는다. '나 준비됨' 투표만 보내고 버튼이 대기 상태가 된다.
+   *   - 호스트가 투표 현황을 게스트에게 알려주고(rematchState), 두 사람 모두 투표했을 때만
+   *     호스트가 새 seed로 월드를 리셋해 양쪽이 동시에 같은 맵에서 다시 시작한다(rematchStart + 스냅샷).
+   *   - 1인 모드는 기존처럼 즉시 다시 도전.
+   * ==================================================================== */
+  function applyRestartUI() {
     elResult.classList.add('hidden');
     if (elGameOver) elGameOver.classList.add('hidden');
     State.squash = [0, 0]; State.wasGround = [true, true];
     State.stageBanner = null; State.tierBadge = null; State.lastTierShown = 1;
-    State.screen = 'game'; State.resultShown = false; State.gameOverShown = false;
+    State.screen = 'game'; State.resultShown = false; State.gameOverShown = false; State.gameOverReason = '';
     State.scoreSubmitted = false; State.gameOverRankMsg = ''; if (elGoRank) elGoRank.textContent = '';
     State.hpShown = null; State.heartHealUntil = 0;
     State.mushAnim = {}; State.crumbleSoundAt = {};
+    State.eoiBubbles.length = 0;
+    State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
+    State.soloOwner = -1; State.soloDown = false;
+    updateRematchUI();
+  }
+  function updateRematchUI() {
+    var online = State.mode === 'online';
+    var r = net.rematch || { my: false, their: false };
+    var both = !!(r.my && r.their);
+    var label = '🔁 다시 도전', disabled = false, cls = '';
+    if (online) {
+      if (both) { label = '🚀 다시 시작 중… (2/2)'; disabled = true; cls = 'wait'; }
+      else if (r.my) { label = '⏳ 상대방 확인 대기 중 (1/2)'; disabled = true; cls = 'wait'; }
+      else if (r.their) { label = '✅ 다시하기 동의 (2/2)'; disabled = false; cls = 'ready'; }
+    }
+    var btns = [$('btn-retry'), $('btn-go-retry')];
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i]; if (!b) continue;
+      if (b.textContent !== label) b.textContent = label;
+      if (b.disabled !== disabled) b.disabled = disabled;
+      b.classList.toggle('wait', cls === 'wait');
+      b.classList.toggle('ready', cls === 'ready');
+      b.setAttribute('data-rematch', online ? (both ? '2/2' : (r.my ? 'my-wait' : (r.their ? 'their-wait' : 'none'))) : 'solo');
+    }
+    var note = '';
+    if (online) {
+      if (both) note = '🤝 둘 다 준비 완료! 곧 다시 시작해요… (2/2)';
+      else if (r.their) note = '🙋 상대방이 다시하기를 요청했어요 (1/2) — 다시하기를 눌러 동의해 주세요!';
+      else if (r.my) note = '⏳ 상대방 확인 대기 중 (1/2) — 상대가 다시하기를 누르면 함께 시작해요';
+      else note = '🤝 2인 협동은 두 사람 모두 다시하기를 눌러야 다시 시작돼요';
+    }
+    var notes = [elResultRematch, elGoRematch];
+    for (var j = 0; j < notes.length; j++) {
+      var n = notes[j]; if (!n) continue;
+      if (n.textContent !== note) n.textContent = note;
+      n.classList.toggle('hot', online && !both && (r.their || r.my));
+    }
+  }
+  function requestRematch() {
+    if (!world) return;
+    if (State.mode !== 'online') { doRetry(1); return; }
+    if (State.screen !== 'gameover' && State.screen !== 'result') return;
+    if (net.rematch.my) return;
+    Audio.init();
+    if (!net.peer) { toast('⚡ 상대와 연결이 끊겼어요. 🏠 로비로 돌아가 다시 매칭해 주세요.', 'warn', 2600); return; }
+    Audio.click();
+    net.rematch.my = true;
+    if (net.role === 'host') {
+      broadcastRematchState();
+      tryStartRematch();
+    } else {
+      updateRematchUI();
+      sendClaim({ kind: 'rematch' });
+    }
+  }
+  function broadcastRematchState() {
+    send('evt', { type: 'rematchState', v: [!!net.rematch.my, !!net.rematch.their], rs: world ? (world.runSerial || 0) : 0 });
+    updateRematchUI();
+  }
+  function tryStartRematch() {
+    if (State.mode !== 'online' || net.role !== 'host') return;
+    if (!(net.rematch.my && net.rematch.their)) return;
+    startRematch();
+  }
+  function startRematch() {
+    if (!world || State.mode !== 'online' || net.role !== 'host') return;
+    if (State.screen !== 'gameover' && State.screen !== 'result') return;
+    var newSeed = ((Math.random() * 0xFFFFFFFF) >>> 0);
+    if (newSeed === (world.seed >>> 0)) newSeed = (newSeed + 1) >>> 0;
+    net.rematch = { my: false, their: false };
+    net.remote = null;
+    applyRestartUI();
+    MJ.resetRun(world, { stage: 1, seed: newSeed });
     State.lastTime = performance.now();
     resetTrails();
     updateCamera(0, true);
     updateHud();
     sendSnapshotNow();
-    sendEvt({ type: 'reset', stage: stage });
+    sendEvt({ type: 'rematchStart', seed: newSeed, rs: world.runSerial || 0, ep: world.epoch });
+    toast('🔁 다시 도전! 둘 다 준비 완료!', 'gold', 1500);
+  }
+  function doRetry(startStage) {
+    if (!world) return;
+    var stage = normStageNum(startStage);
+    if (State.mode === 'online') { requestRematch(); return; }
+    Audio.init(); Audio.click();
+    MJ.resetRun(world, { stage: stage });
+    applyRestartUI();
+    State.lastTime = performance.now();
+    resetTrails();
+    updateCamera(0, true);
+    updateHud();
     toast('🔁 다시 도전!', 'gold', 1400);
   }
 
@@ -3455,10 +3549,13 @@
     started: false,
     connected: false,
     findTimer: null,
+    joinTimer: null,   // v19: 자동매칭으로 방에 들어간 뒤 호스트 응답을 기다리는 타이머
     sendAcc: 0, snapAcc: 0,
     lastFellSent: 0,
     remote: null,
-    seed: 0   // v17: 방 시드 — 호스트가 만들고 게스트와 공유해 같은 무한 맵을 만든다
+    seed: 0,          // v17: 방 시드 — 호스트가 만들고 게스트와 공유해 같은 무한 맵을 만든다
+    auto: false,      // v19: 자동매칭으로 연결된 판인지
+    rematch: { my: false, their: false }   // v19: 상호 동의 다시하기 투표 (내 투표 / 상대 투표)
   };
 
   function genCode() {
@@ -3486,12 +3583,14 @@
       vx: Math.round(m.vx), vy: Math.round(m.vy), f: m.facing,
       g: m.onGround ? 1 : 0, h: m.hanging ? 1 : 0, sq: m.jumpSeq, n: net.nick,
       p: m.propelling ? 1 : 0, ht: Math.round((m.holdTime || 0) * 100),
-      sk: MJ.skinById(m.skinId || State.skinId).id   // v18: 내가 고른 스킨을 상대 화면에도 보여준다
+      sk: MJ.skinById(m.skinId || State.skinId).id,   // v18: 내가 고른 스킨을 상대 화면에도 보여준다
+      ep: world.epoch || 0   // v19: 내 월드의 epoch — 상대가 옛 epoch의 위치를 반영하지 않도록
     });
   }
 
   function leaveNet(silent) {
     if (net.findTimer) { clearTimeout(net.findTimer); net.findTimer = null; }
+    if (net.joinTimer) { clearTimeout(net.joinTimer); net.joinTimer = null; }
     if (net.channel) {
       var ch = net.channel;
       net.channel = null;
@@ -3499,6 +3598,8 @@
       try { ch.unsubscribe(); } catch (e) {}
     }
     net.role = null; net.code = null; net.peer = null; net.started = false; net.connected = false; net.remote = null;
+    net.auto = false;
+    net.rematch = { my: false, their: false };
     net.sendAcc = 0; net.snapAcc = 0;
   }
 
@@ -3517,30 +3618,55 @@
     if (!nick) return;
     if (!ensureSupabase()) return;
     Audio.init(); Audio.click();
-    leaveNet();
+    leaveNet(); leaveMM();
     var code = genCode();
-    net.role = 'host'; net.code = code; net.nick = nick; net.peer = null; net.started = false; net.remote = null;
+    net.role = 'host'; net.code = code; net.nick = nick; net.peer = null; net.started = false; net.remote = null; net.auto = false;
     net.seed = ((Math.random() * 0xFFFFFFFF) >>> 0);   // v17: 이 방의 무한 맵 시드 (게스트와 공유)
-    net.channel = sb().channel('mj-room-' + code, { config: { broadcast: { self: false, ack: false }, presence: { key: net.myId } } });
-    bindChannel(net.channel);
-    net.channel.subscribe(function (status) {
-      if (status === 'SUBSCRIBED') {
-        net.connected = true;
-        try { net.channel.track({ id: net.myId, nick: net.nick, role: 'host', at: Date.now(), seed: net.seed, skin: MJ.skinById(State.skinId).id }); } catch (e) {}
-      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        if (State.screen === 'waiting') {
-          elWaiting.classList.add('hidden'); elLobby.classList.remove('hidden'); State.screen = 'lobby';
-          lobbyMsg('방 연결에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
-        }
-      }
-    });
+    openRoomChannel('host', code, net.seed);
     showWaiting(code);
   }
 
-  function showWaiting(code) {
+  /* v19: 방 채널 입장 공통 처리 (수동 방 만들기/참여 · 자동매칭 모두 사용) */
+  function openRoomChannel(role, code, seed) {
+    var ch = sb().channel('mj-room-' + code, { config: { broadcast: { self: false, ack: false }, presence: { key: net.myId } } });
+    net.channel = ch;
+    bindChannel(ch);
+    ch.subscribe(function (status) {
+      if (net.channel !== ch) return;
+      if (status === 'SUBSCRIBED') {
+        net.connected = true;
+        if (role === 'host') {
+          try { ch.track({ id: net.myId, nick: net.nick, role: 'host', at: Date.now(), seed: seed != null ? seed : net.seed, skin: MJ.skinById(State.skinId).id }); } catch (e) {}
+        } else {
+          try { ch.track({ id: net.myId, nick: net.nick, role: 'guest', at: Date.now(), skin: MJ.skinById(State.skinId).id }); } catch (e) {}
+          send('hello', { id: net.myId, nick: net.nick, skin: MJ.skinById(State.skinId).id });
+        }
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        if (net.auto && mm.active) { mmAbortToSearch(); return; }
+        if (State.screen === 'waiting') {
+          elWaiting.classList.add('hidden'); elLobby.classList.remove('hidden'); State.screen = 'lobby';
+          lobbyMsg(role === 'host' ? '방 연결에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' : '방 연결에 실패했어요. 코드와 인터넷 연결을 확인해 주세요.');
+        }
+      }
+    });
+    return ch;
+  }
+
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+
+  function showWaiting(code, opts) {
+    opts = opts || {};
     elRoomCode.textContent = code;
     elInviteLink.value = location.origin + location.pathname + '?room=' + code;
+    if (elWaitTitle) elWaitTitle.textContent = opts.match ? '⚡ 상대를 찾았어요!' : '친구를 기다리는 중…';
+    if (elWaitSub) elWaitSub.innerHTML = opts.match
+      ? (opts.nick ? '<b>' + escHtml(opts.nick) + '</b> 님과 연결 중…<br>곧 게임이 시작돼요!' : '상대와 연결 중…<br>곧 게임이 시작돼요!')
+      : '방 코드를 알려주거나, 아래 초대 링크를 복사해 보내세요.<br>친구가 들어오면 바로 게임이 시작돼요!';
+    if (elBtnCancelWait) elBtnCancelWait.textContent = opts.match ? '매칭 취소' : '취소';
     elLobby.classList.add('hidden');
+    if (elMatchmaking) elMatchmaking.classList.add('hidden');
     elWaiting.classList.remove('hidden');
     State.screen = 'waiting';
   }
@@ -3553,31 +3679,199 @@
     if (!ensureSupabase()) return;
     Audio.init(); Audio.click();
     leaveNet();
-    net.role = 'guest'; net.code = code; net.nick = nick; net.peer = null; net.started = false; net.remote = null;
-    net.channel = sb().channel('mj-room-' + code, { config: { broadcast: { self: false, ack: false }, presence: { key: net.myId } } });
-    bindChannel(net.channel);
-    lobbyMsg('방 ' + code + '에 연결하는 중…');
-    net.channel.subscribe(function (status) {
+    joinRoomFlow(code, { auto: false });
+  }
+
+  function joinRoomFlow(code, opts) {
+    opts = opts || {};
+    var auto = !!opts.auto;
+    var nick = auto ? (net.nick || getNick(true)) : getNick(true);
+    if (!nick) return;
+    if (auto && !ensureSupabase()) return;
+    if (!auto) leaveNet();
+    net.role = 'guest'; net.code = code; net.nick = nick; net.peer = null; net.started = false; net.remote = null; net.auto = auto;
+    openRoomChannel('guest', code, null);
+    if (!auto) lobbyMsg('방 ' + code + '에 연결하는 중…');
+    net.findTimer = setTimeout(function () {
+      net.findTimer = null;
+      if (net.role === 'guest' && !net.started && State.screen === 'lobby') {
+        var hostFound = false;
+        try {
+          var st = net.channel.presenceState();
+          for (var k in st) for (var j = 0; j < st[k].length; j++) if (st[k][j].id !== net.myId && st[k][j].role === 'host') hostFound = true;
+        } catch (e) {}
+        if (hostFound) lobbyMsg('방을 찾았어요! 곧 시작됩니다…');
+        else lobbyMsg('방을 찾을 수 없어요. 코드를 확인하거나 친구가 방을 만들었는지 확인해 주세요.');
+      }
+    }, 2600);
+    if (auto) {
+      net.joinTimer = setTimeout(function () {
+        net.joinTimer = null;
+        if (net.auto && mm.active && net.role === 'guest' && !net.started) mmAbortToSearch();
+      }, 5500);
+    }
+  }
+
+  /* ======================================================================
+   *  v19: 자동매칭 (빠른 매칭) — Supabase Realtime Presence 대기열
+   *   - 전역 대기열 채널(mj-matchmaking-v1)에 참가자가 자기 상태를 presence 로 올린다.
+   *     kind:'search'  → 상대를 찾는 중
+   *     kind:'host'    → 상대를 지목해 방을 열었다 (code, target)
+   *     kind:'joining' → 호스트 방으로 들어가는 중 (code, target)
+   *   - 검색 중인 참가자 중 id 가 가장 작은 사람이 호스트가 되어 다음 사람을 지목한다(결정적 → 둘 다 호스트가 되는 경쟁 없음).
+   *   - 호스트는 방 채널을 먼저 열고, 대기열 채널에 invite 브로드캐스트 + presence(kind:'host', target) 로 알린다.
+   *   - 지목된 참가자는 방 코드로 입장(hello) → 기존 방 채널의 onHello/onPresence 가 게임을 시작한다.
+   *   - 게임이 시작되면 양쪽 모두 대기열 채널을 떠난다(leaveMM).
+   * ==================================================================== */
+  var MM_CHANNEL = 'mj-matchmaking-v1';
+  var mm = {
+    channel: null, active: false, phase: 'idle',   // idle | searching | hosting | joining
+    code: null, targetId: null, phaseAt: 0, lastSeenTarget: 0,
+    inviteTimer: null, watchTimer: null
+  };
+
+  function mmPayload(kind, extra) {
+    var p = { id: net.myId, nick: net.nick, skin: MJ.skinById(State.skinId).id, kind: kind || 'search', at: Date.now() };
+    if (extra) for (var k in extra) p[k] = extra[k];
+    return p;
+  }
+  function leaveMM() {
+    if (mm.inviteTimer) { clearInterval(mm.inviteTimer); mm.inviteTimer = null; }
+    if (mm.watchTimer) { clearInterval(mm.watchTimer); mm.watchTimer = null; }
+    if (mm.channel) {
+      var ch = mm.channel; mm.channel = null;
+      try { ch.untrack(); } catch (e) {}
+      try { ch.unsubscribe(); } catch (e) {}
+    }
+    mm.active = false; mm.phase = 'idle'; mm.code = null; mm.targetId = null; mm.lastSeenTarget = 0;
+  }
+  function showMatchmaking(msg) {
+    elLobby.classList.add('hidden');
+    elWaiting.classList.add('hidden');
+    elResult.classList.add('hidden');
+    if (elGameOver) elGameOver.classList.add('hidden');
+    if (elMatchmaking) elMatchmaking.classList.remove('hidden');
+    if (elMmMsg && msg != null) elMmMsg.textContent = msg;
+    State.screen = 'matchmaking';
+  }
+  function startQuickMatch() {
+    var nick = getNick(true);
+    if (!nick) return;
+    if (!ensureSupabase()) return;
+    Audio.init(); Audio.click();
+    leaveNet();
+    leaveMM();
+    net.nick = nick;
+    mm.active = true; mm.phase = 'searching'; mm.code = null; mm.targetId = null; mm.phaseAt = Date.now(); mm.lastSeenTarget = 0;
+    mm.channel = sb().channel(MM_CHANNEL, { config: { broadcast: { self: false, ack: false }, presence: { key: net.myId } } });
+    mm.channel.on('presence', { event: 'sync' }, function () { onMMPresence(); });
+    mm.channel.on('broadcast', { event: 'invite' }, function (msg) { onMMInvite(msg.payload || {}); });
+    mm.channel.subscribe(function (status) {
+      if (!mm.channel) return;
       if (status === 'SUBSCRIBED') {
-        net.connected = true;
-        try { net.channel.track({ id: net.myId, nick: net.nick, role: 'guest', at: Date.now(), skin: MJ.skinById(State.skinId).id }); } catch (e) {}
-        send('hello', { id: net.myId, nick: net.nick, skin: MJ.skinById(State.skinId).id });
-        net.findTimer = setTimeout(function () {
-          net.findTimer = null;
-          if (net.role === 'guest' && !net.started && State.screen === 'lobby') {
-            var hostFound = false;
-            try {
-              var st = net.channel.presenceState();
-              for (var k in st) for (var j = 0; j < st[k].length; j++) if (st[k][j].id !== net.myId && st[k][j].role === 'host') hostFound = true;
-            } catch (e) {}
-            if (hostFound) lobbyMsg('방을 찾았어요! 곧 시작됩니다…');
-            else lobbyMsg('방을 찾을 수 없어요. 코드를 확인하거나 친구가 방을 만들었는지 확인해 주세요.');
-          }
-        }, 2600);
+        if (!mm.active) return;
+        try { mm.channel.track(mmPayload('search')); } catch (e) {}
+        onMMPresence();
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        lobbyMsg('방 연결에 실패했어요. 코드와 인터넷 연결을 확인해 주세요.');
+        if (mm.active && mm.phase === 'searching' && State.screen === 'matchmaking') {
+          leaveMM(); goHome();
+          lobbyMsg('자동매칭 연결에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+        }
       }
     });
+    if (mm.watchTimer) clearInterval(mm.watchTimer);
+    mm.watchTimer = setInterval(mmWatch, 400);
+    showMatchmaking('상대를 찾는 중…');
+  }
+  function mmOthers() {
+    var out = [];
+    if (!mm.channel) return out;
+    try {
+      var st = mm.channel.presenceState();
+      for (var k in st) for (var j = 0; j < st[k].length; j++) { var p = st[k][j]; if (p && p.id !== net.myId) out.push(p); }
+    } catch (e) {}
+    return out;
+  }
+  function onMMPresence() {
+    if (!mm.channel || !mm.active) return;
+    var others = mmOthers();
+    if (mm.phase === 'searching') {
+      // 1) 누군가 나를 지목해 방을 열었으면 바로 입장
+      for (var i = 0; i < others.length; i++) {
+        var p = others[i];
+        if (p.kind === 'host' && p.target === net.myId && p.code) { mmJoinHost(p.code, p.id, p.nick); return; }
+      }
+      // 2) 검색 중인 사람들 중 id 가 가장 작은 내가 다음 사람을 지목해 호스트가 된다
+      var pool = [];
+      for (var j = 0; j < others.length; j++) if (others[j].kind === 'search') pool.push(others[j]);
+      pool.push({ id: net.myId, nick: net.nick });
+      pool.sort(function (a, b) { return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0); });
+      if (pool.length >= 2 && pool[0].id === net.myId) {
+        mmBecomeHost(pool[1].id, pool[1].nick);
+      }
+    } else if (mm.phase === 'hosting' && mm.targetId) {
+      for (var k = 0; k < others.length; k++) if (others[k].id === mm.targetId) { mm.lastSeenTarget = Date.now(); break; }
+    }
+  }
+  function mmBecomeHost(targetId, targetNick) {
+    if (!mm.channel || !mm.active || mm.phase !== 'searching') return;
+    mm.phase = 'hosting'; mm.phaseAt = Date.now(); mm.targetId = targetId; mm.lastSeenTarget = Date.now();
+    mm.code = genCode();
+    net.role = 'host'; net.code = mm.code; net.peer = null; net.started = false; net.remote = null; net.auto = true;
+    if (!net.nick) net.nick = getNick(false);
+    net.seed = ((Math.random() * 0xFFFFFFFF) >>> 0);
+    openRoomChannel('host', mm.code, net.seed);
+    try { mm.channel.track(mmPayload('host', { code: mm.code, target: targetId })); } catch (e) {}
+    var nick = net.nick, skin = MJ.skinById(State.skinId).id;
+    function invite() {
+      if (!mm.channel || !mm.active || mm.phase !== 'hosting') return;
+      try {
+        mm.channel.send({ type: 'broadcast', event: 'invite', payload: { code: mm.code, hostId: net.myId, target: targetId, hostNick: nick, hostSkin: skin, seed: net.seed } });
+      } catch (e) {}
+    }
+    invite();
+    if (mm.inviteTimer) clearInterval(mm.inviteTimer);
+    mm.inviteTimer = setInterval(invite, 550);
+    showWaiting(mm.code, { match: true, nick: targetNick });
+  }
+  function mmJoinHost(code, hostId, hostNick) {
+    if (!mm.active || mm.phase !== 'searching') return;
+    mm.phase = 'joining'; mm.phaseAt = Date.now(); mm.code = code; mm.targetId = hostId;
+    try { if (mm.channel) mm.channel.track(mmPayload('joining', { code: code, target: hostId })); } catch (e) {}
+    showWaiting(code, { match: true, nick: hostNick });
+    joinRoomFlow(code, { auto: true });
+  }
+  function onMMInvite(p) {
+    if (!mm.channel || !mm.active || mm.phase !== 'searching') return;
+    if (!p || p.target !== net.myId || !p.code) return;
+    mmJoinHost(p.code, p.hostId, p.hostNick);
+  }
+  function mmWatch() {
+    if (!mm.active) return;
+    if (mm.phase === 'searching') { onMMPresence(); return; }
+    if (net.started || State.screen === 'game') { leaveMM(); return; }
+    var now = Date.now();
+    // 호스트: 지목한 상대가 대기열에서 사라졌으면(탭을 닫음) 바로 다시 검색
+    if (mm.phase === 'hosting' && mm.targetId && now - mm.lastSeenTarget > 2600 && now - mm.phaseAt > 900) { mmAbortToSearch(); return; }
+    // 호스트·게스트 모두: 연결이 오래 걸리면 처음부터 다시
+    if (now - mm.phaseAt > 6500) { mmAbortToSearch(); return; }
+  }
+  function mmAbortToSearch() {
+    if (!mm.active || !mm.channel) return;
+    if (net.channel && !net.started) {
+      var ch = net.channel; net.channel = null;
+      try { ch.untrack(); } catch (e) {}
+      try { ch.unsubscribe(); } catch (e) {}
+    }
+    if (net.findTimer) { clearTimeout(net.findTimer); net.findTimer = null; }
+    if (net.joinTimer) { clearTimeout(net.joinTimer); net.joinTimer = null; }
+    if (mm.inviteTimer) { clearInterval(mm.inviteTimer); mm.inviteTimer = null; }
+    net.role = null; net.code = null; net.peer = null; net.started = false; net.connected = false; net.remote = null; net.auto = false;
+    net.rematch = { my: false, their: false };
+    mm.phase = 'searching'; mm.code = null; mm.targetId = null; mm.phaseAt = Date.now(); mm.lastSeenTarget = 0;
+    try { mm.channel.track(mmPayload('search')); } catch (e) {}
+    showMatchmaking('상대를 찾는 중…');
+    onMMPresence();
   }
 
   function onPresence() {
@@ -3616,6 +3910,7 @@
     // v18: 호스트 스킨은 내가 고른 스킨, 게스트 스킨은 hello/presence로 받은 상대 스킨
     world = MJ.createWorld({ mode: 'host', localIndex: 0, name0: net.nick, name1: guestNick, seed: net.seed, skin0: State.skinId, skin1: guestSkin });
     net.remote = null;
+    leaveMM();   // v19: 자동매칭 대기열 채널 정리 (방 채널은 유지)
     enterGame();
     sendStart();
     sendSnapshotNow();
@@ -3642,6 +3937,7 @@
     if (net.role !== 'guest') return;
     if (State.screen === 'game') return;
     if (net.findTimer) { clearTimeout(net.findTimer); net.findTimer = null; }
+    if (net.joinTimer) { clearTimeout(net.joinTimer); net.joinTimer = null; }
     net.started = true;
     var hostNick = p.hostNick || (net.peer && net.peer.nick) || '호스트';
     var guestNick = net.nick || p.guestNick || '게스트';
@@ -3651,6 +3947,7 @@
     var hostSkin = MJ.skinById(p.hostSkin || (net.peer && net.peer.skin) || 'explorer').id;
     world = MJ.createWorld({ mode: 'guest', localIndex: 1, name0: hostNick, name1: guestNick, seed: seedIn, skin0: hostSkin, skin1: State.skinId });
     net.remote = null;
+    leaveMM();   // v19: 자동매칭 대기열 채널 정리 (방 채널은 유지)
     lobbyMsg('');
     enterGame();
     toast('🎮 ' + hostNick + ' 님의 방에 입장! 함께 출발!', 'gold', 2400);
@@ -3659,6 +3956,9 @@
   function onRemoteState(p) {
     if (!world || State.mode !== 'online') return;
     if (p.i === State.localIndex) return;
+    /* v19: 상대가 보낸 위치가 지금 내 월드와 다른 epoch(부활·재시작 직전)의 것이면 무시한다 —
+     *  재시작 직후 옛 위치로 끌려가는(공중에 뜨는) 현상을 막는다. */
+    if (typeof p.ep === 'number' && p.ep !== world.epoch) return;
     if (!net.remote) net.remote = { x: p.x, y: p.y, tx: p.x, ty: p.y, has: false, facing: 1, onGround: 0, hanging: 0, jumpSeq: 0, propelling: false, holdTime: 0 };
     var r = net.remote;
     if (typeof p.x !== 'number' || typeof p.y !== 'number') return;
@@ -3702,9 +4002,23 @@
 
   function onWorldSnapshot(snap) {
     if (!world || State.mode !== 'online' || net.role !== 'guest') return;
-    var prevEp = world.epoch;
+    var prevEp = world.epoch, prevRun = world.runSerial || 0, prevSeed = world.seed;
     MJ.applySnapshot(world, snap);
-    if (world.epoch !== prevEp) updateCamera(0, true);
+    var runChanged = (world.runSerial || 0) !== prevRun;
+    if (world.epoch !== prevEp) {
+      if (net.remote) net.remote = null;   // v19: 부활·재시작 뒤 옛 위치 보간 제거
+      if (runChanged) {
+        /* v19: 호스트가 새 판(새 시드)으로 다시 시작했다 — 게스트도 같은 시드로 같은 월드를 만들고
+         *  화면을 게임으로 되돌린다(『rematchStart』 이벤트가 먼저 오면 이미 처리돼 있어도 안전). */
+        net.rematch = { my: false, their: false };
+        applyRestartUI();
+        State.hpShown = null;
+        State.lastTime = performance.now();
+        resetTrails();
+        toast('🔁 다시 도전! 둘 다 준비 완료!', 'gold', 1500);
+      }
+      updateCamera(0, true);
+    }
     // v14: 게스트는 호스트 권위 스냅샷의 cleared를 기준으로 결과 화면을 띄운다.
     //  (게스트 로컬 시뮬레이션이 먼저 cleared를 켜 버려도 호스트 스냅샷이 도착하면 반드시 결과 화면 표시)
     if (world.cleared && State.screen === 'game' && !State.resultShown) showResult();
@@ -3718,11 +4032,8 @@
     if (world.gameOver && State.screen === 'game' && !State.gameOverShown) {
       showGameOver(snap.gr || State.gameOverReason || 'fell');
     }
-    if (!world.gameOver && State.screen === 'gameover') {
-      if (elGameOver) elGameOver.classList.add('hidden');
-      State.gameOverShown = false;
-      State.screen = 'game';
-      State.hpShown = null;
+    if (!world.gameOver && State.screen === 'gameover' && !runChanged) {
+      applyRestartUI();
       State.lastTime = performance.now();
       updateCamera(0, true);
     }
@@ -3750,8 +4061,14 @@
       tryHostRespawn();
     } else if (p.kind === 'start') {
       if (!world.started) { world.started = true; world.startAt = world.time; sendSnapshotNow(); }
-    } else if (p.kind === 'restart') {
-      if (State.screen === 'result' || State.screen === 'gameover' || world.cleared || world.gameOver) hostRestart(p.stage);
+    } else if (p.kind === 'rematch') {
+      /* v19: 게스트도 다시하기를 눌렀다 — 게임 오버/결과 화면일 때만 투표로 인정하고,
+       *  두 사람 모두 눌렀으면 그때만 호스트가 새 시드로 다시 시작한다. */
+      if (State.screen === 'gameover' || State.screen === 'result' || world.gameOver || world.cleared) {
+        net.rematch.their = true;
+        broadcastRematchState();
+        tryStartRematch();
+      }
     }
   }
 
@@ -3810,6 +4127,34 @@
         // 다음 Stage 스냅샷이 곧 따라오며 world.stage가 바뀔 때 stageStart/stageSync 이벤트로 연출된다
         break;
       case 'clear':
+        break;
+      case 'rematchState':
+        /* v19: 호스트가 알려주는 다시하기 투표 현황 v=[호스트 투표, 게스트 투표] */
+        if (net.role === 'guest' && e.v) {
+          if (typeof e.rs === 'number' && e.rs !== (world.runSerial || 0)) break;   // 이미 새 판으로 넘어간 뒤 늦게 온 투표 현황은 무시
+          net.rematch.their = !!e.v[0];
+          if (e.v[1]) net.rematch.my = true;
+          updateRematchUI();
+        }
+        break;
+      case 'rematchStart':
+        /* v19: 둘 다 동의 → 호스트가 새 시드로 다시 시작. 게스트도 같은 시드로 월드를 새로 만든다 */
+        if (net.role === 'guest' && world) {
+          var rSeed = (typeof e.seed === 'number' && isFinite(e.seed)) ? (e.seed >>> 0) : world.seed;
+          var eRs = (typeof e.rs === 'number') ? e.rs : null;
+          var alreadyReset = (eRs != null && (world.runSerial || 0) >= eRs);   // 스냅샷으로 먼저 재시작된 경우
+          net.rematch = { my: false, their: false };
+          if (alreadyReset) { updateRematchUI(); break; }
+          if (State.screen !== 'gameover' && State.screen !== 'result') break;
+          net.remote = null;
+          applyRestartUI();
+          MJ.resetRun(world, { stage: 1, seed: rSeed });
+          State.lastTime = performance.now();
+          resetTrails();
+          updateCamera(0, true);
+          updateHud();
+          toast('🔁 다시 도전! 둘 다 준비 완료!', 'gold', 1500);
+        }
         break;
     }
   }
@@ -3905,6 +4250,9 @@
    * ==================================================================== */
   $('btn-practice').addEventListener('click', startSolo);
   $('btn-create').addEventListener('click', createRoom);
+  // v19: 자동매칭(빠른 매칭) · 매칭 취소
+  if (elBtnQuick) elBtnQuick.addEventListener('click', startQuickMatch);
+  if ($('btn-mm-cancel')) $('btn-mm-cancel').addEventListener('click', function () { Audio.click(); goHome(); });
   $('btn-join').addEventListener('click', function () { joinRoom(); });
   // v18: 스킨 선택 · 시즌 랭킹 모달
   if (elBtnSkins) elBtnSkins.addEventListener('click', openSkinModal);
@@ -4157,7 +4505,7 @@
     get view() { return view; },
     get audio() { return Audio; },
     get themeProgress() { return themeProgress(); },
-    get themeBlend() { return MJ.themeAtX(world ? cameraFocusX() : 0, world && world.startX != null ? world.startX : CFG.START_X); },
+    get themeBlend() { return MJ.themeAtX(world ? cameraFocusX() : 0, world && world.startX != null ? world.startX : CFG.START_X, world && world.scoreMult); },
     get bestScore() { return State.bestScore; },
     get themeInfo() { var t = curTheme(); return { sky0: t.sky[0][1], skyMid: t.sky[2][1], stars: t.stars, fireflies: t.fireflies, grassTop: t.grass.top }; },
     get spriteSize() { return (SPRITES && SPRITES[0] && SPRITES[0].idle) ? { w: SPRITES[0].idle.width, h: SPRITES[0].idle.height } : null; },
@@ -4191,6 +4539,12 @@
     showStageBanner: showStageBanner,
     createRoom: createRoom,
     joinRoom: joinRoom,
+    startQuickMatch: startQuickMatch,
+    leaveMM: leaveMM,
+    get mm() { return mm; },
+    requestRematch: requestRematch,
+    updateRematchUI: updateRematchUI,
+    startRematch: startRematch,
     sendClaim: sendClaim,
     MJ: MJ
   };

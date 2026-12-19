@@ -1,5 +1,14 @@
 /* =========================================================================
- *  🐒 몽키 점프 v18 — 게임 엔진 (v17 무한 스테이지 위에 단방향 구출 물리 · 스킨 해금 로직 · 월간 시즌 키)
+ *  🐒 몽키 점프 v19 — 게임 엔진 (2인 협동 1.25× 점수 · 상호 동의 다시하기(새 시드 리셋) · 게스트 발판 동기화 수정)
+ *
+ *  v19 핵심
+ *   - 모드별 거리 점수 배율: 1인(solo) 1.0× · 2인 협동(host/guest/practice) 1.25× —
+ *     scoreForX(x, startX, mult) · xForScore · themeAtX(x, startX, mult) · tier/생성기 경계가 배율을 따라간다.
+ *   - 다시하기(새 판): resetRun 이 runSerial 을 올리고(스냅샷 rs) 새 seed 로 월드를 다시 만든다.
+ *     게스트 applySnapshot 은 rs 가 더 작은(늦게 도착한) 옛 판 스냅샷을 무시하고, epoch 변화가
+ *     재시작(rematchStart)인지 부활(authRespawn)인지 rs 로 구분하며, 재시작 때 maxX·tier 를 되돌린다.
+ *   - 게스트는 로컬에서 체크포인트를 올리지 않는다(checkProgress) — 게스트의 앞선 pruneWorld 가
+ *     호스트에는 있는 발판을 지워 버려 “발판 없이 공중에 뜨는” 현상을 막는다.
  *
  *  v18 핵심
  *   - 단방향 구출 물리: 한쪽이 매달린(hanging=true) 동안 구출자(위, hanging=false)는 매달린 파트너의
@@ -150,6 +159,9 @@
     /* ── v17: 무한 스테이지 · 거리 점수 · 구간별 난이도 ── */
     START_X: 220,              // 거리 점수 기준점(출발 시 가장 앞선 원숭이 x) — 시작 점수 0
     SCORE_PX: 25,              // 1점 = 25px (1,000점 = 25,000px)
+    /* v19: 2인 협동(온라인 host/guest · 로컬 2인)은 거리 점수 1.25배 — 1인은 그대로 1.0배 */
+    SOLO_SCORE_MULT: 1.0,
+    COOP_SCORE_MULT: 1.25,
     TIER1_END_SCORE: 1000,     // 0~1,000점 = Lv.1 (v16 손제작 구간)
     TIER_STEP_SCORE: 2000,     // 1,000점 이후 2,000점마다 Lv.2 → Lv.3 → ...
     GEN_AHEAD: 3200,           // 현재 최대 x보다 이만큼 앞까지 무한 발판을 미리 생성
@@ -224,14 +236,26 @@
     if (tier <= 1) return 0;
     return CFG.TIER1_END_SCORE + (tier - 2) * CFG.TIER_STEP_SCORE;
   }
-  /* 진행 거리 → 점수 (1점 = 25px) */
-  function scoreForX(x, startX) {
+  /* v19: 모드별 거리 점수 배율 — 1인(solo) 1.0배, 2인 협동(host/guest/practice) 1.25배 */
+  function scoreMultForMode(mode) {
+    return mode === 'solo' ? CFG.SOLO_SCORE_MULT : CFG.COOP_SCORE_MULT;
+  }
+  /* 진행 거리 → 점수 (1점 = 25px × 배율). mult 를 생략하면 1.0배(1인 기준) */
+  function scoreForX(x, startX, mult) {
     var sx = (startX == null) ? CFG.START_X : startX;
-    return Math.floor(Math.max(0, (x - sx)) / CFG.SCORE_PX);
+    var m = (typeof mult === 'number' && mult > 0 && isFinite(mult)) ? mult : 1;
+    return Math.floor(Math.max(0, (x - sx)) / CFG.SCORE_PX * m);
+  }
+  /* 점수 → x 위치 (scoreForX 의 역함수, 배율 반영) — 난이도 경계·테마 경계 계산용 */
+  function xForScore(score, startX, mult) {
+    var sx = (startX == null) ? CFG.START_X : startX;
+    var m = (typeof mult === 'number' && mult > 0 && isFinite(mult)) ? mult : 1;
+    return sx + Math.max(0, score || 0) * CFG.SCORE_PX / m;
   }
   function scoreFor(world) {
     if (!world) return 0;
-    return scoreForX(world.maxX, world.startX == null ? CFG.START_X : world.startX);
+    var m = (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode);
+    return scoreForX(world.maxX, world.startX == null ? CFG.START_X : world.startX, m);
   }
 
   /* 결정론적 시드 PRNG (mulberry32) — 호스트·게스트 동일 맵 보장 */
@@ -275,12 +299,13 @@
     return THEME_CYCLE[(4 + (tier - 1)) % THEME_CYCLE.length];
   }
   /* x 위치의 배경 테마 블렌드 { a, b, t } — v16 구간은 기존 20/40/60/80% 경계, 이후는 난이도 경계(±700px)에서 크로스페이드 */
-  function themeAtX(x, startX) {
+  function themeAtX(x, startX, mult) {
     var sx = (startX == null) ? CFG.START_X : startX;
-    var B2 = sx + tierStartScore(2) * CFG.SCORE_PX;   // 1000점 경계 x
+    var m = (typeof mult === 'number' && mult > 0 && isFinite(mult)) ? mult : 1;
+    var B2 = xForScore(tierStartScore(2), sx, m);   // 1000점 경계 x (v19: 2인 1.25배면 20,220px)
     var half = CFG.TIER_BLEND_X;
     if (x < B2 - half) return prefixThemeAtX(x);
-    var stepPx = CFG.TIER_STEP_SCORE * CFG.SCORE_PX;   // 50,000px
+    var stepPx = CFG.TIER_STEP_SCORE * CFG.SCORE_PX / m;   // 1인 50,000px · 2인 40,000px
     var k = 2 + Math.floor(Math.max(0, (x - (B2 - half)) / stepPx));
     var Bk = B2 + (k - 2) * stepPx;
     var prevThe = tierThemeName(k - 1), cur = tierThemeName(k);
@@ -772,7 +797,7 @@
     var prev = platById(lv, g.prevId);
     if (!prev) return false;
     var xHere = prev.baseX + prev.w;
-    var tier = tierForScore(scoreForX(xHere + 12, world.startX));
+    var tier = tierForScore(scoreForX(xHere + 12, world.startX, world.scoreMult));
     var P = tierParams(tier);
     var dueCp = (xHere - g.lastCpX) >= CFG.CP_FORCE_DIST;
     if (tier >= 2 && !dueCp && isSafeStatic(prev) && g.rng() < P.pBranch) {
@@ -1115,6 +1140,9 @@
       startX: CFG.START_X,
       maxX: CFG.START_X,
       tier: 1, tierShown: 1,
+      /* v19: 모드별 점수 배율(1인 1.0× · 2인 협동 1.25×) · 판(런) 일련번호(재시작 구분용) */
+      scoreMult: scoreMultForMode(mode),
+      runSerial: 0,
       slingGrace: 0,
       monkeys: [createMonkey(0, opts.name0, opts.skin0), createMonkey(1, opts.name1, opts.skin1)],
       events: [],
@@ -1188,6 +1216,7 @@
   function resetRun(world, opts) {
     opts = opts || {};
     world.epoch += 1;
+    world.runSerial = (world.runSerial || 0) + 1;   // v19: 재시작(새 판) 표시 — 게스트가 부활과 재시작을 구분한다
     world.started = false;
     world.startAt = 0;
     world.cleared = false;
@@ -1251,6 +1280,11 @@
 
   /* 호스트 권위 스냅샷을 게스트 월드에 반영 */
   function applySnapshot(world, snap) {
+    if (!world || !snap) return;
+    var prevRun = world.runSerial || 0;
+    /* v19: 이전 판(런)의 늦게 도착한 스냅샷은 무시한다 — 게스트가 먼저 새 판으로 리셋된 뒤 옛 판 스냅샷이
+     *  덮어써서 시드·발판이 어긋나는 것을 막는다. */
+    if (world.mode === 'guest' && typeof snap.rs === 'number' && snap.rs < prevRun) return;
     if (typeof snap.t === 'number') world.time = snap.t;
     if (typeof snap.sa === 'number') world.startAt = snap.sa;
     world.started = !!snap.st;
@@ -1291,8 +1325,17 @@
       resetPositions(world, world.checkpoint);
       // resetPositions가 lastJumper를 1로 되돌리므로 스냅샷 값 재적용
       world.lastJumper = snap.tj != null ? snap.tj : 1;
-      world.events.push({ type: 'authRespawn' });
+      /* v19: 재시작(새 판)이면 최대 거리·난이도 구간도 호스트 값으로 '되돌린다' — 예전에는 max()로만 갱신해
+       *  게스트 화면의 점수·Lv.가 재시작 뒤에도 남아 있었다. */
+      if (typeof snap.mx === 'number') world.maxX = snap.mx;
+      if (typeof snap.tr === 'number') world.tier = snap.tr;
+      if (typeof snap.rs === 'number' && snap.rs !== prevRun) {
+        world.events.push({ type: 'rematchStart', seed: snap.sd, ep: snap.ep, rs: snap.rs });   // v19: 재시작(부활 아님)
+      } else {
+        world.events.push({ type: 'authRespawn' });
+      }
     }
+    if (typeof snap.rs === 'number') world.runSerial = snap.rs;
     world.checkpoint = typeof snap.cp === 'number' ? snap.cp : world.checkpoint;
     world.rescues = snap.r;
     world.falls = snap.f;
@@ -1338,11 +1381,11 @@
     // v17: 호스트 권위 최대 거리·점수·난이도 구간 동기화 (게스트도 같은 점수·Lv 표시)
     if (typeof snap.mx === 'number') {
       if (snap.mx > world.maxX) world.maxX = snap.mx;
-      var nt = tierForScore(scoreForX(world.maxX, world.startX));
+      var nt = tierForScore(scoreForX(world.maxX, world.startX, world.scoreMult));
       if (typeof snap.tr === 'number' && snap.tr > nt) nt = snap.tr;
       while (world.tier < nt) {
         world.tier += 1;
-        world.events.push({ type: 'tierUp', tier: world.tier, score: scoreForX(world.maxX, world.startX), boundary: tierStartScore(world.tier) });
+        world.events.push({ type: 'tierUp', tier: world.tier, score: scoreForX(world.maxX, world.startX, world.scoreMult), boundary: tierStartScore(world.tier) });
       }
       ensureGenerated(world, world.maxX + CFG.GEN_AHEAD);
     }
@@ -2142,8 +2185,11 @@
     if (world.stageCleared || world.cleared) return;
 
     // 체크포인트: 둘 다 깃발을 지나면 활성화
+    // v19: 온라인 게스트는 스스로 체크포인트를 올리지 않는다(호스트 권위 스냅샷 cp 만 따른다).
+    //      게스트가 로컬에서 먼저 cp를 올리면 그 cp 기준으로 pruneWorld가 발판을 지워버려
+    //      호스트 화면에는 있는 발판이 게스트 화면에서만 사라지는(공중에 뜨는) 버그가 있었다.
     var next = lv.checkpoints[world.checkpoint + 1];
-    if (next && !a.hanging && !b.hanging &&
+    if (world.mode !== 'guest' && next && !a.hanging && !b.hanging &&
         a.y < CFG.DEATH_Y && b.y < CFG.DEATH_Y &&
         a.x >= next.x && b.x >= next.x) {
       world.checkpoint += 1;
@@ -2178,7 +2224,7 @@
     var a = world.monkeys[0], b = world.monkeys[1];
     var mx = Math.max(a.x, b.x);
     if (mx > world.maxX) world.maxX = mx;
-    var sc = scoreForX(world.maxX, world.startX);
+    var sc = scoreForX(world.maxX, world.startX, world.scoreMult);
     var nt = tierForScore(sc);
     while (world.tier < nt) {
       world.tier += 1;
@@ -2637,7 +2683,7 @@
       time: world.cleared ? world.finishedTime : (world.started ? Math.max(0, world.time - world.startAt) : 0),
       bananas: (world.bananasCollected != null ? world.bananasCollected : world.bananaSet.size),
       totalBananas: lv.infinite ? null : stageTotalBananas(world.startStage || 1),
-      infinite: !!lv.infinite, score: scoreFor(world), tier: world.tier || 1, tierStartScore: tierStartScore(world.tier || 1), maxX: world.maxX || 0, startX: world.startX == null ? CFG.START_X : world.startX, seed: world.seed || 0,
+      infinite: !!lv.infinite, score: scoreFor(world), scoreMult: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode), tier: world.tier || 1, tierStartScore: tierStartScore(world.tier || 1), maxX: world.maxX || 0, startX: world.startX == null ? CFG.START_X : world.startX, seed: world.seed || 0,
       rescues: world.rescues,
       falls: world.falls,
       checkpoint: world.checkpoint,
@@ -2679,6 +2725,8 @@
       bc: world.bananasCollected || 0, // v17: 모은 바나나 누적 수
       cr: crumbleSnapshot(world),     // v16: 사라지는 발판 상태 [[id, 1=shake|2=gone|3=revive, breakAt, reviveAt], ...]
       sk: [skinById(world.monkeys[0].skinId).id, skinById(world.monkeys[1].skinId).id],   // v18: 플레이어별 장착 스킨 동기화
+      rs: world.runSerial || 0,       // v19: 판(런) 일련번호 — 재시작(새 판)과 부활을 구분, 늦게 온 옛 판 스냅샷 무시
+      sm: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode),   // v19: 점수 배율 참고
       authoritative: true             // v13: 호스트 권위 스냅샷(같은 jumpCount에서도 lastJumper(구출 후 턴 포함)를 반영)
     };
   }
@@ -2894,7 +2942,9 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v18',
+    VERSION: 'v19',
+    scoreMultForMode: scoreMultForMode,
+    xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,
     PREFIX_THEME_SEQ: PREFIX_THEME_SEQ,
     tierForScore: tierForScore,

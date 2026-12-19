@@ -19,8 +19,8 @@
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
 <meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="eoi.mp3?v=20261219v18" as="audio">
-<link rel="stylesheet" href="style.css?v=20261219v18">
+<link rel="preload" href="eoi.mp3?v=20261219v19" as="audio">
+<link rel="stylesheet" href="style.css?v=20261219v19">
 </head>
 <body>
 <div id="app">
@@ -42,6 +42,8 @@
       <div class="hud-stats">
         <span class="hud-chip" title="바나나"><svg class="hud-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4.8 7.6c.4 6.2 5.1 10.6 11.3 11 1.5.1 2.8-.3 3.3-1 .4-.6.1-1.4-.6-1.5-5-.4-8.8-3.5-10.3-8.2-.5-1.4-2.2-1.4-2.8-.5-.3.6-.8.5-.9.2z" fill="#ffd83f" stroke="#5b3a0c" stroke-width="1.8" stroke-linejoin="round"/></svg><b id="hud-bananas">0</b></span>
         <span class="hud-chip" title="시간"><svg class="hud-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="13.2" r="7.6" fill="none" stroke="#ffffff" stroke-width="2.1"/><path d="M12 8.8v4.4l3 1.9M9.4 3.4h5.2" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/></svg><b id="hud-time">00:00</b></span>
+        <!-- v19: 2인 협동 1.25× 점수 배지 (온라인 2인일 때만 표시) -->
+        <span id="hud-mult" class="hud-chip hud-mult hidden" title="2인 협동 거리 점수 1.25배">2인 1.25×</span>
       </div>
       <!-- v15: 하트 3개 실시간 생명력 게이지 (각 하트가 아래에서부터 서서히 비워진다) -->
       <div id="hud-hearts" class="hearts" role="img" aria-label="생명력 하트 3개">
@@ -101,6 +103,7 @@
     <span>🍄 점프 버섯은 높이 튕겨 줘요 · 🪵 금 간 판자는 흔들리다 부서져요</span>
     <span>❤️ 하트 3개: 시간이 지나면 줄고, 바나나로 회복 · 떨어지면 1개 소모</span>
     <span>🏁 무한 스테이지: 1점=25px · 1,000점 Lv.2, 이후 2,000점마다 난이도↑ · 🪢 줄이 팽팽하면 친구가 슬링샷처럼 날아가요</span>
+    <span>🤝 2인 협동은 거리 점수 1.25배 · 다시하기는 둘 다 눌러야 다시 시작!</span>
     <span>PC: Space/↑/W · R 체크포인트 · M 음소거</span>
   </div>
 
@@ -143,6 +146,9 @@
 
       <button id="btn-practice" class="btn primary big">🐒 1인 플레이 <small>(혼자 두 마리 번갈아 조작)</small></button>
 
+      <!-- v19: 자동매칭 — 2인 협동의 기본 진입 버튼 -->
+      <button id="btn-quick" class="btn quick-btn">⚡ 빠른 매칭 <small>자동으로 상대 찾기 · 2인 협동 1.25× 점수</small></button>
+
       <div class="online-row">
         <button id="btn-create" class="btn accent">🤝 2인 협동 · 방 만들기</button>
         <div class="join-box">
@@ -153,7 +159,7 @@
 
       <button id="btn-ranking" class="btn ranking-btn">🏆 시즌 랭킹</button>
       <div id="lobby-msg" class="msg"></div>
-      <div class="controls-hint">화면 어디든 누르면 점프 · 길게 누르면 사선 상승! 🪢 매달린 친구는 위 친구 점프로 구출</div>
+      <div class="controls-hint">화면 어디든 누르면 점프 · 길게 누르면 사선 상승! 🪢 매달린 친구는 위 친구 점프로 구출 · 2인 협동은 점수 <b>1.25×</b></div>
     </div>
   </div>
 
@@ -192,15 +198,27 @@
   <div id="waiting" class="overlay hidden">
     <div class="lobby-card waiting-card">
       <div class="logo" style="font-size:30px">🪢</div>
-      <h2>친구를 기다리는 중…</h2>
+      <h2 id="wait-title">친구를 기다리는 중…</h2>
       <div class="room-code" id="room-code">ABCD</div>
-      <p>방 코드를 알려주거나, 아래 초대 링크를 복사해 보내세요.<br>친구가 들어오면 바로 게임이 시작돼요!</p>
+      <p id="wait-sub">방 코드를 알려주거나, 아래 초대 링크를 복사해 보내세요.<br>친구가 들어오면 바로 게임이 시작돼요!</p>
       <div class="link-row">
         <input id="invite-link" type="text" readonly aria-label="초대 링크">
         <button id="btn-copy" class="btn accent">복사</button>
       </div>
       <div class="spinner"></div>
       <button id="btn-cancel-wait" class="btn ghost">취소</button>
+    </div>
+  </div>
+
+  <!-- ================= v19: 자동매칭 대기 ================= -->
+  <div id="matchmaking" class="overlay hidden">
+    <div class="lobby-card waiting-card mm-card">
+      <div class="logo" style="font-size:30px">⚡</div>
+      <h2>빠른 매칭 중…</h2>
+      <p id="mm-msg">상대를 찾는 중…</p>
+      <div class="spinner"></div>
+      <p class="mm-sub">같은 시간에 <b>⚡ 빠른 매칭</b>을 누른 친구와 자동으로 연결돼요.<br>2인 협동은 거리 점수 <b>1.25배</b>!</p>
+      <button id="btn-mm-cancel" class="btn ghost">매칭 취소</button>
     </div>
   </div>
 
@@ -217,6 +235,7 @@
         <div class="stat"><span>💥 낙하 횟수</span><b id="result-falls">0</b></div>
       </div>
       <div id="result-rank" class="rank"></div>
+      <div id="result-rematch" class="rematch-note"></div>
       <div class="result-btns">
         <button id="btn-retry" class="btn primary">🔁 다시 도전</button>
         <button id="btn-home" class="btn ghost">🏠 로비로</button>
@@ -238,6 +257,7 @@
         <div class="stat"><span>💥 낙하 횟수</span><b id="gameover-falls">0회</b></div>
       </div>
       <div id="gameover-rank" class="go-rank"></div>
+      <div id="gameover-rematch" class="rematch-note"></div>
       <div class="result-btns">
         <button id="btn-go-retry" class="btn primary">🔁 다시 도전</button>
         <button id="btn-go-home" class="btn ghost">🏠 로비로</button>
@@ -248,7 +268,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261219v18" defer></script>
-<script src="game.js?v=20261219v18" defer></script>
+<script src="engine.js?v=20261219v19" defer></script>
+<script src="game.js?v=20261219v19" defer></script>
 </body>
 </html>

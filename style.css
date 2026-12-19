@@ -626,3 +626,48 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .lb-preview-wrap { height: 200px; }
   .modal-card { width: 470px; }
 }
+
+/* =========================================================
+   v19 — 자동매칭(빠른 매칭) · 상호 동의 다시하기 · 2인 1.25× 배지
+   ========================================================= */
+.btn.quick-btn {
+  width: 100%; height: 48px; margin-bottom: 7px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: linear-gradient(180deg, #ffe07a, #ff9f2e);
+  border: 1.5px solid #fff1c4; color: #3a1a00; font-size: 15.5px; font-weight: 900;
+  box-shadow: 0 5px 0 #b45a0d, 0 8px 18px rgba(255, 140, 40, 0.28);
+}
+.btn.quick-btn small { font-size: 11px; font-weight: 800; opacity: .82; }
+.btn.quick-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #b45a0d; }
+.lobby-card.v18 .btn.quick-btn { margin-bottom: 7px; }
+.hud-mult {
+  font-size: 10.5px; font-weight: 900; color: #ffe58a;
+  padding: 1px 6px; border-radius: 999px;
+  background: rgba(255, 214, 90, 0.20); border: 1px solid rgba(255, 216, 77, 0.55);
+  text-shadow: 0 1px 0 rgba(10,24,16,0.85);
+}
+.mm-card .mm-sub { font-size: 12px; color: #b6e0c6; margin: 0 0 10px; line-height: 1.5; }
+.mm-card .mm-sub b { color: #ffe08a; }
+.mm-card h2 { margin: 4px 0 6px; font-size: 20px; }
+.mm-card #mm-msg { font-size: 14px; font-weight: 800; color: #ffe9b8; }
+.rematch-note {
+  min-height: 17px; margin: 2px 0 8px; font-size: 11.5px; font-weight: 800;
+  color: #cfeeda; line-height: 1.4; text-align: center;
+}
+.rematch-note.hot { color: #ffe58a; }
+.btn:disabled { cursor: default; transform: none !important; }
+.btn.primary.wait { background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.24); color: #cfeeda; box-shadow: none; }
+.btn.primary.ready {
+  background: linear-gradient(180deg, #ffe07a, #ff9f2e); border-color: #fff1c4; color: #3a1a00;
+  box-shadow: 0 6px 0 #b45a0d, 0 0 0 3px rgba(255, 224, 122, 0.35);
+  animation: readyPulse 0.9s ease-in-out infinite;
+}
+/* 박스 크기를 바꾸지 않는(transform 없음) 반짝임 — 버튼 위치가 흔들리지 않는다 */
+@keyframes readyPulse {
+  0%, 100% { box-shadow: 0 6px 0 #b45a0d, 0 0 0 3px rgba(255, 224, 122, 0.35); filter: brightness(1); }
+  50% { box-shadow: 0 6px 0 #b45a0d, 0 0 0 7px rgba(255, 224, 122, 0.55); filter: brightness(1.08); }
+}
+@media (max-width: 400px) {
+  .btn.quick-btn { font-size: 14.5px; height: 46px; }
+  .btn.quick-btn small { font-size: 10px; }
+}
