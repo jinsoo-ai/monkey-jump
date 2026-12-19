@@ -19,8 +19,8 @@
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
 <meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="eoi.mp3?v=20261220v20" as="audio">
-<link rel="stylesheet" href="style.css?v=20261220v20">
+<link rel="preload" href="eoi.mp3?v=20261220v21" as="audio">
+<link rel="stylesheet" href="style.css?v=20261220v21">
 </head>
 <body>
 <div id="app">
@@ -100,10 +100,10 @@
   <div id="help-pop" class="hidden" role="dialog" aria-label="도움말">
     <b>화면 아무 곳이나 누르면 점프!</b>
     <span>누르고 있으면 사선 상승 · 떼면 사선 하강 · 줄이 팽팽하면 탄성으로 튕겨요</span>
-    <span>🍄 점프 버섯은 높이 튕겨 줘요 · 🪵 금 간 판자는 흔들리다 부서져요</span>
-    <span>❤️ 하트 3개: 시간이 지나면 줄고, 바나나로 회복 · 떨어지면 1개 소모</span>
-    <span>🏁 무한 스테이지: 1점=25px · 1,000점 Lv.2, 이후 2,000점마다 난이도↑ · 🪢 줄이 팽팽하면 친구가 슬링샷처럼 날아가요</span>
-    <span>🤝 2인 협동은 거리 점수 1.25배 · 다시하기는 둘 다 눌러야 다시 시작!</span>
+    <span>🍄 점프 버섯은 높이 튕겨 줘요 · 🪵 금 간 판자는 흔들리다 부서져요 · 🪧 입구 표지판이 다음 구간(버섯·작은 무빙·금판·분기)을 미리 알려 줘요</span>
+    <span>❤️ 하트 3개: 시간이 지날수록 점점 빨리 줄어요(5분 2.5배·10분 4배). 바나나 회복량은 시간이 갈수록 줄어요(12% → 3%) · 떨어지면 1개 소모</span>
+    <span>🏁 무한 스테이지: 1점=25px · 1,000점 Lv.2, 이후 2,000점마다 난이도↑ · 발이 땅에 닿아 있으면 줄이 당겨도 끌려가지 않아요</span>
+    <span>🤝 구출 후에는 구출된 뒤쪽 원숭이 차례! · 2인 협동은 거리 점수 1.25배 · 다시하기는 둘 다 눌러야 다시 시작!</span>
     <span>PC: Space/↑/W · R 체크포인트 · M 음소거</span>
   </div>
 
@@ -247,7 +247,7 @@
     <div class="lobby-card result-card gameover-card">
       <div class="trophy">💔</div>
       <h2>생명력이 다했어요!</h2>
-      <p class="sub" id="gameover-sub">시간이 흐를수록 생명력이 빨리 줄어요. 바나나를 먹어 하트를 채우며 다시 도전해 보세요!</p>
+      <p class="sub" id="gameover-sub">시간이 흐를수록 생명력이 점점 빨리 줄고, 바나나 회복량은 점점 적어져요. 바나나를 아껴 먹으며 다시 도전해 보세요!</p>
       <div class="stats">
         <div class="stat stat-score"><span>🏁 최종 거리 점수</span><b id="gameover-score">0점</b></div>
         <div class="stat"><span>🏆 최고 기록</span><b id="gameover-best">0점</b></div>
@@ -268,7 +268,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261220v20" defer></script>
-<script src="game.js?v=20261220v20" defer></script>
+<script src="engine.js?v=20261220v21" defer></script>
+<script src="game.js?v=20261220v21" defer></script>
 </body>
 </html>

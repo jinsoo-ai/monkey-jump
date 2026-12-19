@@ -1,5 +1,26 @@
 /* =========================================================================
- *  🐒 몽키 점프 v20 — 게임 엔진 (2인 모드 부활 직후 연속 추락 버그 수정 · 리스폰 안전 발판 보장 · 부활 안정화 창)
+ *  🐒 몽키 점프 v21 — 게임 엔진 (규칙적 단락 패턴 · 지면 원숭이 줄 고정 · 바나나 반비례 회복·정렬 · 구출 턴/튕김 수정)
+ *
+ *  v21 핵심 — 사용자 피드백 6가지
+ *   1) 발이 땅에 닿아 있는 원숭이는 줄이 아무리 팽팽하게 당겨져도 이동 0px (applyRopeSpring·applyRopeCap·ropePairStep):
+ *      지면 원숭이에 스프링 힘·슬링샷 팝(SLING_GROUND_POP)·위치 보정 가중치를 모두 0으로 — 한쪽만 공중이면 공중인 쪽이
+ *      초과분 전부를 가져가고, 둘 다 공중일 때만 줄 탄성·포물선 스윙이 작용한다.
+ *   2) 생명력 감소 가속 강화(drainRate(t)=BASE*(1+0.005t) → 5분 2.5배·10분 4.0배·무바나나 600초 생존) +
+ *      바나나 회복량을 반비례로 수정(heal(t)=0.12/(1+0.0028t), 0.03 하한 → 초반 12%·5분 6.5%·10분 4.5%) +
+ *      바나나 정렬 배치(발판 위 중앙 일렬 2~4개 · 무빙 중앙 1개 · 점프 포물선 아치 3개 · 버섯 바운드 궤적 아치 4개).
+ *   3) 구출 후 통통 튕김 제거(매달림 하드캡 반동 0·착지 시 vx=vy=0·지면 고정) + 구출 후 턴 판정 수정:
+ *      A(구출자)가 B(피구출자)를 구출하고 둘 다 착지하면 다음 턴은 반드시 피구출자 B — lastJumper = 구출자(1-i).
+ *      (v13~v20 은 lastJumper=피구출자로 두어 구출자가 연속 턴을 받았다)
+ *   4) 점프 버섯 적극 활용 — 입구 버섯 + 연속 버섯 바운스 체인, 높은 발판/상단 지름길로 튕겨 올리는 도약 버섯,
+ *      버섯 궤적을 따라 이어지는 바나나 아치.
+ *   5) 캐릭터 두 마리가 딱 서는 96~104px 소형 무빙 발판(상하·좌우·대각 조합) 구간 — 예고 왕복 발판 1개 뒤에 배치.
+ *   6) 맵 전체(손제작 초반부 0~25,200px + 무한 생성 구간)를 5종 단락(섹션)의 규칙적 순환으로 구성:
+ *      warmup(워밍업/기본 도약) → mushroom(예고+버섯 바운스) → smallMoving(예고+소형 무빙) →
+ *      crumble(예고+사라지는 발판 리듬) → branch(도약 버섯 상단 지름길 vs 하단 안정 루트).
+ *      각 단락 진입(휴식) 발판에 다음 단락 힌트(hint: jump/mushroom/moving/crumble/branch)가 붙고 game.js 가 표지판을
+ *      그린다. 난이도(Lv.)가 오를수록 sectionParams(tier) 로 간격·속도·조합 밀도가 체계적으로 상승한다.
+ *
+ *  v20 핵심 — 2인 모드 부활 직후 연속 추락 버그 수정 · 리스폰 안전 발판 보장 · 부활 안정화 창
  *
  *  v20 핵심 — 사용자 제보 "2인모드일때 떨어져서 죽으면 리스폰이 안되고 계속죽고 끝나"
  *   - 원인: 온라인 2인 호스트는 부활(epoch 변화) 직후에도 게스트의 옛 원격 위치(net.remote)를 그대로 가지고
@@ -34,7 +55,7 @@
  *  v16 핵심 — 25,200px 대장정 (사라지는 발판 · 점프 버섯 · 윗길/아랫길 분기 · 홀드 점프 · 고무줄 탄성 물리 · 하트 3개 생명력)
  *  DOM 비의존 순수 로직. 브라우저와 헤드리스 테스트(QuickJS)에서 함께 쓴다.
  *
- *  v16 핵심 — "더 심플하고 재미있고 더 길게"
+ *  v16 핵심(v21 이전 손제작 구간을 대체) — "더 심플하고 재미있고 더 길게"
  *   - 25,200px 대장정 Stage 1: 기존 9,000px(32발판·바나나 115)에서 2.8배 확장(발판 90개 · 바나나 260~320개 · 숨겨진 체크포인트 26개).
  *     5개 테마 구간(autumn→dusk→mist→night→golden)을 각 20%씩 유지한 채 내용을 2.8배로 늘렸다.
  *   - 사라지는 발판 (kind/type 'crumble'): 착지하면 부들부들 흔들리며 0.95초 카운트다운(착지할 때마다 새로 시작)
@@ -154,10 +175,13 @@
     SLING_BOUNCE: 0.95,       // 팽팽한 줄 반동 계수(일반 슬링샷) — 뒤처진 원숭이에게 전달되는 분리 속도 배율
     SLING_GRACE: 0.55,        // 슬링샷으로 날아가는 동안에는 줄 길이 초과만으로 매달림 전환하지 않는 유예(초)
     SLING_FOLLOW_CARRY: 0.74, // 둘 다 공중일 때 줄 최대 길이 초과분 중 뒤처진 원숭이가 끌려가는 비율
-    SLING_GROUND_TAUT: 0.46,  // 줄 팽팽함(tautT)이 이 이상이면 서 있던 뒤처진 원숭이도 줄에 끌려 떠오른다
-    SLING_GROUND_POP: 460,    // 줄에 끌려 지면을 박차고 오를 때 추가 상승 속도(px/s) — 슬링샷 포물선 아치
-    SLING_KICK_VX: 180,       // 줄에 낚아채일 때 뒤처진 원숭이가 받는 전진 탄성 킥(px/s)
+    /* v21: 발이 땅에 닿아 있는 원숭이는 줄이 아무리 팽팽해져도 절대 끌려가지 않는다.
+     *  (아래 세 상수는 v17 슬링샷 시절의 값 — v21부터는 지면 원숭이에 적용하지 않는다. 호환용으로만 남김) */
+    SLING_GROUND_TAUT: 0.46,  // (v21 미사용) 지면 원숭이 슬링샷 임계값
+    SLING_GROUND_POP: 460,    // (v21 미사용) 지면에서 튀어 오르던 상승 속도(px/s)
+    SLING_KICK_VX: 180,       // (v21 미사용) 뒤처진 원숭이 전진 탄성 킥(px/s)
     SLING_MAX_V: 900,         // 슬링샷으로 얻는 속도 안전 상한(px/s)
+    HANG_CAP_BOUNCE: 0,       // v21: 구출(매달림) 중 줄 최대 길이에서의 반동 계수 0 — 통통 튕기는 모션 제거(한 번 부드럽게 올라와 착지)
     HANG_GRAVITY_MULT: 0.5,   // 매달린 원숭이에 작용하는 유효 중력 배율 — 고무줄이 무게를 받쳐줘 일반 중력(2600)에서도 구출 점프가 가능하도록
     HANG_COOLDOWN: 0.35,
     DEATH_Y: 700,             // 데드존
@@ -193,13 +217,14 @@
     /* ── v11: 멀티 스테이지 ─────────────────────────────── */
     STAGE_CLEAR_TIME: 1.6,     // Stage 클리어 연출(클리어 배너) 후 다음 Stage로 자동 전환까지(초)
 
-    /* ── v15: 생명력(하트 3개) — v16: 25,200px(약 10분) 대장정에 맞춰 재튜닝 ── */
+    /* ── v15: 생명력(하트 3개) — v21: 감소 가속 체감 강화 + 바나나 회복량 반비례(갈수록 감소) ── */
     MAX_HP: 3.0,               // 최대·초기 생명력 (하트 1칸 = 1.0)
-    HP_BASE_DRAIN: 0.0020,     // 시작 시 초당 감소량(/초) — v16: 무바나나 생존 619초(10분 부근)
-    HP_DRAIN_ACCEL: 0.0046,    // 시간 가속 계수: drainRate(t) = BASE * (1 + 0.0046 * t) — 5분 2.38배, 10분 3.76배
-    HP_HEAL_RATE_SEC: 10,      // 바나나 회복량 = 현재 drainRate × 10초 분량 (v16: 14→10 — 3배 길어진 맵의 바나나 290개에 맞춤)
-    HP_HEAL_MIN: 0.03,         // 초반 최소 회복량
-    HP_HEAL_MAX: 0.14,         // 최대 회복량 캡
+    HP_BASE_DRAIN: 0.0020,     // 시작 시 초당 감소량(/초) — 무바나나 생존 정확히 600초(10분)
+    HP_DRAIN_ACCEL: 0.0050,    // v21: 시간 가속 계수: drainRate(t) = BASE * (1 + 0.005 * t) — 5분 2.5배, 10분 4.0배
+    HP_HEAL_START: 0.12,       // v21: 바나나 1개 회복량 — 초반 0.12 하트(최대 캡)부터 시작해 시간이 갈수록 줄어든다
+    HP_HEAL_DECAY: 0.0028,     // v21: 회복량 감소 계수: heal(t) = START / (1 + DECAY * t) — 5분 ≈0.065, 10분 ≈0.045, 18분≈0.03
+    HP_HEAL_MIN: 0.03,         // 후반 최소 회복량 하한
+    HP_HEAL_MAX: 0.12,         // 최대 회복량 캡(초반)
     HP_REVIVE_COST: 1.0,       // 부활 1회에 소모하는 하트
 
     /* ── v16: 사라지는 발판( crumbe ) · 점프 버섯( mushroom ) ────── */
@@ -713,6 +738,7 @@
         id: i, x: t.x, y: t.y, w: t.w, h: t.h, kind: t.kind,
         move: t.move ? { dx: t.move.dx || 0, dy: t.move.dy || 0, period: t.move.period, phase: t.move.phase || 0 } : null,
         style: t.style || null, type: t.type || null,
+        role: t.role || null, hint: t.hint || null,     // v21: 단락 역할·진입 표지판
         baseX: t.x, baseY: t.y, prevX: t.x, prevY: t.y, dx: 0, dy: 0
       };
       if (p.kind === 'crumble') p.type = 'crumble';
@@ -724,7 +750,7 @@
     for (i = 0; i < tpl.checkpoints.length; i++) {
       var tc = tpl.checkpoints[i];
       lv.checkpoints.push({
-        x: tc.x, y: tc.y, name: tc.name,
+        x: tc.x, y: tc.y, name: tc.name, platId: tc.platId != null ? tc.platId : null,
         spawn: [{ x: tc.spawn[0].x, y: tc.spawn[0].y }, { x: tc.spawn[1].x, y: tc.spawn[1].y }]
       });
     }
@@ -735,14 +761,16 @@
       seed: seed, rng: mulberry32(seed),
       prevId: tpl.platforms.length - 1,
       nextX: lastX, frontierX: lastX, steps: 0,
-      lastCpX: lastCp.x, nextCpX: lastCp.x + CFG.CP_SPACING_MIN
+      lastCpX: lastCp.x, nextCpX: lastCp.x + CFG.CP_SPACING_MIN,
+      secIdx: tpl.secIdx || 0, secCount: 0    // v21: 무한 구간이 이어받을 다음 단락(섹션) 인덱스
     };
+    if (lastX > lv.width) lv.width = lastX;
     world.level = lv;
     world.bananas = [];
     world.bananaMap = {};
     var raw = tpl.bananasRaw || [];
     for (i = 0; i < raw.length; i++) {
-      var bn = { id: i, x: raw[i][0], y: raw[i][1], taken: false };
+      var bn = { id: i, x: raw[i][0], y: raw[i][1], taken: false, src: (tpl.bananasSrc && tpl.bananasSrc[i]) || null };
       world.bananas.push(bn); world.bananaMap[bn.id] = bn;
     }
     lv.nextBananaId = raw.length;
@@ -762,7 +790,7 @@
       x: spec.x, y: spec.y, w: spec.w, h: spec.h, kind: spec.kind,
       move: spec.move || null, style: spec.style || null, type: spec.type || null,
       baseX: spec.x, baseY: spec.y, prevX: spec.x, prevY: spec.y, dx: 0, dy: 0,
-      gen: true, tier: spec.tier, role: spec.role || null
+      gen: true, tier: spec.tier, role: spec.role || null, hint: spec.hint || null
     };
     if (p.kind === 'crumble') p.type = 'crumble';
     else if (p.kind === 'mushroom') p.type = 'mushroom';
@@ -780,236 +808,544 @@
     world.bananas.push(bn); world.bananaMap[bn.id] = bn;
     return bn;
   }
-  function addPlatBananas(world, p, count) {
-    for (var i = 0; i < count; i++) {
-      var u = count === 1 ? 0.5 : (i + 0.5) / count;
-      var bx = p.x + p.w * clampN(u + (world.level.gen.rng() - 0.5) * 0.18, 0.18, 0.82);
-      var by = p.y - randInt(world.level.gen, 48, 86);
-      if (by < 25) by = p.y - 30;
-      addGenBanana(world, bx, by);
+  /* =====================================================================
+   * v21: 규칙적 단락(섹션) 기반 맵 생성 — 맵 전체(손제작 초반부 0~25,200px + 무한 생성 구간)
+   *
+   *  무작위 발판 나열 대신 5가지 단락이 규칙적으로 순환한다. 각 단락은 넓은 '휴식 발판'
+   *  (체크포인트)에서 시작해 다음 휴식 발판에서 끝나고, 진입(휴식) 발판에는 다음 단락을
+   *  미리 알려 주는 hint 표지판(game.js 가 그림)이 붙는다.
+   *    1) warmup     : 워밍업/기본 도약 단락 → 체크포인트(휴식)
+   *    2) mushroom   : 예고(입구 버섯·표지판·포자·바나나 아치) + 연속 버섯 바운스
+   *                    (+ 높은 절벽/상단으로 튕겨 올리는 도약 버섯)
+   *    3) smallMoving: 예고(작은 왕복 발판 1개) + 96px급 소형 상하·좌우 조합 무빙 발판
+   *    4) crumble    : 첫 단독 크럼블 예고 → 규칙 리듬 크럼블 체인
+   *    5) branch     : 도약 버섯 상단 지름길 vs 안정 하단 루트 → 병합
+   *  - 난이도(Lv.)가 오를수록 간격·속도·조합 밀도가 sectionParams(tier) 로 체계적으로 상승한다.
+   *  - 바나나는 발판 위 중앙 일렬(2~4개) · 무빙 발판 중앙 포인트(1개) · 점프 포물선 아치(3개) ·
+   *    버섯 바운스 궤적 아치(4개) 로만 정렬 배치한다.
+   * ===================================================================== */
+  var SECTION_CYCLE = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'branch'];
+  var SECTION_HINT = { warmup: 'jump', mushroom: 'mushroom', smallMoving: 'moving', crumble: 'crumble', branch: 'branch' };
+  var SECTION_NAME = { warmup: '기본 도약', mushroom: '버섯 바운스', smallMoving: '작은 무빙', crumble: '사라지는 발판', branch: '분기 지름길' };
+
+  function sectionParams(tier) {
+    var t = Math.max(1, Math.floor(tier || 1));
+    var g = clampN((t - 1) / 7, 0, 1);
+    var P = tierParams(t);
+    return {
+      tier: t, g: g, P: P,
+      nWarm: 3 + (t >= 3 ? 1 : 0),
+      nMush: 3 + (t >= 3 ? 1 : 0) + (t >= 6 ? 1 : 0),
+      mushCliff: t >= 2 && (t % 2 === 0 || t >= 5),
+      nSmall: 2 + (t >= 2 ? 1 : 0) + (t >= 4 ? 1 : 0),
+      nCrumble: 3 + (t >= 2 ? 1 : 0) + (t >= 4 ? 1 : 0),
+      nLower: 2 + (t >= 3 ? 1 : 0),
+      restW: Math.round(lerpN(250, 190, g)),
+      gapMin: Math.round(lerpN(96, 132, g)),
+      gapMax: Math.round(lerpN(168, 248, g)),
+      smallGapMax: Math.round(lerpN(118, 200, g)),
+      smallPeriod: Math.round(lerpN(4.2, 3.3, g) * 100) / 100,
+      smallDx: Math.round(lerpN(50, 78, g)),
+      smallDy: Math.round(lerpN(60, 88, g)),
+      crumbleGap: Math.round(lerpN(106, 150, g)),
+      warmUp: Math.round(lerpN(32, 52, g)),
+      warmDrop: Math.round(lerpN(36, 62, g))
+    };
+  }
+
+  /* 발판 오른쪽 끝(무빙 발판은 오른쪽 최대 이동 위치까지 포함) */
+  function rightExtent(p) {
+    return p.baseX + p.w + ((p.move && p.move.dx > 0) ? p.move.dx : 0);
+  }
+  /* 점프 도달 판정용 시작 사각형 — 무빙 발판은 목표 쪽에 가장 가까운(오른쪽·아래) 위치 기준 */
+  function reachRectOf(p) {
+    var ox = (p.move && p.move.dx > 0) ? p.move.dx : 0;
+    return { x: p.baseX + ox, y: p.baseY, w: p.w };
+  }
+
+  /* --- 바나나 정렬 도우미 --------------------------------------------------- */
+  function secBananaNear(world, x, y, minD) {
+    var bs = world && world.bananas;
+    if (!bs) return false;
+    var md = minD || 30, d2 = md * md;
+    for (var i = 0; i < bs.length; i++) {
+      var dx = bs[i].x - x, dy = bs[i].y - y;
+      if (dx * dx + dy * dy < d2) return true;
     }
+    return false;
+  }
+  function secAddBananaAt(world, x, y) {
+    if (y < 24) y = 24;
+    if (y > 640) return null;
+    if (secBananaNear(world, x, y, 30)) return null;
+    return addGenBanana(world, x, y);
+  }
+  /* 발판 위 중앙 일렬 정렬(2~4개) — 넓이에 따라 2·3·4개를 같은 간격으로 */
+  function addRowBananas(world, p, count) {
+    var n = count != null ? count : (p.w >= 300 ? 4 : (p.w >= 180 ? 3 : 2));
+    var mx = p.baseX + p.w / 2 + ((p.move && p.move.dx > 0) ? p.move.dx / 2 : 0);
+    var my = p.baseY + ((p.move && p.move.dy < 0) ? p.move.dy / 2 : 0);
+    var y = my - 54;
+    if (y < 26) y = p.baseY - 34;
+    var sp = 36;
+    for (var i = 0; i < n; i++) { var rb = secAddBananaAt(world, mx + (i - (n - 1) / 2) * sp, y); if (rb) rb.src = 'row'; }
+  }
+  /* 무빙 발판 위 중앙 포인트 1개 (왕복 범위의 한가운데 위) */
+  function addCenterBanana(world, p) {
+    var mx = p.baseX + p.w / 2 + ((p.move && p.move.dx > 0) ? p.move.dx / 2 : 0);
+    var my = p.baseY + ((p.move && p.move.dy < 0) ? p.move.dy / 2 : 0);
+    var cb = secAddBananaAt(world, mx, my - 54);
+    if (cb) cb.src = 'center';
+  }
+  /* 버섯 바운스 궤적을 따라 이어지는 바나나 아치 (n개) */
+  function mushArcBananas(world, mush, target, n) {
+    if (!mush || !target) return 0;
+    var dt = CFG.STEP;
+    var cx = mush.baseX + mush.w / 2;
+    var x = cx, y = mush.baseY - CFG.HALF_H;
+    var targetY = target.baseY - CFG.HALF_H;
+    var vx = CFG.MUSHROOM_VX, vy = -CFG.MUSHROOM_VY;
+    var pts = [];
+    for (var s = 0; s < 400; s++) {
+      vy = Math.min(CFG.MAX_FALL, vy + CFG.GRAVITY * dt);
+      x += vx * dt; y += vy * dt;
+      if (s > 2) pts.push({ x: x, y: y });
+      if (vy > 0 && y >= targetY) break;
+    }
+    if (pts.length < 8) return 0;
+    var count = n || 4, added = 0;
+    for (var i = 0; i < count; i++) {
+      var u = 0.14 + 0.76 * (count === 1 ? 0.5 : i / (count - 1));
+      var idx = Math.min(pts.length - 1, Math.max(0, Math.round(u * (pts.length - 1))));
+      var pt = pts[idx];
+      if (pt.y < 26) continue;
+      var mb = secAddBananaAt(world, pt.x, pt.y);
+      if (mb != null) { mb.src = 'mushArc'; added++; }
+    }
+    return added;
+  }
+  /* 점프 포물선 아치 — 실제 점프 궤적(센터) 위에 3개를 나란히 (발판 위쪽 아치) */
+  function jumpArcBananas(world, prev, p, n) {
+    if (!prev || !p || prev.move || p.move) return 0;
+    if (isMushroom(prev) || isMushroom(p)) return 0;
+    var dy = Math.round(p.baseY - prev.baseY);
+    if (dy < -200 || dy > 420) return 0;
+    var startCx = prev.baseX + prev.w - CFG.HALF_W;
+    var lo = p.baseX + 8, hi = p.baseX + p.w - 22;
+    if (hi < lo) return 0;
+    var centerX = p.baseX + p.w / 2;
+    var bestHold = null, bestSc = 1e9;
+    for (var h = 0.02; h <= CFG.HOLD_TIME + 1e-6; h += 0.02) {
+      var hh = Math.min(CFG.HOLD_TIME, Math.round(h * 100) / 100);
+      var dxx = landingDx(hh, 1.0, dy);
+      if (dxx == null) continue;
+      var lx = startCx + dxx;
+      if (lx < lo || lx > hi) continue;
+      var sc = Math.abs(lx - centerX);
+      if (sc < bestSc) { bestSc = sc; bestHold = hh; }
+    }
+    if (bestHold == null) return 0;
+    var dt = CFG.STEP, vx = CFG.JUMP_VX, vy = -CFG.JUMP_VY;
+    var steps = Math.max(1, Math.round(bestHold / dt));
+    var x = startCx, y = prev.baseY - CFG.HALF_H;
+    var pts = [], released = false;
+    for (var s = 0; s < 500; s++) {
+      if (s < steps) { vy = Math.min(CFG.HOLD_MAX_VY, vy + CFG.HOLD_GRAVITY * dt); }
+      else {
+        if (!released) { released = true; vx *= CFG.RELEASE_VX_MULT; if (vy < 0) vy = Math.max(vy * CFG.RELEASE_VY_MULT, CFG.RELEASE_VY_MIN); }
+        vy = Math.min(CFG.MAX_FALL, vy + CFG.GRAVITY * dt);
+      }
+      x += vx * dt; y += vy * dt;
+      if (released) pts.push({ x: x, y: y });
+      if (released && vy > 0 && y + CFG.HALF_H >= p.baseY) break;
+    }
+    if (pts.length < 12) return 0;
+    var topLimit = Math.min(prev.baseY, p.baseY) - 24;
+    var cand = [];
+    for (var k = 0; k < pts.length; k++) if (pts[k].y <= topLimit) cand.push(pts[k]);
+    if (cand.length < 2) return 0;
+    var count = n || 3, added = 0;
+    for (var i = 0; i < count; i++) {
+      var idx = Math.round((i + 0.5) / count * (cand.length - 1));
+      var pt = cand[idx];
+      var jb = secAddBananaAt(world, pt.x, pt.y);
+      if (jb != null) { jb.src = 'jumpArc'; added++; }
+    }
+    return added;
   }
 
-  function maybeAddCheckpoint(world, p) {
+  /* 새 발판에 바나나를 정렬 배치 — 무빙=중앙 1개 · 크럼블=중앙 2개 · 일반=중앙 2~4개 · 버섯=궤적 아치 · 점프 아치 */
+  function secFillBananas(world, prev, p, spec) {
+    if (spec.bananas !== 'none') {
+      if (p.move) addCenterBanana(world, p);
+      else if (isMushroom(p)) { /* 버섯 자체에는 두지 않는다 — 다음 착지 발판을 놓을 때 궤적 아치를 채운다 */ }
+      else if (p.type === 'crumble') addRowBananas(world, p, 2);
+      else addRowBananas(world, p);
+    }
+    if (isMushroom(prev) && !isMushroom(p)) mushArcBananas(world, prev, p, 4);
+    if (isMushroom(prev) && isMushroom(p)) mushArcBananas(world, prev, p, 4);
+    if (spec.arc && prev && !isMushroom(prev) && !isMushroom(p) && !prev.move && !p.move) jumpArcBananas(world, prev, p, 3);
+  }
+
+  function secMove(g, dx, dy, period) {
+    return { dx: dx, dy: dy, period: period, phase: Math.round(g.rng() * 628) / 100 };
+  }
+
+  /* 현재 발판(prev) 뒤에 규칙을 지켜 다음 발판 하나를 배치한다.
+   * spec: { kind, style, type, w | (wMin,wMax), h, move, gapMin, gapMax, upMax, dropMax, dy, yMin, yMax,
+   *         tier, role, hint, bananas:'none'|..., arc:bool, attempts } */
+  function secPlace(world, prev, spec) {
+    if (!prev) return null;
     var lv = world.level, g = lv.gen;
-    if (!isSafeStatic(p)) return false;
-    if (p.baseX < g.nextCpX) return false;
-    var x0 = p.x + Math.min(p.w * 0.32, p.w - 28);
-    var x1 = p.x + Math.min(p.w - 24, Math.max(p.w * 0.62, 44));
-    if (x1 <= x0) x1 = p.x + p.w - 24;
-    lv.checkpoints.push({
-      x: p.x + 8, y: p.y, name: '무한 구간', platId: p.id,
-      spawn: [{ x: x0, y: p.y - 18 }, { x: x1, y: p.y - 18 }]
-    });
-    g.lastCpX = p.x;
-    g.nextCpX = p.x + randInt(g, CFG.CP_SPACING_MIN, CFG.CP_SPACING_MAX);
-    g.lastCpPlatId = p.id;
-    return true;
-  }
-
-  /* 다음 일반 발판 종류 선택 (가중치) */
-  function weightedKind(g, tier, P) {
-    if (tier <= 1) return g.rng() < 0.25 ? 'plank' : 'ground';
-    var r = g.rng();
-    var acc = 0;
-    acc += P.pCrumble; if (r < acc) return 'crumble';
-    acc += P.pMoving; if (r < acc) return 'moving';
-    acc += P.pMushroom; if (r < acc) return 'mushroom';
-    acc += P.pPillar; if (r < acc) return 'pillar';
-    acc += P.pPlank; if (r < acc) return 'plank';
-    return 'ground';
-  }
-
-  /* 발판 하나를 이전 발판 뒤에 배치 — 실제 점프 물리로 도달 가능한 배치를 찾을 때까지 재시도 */
-  function placeNextPlatform(world, prev, tier, P, forcedKind) {
-    var lv = world.level, g = lv.gen;
-    var kind = forcedKind || weightedKind(g, tier, P);
+    var fromReach = reachRectOf(prev);
     var fromMush = isMushroom(prev);
-    /* 점프 버섯 뒤는 타이밍·고무줄 영향을 덜 받도록 넓은 흙 발판으로 받아 준다 */
-    if (fromMush && kind !== 'ground') kind = 'ground';
-    var prevR = rectOf(prev);
-    var attempts = 46;
+    var fromRight = rightExtent(prev);
+    var attempts = spec.attempts || 60;
+    var yLo = spec.yMin == null ? 190 : spec.yMin;
+    var yHi = spec.yMax == null ? 550 : spec.yMax;
+    var gapLo = spec.gapMin, gapHi = spec.gapMax;
+    var h = spec.h != null ? spec.h : (spec.kind === 'ground' ? 420 : (spec.kind === 'mushroom' ? 24 : 26));
     for (var at = 0; at < attempts; at++) {
       var shrink = at / attempts;
-      var gapHi = lerpN(P.gapMax, P.gapMin + 30, shrink * 0.85);
-      var gap = Math.round(randRange(g, P.gapMin, Math.max(P.gapMin + 8, gapHi)));
-      var upMax = lerpN(P.upMax, 45, shrink * 0.8);
-      var dnMax = lerpN(P.dropMax, 45, shrink * 0.8);
-      var dy = Math.round(randRange(g, -upMax, dnMax));
-      var ny = Math.round(clampN(prev.baseY + dy, CFG.GEN_Y_MIN, CFG.GEN_Y_MAX));
-      if (fromMush) ny = Math.round(clampN(prev.baseY + Math.min(dy, 60), CFG.GEN_Y_MIN, CFG.GEN_Y_MAX));
-
-      var x = Math.round(prev.baseX + prev.w + gap);
-      var w, h, k, style = null, type = null, move = null;
-      var kk = kind;
-      if (kk === 'ground') {
-        if (fromMush) w = randInt(g, 150, P.wMax + 28);
-        else if (forcedKind === 'ground') w = randInt(g, Math.max(P.wMin, 118), P.wMax + 24);
-        else w = randInt(g, P.wMin, P.wMax);
-        h = 420; k = 'ground';
-      } else if (kk === 'pillar') {
-        w = randInt(g, P.pillarMin, P.pillarMax); h = 420; k = 'ground';
-      } else if (kk === 'plank') {
-        w = randInt(g, P.plankMin, P.plankMax); h = 26; k = 'stone'; style = 'plank';
-      } else if (kk === 'crumble') {
-        w = randInt(g, P.plankMin + 6, P.plankMax + 10); h = 26; k = 'crumble'; style = 'crumble'; type = 'crumble';
-      } else if (kk === 'mushroom') {
-        w = randInt(g, 96, 116); h = 24; k = 'mushroom'; style = 'mushroom'; type = 'mushroom';
-      } else if (kk === 'moving') {
-        w = randInt(g, Math.max(100, P.plankMin + 4), P.plankMax + 8); h = 26; style = 'blue';
-        var sub = g.rng();
-        var period = Math.round((4.0 - 0.55 * P.g) * 100) / 100;
-        var phase = Math.round(g.rng() * 628) / 100;
-        if (tier >= 4 && sub < 0.28) {
-          // 사선 무빙 (대각선)
-          k = 'log';
-          move = { dx: randInt(g, 42, Math.round(62 + 20 * P.g)), dy: -randInt(g, 38, Math.round(52 + 26 * P.g)), period: period, phase: phase };
-        } else if (sub < 0.62) {
-          // 수평 무빙
-          k = 'log';
-          move = { dx: randInt(g, 52, Math.round(62 + 32 * P.g)), dy: 0, period: period, phase: phase };
-        } else {
-          // 수직 리프트
-          k = 'lift';
-          move = { dx: 0, dy: -randInt(g, 72, Math.round(82 + 28 * P.g)), period: period, phase: phase };
-        }
-      } else { // fallback ground
-        w = randInt(g, P.wMin, P.wMax); h = 420; k = 'ground';
+      var dy = (spec.dy != null) ? spec.dy : Math.round(randRange(g, -(spec.upMax || 0), (spec.dropMax || 0)));
+      var ny = Math.round(clampN(prev.baseY + dy, yLo, yHi));
+      var w = spec.w != null ? spec.w : randInt(g, spec.wMin, spec.wMax);
+      var gap;
+      if (fromMush) {
+        // 버섯 바운스 궤적에서 역산 — 착지점이 다음 발판 안쪽(왼쪽+100px 부근)에 오도록
+        var bdx = bounceDx(Math.round(ny - prev.baseY));
+        if (bdx == null) continue;
+        gap = Math.round(clampN(bdx - 138 + randRange(g, -16, 16), gapLo, gapHi));
+      } else {
+        var hi = lerpN(gapHi, Math.max(gapLo, gapLo + 14), shrink * 0.85);
+        gap = Math.round(randRange(g, gapLo, Math.max(gapLo + 1, hi)));
       }
+      var x = Math.round(fromRight + gap);
+      if (spec.minX && x < spec.minX) x = Math.round(spec.minX);   // v21: 다른 경로 발판과 겹치지 않게 최소 x 보장
       var to = { x: x, y: ny, w: w };
-      var ok = fromMush ? canReachFromMushroom(prevR, to) : canReachRect(prevR, to);
-      if (!ok) continue;
+      if (!(fromMush ? canReachFromMushroom(fromReach, to) : canReachRect(fromReach, to))) continue;
       var p = addGenPlatform(world, {
-        x: x, y: ny, w: w, h: h, kind: k, style: style, type: type, move: move, tier: tier
+        x: x, y: ny, w: w, h: h, kind: spec.kind, style: spec.style || null, type: spec.type || null,
+        move: spec.move || null, tier: spec.tier, role: spec.role || null, hint: spec.hint || null
       });
-      addPlatBananas(world, p, p.type === 'mushroom' ? 1 : (p.type === 'crumble' ? 2 : randInt(g, 1, 2)));
-      maybeAddCheckpoint(world, p);
-      g.prevId = p.id;
-      g.nextX = p.baseX + p.w;
-      g.steps += 1;
+      secFillBananas(world, prev, p, spec);
+      g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
       return p;
     }
     return null;
   }
 
-  /* 분기 루트(윗길 하이리스크 / 아랫길 안정) — 두 길 모두 병합 발판에 도달 가능하도록 물리 검증 */
-  function tryPlaceBranch(world, prev, tier, P) {
+  /* 어떤 배치도 실패했을 때의 안전 폴백 — 작은 간격부터 격자 탐색 */
+  function secFallback(world, prev, tier, w, role, kind) {
     var lv = world.level, g = lv.gen;
-    var A = rectOf(prev);
-    var axR = A.x + A.w;
-    for (var at = 0; at < 18; at++) {
-      var shrink = at / 18;
-      var gapHi = lerpN(P.gapMax, P.gapMin + 30, shrink * 0.6);
-      // 아랫길(안정): 넓은 흙 발판
-      var gapL = Math.round(randRange(g, P.gapMin, Math.max(P.gapMin + 8, gapHi)));
-      var yL = Math.round(clampN(A.y + randRange(g, 20, 95 - 30 * shrink), CFG.GEN_Y_MIN, CFG.GEN_Y_MAX));
-      var wL = randInt(g, Math.max(128, P.wMin + 28), P.wMax + 30);
-      var Lr = { x: Math.round(axR + gapL), y: yL, w: wL };
-      if (!canReachRect(A, Lr)) continue;
-
-      // 윗길(하이리스크): 좁은 사라지는 판자 / 나무 판자 / 무빙
-      var rise = Math.round(randRange(g, 55, Math.max(75, Math.min(150, P.upMax + 25))));
-      var yU = Math.round(clampN(A.y - rise, CFG.GEN_Y_MIN, CFG.GEN_Y_MAX));
-      if (yL - yU < 125) continue;
-      var gapU = Math.round(randRange(g, P.gapMin, Math.max(P.gapMin + 10, (P.gapMin + P.gapMax) * 0.5)));
-      var wU = randInt(g, Math.max(66, P.plankMin - 18), Math.min(122, P.plankMax - 30));
-      var Ur = { x: Math.round(axR + gapU), y: yU, w: wU };
-      if (!canReachRect(A, Ur)) continue;
-
-      // 윗길 2단 (선택)
-      var U2r = null, u2kind = null;
-      if (g.rng() < 0.55 && tier >= 2) {
-        var gapU2 = randInt(g, P.gapMin, P.gapMin + 70);
-        var wU2 = randInt(g, Math.max(66, P.plankMin - 20), Math.min(124, P.plankMax - 28));
-        var yU2 = Math.round(clampN(yU + randInt(g, -25, 70), CFG.GEN_Y_MIN, Math.min(CFG.GEN_Y_MAX, yL - 60)));
-        var U2cand = { x: Ur.x + Ur.w + gapU2, y: yU2, w: wU2 };
-        if (yL - yU2 >= 90 && canReachRect(Ur, U2cand)) { U2r = U2cand; u2kind = g.rng() < 0.5 ? 'crumble' : 'plank'; }
+    if (!prev) return null;
+    var fromReach = reachRectOf(prev), fromMush = isMushroom(prev), fromRight = rightExtent(prev);
+    var kk = kind || 'ground';
+    var widths = [w || 180, 190, 170, 150];
+    var dys = [0, -20, 20, -40, 40, -60, 60, -90, 90, -120, 120];
+    for (var wi = 0; wi < widths.length; wi++) {
+      var ww = widths[wi];
+      for (var gap = 56; gap <= 250; gap += 8) {
+        for (var k = 0; k < dys.length; k++) {
+          var ny = Math.round(clampN(prev.baseY + dys[k], 160, 552));
+          var to = { x: Math.round(fromRight + gap), y: ny, w: ww };
+          if (!(fromMush ? canReachFromMushroom(fromReach, to) : canReachRect(fromReach, to))) continue;
+          var spec = { kind: 'ground', style: null, type: null, h: 420 };
+          if (kk === 'mushroom') spec = { kind: 'mushroom', style: 'mushroom', type: 'mushroom', h: 24 };
+          else if (kk === 'crumble') spec = { kind: 'crumble', style: 'crumble', type: 'crumble', h: 26 };
+          else if (kk === 'plank') spec = { kind: 'stone', style: 'plank', type: null, h: 26 };
+          else if (kk === 'small' || kk === 'log') spec = { kind: 'log', style: 'blue', type: null, h: 26, move: secMove(g, 44, 0, 4.0) };
+          var p = addGenPlatform(world, {
+            x: to.x, y: ny, w: ww, h: spec.h, kind: spec.kind, style: spec.style, type: spec.type,
+            move: spec.move || null, tier: tier, role: role || 'secFallback'
+          });
+          secFillBananas(world, prev, p, { arc: false, bananas: isMushroom(p) ? 'none' : 'row' });
+          g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
+          return p;
+        }
       }
-      var upEnd = U2r || Ur;
-      // 병합 발판: 아랫길과 윗길(끝) 모두에서 도달 가능
-      var Mr = null;
-      for (var mt = 0; mt < 28; mt++) {
-        var msh = mt / 28;
-        var gmL = randInt(g, P.gapMin, Math.max(P.gapMin + 8, lerpN(P.gapMax, P.gapMin + 20, msh)));
-        var gmU = randInt(g, Math.max(60, Math.round(P.gapMin * 0.6)), Math.max(80, lerpN(P.gapMax, P.gapMin, msh)));
-        var yM = Math.round(clampN(A.y + randInt(g, -25, 55), CFG.GEN_Y_MIN, CFG.GEN_Y_MAX));
-        var wM = randInt(g, Math.max(132, P.wMin + 40), P.wMax + 40);
-        var xM = Math.max(Lr.x + Lr.w + gmL, upEnd.x + upEnd.w + gmU);
-        var cand = { x: xM, y: yM, w: wM };
-        if (cand.x <= upEnd.x + upEnd.w + 50) continue;
-        if (canReachRect(Lr, cand) && canReachRect(upEnd, cand)) { Mr = cand; break; }
-      }
-      if (!Mr) continue;
-
-      // 확정 — 발판 생성
-      var Lp = addGenPlatform(world, { x: Lr.x, y: Lr.y, w: Lr.w, h: 420, kind: 'ground', style: null, type: null, tier: tier, role: 'branchLower' });
-      addPlatBananas(world, Lp, randInt(g, 1, 2));
-      maybeAddCheckpoint(world, Lp);
-      var uk = g.rng() < 0.55 ? 'crumble' : (g.rng() < 0.65 ? 'plank' : 'blue');
-      var Up = null;
-      if (uk === 'crumble') {
-        Up = addGenPlatform(world, { x: Ur.x, y: Ur.y, w: Ur.w, h: 26, kind: 'crumble', style: 'crumble', type: 'crumble', tier: tier, role: 'branchUpper' });
-      } else if (uk === 'plank') {
-        Up = addGenPlatform(world, { x: Ur.x, y: Ur.y, w: Ur.w, h: 26, kind: 'stone', style: 'plank', type: null, tier: tier, role: 'branchUpper' });
-      } else {
-        Up = addGenPlatform(world, {
-          x: Ur.x, y: Ur.y, w: Ur.w, h: 26, kind: 'log', style: 'blue', type: null, tier: tier, role: 'branchUpper',
-          move: { dx: randInt(g, 34, 52), dy: 0, period: Math.round((4.0 - 0.5 * P.g) * 100) / 100, phase: Math.round(g.rng() * 628) / 100 }
-        });
-      }
-      addPlatBananas(world, Up, 3);
-      var U2p = null;
-      if (U2r) {
-        U2p = addGenPlatform(world, {
-          x: U2r.x, y: U2r.y, w: U2r.w, h: 26,
-          kind: u2kind === 'crumble' ? 'crumble' : 'stone', style: u2kind === 'crumble' ? 'crumble' : 'plank',
-          type: u2kind === 'crumble' ? 'crumble' : null, tier: tier, role: 'branchUpper'
-        });
-        addPlatBananas(world, U2p, 2);
-      }
-      var Mp = addGenPlatform(world, { x: Mr.x, y: Mr.y, w: Mr.w, h: 420, kind: 'ground', style: null, type: null, tier: tier, role: 'branchMerge' });
-      addPlatBananas(world, Mp, 2);
-      maybeAddCheckpoint(world, Mp);
-      g.prevId = Mp.id;
-      g.nextX = Mp.baseX + Mp.w;
-      g.steps += 1;
-      return true;
     }
-    return false;
+    return null;
   }
 
-  /* 무한 생성 1스텝: 마지막 발판 뒤에 다음 기능(분기 또는 발판)을 하나 붙인다 */
+  /* 섹션 끝 휴식 발판 = 체크포인트. 두 원숭이 스폰은 발판 중앙에 나란히(장애물과 겹치지 않게 검증) */
+  function secAddCheckpoint(lv, g, p, name) {
+    var sp = spawnsOnPlat(p);
+    if (!spawnPointClear(lv, sp[0].x, p.baseY, p) || !spawnPointClear(lv, sp[1].x, p.baseY, p)) {
+      var alt = clearSpawnsOnPlat(lv, p);
+      if (alt) sp = alt;
+    }
+    var cp = { x: p.baseX + 8, y: p.baseY, name: name || '휴식', platId: p.id, spawn: sp };
+    lv.checkpoints.push(cp);
+    g.lastCpX = p.baseX;
+    g.nextCpX = p.baseX + CFG.CP_SPACING_MIN;
+    return cp;
+  }
+
+  /* 단락 끝 휴식(체크포인트) 발판 — 넓은 고체 흙 발판 + 중앙 바나나 한 줄 + 점프 아치 */
+  function sectionRest(world, prev, tier, cpName) {
+    var sp = sectionParams(tier);
+    var p = secPlace(world, prev, {
+      kind: 'ground', w: sp.restW, gapMin: 84, gapMax: Math.round(126 + 62 * sp.g),
+      upMax: 34, dropMax: 44, yMin: 190, yMax: 546, tier: tier, role: 'rest', arc: true
+    });
+    if (!p) p = secFallback(world, prev, tier, sp.restW, 'rest');
+    if (!p) return false;
+    secAddCheckpoint(world.level, world.level.gen, p, cpName);
+    return true;
+  }
+
+  /* 1) 워밍업/기본 도약 단락 */
+  function buildWarmup(world, prev, tier) {
+    var sp = sectionParams(tier), cur = prev;
+    for (var i = 0; i < sp.nWarm; i++) {
+      var frac = sp.nWarm > 1 ? i / (sp.nWarm - 1) : 0;
+      var gLo = Math.round(lerpN(sp.gapMin, sp.gapMax - 28, frac * 0.8));
+      var gHi = Math.round(gLo + 34);
+      var usePlank = (i === sp.nWarm - 1 && tier >= 2);
+      var p = secPlace(world, cur, {
+        kind: usePlank ? 'stone' : 'ground', style: usePlank ? 'plank' : null,
+        wMin: usePlank ? 106 : Math.max(124, sp.P.wMin + 10),
+        wMax: usePlank ? 142 : Math.max(162, sp.P.wMax + 6),
+        h: usePlank ? 26 : 420,
+        gapMin: gLo, gapMax: gHi, upMax: sp.warmUp, dropMax: sp.warmDrop,
+        yMin: 220, yMax: 548, tier: tier, role: 'warmup', arc: true
+      });
+      if (!p) p = secFallback(world, cur, tier, usePlank ? 130 : 170, 'warmup', usePlank ? 'plank' : 'ground');
+      if (!p) return false;
+      cur = p;
+    }
+    return sectionRest(world, cur, tier, SECTION_NAME.warmup + ' 휴식');
+  }
+
+  /* 2) 예고 + 버섯 바운스 단락 */
+  function buildMushroom(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen;
+    var chain = sp.nMush;
+    // 입구 버섯 — 진입(휴식) 발판에서 일반 점프로 닿는 첫 버섯
+    var cur = secPlace(world, prev, {
+      kind: 'mushroom', style: 'mushroom', type: 'mushroom', w: 108, h: 24,
+      gapMin: 72, gapMax: Math.round(96 + 26 * sp.g), upMax: 16, dropMax: 52,
+      yMin: sp.mushCliff ? 320 : 292, yMax: 548, tier: tier, role: 'mushEntry', bananas: 'none', arc: false
+    });
+    if (!cur) cur = secFallback(world, prev, tier, 108, 'mushEntry', 'mushroom');
+    if (!cur) return false;
+    // 연속 버섯 바운스 체인 (버섯 궤적 아치는 바나나가 따라붙는다)
+    for (var i = 1; i < chain; i++) {
+      var p = secPlace(world, cur, {
+        kind: 'mushroom', style: 'mushroom', type: 'mushroom', w: randInt(g, 104, 112), h: 24,
+        gapMin: 140, gapMax: 320, upMax: 46, dropMax: 46,
+        yMin: sp.mushCliff ? 320 : 292, yMax: 548, tier: tier, role: 'mushChain', bananas: 'none', arc: false, attempts: 80
+      });
+      if (!p) break;
+      cur = p;
+    }
+    // 높은 절벽/상단 지름길을 여는 도약 버섯 — 마지막 버섯이 위쪽 휴식 발판으로 튕겨 올린다
+    if (sp.mushCliff) {
+      var cliff = secPlace(world, cur, {
+        kind: 'ground', w: sp.restW, gapMin: 52, gapMax: 195,
+        dy: -randInt(g, 122, 158), yMin: 160, yMax: 430, tier: tier, role: 'rest', arc: false, attempts: 90
+      });
+      if (cliff) {
+        secAddCheckpoint(world.level, g, cliff, SECTION_NAME.mushroom + ' 절벽 휴식');
+        return true;
+      }
+    }
+    // 일반 착지 발판 → 휴식
+    var land = secPlace(world, cur, {
+      kind: 'ground', wMin: Math.max(150, sp.P.wMin + 18), wMax: Math.max(178, sp.P.wMax),
+      h: 420, gapMin: 96, gapMax: 244, upMax: 30, dropMax: 64,
+      yMin: 220, yMax: 548, tier: tier, role: 'mushLand', arc: false
+    });
+    if (!land) land = secFallback(world, cur, tier, 170, 'mushLand');
+    if (!land) return false;
+    return sectionRest(world, land, tier, SECTION_NAME.mushroom + ' 휴식');
+  }
+
+  /* 3) 예고 + 작은 무빙 발판(상하·좌우 조합) 단락 — 캐릭터 2마리가 딱 서는 96px급 */
+  function buildSmallMoving(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen;
+    // 예고: 작은 왕복 발판 1개
+    var cur = secPlace(world, prev, {
+      kind: 'log', style: 'blue', w: 96, h: 26,
+      move: secMove(g, randInt(g, 42, 54), 0, sp.smallPeriod + 0.2),
+      gapMin: 76, gapMax: Math.round(96 + 28 * sp.g), upMax: 8, dropMax: 28,
+      yMin: 230, yMax: 546, tier: tier, role: 'smallPreview', bananas: 'center', arc: false
+    });
+    if (!cur) cur = secFallback(world, prev, tier, 96, 'smallPreview', 'small');
+    if (!cur) return false;
+    var kinds = sp.nSmall >= 4 ? ['h', 'v', 'd', 'h'] : (sp.nSmall === 3 ? ['v', 'h', 'd'] : ['h', 'v']);
+    for (var i = 0; i < kinds.length; i++) {
+      var kk = kinds[i], mdx = 0, mdy = 0, kind = 'log';
+      if (kk === 'h') { mdx = randInt(g, 46, sp.smallDx); }
+      else if (kk === 'v') { mdy = -randInt(g, 52, sp.smallDy); kind = 'lift'; }
+      else { mdx = randInt(g, 36, Math.round(44 + 16 * sp.g)); mdy = -randInt(g, 32, Math.round(40 + 16 * sp.g)); }
+      var w = randInt(g, 96, 104);
+      var p = secPlace(world, cur, {
+        kind: kind, style: 'blue', w: w, h: 26, move: secMove(g, mdx, mdy, sp.smallPeriod),
+        gapMin: 74, gapMax: sp.smallGapMax, upMax: 12, dropMax: 30,
+        yMin: 220, yMax: 548, tier: tier, role: 'smallMoving', bananas: 'center', arc: false
+      });
+      if (!p) p = secPlace(world, cur, {
+        kind: kind, style: 'blue', w: w, h: 26, move: secMove(g, mdx, mdy, sp.smallPeriod),
+        gapMin: 60, gapMax: 140, upMax: 8, dropMax: 22,
+        yMin: 220, yMax: 548, tier: tier, role: 'smallMoving', bananas: 'center', arc: false
+      });
+      if (!p) break;
+      cur = p;
+    }
+    return sectionRest(world, cur, tier, SECTION_NAME.smallMoving + ' 휴식');
+  }
+
+  /* 4) 예고 + 사라지는 발판(크럼블) 리듬 단락 */
+  function buildCrumble(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen;
+    // 예고: 진입 발판 직후 첫 단독 크럼블
+    var cur = secPlace(world, prev, {
+      kind: 'crumble', style: 'crumble', type: 'crumble', w: 112, h: 26,
+      gapMin: 88, gapMax: Math.round(104 + 22 * sp.g), upMax: 14, dropMax: 32,
+      yMin: 230, yMax: 548, tier: tier, role: 'crumblePreview', arc: false
+    });
+    if (!cur) cur = secFallback(world, prev, tier, 112, 'crumblePreview', 'crumble');
+    if (!cur) return false;
+    // 리듬 쉼표 — 안전한 나무 판자
+    var pl = secPlace(world, cur, {
+      kind: 'stone', style: 'plank', w: randInt(g, 140, 168), h: 26,
+      gapMin: 94, gapMax: Math.round(112 + 30 * sp.g), upMax: 22, dropMax: 32,
+      yMin: 230, yMax: 548, tier: tier, role: 'crumbleRest', arc: true
+    });
+    if (!pl) pl = secFallback(world, cur, tier, 150, 'crumbleRest', 'plank');
+    if (!pl) return false;
+    cur = pl;
+    // 리듬 체인 — 같은 간격·같은 리듬의 사라지는 발판
+    for (var i = 0; i < sp.nCrumble; i++) {
+      var zig = (i % 2 === 0) ? -10 : 10;
+      var p = secPlace(world, cur, {
+        kind: 'crumble', style: 'crumble', type: 'crumble', w: randInt(g, 110, 118), h: 26,
+        gapMin: sp.crumbleGap - 6, gapMax: sp.crumbleGap + 12, dy: zig,
+        yMin: 230, yMax: 545, tier: tier, role: 'crumbleRhythm', arc: false
+      });
+      if (!p) break;
+      cur = p;
+    }
+    return sectionRest(world, cur, tier, SECTION_NAME.crumble + ' 휴식');
+  }
+
+  /* 5) 분기/고저차 단락 — 도약 버섯 상단 지름길 vs 안정 하단 루트 → 병합 */
+  function buildBranch(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, entry = prev;
+    // ── 상단 지름길: 도약 버섯 → 높은 발판(들) ──
+    //   (버섯은 진입 발판 가까이에 두어, 아래 안정 루트의 첫 발판이 버섯 오른쪽 뒤에서 시작하게 한다)
+    var mus = secPlace(world, entry, {
+      kind: 'mushroom', style: 'mushroom', type: 'mushroom', w: 110, h: 24,
+      gapMin: 58, gapMax: Math.round(68 + 16 * sp.g), upMax: 6, dropMax: 30,
+      yMin: Math.max(200, Math.min(330, entry.baseY - 6)), yMax: 548, tier: tier, role: 'launchMushroom', bananas: 'none', arc: false
+    });
+    var upEnd = null;
+    if (mus) {
+      var up1 = secPlace(world, mus, {
+        kind: 'ground', w: randInt(g, 140, 168), h: 420, gapMin: 52, gapMax: 180,
+        dy: -randInt(g, 104, 132), yMin: CFG.GEN_Y_MIN + 4, yMax: 420, tier: tier, role: 'branchUpper', arc: false, attempts: 90
+      });
+      if (up1) {
+        upEnd = up1;
+        // 상단 2단 — 하단 루트 길이에 맞춰 상단도 이어지고, 병합 발판이 두 경로 모두에서 닿는 위치에 놓인다
+        var up2w = Math.round(lerpN(160, 128, sp.g));
+        var up2 = secPlace(world, upEnd, {
+          kind: 'stone', style: 'plank', w: (tier >= 3 ? randInt(g, 122, 144) : randInt(g, up2w - 12, up2w + 10)), h: 26,
+          gapMin: 88, gapMax: Math.round(104 + 26 * sp.g), upMax: 22, dropMax: 34,
+          yMin: CFG.GEN_Y_MIN + 4, yMax: 440, tier: tier, role: 'branchUpper', arc: true, attempts: 70
+        });
+        if (up2) upEnd = up2;
+        if (tier >= 3) {
+          var up3 = secPlace(world, upEnd, {
+            kind: 'stone', style: 'plank', w: randInt(g, 118, 140), h: 26,
+            gapMin: 84, gapMax: Math.round(96 + 26 * sp.g), upMax: 18, dropMax: 30,
+            yMin: CFG.GEN_Y_MIN + 4, yMax: 460, tier: tier, role: 'branchUpper', arc: true, attempts: 70
+          });
+          if (up3) upEnd = up3;
+        }
+      }
+    }
+    // ── 하단 안정 루트: 넓은 흙 발판 (첫 발판은 도약 버섯 오른쪽 뒤에서 시작 — 버섯·상단과 겹침 방지)
+    //    진입 발판 높이보다 올라가지 않는다(상단 지름길과 항상 위아래로 분리) ──
+    var lowCur = entry;
+    for (var i = 0; i < sp.nLower; i++) {
+      var lp = secPlace(world, lowCur, {
+        kind: 'ground', h: 420, wMin: Math.max(150, sp.P.wMin + 22), wMax: Math.max(178, sp.P.wMax),
+        gapMin: sp.gapMin - 8, gapMax: Math.round(sp.gapMin + 26 + 34 * sp.g), upMax: 0, dropMax: 38,
+        minX: (i === 0 && mus) ? (rightExtent(mus) + 48) : 0,
+        yMin: Math.max(240, entry.baseY - 2), yMax: 548, tier: tier, role: 'branchLower', arc: true, attempts: 80
+      });
+      if (!lp) break;
+      lowCur = lp;
+    }
+    // ── 병합 발판: 위·아래 두 경로 끝 모두에서 닿는 위치를 탐색 ──
+    //    (위 경로가 높으므로 병합은 위 경로 높이 부근에 둔다 — 아래 경로는 위로 점프해 합류,
+    //     위 경로는 거의 같은 높이로 건너온다. 돌을 내려오는 점프는 줄 매달림 한계에 걸리기 쉽다)
+    var merge = null;
+    if (lowCur !== entry) {
+      var wM = sp.restW + 30;
+      for (var at = 0; at < 110 && !merge; at++) {
+        var shrink = at / 110;
+        var baseY = upEnd ? upEnd.baseY : lowCur.baseY;
+        var yLo2 = Math.max(180, lowCur.baseY - 128);
+        var yHi2 = Math.min(546, baseY + 56);
+        if (yLo2 > yHi2) yLo2 = yHi2;
+        var yM = Math.round(clampN(baseY + randRange(g, -30, 44), yLo2, yHi2));
+        var loL = rightExtent(lowCur) + lerpN(96, 44, shrink);
+        var loU = upEnd ? rightExtent(upEnd) + lerpN(70, 36, shrink) : 0;
+        var xLo = Math.round(Math.max(loL, loU));
+        var xHi = Math.round(xLo + 72);
+        var xM = Math.round(randRange(g, xLo, xHi));
+        var cand = { x: xM, y: yM, w: wM };
+        if (!canReachRect(reachRectOf(lowCur), cand)) continue;
+        if (upEnd && !canReachRect(reachRectOf(upEnd), cand)) continue;
+        merge = addGenPlatform(world, { x: cand.x, y: cand.y, w: wM, h: 420, kind: 'ground', style: null, type: null, tier: tier, role: 'branchMerge' });
+        secFillBananas(world, null, merge, { arc: false, bananas: 'row' });
+        if (upEnd) jumpArcBananas(world, upEnd, merge, 3);
+        jumpArcBananas(world, lowCur, merge, 3);
+        g.prevId = merge.id; g.nextX = merge.baseX + merge.w; g.steps += 1;
+      }
+    }
+    if (!merge) {
+      return sectionRest(world, lowCur !== entry ? lowCur : prev, tier, SECTION_NAME.branch + ' 휴식');
+    }
+    g.prevId = merge.id;
+    secAddCheckpoint(world.level, g, merge, SECTION_NAME.branch + ' 병합 휴식');
+    return true;
+  }
+
+  /* 단락 하나를 통째로 만든다 — 진입(휴식) 발판에 다음 단락 힌트 표지판을 붙이고 끝 휴식 발판에서 닫는다 */
+  function buildSection(world, prev, type, tier) {
+    var g = world.level.gen;
+    if (isSafeStatic(prev)) prev.hint = SECTION_HINT[type] || null;
+    g.curSection = type;
+    if (type === 'mushroom') return buildMushroom(world, prev, tier);
+    if (type === 'smallMoving') return buildSmallMoving(world, prev, tier);
+    if (type === 'crumble') return buildCrumble(world, prev, tier);
+    if (type === 'branch') return buildBranch(world, prev, tier);
+    return buildWarmup(world, prev, tier);
+  }
+
+  /* 무한 생성 1스텝: 다음 단락 하나를 통째로 붙인다 (호스트·게스트가 같은 순서로 결정론적 생성) */
   function genFeature(world) {
     var lv = world.level, g = lv.gen;
     var prev = platById(lv, g.prevId);
     if (!prev) return false;
-    var xHere = prev.baseX + prev.w;
+    if (g.secIdx == null) g.secIdx = 0;
+    var xHere = rightExtent(prev);
     var tier = tierForScore(scoreForX(xHere + 12, world.startX, world.scoreMult));
-    var P = tierParams(tier);
-    var dueCp = (xHere - g.lastCpX) >= CFG.CP_FORCE_DIST;
-    if (tier >= 2 && !dueCp && isSafeStatic(prev) && g.rng() < P.pBranch) {
-      if (tryPlaceBranch(world, prev, tier, P)) return true;
+    var type = SECTION_CYCLE[g.secIdx % SECTION_CYCLE.length];
+    var ok = buildSection(world, prev, type, tier);
+    if (!ok) {
+      // 극단적 폴백 — 안전한 넓은 흙 발판 + 체크포인트로 단락을 닫는다
+      var fb = secFallback(world, prev, tier, 200, 'secFallback');
+      if (!fb) return false;
+      secAddCheckpoint(lv, g, fb, '휴식');
     }
-    var forced = null;
-    if (dueCp) forced = 'ground';
-    else if (!isSafeStatic(prev) && (xHere - g.lastCpX) > CFG.CP_SPACING_MAX + 120) forced = 'ground';
-    var p = placeNextPlatform(world, prev, tier, P, forced);
-    if (!p) {
-      // 극단적 폴백 — 안전한 넓은 흙 발판
-      var ny = Math.round(clampN(prev.baseY, CFG.GEN_Y_MIN, CFG.GEN_Y_MAX));
-      var x = Math.round(prev.baseX + prev.w + 80);
-      for (var t = 0; t < 60; t++) {
-        var cand = { x: x + t * 20, y: ny + (t % 3 - 1) * 16, w: 170 };
-        if (isMushroom(prev) ? canReachFromMushroom(rectOf(prev), cand) : canReachRect(rectOf(prev), cand)) {
-          var fp = addGenPlatform(world, { x: cand.x, y: Math.round(clampN(cand.y, CFG.GEN_Y_MIN, CFG.GEN_Y_MAX)), w: 170, h: 420, kind: 'ground', style: null, type: null, tier: tier });
-          addPlatBananas(world, fp, 1);
-          maybeAddCheckpoint(world, fp);
-          g.prevId = fp.id; g.nextX = fp.baseX + fp.w; g.steps += 1;
-          return true;
-        }
-      }
-      return false;
-    }
+    g.secIdx = (g.secIdx + 1) % SECTION_CYCLE.length;
+    g.secCount = (g.secCount || 0) + 1;
     return true;
   }
 
@@ -1097,166 +1433,73 @@
       { from: 0.60, to: 0.80, theme: 'night',  name: '별빛 밤 숲' },
       { from: 0.80, to: 1.00, theme: 'golden', name: '황금 구름 정상' }
     ],
-    platforms: [
-      /* ── 구간 1 · 가을 낮 숲 (0~20%) : 출발 → 계단식 판자 오르막 → 좁은 기둥 → 사라지는 발판 · 점프 버섯 첫 등장 ── */
-      P(0, 540, 480, 420, 'ground', null, null),                     // 0 CP0
-      P(600, 505, 210, 440, 'ground', null, null),                   // 1 g1
-      P(980, 468, 190, 26, 'stone', null, 'plank'),                  // 2 p1
-      P(1340, 426, 190, 26, 'stone', null, 'plank'),                 // 3 p2
-      P(1710, 345, 100, 420, 'ground', null, null),                  // 4 좁은 기둥
-      P(1940, 300, 250, 420, 'ground', null, null),                  // 5 CP1
-      P(2325, 252, 135, 26, 'stone', null, 'plank'),                 // 6 p4
-      P(2595, 205, 210, 420, 'ground', null, null),                  // 7 CP2
-      C(2925, 240, 115),                                             // 8 사라지는 발판
-      C(3180, 275, 115),                                             // 9 사라지는 발판
-      P(3420, 310, 200, 420, 'ground', null, null),                  // 10 CP3
-      M(3750, 330, 110),                                             // 11 점프 버섯
-      P(4035, 300, 240, 420, 'ground', null, null),                  // 12 g4
-      C(4410, 330, 115),                                             // 13 사라지는 발판
-      P(4645, 360, 175, 420, 'ground', null, null),                  // 14 g5
-      P(4955, 322, 120, 26, 'stone', null, 'plank'),                 // 15 p5
-      /* ── 구간 2 · 황혼 노을 숲 (20~40%) : 최고 고지대 → 분기 1 → 사라지는 발판 → 점프 버섯 → 무빙 ── */
-      P(5205, 285, 240, 420, 'ground', null, null),                  // 16 CP4
-      P(5575, 240, 140, 26, 'stone', null, 'plank'),                 // 17 p6
-      P(5855, 195, 230, 420, 'ground', null, null),                  // 18 CP5
-      P(6200, 300, 150, 26, 'ground', null, null),                   // 19 b1l1
-      C(6250, 128, 110),                                             // 20 사라지는 발판
-      P(6460, 92, 130, 26, 'stone', null, 'plank'),                  // 21 b1u2
-      P(6470, 345, 310, 26, 'ground', null, null),                   // 22 b1l2
-      C(6700, 108, 120),                                             // 23 사라지는 발판
-      P(6960, 315, 260, 420, 'ground', null, null),                  // 24 CP6
-      C(7330, 349, 115),                                             // 25 사라지는 발판
-      C(7540, 383, 115),                                             // 26 사라지는 발판
-      P(7745, 417, 175, 420, 'ground', null, null),                  // 27 CP7
-      M(8020, 452, 110),                                             // 28 점프 버섯
-      P(8200, 452, 340, 420, 'ground', null, null),                  // 29 g8
-      C(8675, 412, 115),                                             // 30 사라지는 발판
-      P(8895, 372, 150, 26, 'stone', null, 'plank'),                 // 31 p7
-      P(9135, 332, 110, 420, 'ground', null, null),                  // 32 좁은 기둥 · CP8
-      P(9380, 367, 125, 26, 'log', { dx: 60, dy: 0, period: 4.0, phase: 0.0 }, 'blue'),  // 33 수평 무빙
-      P(9665, 402, 230, 420, 'ground', null, null),                  // 34 CP9
-      P(10025, 362, 130, 26, 'lift', { dx: 0, dy: -80, period: 4.0, phase: 0.0 }, 'blue'),  // 35 수직 리프트
-      /* ── 구간 3 · 안개 청록 숲 (40~60%) : 리프트·무빙 → 장력 우회 절벽 → 분기 2 → 리프트 등반 ── */
-      P(10255, 322, 110, 420, 'ground', null, null),                 // 36 좁은 기둥
-      P(10505, 357, 120, 26, 'log', { dx: 60, dy: 0, period: 3.6, phase: 0.8 }, 'blue'),  // 37 수평 무빙
-      P(10745, 397, 170, 420, 'ground', null, null),                 // 38 g10
-      P(11010, 317, 140, 26, 'stone', null, 'plank'),                // 39 bypass1
-      P(11255, 397, 110, 420, 'ground', null, null),                 // 40 좁은 기둥 · CP10
-      P(11510, 477, 400, 420, 'ground', null, null),                 // 41 CP11
-      C(12050, 367, 110),                                            // 42 사라지는 발판
-      P(12070, 522, 150, 26, 'ground', null, null),                  // 43 b2l1
-      P(12255, 322, 130, 26, 'stone', null, 'plank'),                // 44 b2u2
-      P(12370, 537, 400, 26, 'ground', null, null),                  // 45 b2l2
-      M(12455, 332, 110),                                            // 46 점프 버섯
-      P(12670, 222, 160, 26, 'stone', null, 'plank'),                // 47 b2u3
-      P(12925, 420, 260, 420, 'ground', null, null),                 // 48 CP12
-      P(13325, 380, 120, 26, 'lift', { dx: 0, dy: -80, period: 4.0, phase: 0.0 }, 'blue'),  // 49 수직 리프트
-      P(13575, 340, 110, 420, 'ground', null, null),                 // 50 좁은 기둥 · CP13
-      P(13815, 300, 120, 26, 'log', { dx: 70, dy: 0, period: 3.8, phase: 0.5 }, 'blue'),  // 51 수평 무빙
-      P(14055, 260, 230, 420, 'ground', null, null),                 // 52 CP14
-      P(14465, 340, 120, 420, 'ground', null, null),                 // 53 g14
-      P(14765, 460, 140, 420, 'ground', null, null),                 // 54 g15
-      P(15080, 520, 130, 420, 'ground', null, null),                 // 55 CP15
-      /* ── 구간 4 · 별빛 밤 숲 (60~80%) : 밤 협곡 낙하 → 리프트 → 무빙 다리 → 분기 3 → 무빙 ── */
-      P(15350, 515, 120, 26, 'lift', { dx: 0, dy: -90, period: 4.0, phase: 0.0 }, 'blue'),  // 56 수직 리프트
-      P(15620, 425, 100, 420, 'ground', null, null),                 // 57 좁은 기둥 · CP16
-      P(15850, 375, 170, 420, 'ground', null, null),                 // 58 g17
-      P(16100, 375, 110, 26, 'log', { dx: 170, dy: 0, period: 5.0, phase: 0.0 }, 'blue'),  // 59 수평 무빙
-      P(16320, 375, 220, 420, 'ground', null, null),                 // 60 CP17
-      C(16670, 295, 110),                                            // 61 사라지는 발판
-      P(16670, 455, 150, 26, 'ground', null, null),                  // 62 b3l1
-      P(16890, 255, 120, 26, 'stone', null, 'plank'),                // 63 b3u2
-      P(16950, 480, 330, 26, 'ground', null, null),                  // 64 b3l2
-      C(17130, 275, 110),                                            // 65 사라지는 발판
-      P(17390, 420, 260, 420, 'ground', null, null),                 // 66 CP18
-      P(17770, 375, 140, 26, 'stone', null, 'plank'),                // 67 p11
-      P(18040, 335, 110, 420, 'ground', null, null),                 // 68 좁은 기둥 · CP19
-      P(18290, 290, 120, 26, 'log', { dx: 60, dy: 0, period: 3.6, phase: 0.8 }, 'blue'),  // 69 수평 무빙
-      P(18540, 250, 230, 420, 'ground', null, null),                 // 70 CP20
-      P(18930, 290, 140, 26, 'stone', null, 'plank'),                // 71 p12
-      P(19220, 440, 420, 420, 'ground', null, null),                 // 72 CP21
-      C(19780, 340, 110),                                            // 73 사라지는 발판
-      P(19800, 470, 150, 26, 'ground', null, null),                  // 74 b5l1
-      P(19985, 300, 130, 26, 'stone', null, 'plank'),                // 75 b5u2
-      P(20080, 495, 400, 26, 'ground', null, null),                  // 76 b5l2
-      /* ── 구간 5 · 황금 구름 정상 (80~100%) : 분기 5 → 최후의 등반 → 사라지는 발판 → 정상 광장 골인 ── */
-      M(20185, 310, 110),                                            // 77 점프 버섯
-      P(20400, 200, 160, 26, 'stone', null, 'plank'),                // 78 b5u3
-      P(20655, 420, 260, 420, 'ground', null, null),                 // 79 CP22
-      P(21045, 380, 135, 26, 'stone', null, 'plank'),                // 80 p13
-      P(21305, 340, 110, 420, 'ground', null, null),                 // 81 좁은 기둥
-      P(21555, 300, 120, 26, 'log', { dx: 60, dy: 0, period: 3.4, phase: 0.8 }, 'blue'),  // 82 수평 무빙
-      P(21785, 265, 140, 26, 'stone', null, 'plank'),                // 83 p14
-      P(22045, 305, 130, 26, 'lift', { dx: 0, dy: -90, period: 4.0, phase: 0.0 }, 'blue'),  // 84 수직 리프트
-      P(22285, 265, 200, 420, 'ground', null, null),                 // 85 CP23
-      C(22635, 300, 120),                                            // 86 사라지는 발판
-      P(22875, 335, 300, 420, 'ground', null, null),                 // 87 CP24
-      P(23315, 245, 130, 26, 'stone', null, 'plank'),                // 88 p16
-      P(23565, 280, 1200, 420, 'ground', null, null),                // 89 CP25
-    ],
-    checkpoints: [
-      { x: 0, y: 540, name: '출발', spawn: [B(140, 522), B(220, 522)] },
-      { x: 1952, y: 300, name: '계단 오르막', spawn: [B(1964, 282), B(2010, 282)] },
-      { x: 2607, y: 205, name: '최고 고지대', spawn: [B(2619, 187), B(2665, 187)] },
-      { x: 3432, y: 310, name: '사라지는 발판 건너편', spawn: [B(3444, 292), B(3490, 292)] },
-      { x: 5217, y: 285, name: '구간 2 진입', spawn: [B(5229, 267), B(5275, 267)] },
-      { x: 5867, y: 195, name: '분기 1 갈림길', spawn: [B(5879, 177), B(5925, 177)] },
-      { x: 6972, y: 315, name: '분기 1 병합', spawn: [B(6984, 297), B(7030, 297)] },
-      { x: 7757, y: 417, name: '협곡 내리막', spawn: [B(7769, 399), B(7815, 399)] },
-      { x: 9147, y: 332, name: '좁은 기둥 위', spawn: [B(9159, 314), B(9205, 314)] },
-      { x: 9677, y: 402, name: '무빙 발판 건너편', spawn: [B(9689, 384), B(9735, 384)] },
-      { x: 11267, y: 397, name: '장력 절벽 건너편', spawn: [B(11279, 379), B(11325, 379)] },
-      { x: 11522, y: 477, name: '분기 2 갈림길', spawn: [B(11534, 459), B(11580, 459)] },
-      { x: 12937, y: 420, name: '분기 2 병합', spawn: [B(12949, 402), B(12995, 402)] },
-      { x: 13587, y: 340, name: '리프트 오르막', spawn: [B(13599, 322), B(13645, 322)] },
-      { x: 14067, y: 260, name: '구간 3 정상', spawn: [B(14079, 242), B(14125, 242)] },
-      { x: 15092, y: 520, name: '별빛 밤 협곡', spawn: [B(15104, 502), B(15150, 502)] },
-      { x: 15632, y: 425, name: '밤 리프트 위', spawn: [B(15644, 407), B(15690, 407)] },
-      { x: 16332, y: 375, name: '무빙 다리 건너편', spawn: [B(16344, 357), B(16390, 357)] },
-      { x: 17402, y: 420, name: '분기 3 병합', spawn: [B(17414, 402), B(17460, 402)] },
-      { x: 18052, y: 335, name: '별빛 계단', spawn: [B(18064, 317), B(18110, 317)] },
-      { x: 18552, y: 250, name: '구간 5 진입', spawn: [B(18564, 232), B(18610, 232)] },
-      { x: 19232, y: 440, name: '분기 5 갈림길', spawn: [B(19244, 422), B(19290, 422)] },
-      { x: 20667, y: 420, name: '분기 5 병합', spawn: [B(20679, 402), B(20725, 402)] },
-      { x: 22297, y: 265, name: '최후의 등반', spawn: [B(22309, 247), B(22355, 247)] },
-      { x: 22887, y: 335, name: '사라지는 발판 앞', spawn: [B(22899, 317), B(22945, 317)] },
-      { x: 23577, y: 280, name: '정상 광장', spawn: [B(23589, 262), B(23635, 262)] }
-    ],
-    goal: null,   // v17: 무한 스테이지 — 골인 지점 없음 (이후 구간은 절차 생성으로 끝없이 이어진다)
-    bananasRaw: [
-      [463, 506], [683, 377], [748, 470], [967, 310], [1065, 433], [1143, 433], [1285, 273], [1363, 274], [1401, 391], [1499, 391],
-      [1621, 231], [1721, 268], [1738, 310], [1791, 311], [1957, 150], [2011, 151], [2063, 265], [2143, 265], [2282, 105], [2364, 154],
-      [2399, 217], [2619, 58], [2718, 170], [2785, 170], [2935, 88], [2983, 177], [3022, 207], [3229, 156], [3289, 242], [3504, 148],
-      [3642, 275], [3808, 188], [3860, 309], [3948, 278], [4164, 267], [4381, 158], [4425, 220], [4455, 296], [4517, 297], [4731, 206],
-      [4800, 327], [5012, 237], [5057, 288], [5276, 163], [5335, 250], [5414, 250], [5555, 90], [5634, 153], [5671, 205], [5891, 45],
-      [5988, 160], [6068, 160], [6208, 0], [6277, 266], [6287, 63], [6343, 93], [6464, 136], [6529, 8], [6565, -30], [6576, 310],
-      [6583, 58], [6636, 267], [6679, 214], [6729, 310], [6798, 73], [6871, 174], [6946, 227], [7009, 280], [7038, -2], [7115, 281],
-      [7158, 239], [7202, 280], [7229, 120], [7303, 167], [7385, 314], [7422, 120], [7437, 318], [7512, 252], [7538, 329], [7590, 348],
-      [7605, 154], [7773, 382], [7809, 252], [7907, 384], [7979, 359], [8111, 273], [8112, 432], [8227, 417], [8445, 334], [8483, 417],
-      [8703, 296], [8779, 379], [8993, 288], [9042, 339], [9230, 298], [9448, 234], [9449, 172], [9550, 334], [9766, 239], [9828, 367],
-      [9884, 367], [10049, 233], [10135, 319], [10316, 282], [10549, 249], [10620, 323], [10780, 362], [10837, 254], [10849, 354], [10947, 362],
-      [10965, 226], [11091, 563], [11117, 283], [11308, 350], [11545, 442], [11548, 258], [11628, 444], [11730, 306], [11737, 442], [11843, 342],
-      [11845, 429], [11900, 443], [12102, 487], [12133, 332], [12210, 487], [12364, 290], [12365, 230], [12437, 384], [12448, 235], [12461, 502],
-      [12528, 269], [12537, 502], [12555, 189], [12577, 272], [12631, 130], [12638, 195], [12677, 420], [12684, 190], [12754, 504], [12768, 136],
-      [12800, 191], [12857, 90], [12884, 136], [12923, 170], [12949, 61], [12961, 342], [12962, 262], [12974, 108], [12980, 385], [13003, 143],
-      [13033, 239], [13040, 181], [13057, 385], [13057, 336], [13084, 271], [13118, 365], [13162, 385], [13276, 225], [13374, 331], [13615, 251],
-      [13671, 306], [13889, 181], [13934, 265], [14080, 124], [14151, 110], [14230, 225], [14447, 130], [14471, 181], [14538, 305], [14747, 267],
-      [14830, 425], [14889, 426], [15050, 265], [15108, 379], [15180, 486], [15400, 357], [15451, 394], [15661, 340], [15707, 392], [15917, 305],
-      [15957, 340], [16177, 181], [16205, 340], [16245, 282], [16325, 222], [16372, 340], [16421, 226], [16466, 279], [16511, 340], [16592, 180],
-      [16698, 420], [16707, 262], [16886, 308], [16925, 164], [16963, 100], [16984, 221], [16985, 445], [17082, 445], [17101, 319], [17162, 445],
-      [17170, 372], [17228, 240], [17243, 445], [17267, 309], [17384, 310], [17462, 137], [17472, 385], [17588, 374], [17677, 388], [17692, 225],
-      [17756, 327], [17835, 332], [18040, 180], [18143, 302], [18339, 163], [18353, 215], [18426, 256], [18648, 98], [18737, 215], [18958, 56],
-      [18975, 178], [19060, 256], [19246, 290], [19289, 123], [19306, 405], [19440, 332], [19492, 405], [19527, 295], [19623, 405], [19711, 245],
-      [19816, 306], [19818, 435], [19875, 305], [19982, 435], [20031, 389], [20033, 217], [20092, 223], [20149, 460], [20174, 369], [20219, 462],
-      [20343, 353], [20427, 385], [20433, 168], [20472, 462], [20512, 107], [20530, 169], [20593, 108], [20644, 194], [20675, 301], [20683, 372],
-      [20707, 93], [20771, 169], [20795, 385], [20814, 259], [20848, 353], [20900, 385], [21014, 225], [21112, 331], [21162, 287], [21243, 228],
-      [21324, 240], [21356, 292], [21612, 209], [21699, 266], [21903, 230], [21943, 108], [22112, 192], [22151, 272], [22161, 181], [22232, 213],
-      [22306, 50], [22313, 155], [22376, 122], [22395, 166], [22442, 230], [22660, 123], [22671, 188], [22742, 267], [22957, 173], [22962, 105],
-      [23032, 300], [23125, 300], [23251, 140], [23347, 165], [23420, 211], [23572, 50], [23641, 53], [23703, 245], [23805, 245], [23922, 85],
-      [24025, 86], [24061, 245], [24172, 245], [24280, 85], [24392, 85], [24422, 245], [24644, 122]
-    ]
+    platforms: [],
+    checkpoints: [],
+    goal: null,      // v17: 무한 스테이지 — 골인 지점 없음 (이후 구간은 절차 생성으로 끝없이 이어진다)
+    bananasRaw: []
   }
   ];
+
+  /* v21: 손제작 초반부(0~25,200px)도 무한 구간과 같은 '규칙적 단락(섹션)' 생성기로 만든다.
+   *  - 고정 시드('mj-v21-prefix')로 모듈 로드 시 한 번만 만들어 모든 월드·클라이언트가 같은 맵을 공유한다.
+   *  - 시작 발판(출발 체크포인트) → 5종 단락 순환 → 정상 광장(체크포인트)까지.
+   *  - 무한 구간은 이 정상 광장 오른쪽부터 이어서 같은 단락 순환을 계속한다. */
+  function buildPrefixTemplate(tpl) {
+    var lv = {
+      id: 1, name: tpl.name, theme: tpl.theme, infinite: true,
+      deathY: tpl.deathY || CFG.DEATH_Y, zones: tpl.zones,
+      platforms: [], platMap: {}, checkpoints: [], goal: null,
+      width: tpl.width || CFG.PREFIX_WIDTH, nextPlatId: 0, nextBananaId: 0, gen: null
+    };
+    var g = {
+      seed: normSeed('mj-v21-prefix-20261220'), rng: mulberry32(normSeed('mj-v21-prefix-20261220')),
+      prevId: 0, nextX: 0, frontierX: 0, steps: 0, lastCpX: 0, nextCpX: 0, secIdx: 0, secCount: 0
+    };
+    lv.gen = g;
+    var world = { level: lv, bananas: [], bananaMap: {}, startX: CFG.START_X, scoreMult: 1, tier: 1 };
+    var start = addGenPlatform(world, { x: 0, y: 540, w: 480, h: 420, kind: 'ground', style: null, type: null, tier: 1, role: 'start' });
+    g.prevId = start.id; g.nextX = start.w; g.frontierX = start.w;
+    addRowBananas(world, start, 4);
+    secAddCheckpoint(lv, g, start, '출발');
+    var guard = 0;
+    while (rightExtent(platById(lv, g.prevId)) < 24000 && guard++ < 60) {
+      var prev = platById(lv, g.prevId);
+      var type = SECTION_CYCLE[g.secIdx % SECTION_CYCLE.length];
+      var ok = buildSection(world, prev, type, 1);
+      if (!ok) {
+        var fb = secFallback(world, prev, 1, 200, 'secFallback');
+        if (!fb) break;
+        secAddCheckpoint(lv, g, fb, '휴식');
+      }
+      g.secIdx = (g.secIdx + 1) % SECTION_CYCLE.length;
+      g.secCount += 1;
+    }
+    // 정상 광장 — 넓은 휴식 발판(체크포인트)으로 손제작 구간을 닫고 무한 구간이 이어질 자리를 만든다
+    var last = platById(lv, g.prevId);
+    var remain = Math.max(360, Math.min(920, (tpl.width || CFG.PREFIX_WIDTH) - (rightExtent(last) + 110)));
+    var plaza = secPlace(world, last, {
+      kind: 'ground', w: remain, gapMin: 96, gapMax: 132, upMax: 26, dropMax: 34,
+      yMin: 200, yMax: 520, tier: 1, role: 'plaza', arc: true
+    });
+    if (!plaza) plaza = secFallback(world, last, 1, remain, 'plaza');
+    if (plaza) {
+      secAddCheckpoint(lv, g, plaza, '정상 광장');
+      plaza.hint = SECTION_HINT[SECTION_CYCLE[g.secIdx % SECTION_CYCLE.length]] || null;
+    }
+    if (lv.width < (tpl.width || CFG.PREFIX_WIDTH)) lv.width = tpl.width || CFG.PREFIX_WIDTH;
+    tpl.platforms = lv.platforms;
+    tpl.platMap = lv.platMap;
+    tpl.checkpoints = lv.checkpoints;
+    tpl.bananasRaw = world.bananas.map(function (b) { return [b.x, b.y]; });
+    tpl.bananasSrc = world.bananas.map(function (b) { return b.src || ''; });
+    tpl.secIdx = g.secIdx;          // 무한 구간이 이어받을 다음 단락 인덱스
+    tpl.secCount = g.secCount;
+    tpl.prefixPlatforms = lv.platforms.length;
+    tpl.prefixCheckpoints = lv.checkpoints.length;
+    tpl.prefixBananas = world.bananas.length;
+    return lv;
+  }
+  STAGES.forEach(buildPrefixTemplate);
 
   function initStageDef(st) {
     st.platforms.forEach(function (p, i) {
@@ -1272,7 +1515,7 @@
       else if (p.kind === 'mushroom') p.type = 'mushroom';
       if (p.type === 'crumble') p.crumble = { s: 'solid', breakAt: 0, reviveAt: 0, shakeAt: -99 };
     });
-    st.bananas = st.bananasRaw.map(function (b, i) { return { id: i, x: b[0], y: b[1], taken: false }; });
+    st.bananas = st.bananasRaw.map(function (b, i) { return { id: i, x: b[0], y: b[1], taken: false, src: (st.bananasSrc && st.bananasSrc[i]) || null }; });
     st.bananaTotal = st.bananas.length;
   }
   STAGES.forEach(initStageDef);
@@ -1451,16 +1694,23 @@
     ensureGenerated(world, world.maxX + CFG.GEN_AHEAD);
   }
 
-  /* v15: 드레인 감소 속도(초당) — 플레이 경과 시간 t(초)에 따라 가속 */
+  /* v15: 드레인 감소 속도(초당) — 플레이 경과 시간 t(초)에 따라 가속 (v21: 계수 0.005 → 5분 2.5배 · 10분 4.0배) */
   function drainRateAt(t) {
     t = Math.max(0, t || 0);
     return CFG.HP_BASE_DRAIN * (1 + CFG.HP_DRAIN_ACCEL * t);
   }
-  /* v15: 바나나 1개 회복 — 현재 drainRate의 일정 시간(14초) 분량, 0.035~0.18 클램프, 최대 3.0 캡 */
+  /* v21: 바나나 1개 회복량 — 시간이 지날수록 회복량이 줄어드는 반비례 설계.
+   *  heal(t) = HP_HEAL_START / (1 + HP_HEAL_DECAY * t), 하한 0.03·상한 0.12 (초반 12% → 5분 ~6.5% → 10분 ~4.5% → 18분~ 3%) */
+  function bananaHealAmountAt(t) {
+    t = Math.max(0, t || 0);
+    var v = CFG.HP_HEAL_START / (1 + CFG.HP_HEAL_DECAY * t);
+    return Math.max(CFG.HP_HEAL_MIN, Math.min(CFG.HP_HEAL_MAX, v));
+  }
+  /* v21: 바나나 1개 회복 — 시간 경과에 반비례해 줄어드는 회복량(하한 0.03·최대 3.0 하트 캡) */
   function bananaHeal(world) {
     if (!world || world.gameOver) return 0;
-    var dr = (typeof world.drainRate === 'number' && world.drainRate > 0) ? world.drainRate : CFG.HP_BASE_DRAIN;
-    var heal = Math.max(CFG.HP_HEAL_MIN, Math.min(CFG.HP_HEAL_MAX, dr * CFG.HP_HEAL_RATE_SEC));
+    var elapsed = world.started ? Math.max(0, (world.time || 0) - (world.startAt || 0)) : 0;
+    var heal = bananaHealAmountAt(elapsed);
     var before = world.hp == null ? CFG.MAX_HP : world.hp;
     if (before >= CFG.MAX_HP) { world.hp = CFG.MAX_HP; return 0; }
     world.hp = Math.min(CFG.MAX_HP, before + heal);
@@ -2016,30 +2266,22 @@
       var sgn = i === 0 ? 1 : -1;
       var ax = f * ux * sgn, ay = f * uy * sgn;
       if (anyHang) {
-        // v18: 단방향 구출 물리 — 매달린 쪽만 줄에 끌려오고, 구출자(위, hanging=false)는
-        //      매달린 파트너의 무게·장력·줄 당김을 전혀 받지 않는다 (아래·뒤로 끌려가거나 점프가 방해받지 않음)
+        // v18: 단방향 구출 물리 — 매달린 쪽만 줄에 끌려오고, 구출자(위, hanging=false)는 힘을 받지 않는다
         if (!m.hanging) continue;
-        if (m.onGround) { ax = 0; if (ay > 0) ay = 0; }
+        // v21: 지면에 닿은 원숭이는 매달림 상태라도 움직이지 않는다
+        if (m.onGround) continue;
         m.vx += ax * dt; m.vy += ay * dt;
         continue;
       }
+      /* v21: 발이 땅에 닿아 있는 원숭이는 줄이 아무리 팽팽하게 당겨져도 절대 위치·속도가 움직이지 않는다.
+       *  - 지면 원숭이에는 스프링 힘(위·앞 당김)과 슬링샷 팝(SLING_GROUND_POP)을 모두 적용하지 않는다.
+       *  - 둘 다 공중일 때만 줄 탄성·포물선 스윙이 작용한다. */
+      if (m.onGround) continue;
       var isFollower = i !== leadIdx;
-      // v17: 팽팽해지만 앞선 주자는 덜 당겨지고, 뒤처진 주자가 줄에 크게 끌려온다(슬링샷)
+      // v17: 팽팽해지만 앞선 주자는 덜 당겨지고, 뒤처진 주자가 줄에 크게 끌려온다(공중 스윙)
       if (tautT > 0.3) {
         var k = isFollower ? (1 + 0.35 * tautT) : CFG.SLING_LEAD_REACT;
         ax *= k; ay *= k;
-      }
-      if (m.onGround) {
-        if (isFollower && tautT >= CFG.SLING_GROUND_TAUT && ax > 0 && !(world.respawnProtect > 0)) {
-          // 서 있던 뒤처진 원숭이도 줄이 팽팽해지면 지면을 박차고 앞·위로 끌려 오른다
-          m.onGround = false; m.standingPlat = -1; m.airTime = 0;
-          world.slingGrace = Math.max(world.slingGrace || 0, CFG.SLING_GRACE);
-          m.vy -= CFG.SLING_GROUND_POP * (0.55 + 0.45 * tautT);
-          m.vx += CFG.SLING_KICK_VX * tautT;
-          if (m.vy < -CFG.SLING_MAX_V) m.vy = -CFG.SLING_MAX_V;
-        } else {
-          ax = 0; if (ay > 0) ay = 0;
-        }
       }
       m.vx += ax * dt;
       m.vy += ay * dt;
@@ -2060,57 +2302,43 @@
     var wa, wb;
     var leadIdx = a.x >= b.x ? 0 : 1;
     if (anyHang) {
-      // v18: 단방향 구출 — 줄이 최대로 늘어나면 매달린 원숭이만 앵커 쪽으로 끌려오고(구출),
-      //      구출자(앵커)는 위치 보정 0 (파트너 때문에 뒤로·아래로 끌려가지 않는다)
-      wa = (!a.kinematic && a.hanging) ? 1 : 0;
-      wb = (!b.kinematic && b.hanging) ? 1 : 0;
+      // v18/v21: 단방향 구출 — 매달린 원숭이 중 '공중인 쪽'만 앵커 쪽으로 끌려오고,
+      //          구출자(앵커)·지면에 닿은 원숭이는 위치 보정 0
+      wa = (a.hanging && !a.onGround && !a.kinematic) ? 1 : 0;
+      wb = (b.hanging && !b.onGround && !b.kinematic) ? 1 : 0;
     } else {
-      // v17 슬링샷: 줄 끝까지 팽팽해지면 뒤처진 원숭이가 앞선 주자 쪽으로 끌려 날아간다.
-      //  - 뒤처진 쪽이 서 있으면 그대로 낚아채 올리고(onGround=false), 앞선 주자는 거의 안 당겨진다.
-      //  - 둘 다 공중이면 뒤처진 쪽이 초과분의 대부분을 가져가 줄을 타고 휘둘려 날아간다.
-      var aFol = 0, bFol = 0;
-      var aLead = 0, bLead = 0;
-      if (a.hanging) aFol = 1; else if (a.onGround) aFol = 0.92; else aFol = a.x < b.x ? CFG.SLING_FOLLOW_CARRY : (1 - CFG.SLING_FOLLOW_CARRY);
-      if (b.hanging) bFol = 1; else if (b.onGround) bFol = 0.92; else bFol = b.x < a.x ? CFG.SLING_FOLLOW_CARRY : (1 - CFG.SLING_FOLLOW_CARRY);
-      // 뒤처진 원숭이를 기준으로 가중치 구성 (앞선 쪽 공중 반동은 SLING_LEAD_REACT 수준으로 작게)
-      if (leadIdx === 0) { wa = 1 - CFG.SLING_FOLLOW_CARRY; wb = CFG.SLING_FOLLOW_CARRY; if (a.onGround) wa = 0; if (b.onGround) { wb = 1; wa = 0; } }
-      else { wb = 1 - CFG.SLING_FOLLOW_CARRY; wa = CFG.SLING_FOLLOW_CARRY; if (b.onGround) wb = 0; if (a.onGround) { wa = 1; wb = 0; } }
-      if (a.hanging) { wa = 1; wb = 0; }
-      if (b.hanging) { wb = 1; wa = 0; }
+      /* v21: 지면에 선 원숭이 고정 —
+       *   · 한쪽만 onGround → 그쪽 0, 공중인 쪽이 초과분 전부(1)를 가져간다
+       *   · 둘 다 onGround → 둘 다 0 (아무도 끌려가지 않는다 — 줄은 느슨하게 처진 채 유지)
+       *   · 둘 다 공중 → 기존 슬링샷 분배(뒤처진 쪽 SLING_FOLLOW_CARRY) 유지 */
+      if (a.onGround && b.onGround) { wa = 0; wb = 0; }
+      else if (a.onGround) { wa = 0; wb = 1; }
+      else if (b.onGround) { wb = 0; wa = 1; }
+      else if (leadIdx === 0) { wa = 1 - CFG.SLING_FOLLOW_CARRY; wb = CFG.SLING_FOLLOW_CARRY; }
+      else { wb = 1 - CFG.SLING_FOLLOW_CARRY; wa = CFG.SLING_FOLLOW_CARRY; }
       wa *= a.kinematic ? 0 : 1; wb *= b.kinematic ? 0 : 1;
-      /* v20: 부활 안정화 창에는 지면에 선 원숭이를 줄 위치 보정으로 끌어당기지 않는다 */
-      if (world.respawnProtect > 0) { if (a.onGround) wa = 0; if (b.onGround) wb = 0; }
     }
     var sum = wa + wb;
     if (sum <= 0) return;
     wa /= sum; wb /= sum;
 
-    // 뒤처진 원숭이가 지면에 붙어 있으면 줄에 낚아채여 공중으로 뜬다
-    if (!anyHang && !(world.respawnProtect > 0)) {
-      if (leadIdx === 0 && b.onGround && wb > 0) { b.onGround = false; b.standingPlat = -1; b.airTime = 0; b.vy -= CFG.SLING_GROUND_POP; b.vx += CFG.SLING_KICK_VX; world.slingGrace = Math.max(world.slingGrace || 0, CFG.SLING_GRACE); }
-      else if (leadIdx === 1 && a.onGround && wa > 0) { a.onGround = false; a.standingPlat = -1; a.airTime = 0; a.vy -= CFG.SLING_GROUND_POP; a.vx += CFG.SLING_KICK_VX; world.slingGrace = Math.max(world.slingGrace || 0, CFG.SLING_GRACE); }
-    }
-
     a.x += ux * excess * wa; a.y += uy * excess * wa;
     b.x -= ux * excess * wb; b.y -= uy * excess * wb;
 
-    // v17: 줄 방향 탄성 반동 — 분리 속도를 되돌려 뒤처진 원숭이를 앞선 주자 쪽(앞·위)으로 튕겨 보낸다.
-    //      앞선 주자는 반동을 거의 받지 않아 점프 추진이 끊기지 않는다.
+    // v17: 줄 방향 탄성 반동 — v21: 구출(매달림) 중에는 반동(통통 튕김)을 적용하지 않는다.
     var rvx = b.vx - a.vx, rvy = b.vy - a.vy;
     var rv = rvx * ux + rvy * uy;
-    if (rv > 0) {
-      var j = rv * (anyHang ? CFG.ROPE_BOUNCE : CFG.SLING_BOUNCE);
-      // v18: 매달림 상태에서는 구출자 가중치가 0이라 반동도 매달린 쪽에만 전달된다 (waK/wbK=1)
-      var leadShare = anyHang ? 1 : CFG.SLING_LEAD_REACT;
-      // 앞선 원숭이의 몫은 LEAD_REACT로 줄인다 (뒤처진 쪽에 더 많이 전달)
-      var waK = anyHang ? 1 : ((leadIdx === 0) ? leadShare : 1);
-      var wbK = anyHang ? 1 : ((leadIdx === 1) ? leadShare : 1);
+    if (!anyHang && rv > 0) {
+      var j = rv * CFG.SLING_BOUNCE;
+      // 앞선 원숭이의 몫은 LEAD_REACT로 줄인다 (뒤처진 쪽에 더 많이 전달) — 지면 원숭이는 가중치 0이라 반동 없음
+      var waK = (leadIdx === 0) ? CFG.SLING_LEAD_REACT : 1;
+      var wbK = (leadIdx === 1) ? CFG.SLING_LEAD_REACT : 1;
       a.vx += ux * j * wa * waK; a.vy += uy * j * wa * waK;
       b.vx -= ux * j * wb * wbK; b.vy -= uy * j * wb * wbK;
       // 안전 상한
       for (var qi = 0; qi < 2; qi++) {
         var qm = world.monkeys[qi];
-        if (qm.kinematic) continue;
+        if (qm.kinematic || qm.onGround) continue;
         if (qm.vx > CFG.SLING_MAX_V) qm.vx = CFG.SLING_MAX_V;
         if (qm.vx < -CFG.SLING_MAX_V) qm.vx = -CFG.SLING_MAX_V;
         if (qm.vy < -CFG.SLING_MAX_V) qm.vy = -CFG.SLING_MAX_V;
@@ -2269,10 +2497,10 @@
 
       if (m.hanging) {
         m.hangTime += dt;
-        // 펜듈럼 최대 줄 길이 유지
+        // 펜듈럼 최대 줄 길이 유지 (v21: 지면에 닿은 원숭이는 끌어당기지 않는다)
         var dx = m.x - o.x, dy = m.y - o.y;
         var d = Math.hypot(dx, dy) || 1;
-        if (d > CFG.HANG_LEN) {
+        if (d > CFG.HANG_LEN && !m.onGround) {
           m.x = o.x + dx / d * CFG.HANG_LEN;
           m.y = o.y + dy / d * CFG.HANG_LEN;
           var nx = dx / d, ny = dy / d;
@@ -2358,13 +2586,15 @@
       if (m.wasHanging && m.onGround && !m.hanging) {
         m.wasHanging = false;
         m.hanging = false; m.hangTime = 0;
+        // v21: 구출 착지는 한 번에 안정적으로 — 남은 속도를 0으로 지우고 통통 튕김 없이 서 있는다
+        m.vx = 0; m.vy = 0;
         world.rescues += 1;
-        // v13 구출 후 턴 판정: 턴은 '발이 땅에 닿아 있는' 원숭이의 것 —
-        //  구출된 원숭이의 착지 때문에 턴이 구출된 쪽으로 넘어가지 않도록 lastJumper를 피구출자(i)로 둔다.
-        //  → 둘 다 착지(grounded)했을 때 computeTurn이 lastJumper의 상대편, 즉 구출한 원숭이에게 턴을 준다.
-        //  (구출된 원숭이는 공중/매달림 동안 isEligible=false라 절대 턴을 갖지 못하고,
-        //   발을 붙인 구출한 원숭이가 다음 점프를 이어 갈 수 있다. 정상 교대는 그 다음 점프부터.)
-        world.lastJumper = i;
+        /* v21 구출 후 턴 판정 (사용자 피드백으로 수정):
+         *  A(구출자, 앞사람)가 점프해 매달린 B(피구출자, 뒤쪽)를 구출하고 둘 다 착지하면
+         *  다음 턴은 반드시 '방금 구출된 뒤쪽 원숭이(B)'의 차례다.
+         *  computeTurn 은 lastJumper 의 상대편에게 턴을 주므로 lastJumper = 구출자(1 - i) 로 둔다.
+         *  → 둘 다 지면일 때 다음 턴 = 피구출자(i). (v13~v20 은 lastJumper = 피구출자로 두어 구출자가 연속 턴을 가졌다) */
+        world.lastJumper = 1 - i;
         m.rescuedAt = world.time;
         ev.push({ type: 'rescue', by: 1 - i, victim: i });
       }
@@ -2657,21 +2887,16 @@
         if (anyHang) {
           // v18: 단방향 구출 물리 (step·applyRopeSpring과 동일) — 구출자는 파트너의 장력·무게를 받지 않는다
           if (!m.hanging) continue;
-          if (m.onGround) { if (ay > 0) ay = 0; ax = 0; }
+          if (m.onGround) continue;   // v21: 지면 원숭이 고정
           m.vx += ax * dt; m.vy += ay * dt;
           continue;
         }
+        // v21: 지면에 선 원숭이는 줄 힘·슬링샷 팝을 받지 않는다 (applyRopeSpring과 동일)
+        if (m.onGround) continue;
         var isFollower = i !== leadIdx;
         if (tautT > 0.3) {
           var k = isFollower ? (1 + 0.35 * tautT) : CFG.SLING_LEAD_REACT;
           ax *= k; ay *= k;
-        }
-        if (m.onGround) {
-          if (isFollower && tautT >= CFG.SLING_GROUND_TAUT && ax > 0) {
-            m.onGround = false; m.standingPlat = -1; m.airTime = 0;
-            m.vy -= CFG.SLING_GROUND_POP * (0.55 + 0.45 * tautT);
-            m.vx += CFG.SLING_KICK_VX * tautT;
-          } else { ax = 0; if (ay > 0) ay = 0; }
         }
         m.vx += ax * dt; m.vy += ay * dt;
         if (m.vx > CFG.SLING_MAX_V) m.vx = CFG.SLING_MAX_V;
@@ -2679,43 +2904,30 @@
         if (m.vy < -CFG.SLING_MAX_V) m.vy = -CFG.SLING_MAX_V;
       }
     }
-    // 하드 캡 (v17: 슬링샷 — 뒤처진 원숭이가 앞선 주자 쪽으로 끌려 날아간다)
+    // 하드 캡 (v21: 지면 원숭이 고정 · 한쪽만 공중이면 공중인 쪽이 전부 당겨진다 · 구출 중엔 반동 없음)
     var maxLen = anyHang ? CFG.HANG_LEN : CFG.ROPE_MAX;
     if (d > maxLen) {
       var ux2 = dx / d, uy2 = dy / d;
       var excess = d - maxLen;
       var wa, wb;
       if (anyHang) {
-        // v18: 단방향 구출 — 매달린 쪽이 초과분을 전부 가져간다 (구출자 위치 보정 0)
-        wa = a.hanging ? 1 : 0; wb = b.hanging ? 1 : 0;
-      } else {
-        if (leadIdx === 0) {
-          wa = 1 - CFG.SLING_FOLLOW_CARRY; wb = CFG.SLING_FOLLOW_CARRY;
-          if (a.onGround) wa = 0;
-          if (b.onGround) { wb = 1; wa = 0; }
-        } else {
-          wb = 1 - CFG.SLING_FOLLOW_CARRY; wa = CFG.SLING_FOLLOW_CARRY;
-          if (b.onGround) wb = 0;
-          if (a.onGround) { wa = 1; wb = 0; }
-        }
-        if (a.hanging) { wa = 1; wb = 0; }
-        if (b.hanging) { wb = 1; wa = 0; }
-      }
+        // v18: 단방향 구출 — 매달린 공중 원숭이만 초과분을 가져간다 (구출자·지면 원숭이 0)
+        wa = (a.hanging && !a.onGround) ? 1 : 0; wb = (b.hanging && !b.onGround) ? 1 : 0;
+      } else if (a.onGround && b.onGround) { wa = 0; wb = 0; }
+      else if (a.onGround) { wa = 0; wb = 1; }
+      else if (b.onGround) { wb = 0; wa = 1; }
+      else if (leadIdx === 0) { wa = 1 - CFG.SLING_FOLLOW_CARRY; wb = CFG.SLING_FOLLOW_CARRY; }
+      else { wb = 1 - CFG.SLING_FOLLOW_CARRY; wa = CFG.SLING_FOLLOW_CARRY; }
       var sum = wa + wb;
       if (sum > 0) {
         wa /= sum; wb /= sum;
-        if (!anyHang) {
-          if (leadIdx === 0 && b.onGround && wb > 0) { b.onGround = false; b.standingPlat = -1; b.airTime = 0; b.vy -= CFG.SLING_GROUND_POP; b.vx += CFG.SLING_KICK_VX; }
-          else if (leadIdx === 1 && a.onGround && wa > 0) { a.onGround = false; a.standingPlat = -1; a.airTime = 0; a.vy -= CFG.SLING_GROUND_POP; a.vx += CFG.SLING_KICK_VX; }
-        }
         a.x += ux2 * excess * wa; a.y += uy2 * excess * wa;
         b.x -= ux2 * excess * wb; b.y -= uy2 * excess * wb;
         var rv2 = (b.vx - a.vx) * ux2 + (b.vy - a.vy) * uy2;
-        if (rv2 > 0) {
-          var j = rv2 * (anyHang ? CFG.ROPE_BOUNCE : CFG.SLING_BOUNCE);
-          var leadShare = anyHang ? 1 : CFG.SLING_LEAD_REACT;
-          var waK = anyHang ? 1 : ((leadIdx === 0) ? leadShare : 1);
-          var wbK = anyHang ? 1 : ((leadIdx === 1) ? leadShare : 1);
+        if (!anyHang && rv2 > 0) {
+          var j = rv2 * CFG.SLING_BOUNCE;
+          var waK = (leadIdx === 0) ? CFG.SLING_LEAD_REACT : 1;
+          var wbK = (leadIdx === 1) ? CFG.SLING_LEAD_REACT : 1;
           a.vx += ux2 * j * wa * waK; a.vy += uy2 * j * wa * waK;
           b.vx -= ux2 * j * wb * wbK; b.vy -= uy2 * j * wb * wbK;
           if (a.vx > CFG.SLING_MAX_V) a.vx = CFG.SLING_MAX_V;
@@ -3134,6 +3346,7 @@
     getStats: getStats,
     drainRateAt: drainRateAt,
     bananaHeal: bananaHeal,
+    bananaHealAmountAt: bananaHealAmountAt,
     supportNear: supportNear,
     platformUnderFoot: platformUnderFoot,
     jumpReach: jumpReach,
@@ -3161,7 +3374,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v20',
+    VERSION: 'v21',
     scoreMultForMode: scoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,
@@ -3193,7 +3406,20 @@
     restoreAllCrumbles: restoreAllCrumbles,
     spawnSupportPlat: spawnSupportPlat,
     spawnPointClear: spawnPointClear,
-    ensureSafeCheckpointSpawn: ensureSafeCheckpointSpawn
+    ensureSafeCheckpointSpawn: ensureSafeCheckpointSpawn,
+    isSafeStatic: isSafeStatic,
+    /* v21: 규칙적 단락(섹션) 생성기 · 지면 원숭이 줄 고정 (테스트/디버그용) */
+    SECTION_CYCLE: SECTION_CYCLE,
+    SECTION_HINT: SECTION_HINT,
+    SECTION_NAME: SECTION_NAME,
+    sectionParams: sectionParams,
+    rightExtent: rightExtent,
+    reachRectOf: reachRectOf,
+    buildSection: buildSection,
+    secPlace: secPlace,
+    mushArcBananas: mushArcBananas,
+    jumpArcBananas: jumpArcBananas,
+    addRowBananas: addRowBananas
   };
 
   global.MJ = MJ;

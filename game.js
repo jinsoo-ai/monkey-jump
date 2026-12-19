@@ -1,5 +1,10 @@
 /* =========================================================================
- *  🐒 몽키 점프 v20 — 게임 클라이언트
+ *  🐒 몽키 점프 v21 — 게임 클라이언트
+ *  v21 (규칙적 단락 패턴 · 지면 원숭이 줄 고정 · 바나나 반비례 회복·정렬 · 구출 턴/튕김 수정 · 버섯·소형 무빙 단락):
+ *   - 엔진 v21 섹션 생성기(워밍업 → 버섯 바운스 → 작은 무빙 → 사라지는 발판 → 분기)의 진입(휴식) 발판마다
+ *     다음 단락을 미리 알려주는 안내 표지판(drawHintSign: 입구 버섯·포자·무빙/금판/분기/도약 아이콘)을 그린다.
+ *   - 구출 후 턴은 피구출자(뒤쪽 원숭이)에게 — 통통 튕김 제거와 지면 고정은 엔진 v21이 담당.
+ *   - 생명력 감소 가속 강화·바나나 회복량 반비례 감소에 맞춰 게임 오버 안내 문구 갱신.
  *  v20 (2인 모드 부활 직후 연속 추락 버그 수정):
  *   - 호스트 tryHostRespawn 이 부활 직후 net.remote 를 비운다 — 게스트의 옛 추락 위치가 남아
  *     고무줄이 체크포인트 위 원숭이를 구덩이로 다시 끌어당기던 문제 차단.
@@ -403,7 +408,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261220v20');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261220v21');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -484,7 +489,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261220v20', 'assets/monkey_p2.png?v=20261220v20'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261220v21', 'assets/monkey_p2.png?v=20261220v21'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -492,7 +497,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261220v20', 'assets/skin_' + sid + '_p2.png?v=20261220v20'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261220v21', 'assets/skin_' + sid + '_p2.png?v=20261220v21'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1822,10 +1827,84 @@
           g.fillStyle = 'rgba(160,220,110,0.55)'; g.beginPath(); g.ellipse(px2 - 2, py2 - 1.2, 4.5, 2, 0, 0, 6.283); g.fill();
         }
       }
+      if (p.hint) drawHintSign(g, p, t);
     } else if (style === 'plank') {
       drawPlank(g, p);
     } else if (style === 'blue') {
       drawBluePlatform(g, p, t);
+    }
+  }
+
+  /* v21: 단락 진입(휴식) 발판 위 안내 표지판 — 다음 단락이 어떤 구간인지 미리 알려 준다.
+   *  mushroom: 작은 입구 버섯 + 위로 피어오르는 포자 + 버섯 아이콘 표지판
+   *  moving: 좌우·상하 화살표 무빙 발판 아이콘 · crumble: 금 간 판자 아이콘 · branch: 갈림길 아이콘 · jump: 도약 화살표 */
+  function drawHintSign(g, p, t) {
+    var hint = p.hint;
+    var bx = p.x + 46, by = p.y;
+    // 기둥
+    var pg = g.createLinearGradient(bx - 4, 0, bx + 4, 0);
+    pg.addColorStop(0, '#d59a5c'); pg.addColorStop(0.5, '#b5773d'); pg.addColorStop(1, '#8a5226');
+    roundRectPath(g, bx - 4, by - 62, 8, 62, 3); g.fillStyle = pg; g.fill();
+    g.lineWidth = 2; g.strokeStyle = '#4a2a12'; g.stroke();
+    // 표지판 판자
+    g.fillStyle = 'rgba(50,25,8,0.22)'; roundRectPath(g, bx - 33, by - 98, 70, 40, 9); g.fill();
+    var bg = g.createLinearGradient(0, by - 102, 0, by - 62);
+    bg.addColorStop(0, '#fff0c2'); bg.addColorStop(1, '#e9b96a');
+    roundRectPath(g, bx - 35, by - 101, 70, 40, 10); g.fillStyle = bg; g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = '#4a2a12'; g.lineJoin = 'round'; g.stroke();
+    g.fillStyle = 'rgba(255,250,230,0.55)'; roundRectPath(g, bx - 30, by - 97, 60, 5, 2.5); g.fill();
+    // 아이콘
+    var ix = bx - 16, iy = by - 84;
+    if (hint === 'mushroom') {
+      g.fillStyle = '#fff1d2'; roundRectPath(g, ix - 3, iy + 1, 7, 10, 3); g.fill();
+      g.lineWidth = 1.6; g.strokeStyle = '#5a3a1a'; g.stroke();
+      g.beginPath(); g.moveTo(ix - 12, iy + 2); g.quadraticCurveTo(ix - 12, iy - 12, ix + 1, iy - 12); g.quadraticCurveTo(ix + 14, iy - 12, ix + 14, iy + 2); g.quadraticCurveTo(ix + 1, iy + 7, ix - 12, iy + 2); g.closePath();
+      g.fillStyle = '#ff6a3d'; g.fill(); g.lineWidth = 1.8; g.strokeStyle = '#4d1a12'; g.stroke();
+      g.fillStyle = '#fff3d6'; g.beginPath(); g.arc(ix - 4, iy - 4, 2.1, 0, 6.283); g.fill(); g.beginPath(); g.arc(ix + 5, iy - 6, 1.7, 0, 6.283); g.fill();
+    } else if (hint === 'moving') {
+      g.fillStyle = '#4a9fe0'; roundRectPath(g, ix - 12, iy - 4, 26, 8, 3); g.fill();
+      g.lineWidth = 1.6; g.strokeStyle = '#173a5a'; g.stroke();
+      g.strokeStyle = '#173a5a'; g.lineWidth = 2.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ix - 9, iy - 9); g.lineTo(ix + 3, iy - 9); g.moveTo(ix + 3, iy - 9); g.lineTo(ix - 1, iy - 12); g.moveTo(ix + 3, iy - 9); g.lineTo(ix - 1, iy - 6);
+      g.moveTo(ix + 10, iy + 9); g.lineTo(ix - 2, iy + 9); g.moveTo(ix - 2, iy + 9); g.lineTo(ix + 2, iy + 12); g.moveTo(ix - 2, iy + 9); g.lineTo(ix + 2, iy + 6); g.stroke();
+    } else if (hint === 'crumble') {
+      g.fillStyle = '#a8947a'; roundRectPath(g, ix - 13, iy - 5, 28, 10, 3); g.fill();
+      g.lineWidth = 1.6; g.strokeStyle = '#332a1e'; g.stroke();
+      g.strokeStyle = '#2f1f10'; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(ix - 4, iy - 5); g.lineTo(ix, iy); g.lineTo(ix - 3, iy + 5); g.moveTo(ix + 5, iy - 5); g.lineTo(ix + 2, iy + 1); g.stroke();
+    } else if (hint === 'branch') {
+      g.strokeStyle = '#4a2a12'; g.lineWidth = 2.6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ix - 8, iy + 7); g.lineTo(ix - 2, iy); g.lineTo(ix - 8, iy - 8); g.moveTo(ix - 2, iy); g.lineTo(ix + 11, iy - 2); g.stroke();
+      g.beginPath(); g.moveTo(ix + 11, iy - 2); g.lineTo(ix + 6, iy - 5); g.moveTo(ix + 11, iy - 2); g.lineTo(ix + 7, iy + 2); g.stroke();
+    } else {
+      g.strokeStyle = '#4a2a12'; g.lineWidth = 2.6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ix - 8, iy + 7); g.lineTo(ix, iy - 8); g.lineTo(ix + 8, iy + 7); g.moveTo(ix, iy - 8); g.lineTo(ix, iy + 8); g.stroke();
+    }
+    // 작은 글씨
+    var labels = { mushroom: '버섯!', moving: '무빙!', crumble: '금판!', branch: '분기!', jump: '도약!' };
+    g.fillStyle = '#5a3410'; g.font = '900 11px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(labels[hint] || '', bx + 12, by - 81);
+    // mushroom 힌트: 발판 위 작은 입구 버섯 + 포자
+    if (hint === 'mushroom') {
+      var ex = p.x + 104, ey = by;
+      g.fillStyle = 'rgba(40,22,8,0.18)'; g.beginPath(); g.ellipse(ex, ey + 1, 14, 4, 0, 0, 6.283); g.fill();
+      var sg = g.createLinearGradient(ex - 5, 0, ex + 5, 0);
+      sg.addColorStop(0, '#fff1d2'); sg.addColorStop(1, '#c9a26a');
+      g.beginPath(); g.moveTo(ex - 5, ey); g.lineTo(ex - 4, ey - 15); g.lineTo(ex + 4, ey - 15); g.lineTo(ex + 5, ey); g.closePath();
+      g.fillStyle = sg; g.fill(); g.lineWidth = 1.9; g.strokeStyle = '#5a3a1a'; g.stroke();
+      g.beginPath(); g.moveTo(ex - 17, ey - 13); g.bezierCurveTo(ex - 17, ey - 30, ex - 5, ey - 28, ex, ey - 28); g.bezierCurveTo(ex + 5, ey - 28, ex + 17, ey - 30, ex + 17, ey - 13); g.quadraticCurveTo(ex, ey - 8, ex - 17, ey - 13); g.closePath();
+      var cg = g.createLinearGradient(0, ey - 28, 0, ey - 10);
+      cg.addColorStop(0, '#ffb45c'); cg.addColorStop(0.5, '#ff7a3d'); cg.addColorStop(1, '#d9372c');
+      g.fillStyle = cg; g.fill(); g.lineWidth = 2.1; g.strokeStyle = '#4d1a12'; g.stroke();
+      g.fillStyle = 'rgba(255,243,214,0.92)'; g.beginPath(); g.ellipse(ex - 6, ey - 19, 3.4, 2.4, 0.2, 0, 6.283); g.fill(); g.beginPath(); g.ellipse(ex + 7, ey - 17, 2.6, 1.9, -0.2, 0, 6.283); g.fill();
+      // 피어오르는 포자
+      for (var si = 0; si < 4; si++) {
+        var ph = ((t * 0.42 + si * 0.25) % 1 + 1) % 1;
+        var spx = ex + Math.sin(t * 1.6 + si * 2.1) * 13 + (si - 1.5) * 4;
+        var spy = ey - 30 - ph * 46;
+        g.fillStyle = 'rgba(255,236,170,' + ((1 - ph) * 0.75).toFixed(2) + ')';
+        g.beginPath(); g.arc(spx, spy, 1.6 + (si % 2) * 0.7, 0, 6.283); g.fill();
+      }
     }
   }
 
@@ -3166,7 +3245,7 @@
     if (elF) elF.textContent = s.falls + '회';
     if (elSub) {
       elSub.textContent = reason === 'drain'
-        ? '시간이 흐를수록 생명력이 빨리 줄어요. 바나나를 먹어 하트를 채우며 다시 도전해 보세요!'
+        ? '시간이 흐를수록 생명력이 점점 빨리 줄고, 바나나 회복량은 점점 적어져요. 바나나를 아껴 먹으며 다시 도전해 보세요!'
         : '부활할 하트가 남아 있지 않았어요. 바나나로 하트를 채우며 다시 도전해 보세요!';
     }
     if (elGameOver) elGameOver.classList.remove('hidden');
