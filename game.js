@@ -1,6 +1,12 @@
 /* =========================================================================
- *  🐒 몽키 점프 v16 — 게임 클라이언트
- *  도트(픽셀) 렌더링 · 홀드 점프(완만한 사선 상승 → 사선 아치 낙하) · 턴 교대 · "어이!" · 온라인 동기화
+ *  🐒 몽키 점프 v18 — 게임 클라이언트
+ *  v18 (오리지널 스킨 · 새 로비 · 월간 시즌 랭킹):
+ *   - 오리지널 카툰 원숭이 스킨 5종(탐험가·해적 캡틴·닌자·우주비행사·황금 왕관) × P1/P2 256×256 스프라이트,
+ *     최고 거리 점수(mj_best_score_v17) 기준 해금 · 게임 중 해금 토스트 · 온라인 2인 스킨 동기화
+ *   - 로비 전면 개편: 타이틀 · 월간 시즌 배지(D-xx) · 내 최고 기록 · 스킨 라이브 프리뷰 캔버스 · 스킨 선택 모달
+ *   - KST 한 달 단위 시즌 랭킹 보드(전체/1인/2인 협동 필터 · 메달 · 스킨 아이콘 · 내 기록 하이라이트 · Supabase 연동,
+ *     테이블이 없을 때도 로컬 기록으로 graceful 동작)
+ *  v16: 도트(픽셀) 렌더링 · 홀드 점프(완만한 사선 상승 → 사선 아치 낙하) · 턴 교대 · "어이!" · 온라인 동기화
  *  v16 (더 심플하고 재미있고 더 길게):
  *   - 25,200px 대장정 Stage 1 — 사라지는 발판(crumble: 금 간 낡은 나무판자, 0.95초 뒤 부서짐 → 2.8초 뒤 반투명 재생),
  *     점프 버섯(mushroom: 통통 튀는 주황/빨강 갓, 찌그러졌다 펴지는 애니메이션 + playMushroomBounce),
@@ -71,6 +77,15 @@
   var heartEls = [], heartClips = [];
   // v8: 하단 홀드 게이지 바(#chargebar) 제거 — DOM이 없어도 오류 없이 동작하도록 참조하지 않는다
   var elBtnMute = $('btn-mute'), elBtnHelp = $('btn-help'), elHelpPop = $('help-pop');
+  /* v18: 로비 · 스킨 선택 모달 · 시즌 랭킹 모달 */
+  var elLobbyBest = $('lobby-best'), elSeasonBadge = $('season-badge');
+  var elBtnSkins = $('btn-skins'), elBtnRanking = $('btn-ranking');
+  var elSkinModal = $('skin-modal'), elSkinGrid = $('skin-grid'), elSkinModalBest = $('skin-modal-best');
+  var elRankModal = $('rank-modal'), elRankList = $('rank-list'), elRankStatus = $('rank-status'),
+      elRankMe = $('rank-me'), elRankSeason = $('rank-season');
+  var elLobbyPreview = $('lobby-preview');
+  var elLobbySkinEmoji = $('lobby-skin-emoji'), elLobbySkinName = $('lobby-skin-name'), elLobbySkinNext = $('lobby-skin-next');
+  var elGoRank = $('gameover-rank'), elBtnGoRank = $('btn-go-rank');
 
   /* ======================================================================
    *  사운드 (Web Audio API + "어이!" TTS 파일)
@@ -323,6 +338,15 @@
       this.toneEx({ f0: 520, f1: 1320, dur: 0.18, type: 'triangle', vol: 0.075, atk: 0.005, delay: 0.03 });
       this.noise({ f0: 900, f1: 4200, dur: 0.18, vol: 0.04, type: 'bandpass', q: 1.1, atk: 0.02 });
     },
+    /* v18: 신규 스킨 해금 팡파르 */
+    unlock: function () {
+      var s = [523.3, 659.3, 784.0, 1046.5, 1318.5];
+      for (var i = 0; i < s.length; i++) {
+        this.toneEx({ f0: s[i], dur: 0.16, type: 'triangle', vol: 0.09, atk: 0.004, delay: i * 0.075 });
+        this.toneEx({ f0: s[i] * 2, dur: 0.12, type: 'sine', vol: 0.035, atk: 0.004, delay: i * 0.075 });
+      }
+      this.noise({ f0: 5200, f1: 8800, dur: 0.3, vol: 0.02, type: 'highpass', delay: 0.28 });
+    },
     /* "어이!" — TTS 파일(eoi.mp3)을 우선 재생, 불가/로드 전/실패 시 Web Audio 2음절 폴백 */
     eoi: function () {
       this.eoiCount++;
@@ -361,7 +385,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261219v17b');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261219v18');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -413,7 +437,13 @@
     bestScore: 0,
     bestSaved: 0,
     tierBadge: null,
-    lastTierShown: 1
+    lastTierShown: 1,
+    /* v18: 오리지널 스킨 · 시즌 랭킹 */
+    skinId: 'explorer',          // 현재 장착 스킨 id
+    unlockShown: {},             // 이미 해금 토스트를 띄운 스킨 id
+    gameNick: '',                // 이번 판 닉네임 (빈 문자열이면 미입력)
+    scoreSubmitted: false,       // 게임 오버 기록을 이번 판에 이미 제출했는지
+    gameOverRankMsg: ''
   };
   var particles = [];
   var floatTexts = [];
@@ -423,7 +453,7 @@
    *  원숭이 스프라이트 — v10 측면 카툰 치비 캐릭터 (참고 영상 f_003/f_030/f_050)
    *  오른쪽을 바라보는 둥글고 앙증맞은 3/4 측면 2등신 · 크림빛 얼굴 마스크 안에
    *  깔끔한 까만 세로 타원형 눈 2개 · 짙은 갈색(#3d2415) 라운드 외곽선
-   *  · 작은 코/입 · 머리 위 초록 네잎클로버 · 말린 꼬리 · 고해상도 5배 슈퍼샘플링
+   *  · 작은 코/입 · 말린 꼬리 · 고해상도 5배 슈퍼샘플링 (v18: 네잎클로버 제거 — 오리지널 탐험가 디자인)
    *  P1: 따뜻한 황금빛 카라멜 브라운 · P2: 부드러운 소프트 코코아/밀크초코
    * ==================================================================== */
   var CHIP_DW = 80, CHIP_DH = 86, CHIP_PADX = 4, CHIP_PADY = 9;
@@ -436,28 +466,58 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261219v17b', 'assets/monkey_p2.png?v=20261219v17b'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261219v18', 'assets/monkey_p2.png?v=20261219v18'];
+  /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
+  var SKIN_IMG_SRC = {};
+  var SKIN_IMGS = {};
+  var SKIN_IMG_OK = {};
+  (function () {
+    for (var si = 0; si < MJ.SKINS.length; si++) {
+      var sid = MJ.SKINS[si].id;
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261219v18', 'assets/skin_' + sid + '_p2.png?v=20261219v18'];
+      SKIN_IMGS[sid] = [null, null];
+      SKIN_IMG_OK[sid] = [false, false];
+    }
+  })();
   var MONKEY_IMGS = [null, null];
   var MONKEY_IMG_OK = [false, false];
-  var IMG_SPR = 66;                              // 256px 스프라이트를 월드에 그리는 한 변(px)
+  var IMG_SPR = 70;                              // 256px 스프라이트를 월드에 그리는 한 변(px)
   var IMG_FOOT_FRAC = 0.965;                     // 스프라이트 안 발바닥 y 비율
-  var IMG_HAND_L = { x: 0.372, y: 0.762 };       // 화면 왼쪽 손(비율)
-  var IMG_HAND_R = { x: 0.706, y: 0.758 };       // 화면 오른쪽 손(비율)
+  var IMG_HAND_L = { x: 0.415, y: 0.775 };       // 화면 왼쪽 손(비율)
+  var IMG_HAND_R = { x: 0.665, y: 0.775 };       // 화면 오른쪽 손(비율)
   var IMG_ANCHOR_Y = 19;                         // m.y 기준 발바닥 로컬 y
   function imgHandLocal(side) {
     var h = side > 0 ? IMG_HAND_R : IMG_HAND_L;
     return { x: (h.x - 0.5) * IMG_SPR, y: (IMG_ANCHOR_Y - IMG_FOOT_FRAC * IMG_SPR) + h.y * IMG_SPR };
   }
   function loadMonkeyImages() {
-    for (var i = 0; i < 2; i++) {
-      (function (idx) {
-        var im = new Image();
-        im.onload = function () { MONKEY_IMGS[idx] = im; MONKEY_IMG_OK[idx] = true; };
-        im.onerror = function () { MONKEY_IMG_OK[idx] = false; };
-        im.src = MONKEY_IMG_SRC[idx];
-        MONKEY_IMGS[idx] = im;
-      })(i);
+    for (var si = 0; si < MJ.SKINS.length; si++) {
+      (function (sid) {
+        for (var pi = 0; pi < 2; pi++) {
+          (function (idx) {
+            var im = new Image();
+            im.onload = function () {
+              SKIN_IMGS[sid][idx] = im; SKIN_IMG_OK[sid][idx] = true;
+              if (sid === 'explorer') { MONKEY_IMGS[idx] = im; MONKEY_IMG_OK[idx] = true; }
+              if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderSkinGrid();
+            };
+            im.onerror = function () { SKIN_IMG_OK[sid][idx] = false; };
+            im.src = SKIN_IMG_SRC[sid][idx];
+            SKIN_IMGS[sid][idx] = im;
+          })(pi);
+        }
+      })(MJ.SKINS[si].id);
     }
+  }
+  /* 해당 원숭이(0=P1, 1=P2)가 입은 스킨의 이미지 — 월드가 없으면(로비) 장착 중인 스킨 */
+  function monkeySkinId(idx) {
+    if (world && world.monkeys && world.monkeys[idx] && world.monkeys[idx].skinId) return MJ.skinById(world.monkeys[idx].skinId).id;
+    if (State.mode === 'online' && State.localIndex !== idx) return State.remoteSkin || 'explorer';
+    return MJ.skinById(State.skinId).id;
+  }
+  function skinImgFor(sid, idx) {
+    sid = MJ.skinById(sid).id;
+    return (SKIN_IMG_OK[sid] && SKIN_IMG_OK[sid][idx]) ? SKIN_IMGS[sid][idx] : null;
   }
 
   var CHIBI_PALS = [
@@ -466,14 +526,14 @@
       belly: '#f6cf86', cream: '#fff5e2', creamHi: '#fffaf0', creamLo: '#eed9b8',
       earIn: '#f2b39a', earInLo: '#d98f78', blush: 'rgba(255,128,110,0.34)',
       ink: '#3d2415', eye: '#1c0f07', nose: '#8a5636', mouth: '#8a3a2a', tongue: '#ff9d86',
-      clover: '#58c25a', cloverHi: '#a9f07c', cloverDk: '#2f8a3c'
+      scarf: '#e0492f', scarfHi: '#ff8a6a', scarfDk: '#a52f1c'
     },
     {   // P2 — 부드러운 소프트 코코아 / 밀크초코 (크림 마스크)
       fur: '#b47d56', furHi: '#d6a37c', furLo: '#93603e', furDk: '#744a2e',
       belly: '#c9996f', cream: '#fbeed8', creamHi: '#fff7e8', creamLo: '#e6cfac',
       earIn: '#e7aa8f', earInLo: '#c9836c', blush: 'rgba(255,128,110,0.34)',
       ink: '#3d2415', eye: '#1c0f07', nose: '#6c4128', mouth: '#7a2e22', tongue: '#ff9d86',
-      clover: '#58c25a', cloverHi: '#a9f07c', cloverDk: '#2f8a3c'
+      scarf: '#3f8fd8', scarfHi: '#7fc4f5', scarfDk: '#2a65a8'
     }
   ];
 
@@ -545,27 +605,7 @@
     }
   }
 
-  /* 머리 위 초록 네잎클로버 */
-  function drawClover(g, pal, x, y, s, rot) {
-    g.save();
-    g.translate(x, y); g.rotate(rot || 0); g.scale(s, s);
-    g.strokeStyle = pal.ink; g.lineWidth = 6.4; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(0, 11.6); g.quadraticCurveTo(1.4, 7.8, 0, 3.8); g.stroke();
-    g.strokeStyle = pal.cloverDk; g.lineWidth = 3.0;
-    g.beginPath(); g.moveTo(0, 11.6); g.quadraticCurveTo(1.4, 7.8, 0, 3.8); g.stroke();
-    var leafPos = [[-4.4, -0.4, -0.5], [4.4, -0.4, 0.5], [-2.7, -5.6, -0.15], [2.9, -5.8, 0.2]];
-    for (var i = 0; i < 4; i++) {
-      var lp = leafPos[i];
-      kEll(g, lp[0], lp[1], 4.5, 3.6, lp[2]);
-      kFill(g, (i === 0 || i === 3) ? pal.cloverHi : pal.clover, 2.0, pal.ink);
-    }
-    kEll(g, -3.4, -6.4, 1.4, 0.8, -0.3); kFill(g, 'rgba(255,255,255,0.5)', 0);
-    kEll(g, 4.0, 0.2, 1.2, 0.6, 0.4); kFill(g, 'rgba(255,255,255,0.32)', 0);
-    kEll(g, 0, -1.7, 1.5, 1.5, 0); kFill(g, pal.cloverDk, 0);
-    g.restore();
-  }
-
-  /* v10: 오른쪽을 바라보는 둥글고 앙증맞은 3/4 측면 치비 원숭이
+  /* v10: 오른쪽을 바라보는 둥글고 앙증맞은 3/4 측면 치비 원숭이 (이미지 로드 전/실패 시 폴벡)
    *  pose: 'idle' | 'rise'(홀드 상승) | 'fall'(하강) | 'hang'(매달림) */
   function drawChibiMonkey(g, pal, pose) {
     g.save();
@@ -663,8 +703,13 @@
       g.lineWidth = 1.1; g.strokeStyle = pal.mouth; g.stroke();
     }
 
-    // 12) 머리 위 싱그러운 초록 네잎클로버
-    drawClover(g, pal, 37.4, 7.6, 0.95, -0.14);
+    // 12) v18: 머리 꼭대기 잔털 한 가닥 (네잎클로버 제거 — 오리지널 디자인)
+    g.beginPath();
+    g.moveTo(43.6, 13.6);
+    g.quadraticCurveTo(45.4, 10.6, 48.2, 11.4);
+    g.quadraticCurveTo(46.6, 12.6, 46.2, 15.0);
+    g.closePath();
+    kFill(g, pal.fur, 2.0, pal.ink);
 
     g.restore();
   }
@@ -2038,9 +2083,10 @@
       bob += 1.5 * es;
     }
 
-    var useImg = !!(MONKEY_IMG_OK[m.idx] && MONKEY_IMGS[m.idx]);
+    var skIm = skinImgFor(monkeySkinId(m.idx), m.idx);
+    var useImg = !!skIm;
     if (useImg) {
-      // v12: 고퀄 2D 카툰 일러스트 스프라이트 렌더링
+      // v12: 고퀄 2D 카툰 일러스트 스프라이트 렌더링 (v18: 스킨별 스프라이트)
       // 피벗: 지면·공중은 발바닥, 매달림은 밧줄을 쥔 손(ropeHand와 같은 손) — 스윙해도 줄이 떨어지지 않는다.
       var pivotX = 0, pivotY = IMG_ANCHOR_Y;
       if (isHang) {
@@ -2058,7 +2104,7 @@
       g.scale(sqx, sqy);
       g.translate(-pivotX, -pivotY);
       // 스프라이트 안 발바닥(IMG_FOOT_FRAC)이 m.y + IMG_ANCHOR_Y에 오도록 매핑
-      g.drawImage(MONKEY_IMGS[m.idx], -0.5 * IMG_SPR, IMG_ANCHOR_Y - IMG_FOOT_FRAC * IMG_SPR, IMG_SPR, IMG_SPR);
+      g.drawImage(skIm, -0.5 * IMG_SPR, IMG_ANCHOR_Y - IMG_FOOT_FRAC * IMG_SPR, IMG_SPR, IMG_SPR);
       g.restore();
     } else {
       // 폴백: 이미지 로드 전/실패 시 기존 벡터 치비 스프라이트
@@ -2363,7 +2409,13 @@
   }
   function fmtNum(n) { return String(Math.max(0, Math.floor(n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function saveBestScore(score) {
-    if (score > State.bestScore) State.bestScore = score;
+    if (score > State.bestScore) {
+      var prevBest = State.bestScore;
+      State.bestScore = score;
+      checkUnlockToasts(prevBest, State.bestScore);   // v18: 최고 기록을 넘으면 신규 스킨 해금 토스트
+      updateLobbyBest();
+      updateLobbySkinTag();
+    }
     if (State.bestScore > State.bestSaved) {
       State.bestSaved = State.bestScore;
       try { localStorage.setItem('mj_best_score_v17', String(State.bestSaved)); } catch (e) {}
@@ -2436,6 +2488,466 @@
   }
 
   /* ======================================================================
+   *  v18: 오리지널 스킨 해금 · 로비 프리뷰 · 월간 시즌 랭킹
+   * ==================================================================== */
+  var SEASON_KEY_STORE = { key: '', label: '' };
+  function currentSeasonKey() { return MJ.seasonKey(Date.now()); }
+
+  function loadSkinState() {
+    var id = 'explorer';
+    try {
+      var saved = localStorage.getItem('mj_skin_v18');
+      if (saved && MJ.skinUnlocked(saved, State.bestScore)) id = MJ.skinById(saved).id;
+    } catch (e) {}
+    State.skinId = id;
+    // 이미 최고 기록으로 해금된 스킨은 해금 토스트를 다시 띄우지 않는다
+    var un = MJ.unlockedSkins(State.bestScore);
+    for (var i = 0; i < un.length; i++) State.unlockShown[un[i]] = true;
+  }
+  function updateLobbyBest() {
+    if (elLobbyBest) elLobbyBest.textContent = fmtNum(State.bestScore);
+  }
+  function updateLobbySeason() {
+    var txt = '🏆 ' + MJ.seasonBadgeText(Date.now());
+    if (elSeasonBadge) elSeasonBadge.textContent = txt;
+    if (elRankSeason) elRankSeason.textContent = txt;
+  }
+  function updateLobbySkinTag() {
+    var sk = MJ.skinById(State.skinId);
+    if (elLobbySkinEmoji) elLobbySkinEmoji.textContent = sk.emoji;
+    if (elLobbySkinName) elLobbySkinName.textContent = sk.name;
+    if (elLobbySkinNext) {
+      var nx = MJ.nextLockedSkin(State.bestScore);
+      elLobbySkinNext.textContent = nx ? ('다음 ' + nx.emoji + ' ' + nx.name + ' · ' + fmtNum(nx.unlock) + '점') : '모든 스킨 해금 완료!';
+    }
+  }
+  function updateLobbyUI() { updateLobbyBest(); updateLobbySeason(); updateLobbySkinTag(); }
+
+  function showUnlockToast(sk) {
+    if (!sk || State.unlockShown[sk.id]) return;
+    State.unlockShown[sk.id] = true;
+    toast('🎉 신규 스킨 해금! ' + sk.emoji + ' ' + sk.name + ' — 로비에서 장착해 보세요!', 'gold', 2800);
+    if (Audio.unlock) Audio.unlock();
+    if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderSkinGrid();
+  }
+  function checkUnlockToasts(prevBest, newBest) {
+    var list = MJ.newlyUnlockedSkins(prevBest, newBest);
+    for (var i = 0; i < list.length; i++) showUnlockToast(list[i]);
+  }
+
+  function equipSkin(id) {
+    var sk = MJ.skinById(id);
+    if (!MJ.skinUnlocked(sk.id, State.bestScore)) {
+      toast('🔒 ' + fmtNum(sk.unlock) + '점을 달성하면 ' + sk.name + ' 스킨이 해금돼요!', 'warn', 2200);
+      return false;
+    }
+    State.skinId = sk.id;
+    try { localStorage.setItem('mj_skin_v18', sk.id); } catch (e) {}
+    Audio.click();
+    updateLobbySkinTag();
+    renderSkinGrid();
+    return true;
+  }
+
+  /* 스킨 선택 모달 */
+  function renderSkinGrid() {
+    if (!elSkinGrid) return;
+    var html = '';
+    for (var i = 0; i < MJ.SKINS.length; i++) {
+      var sk = MJ.SKINS[i];
+      var unlocked = MJ.skinUnlocked(sk.id, State.bestScore);
+      var equipped = State.skinId === sk.id;
+      var prog = Math.round(MJ.skinProgress(sk.id, State.bestScore) * 100);
+      html += '<button type="button" class="skin-item' + (equipped ? ' equipped' : '') + (unlocked ? '' : ' locked') + '" data-skin="' + sk.id + '">' +
+        '<div class="skin-thumb">' +
+        '<img class="sp1" src="' + SKIN_IMG_SRC[sk.id][0] + '" alt="" draggable="false">' +
+        '<img class="sp2" src="' + SKIN_IMG_SRC[sk.id][1] + '" alt="" draggable="false">' +
+        '</div>' +
+        '<div class="skin-info"><b>' + sk.emoji + ' ' + sk.name + '</b><small>' + sk.tagline + '</small>' +
+        (unlocked ? '' : '<div class="skin-progress"><i style="width:' + prog + '%"></i></div>') +
+        '</div>' +
+        '<div class="skin-state ' + (equipped ? 'on' : (unlocked ? '' : 'off')) + '">' +
+        (equipped ? '✓ 장착 중' : (unlocked ? '장착하기' : '<span class="skin-lock">🔒</span>' + fmtNum(sk.unlock) + '점')) +
+        (unlocked ? '' : '<small>내 최고 ' + fmtNum(State.bestScore) + '점</small>') +
+        '</div></button>';
+    }
+    elSkinGrid.innerHTML = html;
+    if (elSkinModalBest) elSkinModalBest.textContent = '내 최고 기록 ' + fmtNum(State.bestScore) + '점';
+    var items = elSkinGrid.querySelectorAll('.skin-item');
+    for (var k = 0; k < items.length; k++) {
+      items[k].addEventListener('click', function () {
+        var sid = this.getAttribute('data-skin');
+        var ok = equipSkin(sid);
+        if (!ok) {
+          var self = this;
+          self.classList.remove('shake'); void self.offsetWidth; self.classList.add('shake');
+          setTimeout(function () { self.classList.remove('shake'); }, 360);
+        }
+      });
+    }
+  }
+  function openSkinModal() {
+    Audio.init(); Audio.click();
+    if (!elSkinModal) return;
+    renderSkinGrid();
+    elSkinModal.classList.remove('hidden');
+  }
+  function closeSkinModal() { if (elSkinModal) elSkinModal.classList.add('hidden'); }
+
+  /* ---------- 로비 라이브 프리뷰 (캔버스) — 고른 스킨의 P1·P2가 나무에 매달려 살랑살랑 ---------- */
+  function leafShape(g, x, y, r, rot, col) {
+    g.save(); g.translate(x, y); g.rotate(rot);
+    g.fillStyle = col; g.beginPath(); g.ellipse(0, 0, r, r * 0.5, 0, 0, 6.283); g.fill();
+    g.restore();
+  }
+  function drawLobbyPreview(t) {
+    if (!elLobbyPreview) return;
+    var cv = elLobbyPreview, g = cv.getContext('2d');
+    if (!g) return;
+    var cw = cv.clientWidth, ch = cv.clientHeight;
+    if (!cw || !ch) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var tw = Math.round(cw * dpr), th = Math.round(ch * dpr);
+    if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 하늘 · 햇살
+    var sky = g.createLinearGradient(0, 0, 0, ch);
+    sky.addColorStop(0, '#6fc7c3'); sky.addColorStop(0.45, '#b5e3b2'); sky.addColorStop(0.50, '#79c987'); sky.addColorStop(0.53, '#3f9358'); sky.addColorStop(1, '#1c5734');
+    g.fillStyle = sky; g.fillRect(0, 0, cw, ch);
+    g.fillStyle = 'rgba(255,246,196,0.9)'; g.beginPath(); g.arc(cw * 0.85, ch * 0.2, ch * 0.13, 0, 6.283); g.fill();
+    g.fillStyle = 'rgba(255,246,196,0.22)'; g.beginPath(); g.arc(cw * 0.85, ch * 0.2, ch * 0.22, 0, 6.283); g.fill();
+    // 먼 언덕
+    g.fillStyle = 'rgba(46,120,80,0.55)';
+    g.beginPath(); g.moveTo(0, ch * 0.53); g.quadraticCurveTo(cw * 0.22, ch * 0.36, cw * 0.45, ch * 0.51); g.quadraticCurveTo(cw * 0.72, ch * 0.34, cw, ch * 0.5); g.lineTo(cw, ch * 0.56); g.lineTo(0, ch * 0.56); g.closePath(); g.fill();
+    // 나무 두 그루 (실루엣)
+    function tree(tx, sc, col) {
+      g.fillStyle = col;
+      g.fillRect(tx - 4 * sc, ch * 0.50 - 26 * sc, 8 * sc, 30 * sc);
+      g.beginPath(); g.arc(tx, ch * 0.50 - 32 * sc, 17 * sc, 0, 6.283); g.fill();
+      g.beginPath(); g.arc(tx - 13 * sc, ch * 0.50 - 24 * sc, 12 * sc, 0, 6.283); g.fill();
+      g.beginPath(); g.arc(tx + 13 * sc, ch * 0.50 - 24 * sc, 12 * sc, 0, 6.283); g.fill();
+    }
+    tree(cw * 0.09, 1.15, 'rgba(22,84,52,0.9)'); tree(cw * 0.93, 0.95, 'rgba(22,84,52,0.9)');
+    tree(cw * 0.2, 0.7, 'rgba(34,110,68,0.7)'); tree(cw * 0.8, 0.66, 'rgba(34,110,68,0.7)');
+    // 잔디 · 풀잎
+    g.fillStyle = 'rgba(255,255,255,0.09)';
+    for (var gi = 0; gi < 5; gi++) leafShape(g, cw * (0.12 + gi * 0.19), ch * (0.84 + (gi % 2) * 0.06), 9, -0.3 + gi * 0.2, 'rgba(160,235,160,0.35)');
+    // 나뭇가지 (위쪽 중앙)
+    var branchY = ch * 0.085;
+    g.strokeStyle = '#4a2c14'; g.lineWidth = 7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cw * 0.30, branchY); g.quadraticCurveTo(cw * 0.5, branchY - 4, cw * 0.70, branchY); g.stroke();
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(cw * 0.30, branchY); g.quadraticCurveTo(cw * 0.5, branchY - 4, cw * 0.70, branchY); g.stroke();
+    leafShape(g, cw * 0.30, branchY - 2, 11, -0.5, '#3fae5a'); leafShape(g, cw * 0.70, branchY - 2, 11, 0.5, '#3fae5a');
+    // 두 원숭이가 줄에 매달려 살랑살랑
+    var sk = MJ.skinById(State.skinId);
+    var swing = Math.sin(t * 1.7) * 0.085;
+    var swing2 = Math.sin(t * 1.7 + 0.9) * 0.085;
+    var mSize = Math.min(ch * 0.66, 118);
+    var cx = cw / 2;
+    var ropeLen = ch * 0.25;
+    var axL = cw * 0.40, axR = cw * 0.60;
+    var p1x = axL + Math.sin(swing) * ropeLen, p1y = branchY + Math.cos(swing) * ropeLen;
+    var p2x = axR + Math.sin(swing2) * ropeLen, p2y = branchY + Math.cos(swing2) * ropeLen;
+    // 매다는 줄 (두 가닥)
+    g.lineCap = 'round';
+    g.strokeStyle = '#3a2410'; g.lineWidth = 4.5;
+    g.beginPath(); g.moveTo(axL, branchY); g.lineTo(p1x, p1y - mSize * 0.32); g.moveTo(axR, branchY); g.lineTo(p2x, p2y - mSize * 0.32); g.stroke();
+    g.strokeStyle = '#d9a05b'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(axL, branchY); g.lineTo(p1x, p1y - mSize * 0.32); g.moveTo(axR, branchY); g.lineTo(p2x, p2y - mSize * 0.32); g.stroke();
+    // 탄성 고무줄 (두 원숭이를 잇는 처지는 호)
+    var sag = (mSize * 0.16) + Math.sin(t * 2.3) * 3;
+    g.strokeStyle = '#4a2c14'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(p1x, p1y + mSize * 0.06); g.quadraticCurveTo(cx, p1y + mSize * 0.30 + sag, p2x, p2y + mSize * 0.06); g.stroke();
+    g.strokeStyle = '#ff7a59'; g.lineWidth = 2.6;
+    g.beginPath(); g.moveTo(p1x, p1y + mSize * 0.06); g.quadraticCurveTo(cx, p1y + mSize * 0.30 + sag, p2x, p2y + mSize * 0.06); g.stroke();
+    // 원숭이 이미지 (P1 왼쪽 · P2 오른쪽)
+    var im1 = skinImgFor(sk.id, 0), im2 = skinImgFor(sk.id, 1);
+    function drawPrevMonkey(im, emoji, mx, my, ang, flip) {
+      g.save();
+      g.translate(mx, my);
+      g.rotate(ang);
+      if (im) {
+        g.imageSmoothingEnabled = true; try { g.imageSmoothingQuality = 'high'; } catch (e) {}
+        if (flip) { g.scale(-1, 1); }
+        g.drawImage(im, -mSize * 0.5, -mSize * 0.42, mSize, mSize);
+      } else {
+        g.font = Math.round(mSize * 0.55) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(emoji || '🐵', 0, -mSize * 0.1);
+      }
+      g.restore();
+    }
+    drawPrevMonkey(im1, '🐵', p1x - mSize * 0.10, p1y + mSize * 0.06, swing * 0.8, false);
+    drawPrevMonkey(im2, '🙈', p2x + mSize * 0.10, p2y + mSize * 0.06, swing2 * 0.8, true);
+    // 반짝이 · 떨어지는 잎
+    for (var si = 0; si < 3; si++) {
+      var ph = (t * 0.18 + si * 0.37) % 1;
+      leafShape(g, cw * (0.18 + si * 0.31) + Math.sin(t * 1.3 + si) * 12, ch * (0.1 + ph * 0.75), 5, t * 0.8 + si, si % 2 ? '#8fe08a' : '#ffd85a');
+    }
+    // 스킨 이름 배지 (이미지 하단)
+    g.font = '900 11px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    var label = 'P1 ' + sk.name + '  ·  P2 ' + sk.name;
+    var tw2 = g.measureText(label).width + 18;
+    g.fillStyle = 'rgba(10,28,18,0.55)'; rr(g, cx - tw2 / 2, ch - 24, tw2, 18, 9); g.fill();
+    g.fillStyle = '#fff3d0'; g.fillText(label, cx, ch - 15);
+  }
+
+  /* ---------- 월간 시즌 랭킹 (Supabase RPC + 로컬 폴백) ---------- */
+  var RANK = { open: false, mode: 'all', loading: false, rows: [], serverOk: null, serverCheckedAt: 0, seq: 0 };
+  var LOCAL_SCORES_KEY = 'mj_local_scores_v18';
+  function sbHeaders() { return { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }; }
+  function fetchWithTimeout(url, opts, ms) {
+    return new Promise(function (resolve, reject) {
+      var done = false, ctrl = null, timer = null;
+      opts = opts || {};
+      try { if (typeof AbortController !== 'undefined') { ctrl = new AbortController(); opts.signal = ctrl.signal; } } catch (e) {}
+      timer = setTimeout(function () {
+        if (done) return; done = true;
+        try { if (ctrl) ctrl.abort(); } catch (e) {}
+        reject(new Error('timeout'));
+      }, ms || 6000);
+      try {
+        fetch(url, opts).then(function (res) {
+          if (done) return; done = true; clearTimeout(timer); resolve(res);
+        }, function (err) { if (done) return; done = true; clearTimeout(timer); reject(err); });
+      } catch (err) { if (done) return; done = true; clearTimeout(timer); reject(err); }
+    });
+  }
+  /* v18: Supabase REST 요청은 백그라운드 Worker에서 보낸다.
+   *  - 랭킹 SQL이 아직 실행되지 않은 초기에는 테이블/함수가 없어 HTTP 404(PGRST205/PGRST202)가 돌아오는데,
+   *    메인 창의 fetch로 보내면 브라우저가 "Failed to load resource: 404" 콘솔 에러를 찍는다.
+   *  - Worker에서 보내면 응답 상태를 그대로 받아 조용히 로컬 기록으로 폴백하고, 페이지 콘솔은 깨끗하게 유지된다.
+   *    (SQL이 실행되면 같은 요청이 200으로 성공해 즉시 실시간 랭킹이 된다) */
+  var LB_WORKER_SRC = [
+    'self.onmessage = function (e) {',
+    '  var d = e.data || {};',
+    '  try {',
+    '    fetch(d.url, d.opts || {}).then(function (res) {',
+    '      return res.text().then(function (txt) { self.postMessage({ id: d.id, ok: res.ok, status: res.status, text: txt }); });',
+    '    }, function (err) { self.postMessage({ id: d.id, ok: false, status: 0, text: String((err && err.message) || err) }); });',
+    '  } catch (err) { self.postMessage({ id: d.id, ok: false, status: 0, text: String((err && err.message) || err) }); }',
+    '};'
+  ].join('\n');
+  var lbWorker = null, lbWorkerSeq = 0, lbPending = {};
+  function getLbWorker() {
+    if (lbWorker) return lbWorker;
+    try {
+      if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return null;
+      var blob = new Blob([LB_WORKER_SRC], { type: 'application/javascript' });
+      lbWorker = new Worker(URL.createObjectURL(blob));
+      lbWorker.onmessage = function (ev) {
+        var d = ev.data || {};
+        var cb = lbPending[d.id]; if (!cb) return;
+        delete lbPending[d.id];
+        cb({ ok: !!d.ok, status: d.status || 0, text: d.text || '' });
+      };
+      lbWorker.onerror = function () { lbWorker = null; };
+    } catch (e) { lbWorker = null; }
+    return lbWorker;
+  }
+  /* 통합 요청: Worker가 있으면 Worker로(콘솔 404 없음), 없으면 일반 fetch로 폴백 */
+  function lbRequest(url, opts, ms) {
+    return new Promise(function (resolve, reject) {
+      var w = getLbWorker();
+      if (!w) {
+        fetchWithTimeout(url, opts, ms).then(function (res) {
+          return res.text().then(function (txt) { resolve({ ok: res.ok, status: res.status, text: txt }); });
+        }, reject);
+        return;
+      }
+      var id = ++lbWorkerSeq, done = false;
+      var timer = setTimeout(function () {
+        if (done) return; done = true; delete lbPending[id]; reject(new Error('timeout'));
+      }, ms || 6000);
+      lbPending[id] = function (r) { if (done) return; done = true; clearTimeout(timer); resolve(r); };
+      try { w.postMessage({ id: id, url: url, opts: opts }); }
+      catch (err) { if (done) return; done = true; clearTimeout(timer); delete lbPending[id]; reject(err); }
+    });
+  }
+  function checkRankingServer(force) {
+    var now = Date.now();
+    if (!force && RANK.serverOk != null && now - RANK.serverCheckedAt < 30000) return Promise.resolve(RANK.serverOk);
+    return lbRequest(SB_URL + '/rest/v1/monkey_jump_scores?select=id&limit=1', { method: 'GET', headers: sbHeaders() }, 5000)
+      .then(function (r) {
+        RANK.serverOk = !!r.ok;
+        RANK.serverCheckedAt = Date.now();
+        return RANK.serverOk;
+      }, function () {
+        RANK.serverOk = false; RANK.serverCheckedAt = Date.now();
+        return false;
+      });
+  }
+  function loadLocalScores() {
+    try {
+      var raw = localStorage.getItem(LOCAL_SCORES_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Object.prototype.toString.call(arr) === '[object Array]' ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveLocalScore(rec) {
+    try {
+      var arr = loadLocalScores();
+      var found = null;
+      for (var i = 0; i < arr.length; i++) {
+        var r = arr[i];
+        if (r.season === rec.season && r.mode === rec.mode && String(r.nickname).toLowerCase() === String(rec.nickname).toLowerCase()) { found = r; break; }
+      }
+      if (found) {
+        if (rec.score >= found.score) {
+          found.score = rec.score; found.tier = rec.tier; found.bananas = rec.bananas; found.skin_id = rec.skin_id; found.updated_at = rec.updated_at;
+        }
+      } else arr.push(rec);
+      arr.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+      if (arr.length > 300) arr = arr.slice(0, 300);
+      localStorage.setItem(LOCAL_SCORES_KEY, JSON.stringify(arr));
+    } catch (e) {}
+  }
+  /* 서버 제출 — Supabase RPC submit_monkey_score. 실패(테이블 없음 포함)해도 조용히 로컬 기록만 남긴다 */
+  function submitScoreRecord(rec) {
+    saveLocalScore(rec);
+    lbRequest(SB_URL + '/rest/v1/rpc/submit_monkey_score', {
+      method: 'POST', headers: sbHeaders(),
+      body: JSON.stringify({ p_season: rec.season, p_mode: rec.mode, p_nickname: rec.nickname, p_skin_id: rec.skin_id, p_score: rec.score, p_tier: rec.tier, p_bananas: rec.bananas })
+    }, 6000).then(function (r) {
+      RANK.serverOk = !!r.ok; RANK.serverCheckedAt = Date.now();
+    }, function () {
+      RANK.serverOk = false; RANK.serverCheckedAt = Date.now();
+    });
+  }
+  /* 게임 오버 시 현재 시즌 랭킹에 자동 등록 (동일 닉네임·모드·시즌은 최고 점수만 갱신) */
+  function submitGameOverScore() {
+    if (State.scoreSubmitted || !world) return;
+    var mode = State.mode === 'solo' ? 'solo' : 'coop';
+    var nick = State.mode === 'solo' ? String(State.gameNick || '').trim() : String(net.nick || '').trim();
+    if (!nick) { if (elGoRank) elGoRank.textContent = '닉네임을 입력하면 시즌 랭킹에 기록돼요!'; return; }
+    var s = MJ.getStats(world);
+    if (s.score <= 0) return;
+    var rec = {
+      season: currentSeasonKey(), mode: mode, nickname: nick.slice(0, 10),
+      skin_id: monkeySkinId(State.localIndex), score: s.score, tier: s.tier || 1, bananas: s.bananas || 0,
+      updated_at: new Date().toISOString()
+    };
+    State.scoreSubmitted = true;
+    submitScoreRecord(rec);
+    State.gameOverRankMsg = '🏆 ' + MJ.seasonLabel(rec.season) + ' 랭킹에 등록했어요! (' + (mode === 'solo' ? '1인' : '2인 협동') + ' · ' + fmtNum(s.score) + '점)';
+    if (elGoRank) elGoRank.textContent = State.gameOverRankMsg;
+  }
+  function myNickNow() {
+    var n = (elNick && elNick.value ? elNick.value : '').trim();
+    if (State.mode === 'online' && net.nick) n = net.nick;
+    return n.slice(0, 10);
+  }
+  function rankSkin(skinId) { return MJ.skinById(skinId); }
+  function renderRankRows(rows, serverAvail) {
+    RANK.rows = rows || [];
+    if (!elRankList) return;
+    var myNick = myNickNow().toLowerCase();
+    if (!RANK.rows.length) {
+      elRankList.innerHTML = '<div class="rank-empty"><b>🐒</b>' + MJ.seasonLabel(currentSeasonKey()) + '의 첫 기록을 남겨 보세요!<br>닉네임을 입력하고 게임 오버하면 자동으로 등록됩니다.</div>';
+    } else {
+      var html = '';
+      var medals = ['🥇', '🥈', '🥉'];
+      for (var i = 0; i < RANK.rows.length; i++) {
+        var r = RANK.rows[i] || {};
+        var sk = rankSkin(r.skin_id);
+        var nm = String(r.nickname || '플레이어');
+        var isMe = myNick && nm.toLowerCase() === myNick;
+        var topCls = i === 0 ? ' top1' : (i === 1 ? ' top2' : (i === 2 ? ' top3' : ''));
+        html += '<div class="rank-row' + topCls + (isMe ? ' me' : '') + '" data-rank="' + (i + 1) + '" data-nick="' + nm.replace(/"/g, '&quot;') + '">' +
+          '<div class="rank-no' + (i < 3 ? ' medal' : '') + '">' + (i < 3 ? medals[i] : (i + 1)) + '</div>' +
+          '<div class="rank-ava"><img src="' + SKIN_IMG_SRC[sk.id][0] + '" alt="" draggable="false"></div>' +
+          '<div class="rank-who"><b>' + nm.replace(/</g, '&lt;') + (isMe ? ' · 나' : '') + '</b><small>' + sk.emoji + ' ' + sk.name + ' · ' + (r.mode === 'solo' ? '1인' : '2인 협동') + '</small></div>' +
+          '<div class="rank-pts"><b>' + fmtNum(r.score) + '점</b><small>Lv.' + (r.tier || 1) + '</small></div>' +
+          '</div>';
+      }
+      elRankList.innerHTML = html;
+    }
+    updateRankMe();
+  }
+  function updateRankMe() {
+    if (!elRankMe) return;
+    var season = currentSeasonKey(), mode = RANK.mode;
+    var nick = myNickNow();
+    if (!nick) { elRankMe.innerHTML = '닉네임을 입력하면 내 최고 기록이 여기에 표시돼요.'; return; }
+    var best = null;
+    var src = loadLocalScores();
+    // 서버 목록(RANK.rows)과 로컬 기록 중 가장 높은 내 점수
+    var pool = src.concat(RANK.rows || []);
+    for (var i = 0; i < pool.length; i++) {
+      var r = pool[i];
+      if (!r || r.season !== season) continue;
+      if (mode !== 'all' && r.mode !== mode) continue;
+      if (String(r.nickname || '').toLowerCase() !== nick.toLowerCase()) continue;
+      if (!best || (r.score || 0) > (best.score || 0)) best = r;
+    }
+    if (best) elRankMe.innerHTML = '내 최고 기록 <b>' + fmtNum(best.score) + '점</b> · Lv.' + (best.tier || 1) + ' <span>(' + nick + ')</span>';
+    else elRankMe.innerHTML = '아직 이번 시즌 기록이 없어요 — <b>' + nick + '</b> 님의 첫 기록을 남겨 보세요!';
+  }
+  function showLocalRanking(season, mode, seq) {
+    if (seq !== RANK.seq) return;
+    var rows = [];
+    var arr = loadLocalScores();
+    for (var i = 0; i < arr.length; i++) {
+      var r = arr[i];
+      if (!r || r.season !== season) continue;
+      if (mode !== 'all' && r.mode !== mode) continue;
+      rows.push(r);
+    }
+    rows.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+    RANK.loading = false;
+    renderRankRows(rows.slice(0, 50), false);
+    if (elRankStatus) {
+      elRankStatus.className = 'rank-status';
+      elRankStatus.textContent = '⏳ 서버 랭킹 동기화 대기 중 — 이 기기에 저장된 기록을 보여드려요. (Supabase 랭킹 SQL이 실행되면 모두의 순위가 실시간으로 표시됩니다)';
+    }
+  }
+  function loadRanking(mode) {
+    var season = currentSeasonKey();
+    var seq = ++RANK.seq;
+    RANK.loading = true;
+    if (elRankList) elRankList.innerHTML = '<div class="rank-empty"><b>⏳</b>이번 달 랭킹을 불러오는 중…</div>';
+    if (elRankStatus) { elRankStatus.className = 'rank-status'; elRankStatus.textContent = ''; }
+    updateRankMe();
+    checkRankingServer().then(function (ok) {
+      if (seq !== RANK.seq) return;
+      if (!ok) { showLocalRanking(season, mode, seq); return; }
+      lbRequest(SB_URL + '/rest/v1/rpc/get_monkey_leaderboard', {
+        method: 'POST', headers: sbHeaders(),
+        body: JSON.stringify({ p_season: season, p_mode: mode === 'all' ? null : mode, p_limit: 50 })
+      }, 6000).then(function (r) {
+        if (!r.ok) throw new Error('rpc');
+        var data = [];
+        try { data = JSON.parse(r.text); } catch (e) { data = []; }
+        if (seq !== RANK.seq) return;
+        RANK.loading = false;
+        renderRankRows(Object.prototype.toString.call(data) === '[object Array]' ? data : [], true);
+        if (elRankStatus) {
+          elRankStatus.className = 'rank-status ok';
+          elRankStatus.textContent = '🌐 실시간 월간 랭킹 · ' + MJ.seasonLabel(season) + ' · 매월 1일 00:00(KST) 새 시즌 시작';
+        }
+      }).catch(function () {
+        RANK.serverOk = false; RANK.serverCheckedAt = Date.now();
+        showLocalRanking(season, mode, seq);
+      });
+    });
+  }
+  function openRankModal(mode) {
+    Audio.init(); Audio.click();
+    if (!elRankModal) return;
+    RANK.open = true;
+    elRankModal.classList.remove('hidden');
+    updateLobbySeason();
+    setRankTab(mode || RANK.mode);
+  }
+  function closeRankModal() { RANK.open = false; if (elRankModal) elRankModal.classList.add('hidden'); }
+  function setRankTab(mode) {
+    RANK.mode = MJ.normMode(mode) || 'all';
+    var tabs = document.querySelectorAll('.rank-tab');
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('active', tabs[i].getAttribute('data-mode') === RANK.mode);
+    loadRanking(RANK.mode);
+  }
+
+  /* ======================================================================
    *  게임 흐름
    * ==================================================================== */
   function getNick(required) {
@@ -2453,6 +2965,9 @@
     State.screen = 'game';
     State.resultShown = false;
     State.gameOverShown = false;
+    State.scoreSubmitted = false;
+    State.gameOverRankMsg = '';
+    if (elGoRank) elGoRank.textContent = '';
     State.hpShown = null;
     State.heartHealUntil = 0;
     State.acc = 0;
@@ -2482,8 +2997,12 @@
     Audio.init(); Audio.click();
     leaveNet(true);
     State.mode = 'solo'; State.localIndex = 0;
+    var rawNick = (elNick.value || '').trim().slice(0, 10);
+    State.gameNick = rawNick;                    // v18: 게임 오버 시 시즌 랭킹 자동 등록용 (빈 값이면 미등록)
     var nick = getNick(false);
-    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2', seed: ((Math.random() * 0xFFFFFFFF) >>> 0) });
+    try { localStorage.setItem('mj_skin_v18', State.skinId); } catch (e) {}
+    // v18: 선택한 스킨을 P1(황금)·P2(코코아) 모두에게 적용
+    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2', seed: ((Math.random() * 0xFFFFFFFF) >>> 0), skin0: State.skinId, skin1: State.skinId });
     enterGame();
     // v11: 게임 시작 시 상단 가이드 토스트 없음 — 도움말은 ? 버튼을 눌렀을 때만
   }
@@ -2491,7 +3010,9 @@
   function goHome() {
     leaveNet();
     world = null; State.mode = null; State.screen = 'lobby';
-    State.resultShown = false; State.gameOverShown = false; State.hpShown = null; State.heartHealUntil = 0;
+    State.resultShown = false; State.gameOverShown = false; State.scoreSubmitted = false; State.gameOverRankMsg = '';
+    if (elGoRank) elGoRank.textContent = '';
+    State.hpShown = null; State.heartHealUntil = 0;
     State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
     State.soloOwner = -1; State.soloDown = false;
     State.eoiBubbles.length = 0;
@@ -2509,6 +3030,7 @@
     particles.length = 0; floatTexts.length = 0;
     lobbyMsg('');
     if (net.findTimer) { clearTimeout(net.findTimer); net.findTimer = null; }
+    updateLobbyUI();
   }
 
   function showStageBanner(text, sub, life, key) {
@@ -2616,6 +3138,9 @@
     if (elGameOver) elGameOver.classList.remove('hidden');
     Audio.gameOver();
     State.camShake = Math.max(State.camShake, 14);
+    // v18: 게임 오버 → 닉네임이 있으면 현재 시즌 랭킹에 자동 등록 (동일 닉네임·모드·시즌은 최고 점수 갱신)
+    submitGameOverScore();
+    updateLobbyUI();
   }
 
   function doRetry(startStage) {
@@ -2629,6 +3154,7 @@
       State.squash = [0, 0]; State.wasGround = [true, true];
       State.stageBanner = null; State.tierBadge = null; State.lastTierShown = 1;
       State.screen = 'game'; State.resultShown = false; State.gameOverShown = false;
+      State.scoreSubmitted = false; State.gameOverRankMsg = ''; if (elGoRank) elGoRank.textContent = '';
       State.hpShown = null; State.heartHealUntil = 0;
       State.mushAnim = {}; State.crumbleSoundAt = {};
       State.lastTime = performance.now();
@@ -2651,6 +3177,7 @@
     State.squash = [0, 0]; State.wasGround = [true, true];
     State.stageBanner = null; State.tierBadge = null; State.lastTierShown = 1;
     State.screen = 'game'; State.resultShown = false; State.gameOverShown = false;
+    State.scoreSubmitted = false; State.gameOverRankMsg = ''; if (elGoRank) elGoRank.textContent = '';
     State.hpShown = null; State.heartHealUntil = 0;
     State.mushAnim = {}; State.crumbleSoundAt = {};
     State.lastTime = performance.now();
@@ -2949,7 +3476,7 @@
   function sendSnapshotNow() { if (world && net.role === 'host') send('world', MJ.makeSnapshot(world)); }
   function sendStart() {
     if (!world) return;
-    send('start', { hostNick: world.monkeys[0].name, guestNick: world.monkeys[1].name, at: Date.now(), seed: world.seed != null ? world.seed : net.seed });
+    send('start', { hostNick: world.monkeys[0].name, guestNick: world.monkeys[1].name, at: Date.now(), seed: world.seed != null ? world.seed : net.seed, hostSkin: world.monkeys[0].skinId || 'explorer', guestSkin: world.monkeys[1].skinId || 'explorer' });
   }
   function sendLocalState() {
     if (!world) return;
@@ -2958,7 +3485,8 @@
       i: State.localIndex, x: +m.x.toFixed(1), y: +m.y.toFixed(1),
       vx: Math.round(m.vx), vy: Math.round(m.vy), f: m.facing,
       g: m.onGround ? 1 : 0, h: m.hanging ? 1 : 0, sq: m.jumpSeq, n: net.nick,
-      p: m.propelling ? 1 : 0, ht: Math.round((m.holdTime || 0) * 100)
+      p: m.propelling ? 1 : 0, ht: Math.round((m.holdTime || 0) * 100),
+      sk: MJ.skinById(m.skinId || State.skinId).id   // v18: 내가 고른 스킨을 상대 화면에도 보여준다
     });
   }
 
@@ -2998,7 +3526,7 @@
     net.channel.subscribe(function (status) {
       if (status === 'SUBSCRIBED') {
         net.connected = true;
-        try { net.channel.track({ id: net.myId, nick: net.nick, role: 'host', at: Date.now(), seed: net.seed }); } catch (e) {}
+        try { net.channel.track({ id: net.myId, nick: net.nick, role: 'host', at: Date.now(), seed: net.seed, skin: MJ.skinById(State.skinId).id }); } catch (e) {}
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
         if (State.screen === 'waiting') {
           elWaiting.classList.add('hidden'); elLobby.classList.remove('hidden'); State.screen = 'lobby';
@@ -3032,8 +3560,8 @@
     net.channel.subscribe(function (status) {
       if (status === 'SUBSCRIBED') {
         net.connected = true;
-        try { net.channel.track({ id: net.myId, nick: net.nick, role: 'guest', at: Date.now() }); } catch (e) {}
-        send('hello', { id: net.myId, nick: net.nick });
+        try { net.channel.track({ id: net.myId, nick: net.nick, role: 'guest', at: Date.now(), skin: MJ.skinById(State.skinId).id }); } catch (e) {}
+        send('hello', { id: net.myId, nick: net.nick, skin: MJ.skinById(State.skinId).id });
         net.findTimer = setTimeout(function () {
           net.findTimer = null;
           if (net.role === 'guest' && !net.started && State.screen === 'lobby') {
@@ -3071,7 +3599,7 @@
         if (!net.started) startOnlineMatch();
         else if (State.screen === 'game' && prevId !== net.peer.id) { sendStart(); sendSnapshotNow(); }
       } else if (net.role === 'guest') {
-        if (!net.started) send('hello', { id: net.myId, nick: net.nick });
+        if (!net.started) send('hello', { id: net.myId, nick: net.nick, skin: MJ.skinById(State.skinId).id });
       }
     } else if (net.peer) {
       net.peer = null;
@@ -3083,8 +3611,10 @@
     if (net.role !== 'host' || net.started) return;
     net.started = true;
     var guestNick = (net.peer && net.peer.nick) || '친구';
+    var guestSkin = MJ.skinById((net.peer && net.peer.skin) || 'explorer').id;
     State.mode = 'online'; State.localIndex = 0;
-    world = MJ.createWorld({ mode: 'host', localIndex: 0, name0: net.nick, name1: guestNick, seed: net.seed });
+    // v18: 호스트 스킨은 내가 고른 스킨, 게스트 스킨은 hello/presence로 받은 상대 스킨
+    world = MJ.createWorld({ mode: 'host', localIndex: 0, name0: net.nick, name1: guestNick, seed: net.seed, skin0: State.skinId, skin1: guestSkin });
     net.remote = null;
     enterGame();
     sendStart();
@@ -3095,8 +3625,11 @@
   function onHello(p) {
     if (net.role !== 'host') return;
     if (p && p.id && (!net.peer || net.peer.id !== p.id)) {
-      net.peer = { id: p.id, nick: p.nick || (net.peer && net.peer.nick) || '친구', role: 'guest', seed: p.seed };
+      net.peer = { id: p.id, nick: p.nick || (net.peer && net.peer.nick) || '친구', role: 'guest', seed: p.seed, skin: MJ.skinById(p.skin || (net.peer && net.peer.skin) || 'explorer').id };
+    } else if (p && net.peer && p.skin) {
+      net.peer.skin = MJ.skinById(p.skin).id;
     }
+    if (p && p.skin && world) world.monkeys[1].skinId = MJ.skinById(p.skin).id;   // v18: 게스트 스킨 동기화
     if (!net.started) { startOnlineMatch(); return; }
     if (p && p.nick && world) {
       world.monkeys[1].name = p.nick;
@@ -3114,7 +3647,9 @@
     var guestNick = net.nick || p.guestNick || '게스트';
     State.mode = 'online'; State.localIndex = 1;
     var seedIn = (typeof p.seed === 'number' && isFinite(p.seed)) ? (p.seed >>> 0) : ((net.peer && typeof net.peer.seed === 'number') ? (net.peer.seed >>> 0) : 0);
-    world = MJ.createWorld({ mode: 'guest', localIndex: 1, name0: hostNick, name1: guestNick, seed: seedIn });
+    // v18: 호스트 스킨은 start 메시지(또는 presence)에서, 내 스킨은 내가 고른 스킨
+    var hostSkin = MJ.skinById(p.hostSkin || (net.peer && net.peer.skin) || 'explorer').id;
+    world = MJ.createWorld({ mode: 'guest', localIndex: 1, name0: hostNick, name1: guestNick, seed: seedIn, skin0: hostSkin, skin1: State.skinId });
     net.remote = null;
     lobbyMsg('');
     enterGame();
@@ -3136,6 +3671,8 @@
     var rm = world.monkeys[1 - State.localIndex];
     rm.propelling = r.propelling;
     rm.holdTime = r.holdTime;
+    // v18: 상대 스킨 동기화 (상대 화면에도 내가 고른 스킨이 보인다)
+    if (p.sk && MJ.skinById(p.sk).id === p.sk) rm.skinId = p.sk;
     if (p.n && net.role === 'host' && p.n !== world.monkeys[1].name) { world.monkeys[1].name = p.n; }
     if (p.n && net.role === 'guest' && p.n !== world.monkeys[0].name) { world.monkeys[0].name = p.n; }
     r.lastSeen = performance.now();
@@ -3289,6 +3826,10 @@
   }
 
   window.addEventListener('keydown', function (e) {
+    if (e.code === 'Escape') {
+      if (elSkinModal && !elSkinModal.classList.contains('hidden')) { closeSkinModal(); return; }
+      if (elRankModal && !elRankModal.classList.contains('hidden')) { closeRankModal(); return; }
+    }
     var tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' && State.screen !== 'game') {
       if (e.code === 'Enter') {
@@ -3365,6 +3906,22 @@
   $('btn-practice').addEventListener('click', startSolo);
   $('btn-create').addEventListener('click', createRoom);
   $('btn-join').addEventListener('click', function () { joinRoom(); });
+  // v18: 스킨 선택 · 시즌 랭킹 모달
+  if (elBtnSkins) elBtnSkins.addEventListener('click', openSkinModal);
+  if ($('btn-skin-close')) $('btn-skin-close').addEventListener('click', function () { Audio.click(); closeSkinModal(); });
+  if (elBtnRanking) elBtnRanking.addEventListener('click', function () { openRankModal('all'); });
+  if ($('btn-rank-close')) $('btn-rank-close').addEventListener('click', function () { Audio.click(); closeRankModal(); });
+  if (elBtnGoRank) elBtnGoRank.addEventListener('click', function () { openRankModal('all'); });
+  if (elSkinModal) elSkinModal.addEventListener('click', function (e) { if (e.target === elSkinModal) closeSkinModal(); });
+  if (elRankModal) elRankModal.addEventListener('click', function (e) { if (e.target === elRankModal) closeRankModal(); });
+  (function () {
+    var tabs = document.querySelectorAll('.rank-tab');
+    for (var ti = 0; ti < tabs.length; ti++) {
+      (function (tb) {
+        tb.addEventListener('click', function () { Audio.click(); setRankTab(tb.getAttribute('data-mode')); });
+      })(tabs[ti]);
+    }
+  })();
   elJoinCode.addEventListener('input', function () { elJoinCode.value = elJoinCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
   $('btn-cancel-wait').addEventListener('click', goHome);
   elCopy.addEventListener('click', function () {
@@ -3521,6 +4078,7 @@
       lobbyCam.x = (t * 42) % Math.max(1, STAGES[0].width - view.w);
       lobbyCam.y = camYForAnchor(GROUND_REF);
       drawScene(lobbyCam, t, true);
+      drawLobbyPreview(t);   // v18: 로비 스킨 라이브 프리뷰
       return;
     }
     // v9: 카메라 흔들림은 가로 방향으로만 — 세로(Y)는 어떤 경우에도 출렁이지 않는다
@@ -3573,6 +4131,8 @@
       if (isFinite(bs) && bs > 0) { State.bestScore = bs; State.bestSaved = bs; }
       updateMuteIcon();
     } catch (e) {}
+    loadSkinState();     // v18: 저장된 장착 스킨 복원 (해금 안 됐으면 기본 탐험가)
+    updateLobbyUI();     // v18: 시즌 배지(D-xx) · 내 최고 기록 · 스킨 태그
     try {
       var q = new URLSearchParams(location.search);
       var room = (q.get('room') || '').trim().toUpperCase();
@@ -3603,7 +4163,21 @@
     get spriteSize() { return (SPRITES && SPRITES[0] && SPRITES[0].idle) ? { w: SPRITES[0].idle.width, h: SPRITES[0].idle.height } : null; },
     get spriteRes() { return CHIP_RES; },
     get chipScale() { return CHIP_SCALE; },
-    get monkeyImgOk() { return MONKEY_IMG_OK.slice(); },
+    get monkeyImgOk() { return SKIN_IMG_OK['explorer'] ? SKIN_IMG_OK['explorer'].slice() : MONKEY_IMG_OK.slice(); },
+    get skinImgsOk() { var o = {}; for (var k in SKIN_IMG_OK) o[k] = SKIN_IMG_OK[k].slice(); return o; },
+    get skinId() { return State.skinId; },
+    get rank() { return RANK; },
+    get lobbyPreview() { return elLobbyPreview ? { w: elLobbyPreview.width, h: elLobbyPreview.height } : null; },
+    equipSkin: equipSkin,
+    openSkinModal: openSkinModal,
+    closeSkinModal: closeSkinModal,
+    openRankModal: openRankModal,
+    closeRankModal: closeRankModal,
+    setRankTab: setRankTab,
+    loadRanking: loadRanking,
+    submitGameOverScore: submitGameOverScore,
+    updateLobbyUI: updateLobbyUI,
+    monkeySkinId: monkeySkinId,
     get monkeyImgSize() { return IMG_SPR; },
     get eoiAudio() { return eoiAudio; },
     get eoiAudioReady() { return eoiAudioReady; },

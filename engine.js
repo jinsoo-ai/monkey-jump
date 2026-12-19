@@ -1,5 +1,14 @@
 /* =========================================================================
- *  🐒 몽키 점프 v16 — 게임 엔진 (25,200px 대장정 · 사라지는 발판 · 점프 버섯 · 윗길/아랫길 분기 · 홀드 점프 · 고무줄 탄성 물리 · 하트 3개 생명력)
+ *  🐒 몽키 점프 v18 — 게임 엔진 (v17 무한 스테이지 위에 단방향 구출 물리 · 스킨 해금 로직 · 월간 시즌 키)
+ *
+ *  v18 핵심
+ *   - 단방향 구출 물리: 한쪽이 매달린(hanging=true) 동안 구출자(위, hanging=false)는 매달린 파트너의
+ *     무게·로프 장력·줄 위치 보정·탄성 반동을 전혀 받지 않는다. 줄은 매달린 쪽만 앵커 쪽으로 끌어당기고
+ *     (구출), 구출자의 점프·이동·착지 궤적은 파트너가 매달리지 않은 자유 점프와 완전히 같다.
+ *   - 스킨 5종(탐험가·해적 캡틴·닌자·우주비행사·황금 왕관)과 점수 해금 로직, KST 월간 시즌 키(YYYY-MM) 계산을
+ *     DOM 비의존 순수 함수로 제공한다(브라우저와 QuickJS 테스트가 함께 사용).
+ *
+ *  v16 핵심 — 25,200px 대장정 (사라지는 발판 · 점프 버섯 · 윗길/아랫길 분기 · 홀드 점프 · 고무줄 탄성 물리 · 하트 3개 생명력)
  *  DOM 비의존 순수 로직. 브라우저와 헤드리스 테스트(QuickJS)에서 함께 쓴다.
  *
  *  v16 핵심 — "더 심플하고 재미있고 더 길게"
@@ -113,7 +122,8 @@
     HANG_K: 40,               // 매달림 장력 (강한 고무줄)
     HANG_K2: 0.03,
     HANG_DAMP: 2.6,
-    HANG_ANCHOR_FACTOR: 0.08, // 위 원숭이(앵커)가 받는 반동 비율
+    HANG_ANCHOR_FACTOR: 0,    // v18: 구출자(앵커)가 받는 반동 비율 = 0 (단방향 구출 물리 — 예전 0.08)
+    HANG_RESCUER_FREE: true,  // v18: 매달린 파트너의 무게·장력·줄 반동이 구출자에게 전혀 전달되지 않는다
     HANG_SNAP: 500,           // v17: 위 원숭이가 점프할 때 매달린 쪽이 받는 탄성 튕김(슬링샷 구출 — 더 높이·멀리)
     HANG_FORWARD_SHARE: 0.46, // v17: 구출 점프 때 매달린 원숭이가 앞쪽으로 받는 전진 속도 비율
     /* ── v17: 줄 당겨 던지기(슬링샷 탄성) ─────────────────────── */
@@ -1054,9 +1064,10 @@
   /* ---------------------------------------------------------------------
    *  월드 생성 / 리셋
    * ------------------------------------------------------------------- */
-  function createMonkey(i, name) {
+  function createMonkey(i, name, skinId) {
     return {
       idx: i, name: name || ('P' + (i + 1)),
+      skinId: skinById(skinId).id,   // v18: 오리지널 캐릭터 스킨 id (기본 explorer)
       x: 0, y: 0, vx: 0, vy: 0,
       halfW: CFG.HALF_W, halfH: CFG.HALF_H,
       onGround: false, standingPlat: -1,
@@ -1105,7 +1116,7 @@
       maxX: CFG.START_X,
       tier: 1, tierShown: 1,
       slingGrace: 0,
-      monkeys: [createMonkey(0, opts.name0), createMonkey(1, opts.name1)],
+      monkeys: [createMonkey(0, opts.name0, opts.skin0), createMonkey(1, opts.name1, opts.skin1)],
       events: [],
       ai: createAI(),
       rope: { dist: 0, stretchPx: 0, ratio: 0, pct: 0, taut: false, tautT: 0, tension: 0, hanging: false },
@@ -1311,6 +1322,12 @@
           cp.crumble.breakAt = ce[2] || 0;
           cp.crumble.reviveAt = ce[3] || 0;
         }
+      }
+    }
+    // v18: 호스트 권위 스킨 동기화 — 상대 화면에도 상대가 고른 스킨이 보인다
+    if (snap.sk && snap.sk.length === 2) {
+      for (var ski = 0; ski < 2; ski++) {
+        if (world.monkeys[ski].kinematic) world.monkeys[ski].skinId = skinById(snap.sk[ski]).id;
       }
     }
     // v15: 호스트 권위 생명력·게임오버·감소 속도 동기화
@@ -1742,7 +1759,9 @@
       var sgn = i === 0 ? 1 : -1;
       var ax = f * ux * sgn, ay = f * uy * sgn;
       if (anyHang) {
-        if (!m.hanging) { ax *= CFG.HANG_ANCHOR_FACTOR; ay *= CFG.HANG_ANCHOR_FACTOR; }
+        // v18: 단방향 구출 물리 — 매달린 쪽만 줄에 끌려오고, 구출자(위, hanging=false)는
+        //      매달린 파트너의 무게·장력·줄 당김을 전혀 받지 않는다 (아래·뒤로 끌려가거나 점프가 방해받지 않음)
+        if (!m.hanging) continue;
         if (m.onGround) { ax = 0; if (ay > 0) ay = 0; }
         m.vx += ax * dt; m.vy += ay * dt;
         continue;
@@ -1784,9 +1803,10 @@
     var wa, wb;
     var leadIdx = a.x >= b.x ? 0 : 1;
     if (anyHang) {
-      // v6: 매달린 파트너를 끌어올릴 때는 점프한 쪽(앵커)이 덜 끌려가도록 무게를 낮춘다 (구출이 막히지 않게)
-      wa = a.kinematic ? 0 : (a.hanging ? 1 : (a.onGround ? 0 : (anyHang ? 0.25 : 1)));
-      wb = b.kinematic ? 0 : (b.hanging ? 1 : (b.onGround ? 0 : (anyHang ? 0.25 : 1)));
+      // v18: 단방향 구출 — 줄이 최대로 늘어나면 매달린 원숭이만 앵커 쪽으로 끌려오고(구출),
+      //      구출자(앵커)는 위치 보정 0 (파트너 때문에 뒤로·아래로 끌려가지 않는다)
+      wa = (!a.kinematic && a.hanging) ? 1 : 0;
+      wb = (!b.kinematic && b.hanging) ? 1 : 0;
     } else {
       // v17 슬링샷: 줄 끝까지 팽팽해지면 뒤처진 원숭이가 앞선 주자 쪽으로 끌려 날아간다.
       //  - 뒤처진 쪽이 서 있으면 그대로 낚아채 올리고(onGround=false), 앞선 주자는 거의 안 당겨진다.
@@ -1821,10 +1841,11 @@
     var rv = rvx * ux + rvy * uy;
     if (rv > 0) {
       var j = rv * (anyHang ? CFG.ROPE_BOUNCE : CFG.SLING_BOUNCE);
+      // v18: 매달림 상태에서는 구출자 가중치가 0이라 반동도 매달린 쪽에만 전달된다 (waK/wbK=1)
       var leadShare = anyHang ? 1 : CFG.SLING_LEAD_REACT;
       // 앞선 원숭이의 몫은 LEAD_REACT로 줄인다 (뒤처진 쪽에 더 많이 전달)
-      var waK = (leadIdx === 0) ? leadShare : 1;
-      var wbK = (leadIdx === 1) ? leadShare : 1;
+      var waK = anyHang ? 1 : ((leadIdx === 0) ? leadShare : 1);
+      var wbK = anyHang ? 1 : ((leadIdx === 1) ? leadShare : 1);
       a.vx += ux * j * wa * waK; a.vy += uy * j * wa * waK;
       b.vx -= ux * j * wb * wbK; b.vy -= uy * j * wb * wbK;
       // 안전 상한
@@ -2369,7 +2390,8 @@
         var sgn = i === 0 ? 1 : -1;
         var ax = f * ux * sgn, ay = f * uy * sgn;
         if (anyHang) {
-          if (!m.hanging) { ax *= CFG.HANG_ANCHOR_FACTOR; ay *= CFG.HANG_ANCHOR_FACTOR; }
+          // v18: 단방향 구출 물리 (step·applyRopeSpring과 동일) — 구출자는 파트너의 장력·무게를 받지 않는다
+          if (!m.hanging) continue;
           if (m.onGround) { if (ay > 0) ay = 0; ax = 0; }
           m.vx += ax * dt; m.vy += ay * dt;
           continue;
@@ -2399,8 +2421,8 @@
       var excess = d - maxLen;
       var wa, wb;
       if (anyHang) {
-        wa = a.onGround ? 0 : 0.25; wb = b.onGround ? 0 : 0.25;
-        if (a.hanging) wa = 1; if (b.hanging) wb = 1;
+        // v18: 단방향 구출 — 매달린 쪽이 초과분을 전부 가져간다 (구출자 위치 보정 0)
+        wa = a.hanging ? 1 : 0; wb = b.hanging ? 1 : 0;
       } else {
         if (leadIdx === 0) {
           wa = 1 - CFG.SLING_FOLLOW_CARRY; wb = CFG.SLING_FOLLOW_CARRY;
@@ -2427,8 +2449,8 @@
         if (rv2 > 0) {
           var j = rv2 * (anyHang ? CFG.ROPE_BOUNCE : CFG.SLING_BOUNCE);
           var leadShare = anyHang ? 1 : CFG.SLING_LEAD_REACT;
-          var waK = (leadIdx === 0) ? leadShare : 1;
-          var wbK = (leadIdx === 1) ? leadShare : 1;
+          var waK = anyHang ? 1 : ((leadIdx === 0) ? leadShare : 1);
+          var wbK = anyHang ? 1 : ((leadIdx === 1) ? leadShare : 1);
           a.vx += ux2 * j * wa * waK; a.vy += uy2 * j * wa * waK;
           b.vx -= ux2 * j * wb * wbK; b.vy -= uy2 * j * wb * wbK;
           if (a.vx > CFG.SLING_MAX_V) a.vx = CFG.SLING_MAX_V;
@@ -2656,6 +2678,7 @@
       tr: world.tier || 1,            // v17: 현재 난이도 구간
       bc: world.bananasCollected || 0, // v17: 모은 바나나 누적 수
       cr: crumbleSnapshot(world),     // v16: 사라지는 발판 상태 [[id, 1=shake|2=gone|3=revive, breakAt, reviveAt], ...]
+      sk: [skinById(world.monkeys[0].skinId).id, skinById(world.monkeys[1].skinId).id],   // v18: 플레이어별 장착 스킨 동기화
       authoritative: true             // v13: 호스트 권위 스냅샷(같은 jumpCount에서도 lastJumper(구출 후 턴 포함)를 반영)
     };
   }
@@ -2717,6 +2740,110 @@
     return 0;
   }
 
+  /* ---------------------------------------------------------------------
+   *  v18: 스킨(오리지널 캐릭터) · 점수 해금 · 월간 시즌 (DOM 비의존 순수 로직)
+   *   - 기본 스킨 '탐험가'는 0점부터 사용 가능, 나머지는 최고 거리 점수(score)로 해금한다.
+   *   - 시즌은 KST(UTC+9) 기준 한 달 단위 'YYYY-MM'. 매월 1일 00:00 KST에 자동으로 새 시즌이 시작된다.
+   * ------------------------------------------------------------------- */
+  var SKINS = [
+    { id: 'explorer', name: '탐험가', emoji: '🧭', unlock: 0, tagline: '고글과 스카프를 멘 정글 탐험가', desc: 'P1 황금 카라멜 + 빨간 스카프 · P2 코코아 + 파란 스카프' },
+    { id: 'pirate', name: '해적 캡틴', emoji: '🏴‍☠️', unlock: 500, tagline: '해적 모자와 안대를 쓴 카리브해의 원숭이 선장', desc: '500점 달성 시 해금' },
+    { id: 'ninja', name: '닌자', emoji: '🥷', unlock: 1500, tagline: '머리띠와 복면을 쓴 그림자 원숭이', desc: '1,500점 달성 시 해금' },
+    { id: 'astro', name: '우주비행사', emoji: '🚀', unlock: 3000, tagline: '투명 우주 헬멧과 별빛 슈트를 입은 우주 원숭이', desc: '3,000점 달성 시 해금' },
+    { id: 'royal', name: '황금 왕관', emoji: '👑', unlock: 5000, tagline: '황금 왕관과 망토를 두른 정글의 왕', desc: '5,000점 달성 시 해금' }
+  ];
+  function skinById(id) {
+    for (var si = 0; si < SKINS.length; si++) if (SKINS[si].id === id) return SKINS[si];
+    return SKINS[0];
+  }
+  function skinIndex(id) {
+    for (var si2 = 0; si2 < SKINS.length; si2++) if (SKINS[si2].id === id) return si2;
+    return 0;
+  }
+  function skinUnlocked(id, bestScore) {
+    return (Number(bestScore) || 0) >= skinById(id).unlock;
+  }
+  function unlockedSkins(bestScore) {
+    var out = [];
+    for (var ui = 0; ui < SKINS.length; ui++) if ((Number(bestScore) || 0) >= SKINS[ui].unlock) out.push(SKINS[ui].id);
+    return out;
+  }
+  /* 다음에 해금할 스킨(아직 잠긴 첫 스킨). 모두 해금했으면 null */
+  function nextLockedSkin(bestScore) {
+    var bs = Number(bestScore) || 0;
+    for (var ni = 0; ni < SKINS.length; ni++) if (bs < SKINS[ni].unlock) return SKINS[ni];
+    return null;
+  }
+  /* 이번 판에서 새로 해금된 스킨들 — 최고 점수가 prevBest → nextBest로 넘어가는 구간에 걸린 스킨 */
+  function newlyUnlockedSkins(prevBest, nextBest) {
+    var out = [];
+    var a = Number(prevBest) || 0, b = Number(nextBest) || 0;
+    if (b <= a) return out;
+    for (var xi = 0; xi < SKINS.length; xi++) {
+      var u = SKINS[xi].unlock;
+      if (u > 0 && u > a && u <= b) out.push(SKINS[xi]);
+    }
+    return out;
+  }
+  /* 스킨 해금까지의 진행률 (0..1). 이미 해금했으면 1 */
+  function skinProgress(id, bestScore) {
+    var sk = skinById(id);
+    if (sk.unlock <= 0) return 1;
+    var p = (Number(bestScore) || 0) / sk.unlock;
+    return p < 0 ? 0 : (p > 1 ? 1 : p);
+  }
+
+  var KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+  function _kstParts(ts) {
+    var ms = (ts == null) ? Date.now() : (typeof ts === 'number' ? ts : new Date(ts).getTime());
+    var d = new Date(ms + KST_OFFSET_MS);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() };
+  }
+  /* KST 기준 월간 시즌 키: 'YYYY-MM' */
+  function seasonKey(ts) {
+    var p = _kstParts(ts);
+    return p.y + '-' + (p.m < 10 ? '0' : '') + p.m;
+  }
+  /* '2026년 12월 시즌' 라벨 (시즌 키 또는 타임스탬프) */
+  function seasonLabel(tsOrKey) {
+    var y, m;
+    if (typeof tsOrKey === 'string') {
+      var mm = tsOrKey.match(/^(\d{4})-(\d{2})$/);
+      if (mm) { y = parseInt(mm[1], 10); m = parseInt(mm[2], 10); }
+    }
+    if (y == null) { var p = _kstParts(tsOrKey); y = p.y; m = p.m; }
+    return y + '년 ' + m + '월 시즌';
+  }
+  /* 이번 달 남은 일수 (오늘이 12월 19일 → 12 / 12월 31일 → 0). 시즌 키를 넘기면 그 달의 마지막 날 기준 */
+  function seasonDaysLeft(tsOrKey) {
+    var y, m, day;
+    if (typeof tsOrKey === 'string') {
+      var mm = tsOrKey.match(/^(\d{4})-(\d{2})$/);
+      if (mm) { y = parseInt(mm[1], 10); m = parseInt(mm[2], 10); day = 1; }
+    }
+    if (y == null) {
+      var p = _kstParts(tsOrKey); y = p.y; m = p.m; day = p.d;
+    }
+    var lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return Math.max(0, lastDay - day);
+  }
+  /* 이번 시즌이 끝나는 시각(다음 달 1일 00:00 KST = 전 달 마지막 날 15:00 UTC) — ms 타임스탬프 */
+  function seasonEndsAt(ts) {
+    var p = _kstParts(ts);
+    return Date.UTC(p.y, p.m, 1) - KST_OFFSET_MS;
+  }
+  /* 시즌 배지 문구: '2026년 12월 시즌 · D-12' (마지막 날은 'D-DAY') */
+  function seasonBadgeText(ts) {
+    var left = seasonDaysLeft(ts);
+    return seasonLabel(ts) + ' · ' + (left <= 0 ? 'D-DAY' : 'D-' + left);
+  }
+  /* 리더보드 모드 정규화: 'solo' | 'coop' | 'all'(null) */
+  function normMode(mode) {
+    if (mode === 'solo' || mode === '1' || mode === 'solo1') return 'solo';
+    if (mode === 'coop' || mode === 'online' || mode === '2') return 'coop';
+    return null;
+  }
+
   var MJ = {
     CFG: CFG,
     LEVEL: LEVEL,
@@ -2751,8 +2878,23 @@
     touchCrumble: touchCrumble,
     updateCrumbles: updateCrumbles,
     crumbleSnapshot: crumbleSnapshot,
+    /* v18: 스킨 · 월간 시즌 (순수 로직) */
+    SKINS: SKINS,
+    skinById: skinById,
+    skinIndex: skinIndex,
+    skinUnlocked: skinUnlocked,
+    unlockedSkins: unlockedSkins,
+    nextLockedSkin: nextLockedSkin,
+    newlyUnlockedSkins: newlyUnlockedSkins,
+    skinProgress: skinProgress,
+    seasonKey: seasonKey,
+    seasonLabel: seasonLabel,
+    seasonDaysLeft: seasonDaysLeft,
+    seasonEndsAt: seasonEndsAt,
+    seasonBadgeText: seasonBadgeText,
+    normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v17b',
+    VERSION: 'v18',
     THEME_CYCLE: THEME_CYCLE,
     PREFIX_THEME_SEQ: PREFIX_THEME_SEQ,
     tierForScore: tierForScore,

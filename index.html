@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
-<title>🐒 몽키 점프 — 무한 스테이지! 누르면 바로 점프, 홀드 추진 2인 협동 게임</title>
-<meta name="description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리 날아가는 원버튼 2인 협동 정글 점프 게임. 가을 숲부터 끝없이 이어지는 무한 스테이지에서 거리 점수를 쌓고, 난이도 구간을 돌파하며, 고무줄 탄성으로 떨어진 친구를 구해주세요!">
+<title>🐒 몽키 점프 — 오리지널 원숭이 어드벤처 · 무한 스테이지 2인 협동 점프!</title>
+<meta name="description" content="누르는 순간 바로 점프! 홀드 추진으로 더 높이·더 멀리! 오리지널 원숭이 스킨 5종(탐험가·해적 캡틴·닌자·우주비행사·황금 왕관)을 점수로 해금하고, 무한 스테이지에서 거리 점수를 쌓아 월간 시즌 랭킹에 도전하는 1인·2인 협동 정글 점프 게임!">
 <meta name="theme-color" content="#ffdca4">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="몽키 점프">
 <meta property="og:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
-<meta property="og:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정을 번갈아 점프하고, 고무줄 탄성으로 친구를 구해주세요.">
+<meta property="og:description" content="누르는 순간 바로 점프! 오리지널 스킨 5종을 점수로 해금하고, 무한 스테이지에서 거리 점수를 쌓아 월간 시즌 랭킹에 도전! 고무줄 탄성으로 떨어진 친구를 구해주세요.">
 <meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19,8 +19,8 @@
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
 <meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="eoi.mp3?v=20261219v17b" as="audio">
-<link rel="stylesheet" href="style.css?v=20261219v17b">
+<link rel="preload" href="eoi.mp3?v=20261219v18" as="audio">
+<link rel="stylesheet" href="style.css?v=20261219v18">
 </head>
 <body>
 <div id="app">
@@ -110,38 +110,81 @@
 
   <!-- v7: 점프 버튼 제거 — 게임 화면(캔버스) 아무 곳이나 누르면 점프/홀드 (상단 아이콘 제외) -->
 
-  <!-- ================= 로비 ================= -->
-  <div id="lobby" class="overlay">
-    <div class="lobby-card">
-      <div class="logo">🐒</div>
-      <h1>몽키 점프</h1>
-      <p class="tagline">누르면 바로 점프! 누르고 있으면 더 멀리! <b>끝없는 무한 스테이지</b>에서 거리 점수를 쌓는 <b>1인 플레이</b> · <b>2인 온라인 협동</b> 정글 점프!</p>
+  <!-- ================= 로비 (v18 개편: 타이틀 · 월간 시즌 배지 · 스킨 라이브 프리뷰 · 스킨 선택 · 시즌 랭킹) ================= -->
+  <div id="lobby" class="overlay lobby-v18">
+    <div class="lobby-card v18">
+      <header class="lb-head">
+        <div class="logo">🐒</div>
+        <div class="lb-title-wrap">
+          <h1>몽키 점프</h1>
+          <p class="tagline">오리지널 원숭이 정글 어드벤처! <b>누르면 바로 점프</b> · <b>홀드하면 더 멀리</b></p>
+        </div>
+      </header>
 
-      <div class="howto">
-        <div class="how"><span>👆</span><div><b>누르면 바로 점프</b><small>누르는 순간 즉시 이륙!</small></div></div>
-        <div class="how"><span>🚀</span><div><b>누르고 있으면 사선 상승</b><small>손 떼면 앞으로 미끄러지듯 사선 하강!</small></div></div>
-        <div class="how"><span>🔁</span><div><b>번갈아 점프</b><small>손을 떼면 턴이 넘어가요 — 1인 플레이는 P1·P2를 내가 번갈아!</small></div></div>
-        <div class="how"><span>🤝</span><div><b>줄에 끌리는 탄성 협동!</b><small>앞서면 줄이 당기고, 뒤처지면 줄이 이끌어 줘요</small></div></div>
-        <div class="how"><span>🍄</span><div><b>점프 버섯 · 사라지는 판자</b><small>버섯은 통통 튕겨 주고, 금 간 판자는 0.95초 뒤 부서져요</small></div></div>
-        <div class="how"><span>🪢</span><div><b>고무줄 구출</b><small>매달린 친구는 위 친구 점프로!</small></div></div>
+      <div class="lb-badges">
+        <span id="season-badge" class="season-badge">🏆 2026년 12월 시즌 · D-12</span>
+        <span class="best-badge">🏅 내 최고 <b id="lobby-best">0</b>점</span>
       </div>
 
-      <label class="field">
+      <div class="lb-preview-wrap">
+        <canvas id="lobby-preview" aria-label="선택한 스킨 미리보기"></canvas>
+        <div class="lb-skin-tag">
+          <span id="lobby-skin-emoji">🧭</span>
+          <b id="lobby-skin-name">탐험가</b>
+          <small id="lobby-skin-next"></small>
+        </div>
+        <button id="btn-skins" class="btn skin-btn" aria-label="스킨 선택">🎨 스킨 선택</button>
+      </div>
+
+      <label class="field nick-field">
         <span>닉네임</span>
         <input id="nickname" type="text" maxlength="10" placeholder="예: 몽키왕" autocomplete="off" autocapitalize="off" spellcheck="false">
       </label>
 
-      <button id="btn-practice" class="btn primary big">🐵 1인 플레이 <small>(혼자 두 마리 조작)</small></button>
+      <button id="btn-practice" class="btn primary big">🐒 1인 플레이 <small>(혼자 두 마리 번갈아 조작)</small></button>
 
       <div class="online-row">
-        <button id="btn-create" class="btn accent">🎮 방 만들기</button>
+        <button id="btn-create" class="btn accent">🤝 2인 협동 · 방 만들기</button>
         <div class="join-box">
-          <input id="join-code" type="text" maxlength="4" placeholder="코드 4자리" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="방 코드">
-          <button id="btn-join" class="btn">참가</button>
+          <input id="join-code" type="text" maxlength="4" placeholder="코드" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="방 코드">
+          <button id="btn-join" class="btn">코드 참여</button>
         </div>
       </div>
+
+      <button id="btn-ranking" class="btn ranking-btn">🏆 시즌 랭킹</button>
       <div id="lobby-msg" class="msg"></div>
-      <div class="controls-hint">PC: <b>Space / ↑ / W</b> 또는 <b>마우스 누르기</b> → 누르면 바로 점프 · 누르고 있으면 사선 상승 · R 체크포인트 복귀 · M 음소거<br>모바일: <b>화면 아무 곳이나 누르면 점프</b> → 누르고 있으면 사선 상승, 손 떼면 앞으로 미끄러지듯 사선 하강!</div>
+      <div class="controls-hint">화면 어디든 누르면 점프 · 길게 누르면 사선 상승! 🪢 매달린 친구는 위 친구 점프로 구출</div>
+    </div>
+  </div>
+
+  <!-- ================= v18: 스킨 선택 모달 ================= -->
+  <div id="skin-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="스킨 선택">
+    <div class="modal-card skin-card">
+      <div class="modal-head">
+        <h2>🎨 스킨 선택</h2>
+        <button id="btn-skin-close" class="modal-close" aria-label="닫기">✕</button>
+      </div>
+      <p class="modal-sub">최고 기록을 세워 스킨을 해금하세요! <span id="skin-modal-best"></span></p>
+      <div id="skin-grid" class="skin-grid"></div>
+    </div>
+  </div>
+
+  <!-- ================= v18: 시즌 랭킹 모달 ================= -->
+  <div id="rank-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="시즌 랭킹">
+    <div class="modal-card rank-card">
+      <div class="modal-head">
+        <h2>🏆 시즌 랭킹</h2>
+        <button id="btn-rank-close" class="modal-close" aria-label="닫기">✕</button>
+      </div>
+      <div id="rank-season" class="rank-season"></div>
+      <div class="rank-tabs" role="tablist">
+        <button class="rank-tab active" data-mode="all" role="tab">전체</button>
+        <button class="rank-tab" data-mode="solo" role="tab">1인</button>
+        <button class="rank-tab" data-mode="coop" role="tab">2인 협동</button>
+      </div>
+      <div id="rank-list" class="rank-list"></div>
+      <div id="rank-status" class="rank-status"></div>
+      <div id="rank-me" class="rank-me"></div>
     </div>
   </div>
 
@@ -194,16 +237,18 @@
         <div class="stat"><span>⏱ 생존 시간</span><b id="gameover-time">00:00</b></div>
         <div class="stat"><span>💥 낙하 횟수</span><b id="gameover-falls">0회</b></div>
       </div>
+      <div id="gameover-rank" class="go-rank"></div>
       <div class="result-btns">
         <button id="btn-go-retry" class="btn primary">🔁 다시 도전</button>
         <button id="btn-go-home" class="btn ghost">🏠 로비로</button>
       </div>
+      <button id="btn-go-rank" class="btn rank-link-btn">🏆 시즌 랭킹 보기</button>
     </div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261219v17b" defer></script>
-<script src="game.js?v=20261219v17b" defer></script>
+<script src="engine.js?v=20261219v18" defer></script>
+<script src="game.js?v=20261219v18" defer></script>
 </body>
 </html>
