@@ -1,7 +1,21 @@
 /* =========================================================================
- *  🐒 몽키 점프 v21 — 게임 엔진 (규칙적 단락 패턴 · 지면 원숭이 줄 고정 · 바나나 반비례 회복·정렬 · 구출 턴/튕김 수정)
+ *  🐒 몽키 점프 v22 — 게임 엔진 (분기·표지판 제거 · 시드 기반 다채로운 섹션 믹스 · 물리 전조 패턴)
  *
- *  v21 핵심 — 사용자 피드백 6가지
+ *  v22 핵심 — 사용자 피드백: "몽키 분기는 없어도 될 것 같아 / 가르키는 표지판 없어도 돼 /
+ *   반복되지 않아도 이런 패턴이 나오겠구나 하는 느낌이 오도록, 패턴이 뒤섞여도 돼 다채로웠으면 좋겠어"
+ *   1) 분기(branch) 구간 완전 제거 — 상·하단 갈림길 없이 단일 경로의 깔끔한 흐름.
+ *   2) 표지판(hint) 완전 제거 — plat.hint·SECTION_HINT·game.js drawHintSign 삭제.
+ *   3) 고정 순환 탈피 — 시드(mulberry32) 기반 섹션 믹스(연속 동일 섹션 금지):
+ *      warmup · mushroom · smallMoving · crumble + 콤보 mushMoving(버섯→무빙 착지) ·
+ *      crumbleMush(크럼블→버섯 탈출) · stairs(고저차 계단 도약)가 뒤섞여 나온다.
+ *   4) 표지판 없는 물리·시각 전조 —
+ *      · 버섯: 진입 발판 끝 입구 버섯 1개 + 위로 솟는 바나나 아치(mushRiseBananas) → 버섯 바운스/콤보
+ *      · 소형 무빙: 먼저 왕복하는 예고용 무빙 발판 1개 → 92~104px 상하·좌우·대각 무빙 조합
+ *      · 크럼블: 여유 있는 안전 발판 뒤 첫 단독 크럼블 1개 → 리듬 체인
+ *   5) v20·v21 안전장치·물리는 100% 유지 (지면 원숭이 줄 고정 0px · 바나나 반비례 회복·정렬 · 구출 튕김 제거/턴=피구출자 ·
+ *      체크포인트 안전 발판 · pruneWorld 보존 · RESPAWN_PROTECT).
+ *
+ *  v21 핵심 — 사용자 피드백 6가지 (v22에서 섹션 순환·분기·표지판은 위처럼 개편)
  *   1) 발이 땅에 닿아 있는 원숭이는 줄이 아무리 팽팽하게 당겨져도 이동 0px (applyRopeSpring·applyRopeCap·ropePairStep):
  *      지면 원숭이에 스프링 힘·슬링샷 팝(SLING_GROUND_POP)·위치 보정 가중치를 모두 0으로 — 한쪽만 공중이면 공중인 쪽이
  *      초과분 전부를 가져가고, 둘 다 공중일 때만 줄 탄성·포물선 스윙이 작용한다.
@@ -14,11 +28,9 @@
  *   4) 점프 버섯 적극 활용 — 입구 버섯 + 연속 버섯 바운스 체인, 높은 발판/상단 지름길로 튕겨 올리는 도약 버섯,
  *      버섯 궤적을 따라 이어지는 바나나 아치.
  *   5) 캐릭터 두 마리가 딱 서는 96~104px 소형 무빙 발판(상하·좌우·대각 조합) 구간 — 예고 왕복 발판 1개 뒤에 배치.
- *   6) 맵 전체(손제작 초반부 0~25,200px + 무한 생성 구간)를 5종 단락(섹션)의 규칙적 순환으로 구성:
- *      warmup(워밍업/기본 도약) → mushroom(예고+버섯 바운스) → smallMoving(예고+소형 무빙) →
- *      crumble(예고+사라지는 발판 리듬) → branch(도약 버섯 상단 지름길 vs 하단 안정 루트).
- *      각 단락 진입(휴식) 발판에 다음 단락 힌트(hint: jump/mushroom/moving/crumble/branch)가 붙고 game.js 가 표지판을
- *      그린다. 난이도(Lv.)가 오를수록 sectionParams(tier) 로 간격·속도·조합 밀도가 체계적으로 상승한다.
+ *   6) 맵 전체(손제작 초반부 0~25,200px + 무한 생성 구간)를 단락(섹션) 구조로 구성 —
+ *      (v21은 5종 고정 순환이었으나 v22에서 시드 기반 다채로운 믹스로 개편하고 분기·표지판을 없앴다.)
+ *      난이도(Lv.)가 오를수록 sectionParams(tier) 로 간격·속도·조합 밀도가 체계적으로 상승한다.
  *
  *  v20 핵심 — 2인 모드 부활 직후 연속 추락 버그 수정 · 리스폰 안전 발판 보장 · 부활 안정화 창
  *
@@ -738,7 +750,7 @@
         id: i, x: t.x, y: t.y, w: t.w, h: t.h, kind: t.kind,
         move: t.move ? { dx: t.move.dx || 0, dy: t.move.dy || 0, period: t.move.period, phase: t.move.phase || 0 } : null,
         style: t.style || null, type: t.type || null,
-        role: t.role || null, hint: t.hint || null,     // v21: 단락 역할·진입 표지판
+        role: t.role || null,                          // v22: 단락 역할 (표지판 hint 없음)
         baseX: t.x, baseY: t.y, prevX: t.x, prevY: t.y, dx: 0, dy: 0
       };
       if (p.kind === 'crumble') p.type = 'crumble';
@@ -762,7 +774,7 @@
       prevId: tpl.platforms.length - 1,
       nextX: lastX, frontierX: lastX, steps: 0,
       lastCpX: lastCp.x, nextCpX: lastCp.x + CFG.CP_SPACING_MIN,
-      secIdx: tpl.secIdx || 0, secCount: 0    // v21: 무한 구간이 이어받을 다음 단락(섹션) 인덱스
+      secIdx: tpl.secIdx || 0, secCount: 0, prevSec: tpl.lastSection || null    // v22: 무한 구간이 이어받을 섹션 카운터·직전 섹션
     };
     if (lastX > lv.width) lv.width = lastX;
     world.level = lv;
@@ -790,7 +802,7 @@
       x: spec.x, y: spec.y, w: spec.w, h: spec.h, kind: spec.kind,
       move: spec.move || null, style: spec.style || null, type: spec.type || null,
       baseX: spec.x, baseY: spec.y, prevX: spec.x, prevY: spec.y, dx: 0, dy: 0,
-      gen: true, tier: spec.tier, role: spec.role || null, hint: spec.hint || null
+      gen: true, tier: spec.tier, role: spec.role || null
     };
     if (p.kind === 'crumble') p.type = 'crumble';
     else if (p.kind === 'mushroom') p.type = 'mushroom';
@@ -809,24 +821,54 @@
     return bn;
   }
   /* =====================================================================
-   * v21: 규칙적 단락(섹션) 기반 맵 생성 — 맵 전체(손제작 초반부 0~25,200px + 무한 생성 구간)
+   * v22: 시드 기반 다채로운 단락(섹션) 믹스 — 맵 전체(손제작 초반부 0~25,200px + 무한 생성 구간)
    *
-   *  무작위 발판 나열 대신 5가지 단락이 규칙적으로 순환한다. 각 단락은 넓은 '휴식 발판'
-   *  (체크포인트)에서 시작해 다음 휴식 발판에서 끝나고, 진입(휴식) 발판에는 다음 단락을
-   *  미리 알려 주는 hint 표지판(game.js 가 그림)이 붙는다.
+   *  고정 순환(v21: warmup→mushroom→smallMoving→crumble→branch)을 버리고, 시드 난수로 다음 단락을
+   *  고른다(연속 동일 단락만 금지). 각 단락은 넓은 '휴식 발판'(체크포인트)에서 시작해 다음 휴식 발판에서
+   *  끝나며, 표지판(hint)은 없다 — 발판 배치 자체가 전조다:
    *    1) warmup     : 워밍업/기본 도약 단락 → 체크포인트(휴식)
-   *    2) mushroom   : 예고(입구 버섯·표지판·포자·바나나 아치) + 연속 버섯 바운스
-   *                    (+ 높은 절벽/상단으로 튕겨 올리는 도약 버섯)
-   *    3) smallMoving: 예고(작은 왕복 발판 1개) + 96px급 소형 상하·좌우 조합 무빙 발판
-   *    4) crumble    : 첫 단독 크럼블 예고 → 규칙 리듬 크럼블 체인
-   *    5) branch     : 도약 버섯 상단 지름길 vs 안정 하단 루트 → 병합
-   *  - 난이도(Lv.)가 오를수록 간격·속도·조합 밀도가 sectionParams(tier) 로 체계적으로 상승한다.
+   *    2) mushroom   : 진입 발판 끝 입구 버섯 1개 + 위로 솟는 바나나 아치 → 연속 버섯 바운스(+높은 절벽 도약 버섯)
+   *    3) smallMoving: 예고(왕복하는 작은 무빙 발판 1개) → 92~104px 소형 상하·좌우·대각 무빙 조합
+   *    4) crumble    : 여유 있는 안전 발판 뒤 첫 단독 크럼블 1개 → 안전 판자 → 리듬 크럼블 체인
+   *    5) mushMoving : 콤보 — 버섯 도약(입구 버섯+상승 바나나 아치·바운스) → 소형 무빙 발판 착지
+   *    6) crumbleMush: 콤보 — 크럼블 리듬 → 버섯 탈출(상승 바나나 아치) → 휴식
+   *    7) stairs     : 콤보 — 오르내림이 번갈아 이어지는 고저차 계단 도약
+   *  - 난이도(Lv.)가 오를수록 워밍업 비중은 줄고 콤보·계단 비중이 늘며, 간격·속도·밀도가 sectionParams(tier)
+   *    로 체계적으로 상승한다. 분기(branch) 단락과 hint 표지판은 완전히 제거됐다.
    *  - 바나나는 발판 위 중앙 일렬(2~4개) · 무빙 발판 중앙 포인트(1개) · 점프 포물선 아치(3개) ·
-   *    버섯 바운스 궤적 아치(4개) 로만 정렬 배치한다.
+   *    버섯 바운스 궤적 아치(4개+상승 전조) 로만 정렬 배치한다.
    * ===================================================================== */
-  var SECTION_CYCLE = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'branch'];
-  var SECTION_HINT = { warmup: 'jump', mushroom: 'mushroom', smallMoving: 'moving', crumble: 'crumble', branch: 'branch' };
-  var SECTION_NAME = { warmup: '기본 도약', mushroom: '버섯 바운스', smallMoving: '작은 무빙', crumble: '사라지는 발판', branch: '분기 지름길' };
+  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs'];
+  var SECTION_WEIGHT = { warmup: 2.2, mushroom: 2.8, smallMoving: 2.8, crumble: 2.8, mushMoving: 1.8, crumbleMush: 1.8, stairs: 1.8 };
+  var SECTION_NAME = {
+    warmup: '기본 도약', mushroom: '버섯 바운스', smallMoving: '작은 무빙', crumble: '사라지는 발판',
+    mushMoving: '버섯→무빙 콤보', crumbleMush: '크럼블→버섯 탈출', stairs: '고저차 계단 도약'
+  };
+  function sectionWeight(type, g01) {
+    var w = SECTION_WEIGHT[type] || 1;
+    if (type === 'warmup') return Math.max(0.8, w - 0.8 * g01);
+    if (type === 'mushMoving' || type === 'crumbleMush' || type === 'stairs') return w + 1.0 * g01;
+    return w;
+  }
+  function pickSectionType(g, tier, prevType) {
+    var t = Math.max(1, Math.floor(tier || 1));
+    var g01 = clampN((t - 1) / 7, 0, 1);
+    var w = [], total = 0, i;
+    for (i = 0; i < SECTION_TYPES.length; i++) {
+      var ty = SECTION_TYPES[i];
+      var wt = (ty === prevType) ? 0 : sectionWeight(ty, g01);
+      w.push(wt); total += wt;
+    }
+    if (total <= 0) return 'warmup';
+    var r = g.rng() * total, acc = 0;
+    for (i = 0; i < SECTION_TYPES.length; i++) {
+      if (w[i] <= 0) continue;
+      acc += w[i];
+      if (r <= acc) return SECTION_TYPES[i];
+    }
+    for (i = 0; i < SECTION_TYPES.length; i++) if (w[i] > 0) return SECTION_TYPES[i];
+    return 'warmup';
+  }
 
   function sectionParams(tier) {
     var t = Math.max(1, Math.floor(tier || 1));
@@ -993,7 +1035,7 @@
 
   /* 현재 발판(prev) 뒤에 규칙을 지켜 다음 발판 하나를 배치한다.
    * spec: { kind, style, type, w | (wMin,wMax), h, move, gapMin, gapMax, upMax, dropMax, dy, yMin, yMax,
-   *         tier, role, hint, bananas:'none'|..., arc:bool, attempts } */
+   *         tier, role, bananas:'none'|..., arc:bool, attempts } */
   function secPlace(world, prev, spec) {
     if (!prev) return null;
     var lv = world.level, g = lv.gen;
@@ -1026,7 +1068,7 @@
       if (!(fromMush ? canReachFromMushroom(fromReach, to) : canReachRect(fromReach, to))) continue;
       var p = addGenPlatform(world, {
         x: x, y: ny, w: w, h: h, kind: spec.kind, style: spec.style || null, type: spec.type || null,
-        move: spec.move || null, tier: spec.tier, role: spec.role || null, hint: spec.hint || null
+        move: spec.move || null, tier: spec.tier, role: spec.role || null
       });
       secFillBananas(world, prev, p, spec);
       g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
@@ -1082,17 +1124,27 @@
     return cp;
   }
 
-  /* 단락 끝 휴식(체크포인트) 발판 — 넓은 고체 흙 발판 + 중앙 바나나 한 줄 + 점프 아치 */
-  function sectionRest(world, prev, tier, cpName) {
-    var sp = sectionParams(tier);
+  /* 단락 끝 휴식(체크포인트) 발판 — 넓은 고체 흙 발판 + 중앙 바나나 한 줄 + 점프 아치.
+   *  opt 로 접근 범위(특히 버섯 바운드로 착지하는 휴식)를 바꿀 수 있다. */
+  function secFinishRest(world, prev, tier, cpName, opt) {
+    var sp = sectionParams(tier), o = opt || {};
     var p = secPlace(world, prev, {
-      kind: 'ground', w: sp.restW, gapMin: 84, gapMax: Math.round(126 + 62 * sp.g),
-      upMax: 34, dropMax: 44, yMin: 190, yMax: 546, tier: tier, role: 'rest', arc: true
+      kind: 'ground', w: sp.restW,
+      gapMin: o.gapMin != null ? o.gapMin : 84,
+      gapMax: o.gapMax != null ? o.gapMax : Math.round(126 + 62 * sp.g),
+      upMax: o.upMax != null ? o.upMax : 34,
+      dropMax: o.dropMax != null ? o.dropMax : 44,
+      yMin: o.yMin != null ? o.yMin : 190,
+      yMax: o.yMax != null ? o.yMax : 546,
+      tier: tier, role: 'rest', arc: o.arc !== false, attempts: o.attempts || 70
     });
     if (!p) p = secFallback(world, prev, tier, sp.restW, 'rest');
     if (!p) return false;
     secAddCheckpoint(world.level, world.level.gen, p, cpName);
     return true;
+  }
+  function sectionRest(world, prev, tier, cpName) {
+    return secFinishRest(world, prev, tier, cpName);
   }
 
   /* 1) 워밍업/기본 도약 단락 */
@@ -1130,6 +1182,8 @@
     });
     if (!cur) cur = secFallback(world, prev, tier, 108, 'mushEntry', 'mushroom');
     if (!cur) return false;
+    // v22 물리 전조: 입구 버섯 위로 솟는 바나나 아치 (표지판 없이 버섯 패턴임을 미리 보여 준다)
+    mushRiseBananas(world, cur, 3);
     // 연속 버섯 바운스 체인 (버섯 궤적 아치는 바나나가 따라붙는다)
     for (var i = 1; i < chain; i++) {
       var p = secPlace(world, cur, {
@@ -1231,100 +1285,175 @@
     return sectionRest(world, cur, tier, SECTION_NAME.crumble + ' 휴식');
   }
 
-  /* 5) 분기/고저차 단락 — 도약 버섯 상단 지름길 vs 안정 하단 루트 → 병합 */
-  function buildBranch(world, prev, tier) {
-    var sp = sectionParams(tier), g = world.level.gen, entry = prev;
-    // ── 상단 지름길: 도약 버섯 → 높은 발판(들) ──
-    //   (버섯은 진입 발판 가까이에 두어, 아래 안정 루트의 첫 발판이 버섯 오른쪽 뒤에서 시작하게 한다)
-    var mus = secPlace(world, entry, {
-      kind: 'mushroom', style: 'mushroom', type: 'mushroom', w: 110, h: 24,
-      gapMin: 58, gapMax: Math.round(68 + 16 * sp.g), upMax: 6, dropMax: 30,
-      yMin: Math.max(200, Math.min(330, entry.baseY - 6)), yMax: 548, tier: tier, role: 'launchMushroom', bananas: 'none', arc: false
-    });
-    var upEnd = null;
-    if (mus) {
-      var up1 = secPlace(world, mus, {
-        kind: 'ground', w: randInt(g, 140, 168), h: 420, gapMin: 52, gapMax: 180,
-        dy: -randInt(g, 104, 132), yMin: CFG.GEN_Y_MIN + 4, yMax: 420, tier: tier, role: 'branchUpper', arc: false, attempts: 90
-      });
-      if (up1) {
-        upEnd = up1;
-        // 상단 2단 — 하단 루트 길이에 맞춰 상단도 이어지고, 병합 발판이 두 경로 모두에서 닿는 위치에 놓인다
-        var up2w = Math.round(lerpN(160, 128, sp.g));
-        var up2 = secPlace(world, upEnd, {
-          kind: 'stone', style: 'plank', w: (tier >= 3 ? randInt(g, 122, 144) : randInt(g, up2w - 12, up2w + 10)), h: 26,
-          gapMin: 88, gapMax: Math.round(104 + 26 * sp.g), upMax: 22, dropMax: 34,
-          yMin: CFG.GEN_Y_MIN + 4, yMax: 440, tier: tier, role: 'branchUpper', arc: true, attempts: 70
-        });
-        if (up2) upEnd = up2;
-        if (tier >= 3) {
-          var up3 = secPlace(world, upEnd, {
-            kind: 'stone', style: 'plank', w: randInt(g, 118, 140), h: 26,
-            gapMin: 84, gapMax: Math.round(96 + 26 * sp.g), upMax: 18, dropMax: 30,
-            yMin: CFG.GEN_Y_MIN + 4, yMax: 460, tier: tier, role: 'branchUpper', arc: true, attempts: 70
-          });
-          if (up3) upEnd = up3;
-        }
-      }
+  /* v22 물리 전조: 버섯 바운스 상승 궤적을 따라 위로 솟는 바나나 아치 — 입구·탈출 버섯 위 정점까지 3개 */
+  function mushRiseBananas(world, mush, n) {
+    if (!mush || !isMushroom(mush)) return 0;
+    var dt = CFG.STEP;
+    var x = mush.baseX + mush.w / 2, y = mush.baseY - CFG.HALF_H;
+    var vx = CFG.MUSHROOM_VX, vy = -CFG.MUSHROOM_VY;
+    var pts = [];
+    for (var s = 0; s < 120; s++) {
+      vy = Math.min(CFG.MAX_FALL, vy + CFG.GRAVITY * dt);
+      x += vx * dt; y += vy * dt;
+      pts.push({ x: x, y: y });
+      if (vy >= 0) break;    // 정점까지 (상승 구간)
     }
-    // ── 하단 안정 루트: 넓은 흙 발판 (첫 발판은 도약 버섯 오른쪽 뒤에서 시작 — 버섯·상단과 겹침 방지)
-    //    진입 발판 높이보다 올라가지 않는다(상단 지름길과 항상 위아래로 분리) ──
-    var lowCur = entry;
-    for (var i = 0; i < sp.nLower; i++) {
-      var lp = secPlace(world, lowCur, {
-        kind: 'ground', h: 420, wMin: Math.max(150, sp.P.wMin + 22), wMax: Math.max(178, sp.P.wMax),
-        gapMin: sp.gapMin - 8, gapMax: Math.round(sp.gapMin + 26 + 34 * sp.g), upMax: 0, dropMax: 38,
-        minX: (i === 0 && mus) ? (rightExtent(mus) + 48) : 0,
-        yMin: Math.max(240, entry.baseY - 2), yMax: 548, tier: tier, role: 'branchLower', arc: true, attempts: 80
-      });
-      if (!lp) break;
-      lowCur = lp;
+    if (pts.length < 6) return 0;
+    var count = n || 3, added = 0;
+    for (var i = 0; i < count; i++) {
+      var u = (i + 1) / (count + 1);   // 상승 구간 25% · 50% · 75%
+      var idx = Math.min(pts.length - 1, Math.max(0, Math.round(u * (pts.length - 1))));
+      var pt = pts[idx];
+      if (pt.y < 26) continue;
+      var mb = secAddBananaAt(world, pt.x, pt.y);
+      if (mb != null) { mb.src = 'mushArc'; added++; }
     }
-    // ── 병합 발판: 위·아래 두 경로 끝 모두에서 닿는 위치를 탐색 ──
-    //    (위 경로가 높으므로 병합은 위 경로 높이 부근에 둔다 — 아래 경로는 위로 점프해 합류,
-    //     위 경로는 거의 같은 높이로 건너온다. 돌을 내려오는 점프는 줄 매달림 한계에 걸리기 쉽다)
-    var merge = null;
-    if (lowCur !== entry) {
-      var wM = sp.restW + 30;
-      for (var at = 0; at < 110 && !merge; at++) {
-        var shrink = at / 110;
-        var baseY = upEnd ? upEnd.baseY : lowCur.baseY;
-        var yLo2 = Math.max(180, lowCur.baseY - 128);
-        var yHi2 = Math.min(546, baseY + 56);
-        if (yLo2 > yHi2) yLo2 = yHi2;
-        var yM = Math.round(clampN(baseY + randRange(g, -30, 44), yLo2, yHi2));
-        var loL = rightExtent(lowCur) + lerpN(96, 44, shrink);
-        var loU = upEnd ? rightExtent(upEnd) + lerpN(70, 36, shrink) : 0;
-        var xLo = Math.round(Math.max(loL, loU));
-        var xHi = Math.round(xLo + 72);
-        var xM = Math.round(randRange(g, xLo, xHi));
-        var cand = { x: xM, y: yM, w: wM };
-        if (!canReachRect(reachRectOf(lowCur), cand)) continue;
-        if (upEnd && !canReachRect(reachRectOf(upEnd), cand)) continue;
-        merge = addGenPlatform(world, { x: cand.x, y: cand.y, w: wM, h: 420, kind: 'ground', style: null, type: null, tier: tier, role: 'branchMerge' });
-        secFillBananas(world, null, merge, { arc: false, bananas: 'row' });
-        if (upEnd) jumpArcBananas(world, upEnd, merge, 3);
-        jumpArcBananas(world, lowCur, merge, 3);
-        g.prevId = merge.id; g.nextX = merge.baseX + merge.w; g.steps += 1;
-      }
-    }
-    if (!merge) {
-      return sectionRest(world, lowCur !== entry ? lowCur : prev, tier, SECTION_NAME.branch + ' 휴식');
-    }
-    g.prevId = merge.id;
-    secAddCheckpoint(world.level, g, merge, SECTION_NAME.branch + ' 병합 휴식');
-    return true;
+    return added;
   }
 
-  /* 단락 하나를 통째로 만든다 — 진입(휴식) 발판에 다음 단락 힌트 표지판을 붙이고 끝 휴식 발판에서 닫는다 */
+  /* 5) 콤보 — 버섯 도약 후 소형 무빙 착지 */
+  function buildMushMoving(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen;
+    // 전조: 진입 발판 끝 입구 버섯 + 위로 솟는 바나나 아치
+    var cur = secPlace(world, prev, {
+      kind: 'mushroom', style: 'mushroom', type: 'mushroom', w: 108, h: 24,
+      gapMin: 72, gapMax: Math.round(96 + 26 * sp.g), upMax: 16, dropMax: 52,
+      yMin: 292, yMax: 548, tier: tier, role: 'mushEntry', bananas: 'none', arc: false
+    });
+    if (!cur) cur = secFallback(world, prev, tier, 108, 'mushEntry', 'mushroom');
+    if (!cur) return false;
+    mushRiseBananas(world, cur, 3);
+    // 버섯 바운스 1~2회
+    var hops = 1 + (tier >= 3 ? 1 : 0);
+    for (var i = 0; i < hops; i++) {
+      var m = secPlace(world, cur, {
+        kind: 'mushroom', style: 'mushroom', type: 'mushroom', w: randInt(g, 104, 112), h: 24,
+        gapMin: 140, gapMax: 300, upMax: 40, dropMax: 40,
+        yMin: 292, yMax: 548, tier: tier, role: 'mushChain', bananas: 'none', arc: false, attempts: 80
+      });
+      if (!m) break;
+      cur = m;
+    }
+    // 착지: 96~104px 소형 무빙 발판 (좌우·상하 조합)
+    var kinds = sp.nSmall >= 3 ? ['h', 'v'] : ['h'];
+    for (var k = 0; k < kinds.length; k++) {
+      var kk = kinds[k], mdx = 0, mdy = 0, mk = 'log';
+      if (kk === 'h') { mdx = randInt(g, 46, sp.smallDx); }
+      else { mdy = -randInt(g, 52, sp.smallDy); mk = 'lift'; }
+      var w = randInt(g, 96, 104);
+      var mv = secMove(g, mdx, mdy, sp.smallPeriod + 0.12);
+      var sm = secPlace(world, cur, {
+        kind: mk, style: 'blue', w: w, h: 26, move: mv,
+        gapMin: 56, gapMax: 230, upMax: 26, dropMax: 54,
+        yMin: 220, yMax: 548, tier: tier, role: 'mushMoving', bananas: 'center', arc: false, attempts: 95
+      });
+      if (!sm) {
+        // 무빙 착지 실패 시 단단한 착지 발판으로 대체
+        var alt = secPlace(world, cur, {
+          kind: 'ground', wMin: Math.max(150, sp.P.wMin + 14), wMax: Math.max(176, sp.P.wMax), h: 420,
+          gapMin: 96, gapMax: 236, upMax: 30, dropMax: 60,
+          yMin: 220, yMax: 548, tier: tier, role: 'mushLand', arc: false, attempts: 90
+        });
+        if (alt) cur = alt;
+        break;
+      }
+      cur = sm;
+    }
+    // 착지 뒤 여유 발판 → 휴식
+    var land = secPlace(world, cur, {
+      kind: 'ground', wMin: Math.max(150, sp.P.wMin + 14), wMax: Math.max(176, sp.P.wMax), h: 420,
+      gapMin: 78, gapMax: Math.round(116 + 44 * sp.g), upMax: 26, dropMax: 46,
+      yMin: 220, yMax: 548, tier: tier, role: 'mushLand', arc: true, attempts: 75
+    });
+    if (!land) land = secFallback(world, cur, tier, 168, 'mushLand');
+    if (!land) return false;
+    return sectionRest(world, land, tier, SECTION_NAME.mushMoving + ' 휴식');
+  }
+
+  /* 6) 콤보 — 사라지는 발판 리듬 끝에 버섯 탈출 */
+  function buildCrumbleMush(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen;
+    // 전조: 여유 있는 안전 발판(진입 휴식) 뒤 첫 단독 크럼블 1개
+    var cur = secPlace(world, prev, {
+      kind: 'crumble', style: 'crumble', type: 'crumble', w: 112, h: 26,
+      gapMin: 88, gapMax: Math.round(104 + 22 * sp.g), upMax: 14, dropMax: 32,
+      yMin: 230, yMax: 548, tier: tier, role: 'crumblePreview', arc: false
+    });
+    if (!cur) cur = secFallback(world, prev, tier, 112, 'crumblePreview', 'crumble');
+    if (!cur) return false;
+    var pl = secPlace(world, cur, {
+      kind: 'stone', style: 'plank', w: randInt(g, 140, 168), h: 26,
+      gapMin: 94, gapMax: Math.round(112 + 30 * sp.g), upMax: 22, dropMax: 32,
+      yMin: 230, yMax: 548, tier: tier, role: 'crumbleRest', arc: true
+    });
+    if (!pl) pl = secFallback(world, cur, tier, 150, 'crumbleRest', 'plank');
+    if (!pl) return false;
+    cur = pl;
+    var nR = Math.max(2, sp.nCrumble - 1);
+    for (var i = 0; i < nR; i++) {
+      var zig = (i % 2 === 0) ? -10 : 10;
+      var p = secPlace(world, cur, {
+        kind: 'crumble', style: 'crumble', type: 'crumble', w: randInt(g, 110, 118), h: 26,
+        gapMin: sp.crumbleGap - 6, gapMax: sp.crumbleGap + 12, dy: zig,
+        yMin: 230, yMax: 545, tier: tier, role: 'crumbleRhythm', arc: false
+      });
+      if (!p) break;
+      cur = p;
+    }
+    // 마지막 크럼블에서 일반 점프로 닿는 탈출 버섯 → 버섯 바운드로 휴식 발판
+    var esc = secPlace(world, cur, {
+      kind: 'mushroom', style: 'mushroom', type: 'mushroom', w: 108, h: 24,
+      gapMin: 68, gapMax: Math.round(96 + 28 * sp.g), upMax: 14, dropMax: 34,
+      yMin: 300, yMax: 548, tier: tier, role: 'mushEscape', bananas: 'none', arc: false, attempts: 80
+    });
+    if (!esc) return sectionRest(world, cur, tier, SECTION_NAME.crumbleMush + ' 휴식');
+    // 탈출 버섯 위로 솟는 바나나 아치 + 버섯 바운드 궤적 위 휴식 발판
+    mushRiseBananas(world, esc, 3);
+    return secFinishRest(world, esc, tier, SECTION_NAME.crumbleMush + ' 휴식', {
+      gapMin: 56, gapMax: 230, upMax: 30, dropMax: 60, yMin: 180, yMax: 548, arc: false, attempts: 95
+    });
+  }
+
+  /* 7) 콤보 — 고저차 계단 도약: 오르내림이 번갈아 이어지는 계단식 판자·디딤 발판 */
+  function buildStairs(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen;
+    var nSteps = 3 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0);
+    var cur = prev;
+    for (var i = 0; i < nSteps; i++) {
+      var up = (i % 2 === 0);
+      var mag = Math.round(lerpN(46, 78, sp.g) + randRange(g, 0, 18));
+      var dy = up ? -mag : Math.round(mag * 0.82);
+      var narrow = (i < nSteps - 1);
+      var spec = {
+        kind: narrow ? 'stone' : 'ground', style: narrow ? 'plank' : null,
+        w: narrow ? randInt(g, 104, 132) : randInt(g, 150, 176), h: narrow ? 26 : 420,
+        gapMin: Math.round(lerpN(70, 94, sp.g)), gapMax: Math.round(lerpN(98, 148, sp.g)),
+        dy: dy, yMin: 200, yMax: 545, tier: tier, role: 'stairsStep', arc: true, attempts: 75
+      };
+      var p = secPlace(world, cur, spec);
+      if (!p) {
+        // 실패하면 반대 방향의 완만한 높이차로 한 번 더 시도
+        spec.dy = -Math.round(dy * 0.55);
+        spec.gapMax = Math.round(spec.gapMax + 30);
+        spec.attempts = 65;
+        p = secPlace(world, cur, spec);
+      }
+      if (!p) break;
+      cur = p;
+    }
+    return sectionRest(world, cur, tier, SECTION_NAME.stairs + ' 휴식');
+  }
+
+  /* 단락 하나를 통째로 만든다 — v22: 표지판 없이 발판 배치 자체가 전조이고, 끝 휴식(체크포인트) 발판에서 닫는다 */
   function buildSection(world, prev, type, tier) {
     var g = world.level.gen;
-    if (isSafeStatic(prev)) prev.hint = SECTION_HINT[type] || null;
     g.curSection = type;
     if (type === 'mushroom') return buildMushroom(world, prev, tier);
     if (type === 'smallMoving') return buildSmallMoving(world, prev, tier);
     if (type === 'crumble') return buildCrumble(world, prev, tier);
-    if (type === 'branch') return buildBranch(world, prev, tier);
+    if (type === 'mushMoving') return buildMushMoving(world, prev, tier);
+    if (type === 'crumbleMush') return buildCrumbleMush(world, prev, tier);
+    if (type === 'stairs') return buildStairs(world, prev, tier);
     return buildWarmup(world, prev, tier);
   }
 
@@ -1336,7 +1465,7 @@
     if (g.secIdx == null) g.secIdx = 0;
     var xHere = rightExtent(prev);
     var tier = tierForScore(scoreForX(xHere + 12, world.startX, world.scoreMult));
-    var type = SECTION_CYCLE[g.secIdx % SECTION_CYCLE.length];
+    var type = pickSectionType(g, tier, g.prevSec || null);
     var ok = buildSection(world, prev, type, tier);
     if (!ok) {
       // 극단적 폴백 — 안전한 넓은 흙 발판 + 체크포인트로 단락을 닫는다
@@ -1344,7 +1473,8 @@
       if (!fb) return false;
       secAddCheckpoint(lv, g, fb, '휴식');
     }
-    g.secIdx = (g.secIdx + 1) % SECTION_CYCLE.length;
+    g.prevSec = type;
+    g.secIdx = (g.secIdx || 0) + 1;
     g.secCount = (g.secCount || 0) + 1;
     return true;
   }
@@ -1440,10 +1570,10 @@
   }
   ];
 
-  /* v21: 손제작 초반부(0~25,200px)도 무한 구간과 같은 '규칙적 단락(섹션)' 생성기로 만든다.
-   *  - 고정 시드('mj-v21-prefix')로 모듈 로드 시 한 번만 만들어 모든 월드·클라이언트가 같은 맵을 공유한다.
-   *  - 시작 발판(출발 체크포인트) → 5종 단락 순환 → 정상 광장(체크포인트)까지.
-   *  - 무한 구간은 이 정상 광장 오른쪽부터 이어서 같은 단락 순환을 계속한다. */
+  /* v22: 손제작 초반부(0~25,200px)도 무한 구간과 같은 시드 기반 '섹션 믹스' 생성기로 만든다.
+   *  - 고정 시드('mj-v22-prefix-20261220')로 모듈 로드 시 한 번만 만들어 모든 월드·클라이언트가 같은 맵을 공유한다.
+   *  - 시작 발판(출발 체크포인트) → 7종 단락이 시드 난수로 뒤섞여 반복 없이(연속 동일 금지) → 정상 광장(체크포인트)까지.
+   *  - 무한 구간은 이 정상 광장 오른쪽부터 이어서 각 월드 시드로 다시 섞인 믹스를 계속한다. */
   function buildPrefixTemplate(tpl) {
     var lv = {
       id: 1, name: tpl.name, theme: tpl.theme, infinite: true,
@@ -1452,8 +1582,8 @@
       width: tpl.width || CFG.PREFIX_WIDTH, nextPlatId: 0, nextBananaId: 0, gen: null
     };
     var g = {
-      seed: normSeed('mj-v21-prefix-20261220'), rng: mulberry32(normSeed('mj-v21-prefix-20261220')),
-      prevId: 0, nextX: 0, frontierX: 0, steps: 0, lastCpX: 0, nextCpX: 0, secIdx: 0, secCount: 0
+      seed: normSeed('mj-v22-prefix-20261220'), rng: mulberry32(normSeed('mj-v22-prefix-20261220')),
+      prevId: 0, nextX: 0, frontierX: 0, steps: 0, lastCpX: 0, nextCpX: 0, secIdx: 0, secCount: 0, prevSec: null
     };
     lv.gen = g;
     var world = { level: lv, bananas: [], bananaMap: {}, startX: CFG.START_X, scoreMult: 1, tier: 1 };
@@ -1464,14 +1594,15 @@
     var guard = 0;
     while (rightExtent(platById(lv, g.prevId)) < 24000 && guard++ < 60) {
       var prev = platById(lv, g.prevId);
-      var type = SECTION_CYCLE[g.secIdx % SECTION_CYCLE.length];
+      var type = pickSectionType(g, 1, g.prevSec || null);
       var ok = buildSection(world, prev, type, 1);
       if (!ok) {
         var fb = secFallback(world, prev, 1, 200, 'secFallback');
         if (!fb) break;
         secAddCheckpoint(lv, g, fb, '휴식');
       }
-      g.secIdx = (g.secIdx + 1) % SECTION_CYCLE.length;
+      g.prevSec = type;
+      g.secIdx = (g.secIdx || 0) + 1;
       g.secCount += 1;
     }
     // 정상 광장 — 넓은 휴식 발판(체크포인트)으로 손제작 구간을 닫고 무한 구간이 이어질 자리를 만든다
@@ -1484,7 +1615,6 @@
     if (!plaza) plaza = secFallback(world, last, 1, remain, 'plaza');
     if (plaza) {
       secAddCheckpoint(lv, g, plaza, '정상 광장');
-      plaza.hint = SECTION_HINT[SECTION_CYCLE[g.secIdx % SECTION_CYCLE.length]] || null;
     }
     if (lv.width < (tpl.width || CFG.PREFIX_WIDTH)) lv.width = tpl.width || CFG.PREFIX_WIDTH;
     tpl.platforms = lv.platforms;
@@ -1492,7 +1622,8 @@
     tpl.checkpoints = lv.checkpoints;
     tpl.bananasRaw = world.bananas.map(function (b) { return [b.x, b.y]; });
     tpl.bananasSrc = world.bananas.map(function (b) { return b.src || ''; });
-    tpl.secIdx = g.secIdx;          // 무한 구간이 이어받을 다음 단락 인덱스
+    tpl.secIdx = g.secIdx;          // 무한 구간이 이어받을 단락 카운터
+    tpl.lastSection = g.prevSec;    // 무한 구간이 이어받을 직전 섹션 (연속 동일 금지용)
     tpl.secCount = g.secCount;
     tpl.prefixPlatforms = lv.platforms.length;
     tpl.prefixCheckpoints = lv.checkpoints.length;
@@ -3374,7 +3505,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v21',
+    VERSION: 'v22',
     scoreMultForMode: scoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,
@@ -3408,16 +3539,19 @@
     spawnPointClear: spawnPointClear,
     ensureSafeCheckpointSpawn: ensureSafeCheckpointSpawn,
     isSafeStatic: isSafeStatic,
-    /* v21: 규칙적 단락(섹션) 생성기 · 지면 원숭이 줄 고정 (테스트/디버그용) */
-    SECTION_CYCLE: SECTION_CYCLE,
-    SECTION_HINT: SECTION_HINT,
+    /* v22: 시드 기반 섹션 믹스 생성기 (테스트/디버그용) */
+    SECTION_TYPES: SECTION_TYPES,
+    SECTION_WEIGHT: SECTION_WEIGHT,
     SECTION_NAME: SECTION_NAME,
+    sectionWeight: sectionWeight,
+    pickSectionType: pickSectionType,
     sectionParams: sectionParams,
     rightExtent: rightExtent,
     reachRectOf: reachRectOf,
     buildSection: buildSection,
     secPlace: secPlace,
     mushArcBananas: mushArcBananas,
+    mushRiseBananas: mushRiseBananas,
     jumpArcBananas: jumpArcBananas,
     addRowBananas: addRowBananas
   };
