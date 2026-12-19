@@ -361,7 +361,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261219v17');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261219v17b');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -374,7 +374,7 @@
    *  상태
    * ==================================================================== */
   var view = { w: 960, h: 540, scale: 1, offX: 0, offY: 0, cssW: 0, cssH: 0, dpr: 1 };
-  var cam = { x: 0, y: 0, anchor: 520 };
+  var cam = { x: 0, y: 0, anchor: 520, soloLeadX: null };   // v17b: soloLeadX = 1인 모드에서 지금까지 가장 앞서 도달한 x(단조 증가)
   var lobbyCam = { x: 0, y: 0, anchor: 520 };
   var world = null;
   var State = {
@@ -436,7 +436,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261219v17', 'assets/monkey_p2.png?v=20261219v17'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261219v17b', 'assets/monkey_p2.png?v=20261219v17b'];
   var MONKEY_IMGS = [null, null];
   var MONKEY_IMG_OK = [false, false];
   var IMG_SPR = 66;                              // 256px 스프라이트를 월드에 그리는 한 변(px)
@@ -818,7 +818,8 @@
   function platformBelowY(m) {
     var lv = curLevel();
     if (m.onGround && m.standingPlat >= 0) {
-      var sp = lv.platforms[m.standingPlat];
+      // 발판은 id로 찾는다 — v17부터 체크포인트 뒤쪽 발판이 정리(prune)되어 배열 인덱스 ≠ id가 될 수 있다
+      var sp = MJ.platById(lv, m.standingPlat);
       if (sp) return sp.y;
     }
     if (m.hanging) return null;
@@ -858,6 +859,31 @@
     return fy;
   }
 
+  /* v17b: 1인 모드 전용 세로(Y) 기준 — '발이 붙은 발판'이 바뀔 때만 목표가 변한다.
+   *  - 공중에 뜬 원숭이의 아래 발판을 미리 좇던 platformBelowY 추적을 1인 모드에서는 쓰지 않는다
+   *    → 점프·체공 중에는 목표가 변하지 않아 공중 점프마다 cam.y가 출렁이지 않는다.
+   *  - 둘 다 서 있으면 더 낮은(화면 아래쪽) 발판을 기준으로 삼아 고저차가 커도 둘 다 화면에 들어온다.
+   *  - 둘 다 공중/매달림이면 null → 이전 anchor 유지(낙하 안전선은 updateCamera가 보정).
+   *  - 매달린 원숭이가 있으면 화면을 조금 내려 둘 다 보이게 한다(기존 규칙 유지). */
+  function soloAnchorTarget() {
+    if (!world) return GROUND_REF;
+    var lv = curLevel();
+    var gy = null;
+    for (var j = 0; j < 2; j++) {
+      var m = world.monkeys[j];
+      if (!m.onGround || m.hanging || m.standingPlat < 0) continue;
+      var p = MJ.platById(lv, m.standingPlat);
+      if (!p) continue;
+      if (gy == null || p.y > gy) gy = p.y;
+    }
+    if (gy == null) return null;
+    for (var i = 0; i < 2; i++) {
+      var mm = world.monkeys[i];
+      if (mm.hanging) gy = Math.max(gy, mm.y - 110);
+    }
+    return gy;
+  }
+
   function nearestGroundAnchor() {
     if (!world) return GROUND_REF;
     var fm = focusMonkey();
@@ -886,30 +912,86 @@
   var CAM_Y_TAU = 0.30;        // 세로 추적 시정수(초)
   var CAM_Y_MAX_UP = 520;      // anchor 감소(화면 상승) 최대 속도 px/s
   var CAM_Y_MAX_DOWN = 820;    // anchor 증가(화면 하강·낙하 추적) 최대 속도 px/s
+  var CAM_X_FRAC = 0.45;       // 기준 원숭이가 놓이는 화면 가로 비율
+  var CAM_SOLO_KX = 12;        // v17b: 1인 모드 가로 추적 이득(1/s) — 앞선 캐릭터를 빠르게 따라가 기준점에 고정
+  var CAM_SOLO_EDGE = 0.10;    // v17b: 선두가 화면 왼쪽 이 비율 안쪽까지 밀려날 때만 후퇴 허용
+  var CAM_SOLO_BACK_K = 6.0;   // v17b: 안전 후퇴 이득(1/s)
+
+  /* 세로 anchor 지수 스무딩 + 속도 상한 (목표가 없으면 이전 값 유지) */
+  function smoothAnchor(dt, tg) {
+    if (tg == null) return;
+    var k = 1 - Math.exp(-dt / CAM_Y_TAU);
+    var step = (tg - cam.anchor) * k;
+    var upMax = CAM_Y_MAX_UP * dt, downMax = CAM_Y_MAX_DOWN * dt;
+    if (step < -upMax) step = -upMax; else if (step > downMax) step = downMax;
+    cam.anchor += step;
+    if (Math.abs(tg - cam.anchor) < 0.05) cam.anchor = tg;
+  }
 
   function updateCamera(dt, snap) {
     if (!world) return;
-    var focusX = cameraFocusX();
-    var tx = clamp(focusX - view.w * 0.45, 0, Math.max(0, curLevel().width - view.w));
+    var maxCamX = Math.max(0, curLevel().width - view.w);
+    var online = State.mode === 'online';
+    var a = world.monkeys[0], b = world.monkeys[1];
+    var leaderX = a.x >= b.x ? a.x : b.x;
+
     if (snap) {
-      var t0 = stageAnchorTarget();
-      cam.anchor = (t0 == null) ? nearestGroundAnchor() : t0;
-      cam.x = tx;
+      if (online) {
+        var t0 = stageAnchorTarget();
+        cam.anchor = (t0 == null) ? nearestGroundAnchor() : t0;
+        cam.x = clamp(cameraFocusX() - view.w * CAM_X_FRAC, 0, maxCamX);
+      } else {
+        // 1인 모드: 스냅(시작·부활·체크포인트 복귀 등) 때는 앞선 캐릭터 자리로 기준을 새로 맞춘다
+        cam.soloLeadX = leaderX;
+        cam.x = clamp(leaderX - view.w * CAM_X_FRAC, 0, maxCamX);
+        var t1 = soloAnchorTarget();
+        cam.anchor = (t1 == null) ? nearestGroundAnchor() : t1;
+      }
       cam.y = camYForAnchor(cam.anchor);
       return;
     }
-    // 가로: 부드러운 추적 스크롤
-    var kx = 1 - Math.exp(-dt * 5.5);
-    cam.x += (tx - cam.x) * kx;
-    // 세로: 지면 기준 목표를 지수 스무딩 + 속도 상한으로 추적 (목표가 없으면 이전 값 유지)
-    var tg = stageAnchorTarget();
-    if (tg != null) {
-      var k = 1 - Math.exp(-dt / CAM_Y_TAU);
-      var step = (tg - cam.anchor) * k;
-      var upMax = CAM_Y_MAX_UP * dt, downMax = CAM_Y_MAX_DOWN * dt;
-      if (step < -upMax) step = -upMax; else if (step > downMax) step = downMax;
-      cam.anchor += step;
-      if (Math.abs(tg - cam.anchor) < 0.05) cam.anchor = tg;
+
+    if (online) {
+      // 온라인 2인: 각자 자기 원숭이가 화면 가로 45%에 오도록 (기존 동작 유지)
+      var txO = clamp(cameraFocusX() - view.w * CAM_X_FRAC, 0, maxCamX);
+      cam.x += (txO - cam.x) * (1 - Math.exp(-dt * 5.5));
+      smoothAnchor(dt, stageAnchorTarget());
+    } else {
+      // ── 1인 모드(v17b): 가장 앞선 캐릭터를 화면 기준점에 '고정' ──
+      //  핵심: 카메라는 '지금까지의 최전선(soloLeadX)'을 단조 증가로만 따라간다.
+      //   → 앞선 캐릭터가 뒤로 밀리거나(줄 반동·낙하) 앞뒤가 뒤바뀌어도 카메라가 뒤로 끌려가지 않는다.
+      //   → 새로 앞서 나간 순간에만 부드럽게 전진한다(흔들림·왕복 스크롤 0).
+      if (cam.soloLeadX == null) cam.soloLeadX = leaderX;
+      if (leaderX > cam.soloLeadX) cam.soloLeadX = leaderX;
+      var tx = clamp(cam.soloLeadX - view.w * CAM_X_FRAC, 0, maxCamX);
+      if (tx > cam.x) {
+        cam.x += (tx - cam.x) * (1 - Math.exp(-dt * CAM_SOLO_KX));
+        if (tx - cam.x < 0.05) cam.x = tx;
+      }
+      // 안전장치: 선두가 화면 왼쪽 가장자리까지 밀려났을 때만 그 자리를 지킬 만큼 천천히 후퇴
+      //  (평소의 작은 뒤로 밀림에는 카메라가 절대 후퇴하지 않는다)
+      var edge = view.w * CAM_SOLO_EDGE;
+      if (leaderX - cam.x < edge) {
+        var wantX = Math.max(0, leaderX - edge);
+        if (wantX < cam.x) {
+          cam.x += (wantX - cam.x) * (1 - Math.exp(-dt * CAM_SOLO_BACK_K));
+          // 래칫(soloLeadX)도 함께 내려 다음 프레임의 전진 규칙(tx > cam.x)과 부딪치지 않게 한다
+          cam.soloLeadX = Math.min(cam.soloLeadX, cam.x + view.w * CAM_X_FRAC);
+        }
+      }
+      if (cam.x > maxCamX) cam.x = maxCamX;
+
+      // 세로: 착지한 발판이 바뀔 때만 목표가 변한다 — 공중 점프 중에는 목표가 고정돼 출렁임 0
+      var tg = soloAnchorTarget();
+      if (tg == null) {
+        // 둘 다 공중/매달림: 이전 anchor 유지. 단 선두가 화면 높이 88% 아래로 내려가려 하면 그만큼만 따라 내려간다
+        var fmS = focusMonkey();
+        if (fmS) {
+          var lowY = fmS.y - view.h * 0.22;
+          if (lowY > cam.anchor) tg = lowY;
+        }
+      }
+      smoothAnchor(dt, tg);
     }
     cam.y = camYForAnchor(cam.anchor);
   }
@@ -2583,29 +2665,51 @@
   /* ======================================================================
    *  이벤트 처리 (엔진 → 사운드/파티클/네트워크)
    * ==================================================================== */
-  function handleEvents() {
-    var evs = world.events;
-    for (var i = 0; i < evs.length; i++) processEvent(evs[i]);
-    evs.length = 0;
+  /* v17b: 부활 피드백(소리·흔들림·토스트·카메라 스냅)은 한 곳에서만, 짧은 중복 방지 창과 함께 낸다.
+   *  - 1인: applyRespawn의 'respawn' 이벤트 1건만 들어온다.
+   *  - 온라인 호스트: 'respawn' 이벤트 1건. 게스트: 원격 'respawn' 이벤트와 스냅샷 epoch 변화(authRespawn)가
+   *    거의 동시에 도착할 수 있어 550ms 안의 중복 부활 피드백은 무시한다(정상 부활 간격은 0.6초 이상). */
+  var RESPAWN_FX_GAP_MS = 550;
+  var lastRespawnFxAt = -1e9;
+  function respawnFx() {
+    var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (now - lastRespawnFxAt < RESPAWN_FX_GAP_MS) return;
+    lastRespawnFxAt = now;
+    Audio.respawn(); State.camShake = 10;
+    resetTrails();
+    updateCamera(0, true);
+    toast('💔 하트 1개 소모! 체크포인트에서 다시 시작', 'warn', 1900);
   }
 
+  /* v17b: 이번 틱에 들어온 이벤트만 처리한다(처리 중 새로 쌓인 이벤트 — 예: applyRespawn의 'respawn' —
+   *  는 다음 틱에 한 번만 처리). 같은 틱에 bothFell이 두 번 들어와도 부활·하트 차감·토스트가 중복되지 않는다. */
+  function handleEvents() {
+    var evs = world.events;
+    if (!evs.length) return;
+    var list = evs.slice();
+    evs.length = 0;
+    for (var i = 0; i < list.length; i++) processEvent(list[i]);
+  }
+
+  /* v17b: 부활은 여기서 1회만 실행하고, 소리·흔들림·토스트 같은 피드백은 applyRespawn이 남긴 'respawn'
+   *  이벤트(1인·온라인 호스트) 또는 게스트의 원격 'respawn' 이벤트 한 곳에서만 낸다 → 토스트 중복 없음. */
   function trySoloRespawn() {
-    if (world.respawnCooldown > 0 || world.gameOver) return;
+    if (!world || world.respawnCooldown > 0 || world.gameOver) return;
     world.respawnCooldown = 0.6;
     MJ.applyRespawn(world, true);
     if (world.gameOver) return;   // v15: 하트가 1개 미만 → 'gameOver' 이벤트가 게임 오버 화면을 띄운다
-    Audio.respawn(); State.camShake = 12;
-    toast('💔 하트 1개 소모! 체크포인트에서 다시 시작', 'warn', 1900);
+    resetTrails();
+    updateCamera(0, true);        // 부활 즉시 체크포인트 기준으로 카메라 스냅(한 프레임 깜빡임 방지)
   }
   function tryHostRespawn() {
-    if (world.respawnCooldown > 0 || world.gameOver) return;
+    if (!world || world.respawnCooldown > 0 || world.gameOver) return;
     world.respawnCooldown = 0.6;
     MJ.applyRespawn(world, true);
     if (world.gameOver) { sendSnapshotNow(); sendEvt({ type: 'gameOver', reason: 'fell' }); return; }
+    resetTrails();
+    updateCamera(0, true);
     sendSnapshotNow();
     sendEvt({ type: 'respawn', hp: world.hp });
-    Audio.respawn(); State.camShake = 12;
-    toast('💔 하트 1개 소모! 체크포인트에서 다시 시작', 'warn', 1900);
   }
   function requestGuestRespawn() {
     var now = performance.now();
@@ -2769,16 +2873,10 @@
         if (online && net.role === 'guest') sendClaim({ kind: 'start' });
         break;
       case 'authRespawn':
-        Audio.respawn(); State.camShake = 10;
-        resetTrails();
-        updateCamera(0, true);
-        toast('💔 하트 1개 소모! 체크포인트에서 다시 시작!', '', 1500);
+        respawnFx();
         break;
       case 'respawn':
-        Audio.respawn(); State.camShake = 10;
-        resetTrails();
-        updateCamera(0, true);
-        toast('💔 하트 1개 소모! 체크포인트에서 다시 시작', 'warn', 1900);
+        respawnFx();
         break;
       case 'reset':
         resetTrails();
@@ -3156,9 +3254,7 @@
         // v13: 게스트도 체크포인트 도달은 조용히 기록만 (토스트·소리 없음)
         break;
       case 'respawn':
-        Audio.respawn(); State.camShake = 10;
-        resetTrails();
-        toast('💔 하트 1개 소모! 체크포인트에서 다시 시작', 'warn', 1900);
+        respawnFx();
         break;
       case 'reset':
         resetTrails();

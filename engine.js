@@ -1971,6 +1971,14 @@
     var dm = world.level.deathY || CFG.DEATH_Y;
     var ev = world.events;
     var plats = world.level.platforms;
+    // v17b: 같은 스텝에서 두 원숭이가 함께 데드존에 들어가면 bothFell이 2번 쌓여
+    //       (한 스텝에) 부활 처리·토스트가 중복될 수 있었다 → 스텝당 1번만 낸다.
+    var bothFellPushed = false;
+    function pushBothFell(idx) {
+      if (bothFellPushed) return;
+      bothFellPushed = true;
+      ev.push({ type: 'bothFell', idx: idx });
+    }
     for (var i = 0; i < 2; i++) {
       var m = world.monkeys[i];
       if (m.kinematic) continue;
@@ -2011,6 +2019,8 @@
                 ev.push({ type: 'mushroom', idx: i, plat: p.id, x: m.x, y: m.y + m.halfH, vy: m.vy });
               } else {
                 m.y = p.y - m.halfH; m.vy = 0; m.vx = 0; m.onGround = true; m.standingPlat = p.id;
+                // v17b: 매달린 채 발판에 착지(구출)한 순간 바로 매달림 상태를 푼다 — "구해줘!!"가 한 프레임도 잔류하지 않게
+                m.hanging = false; m.hangTime = 0; m.hangCooldown = CFG.HANG_COOLDOWN;
                 if (p.type === 'crumble') touchCrumble(world, p, m);
               }
             } else {
@@ -2027,7 +2037,7 @@
           m.hanging = false; m.hangTime = 0; m.hangCooldown = CFG.HANG_COOLDOWN;
         } else {
           m.standingPlat = -1;
-          if (o.hanging || o.y > dm) ev.push({ type: 'bothFell', idx: i });
+          if (o.hanging || o.y > dm) pushBothFell(i);
           continue;
         }
       }
@@ -2057,13 +2067,14 @@
           ev.push({ type: 'hang', idx: i });
         } else if (m.y > dm && !partnerSafe && !o.hanging && o.y > dm - 20) {
           // 둘 다 데드존으로 추락
-          ev.push({ type: 'bothFell', idx: i });
+          pushBothFell(i);
         }
       }
 
       // 구출: 매달렸다가 발판에 착지
       if (m.wasHanging && m.onGround && !m.hanging) {
         m.wasHanging = false;
+        m.hanging = false; m.hangTime = 0;
         world.rescues += 1;
         // v13 구출 후 턴 판정: 턴은 '발이 땅에 닿아 있는' 원숭이의 것 —
         //  구출된 원숭이의 착지 때문에 턴이 구출된 쪽으로 넘어가지 않도록 lastJumper를 피구출자(i)로 둔다.
@@ -2741,7 +2752,7 @@
     updateCrumbles: updateCrumbles,
     crumbleSnapshot: crumbleSnapshot,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v17',
+    VERSION: 'v17b',
     THEME_CYCLE: THEME_CYCLE,
     PREFIX_THEME_SEQ: PREFIX_THEME_SEQ,
     tierForScore: tierForScore,
