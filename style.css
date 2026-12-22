@@ -545,7 +545,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 .skin-item:active { transform: scale(0.985); }
 .skin-item.equipped { border-color: #ffd84d; background: rgba(255, 216, 77, 0.12); box-shadow: 0 0 0 1px rgba(255,216,77,0.35), 0 4px 14px rgba(0,0,0,0.25); }
 .skin-item.locked { opacity: 0.86; }
-.skin-item.locked .skin-thumb img { filter: grayscale(0.85) brightness(0.72); }
+.skin-item.locked .skin-thumb img, .skin-item.locked .skin-thumb canvas { filter: grayscale(0.85) brightness(0.72); }
 .skin-item.shake { animation: skinShake .32s ease-in-out; }
 @keyframes skinShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 .skin-thumb {
@@ -553,7 +553,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   border-radius: 10px; background: radial-gradient(circle at 50% 35%, rgba(126, 220, 168, 0.24), rgba(10, 28, 18, 0.55));
   border: 1px solid rgba(255,255,255,0.08);
 }
-.skin-thumb img { position: absolute; bottom: 1px; height: 45px; width: 45px; object-fit: contain; }
+.skin-thumb img, .skin-thumb canvas { position: absolute; bottom: 1px; height: 45px; width: 45px; object-fit: contain; }
 .skin-thumb .sp1 { left: 0; }
 .skin-thumb .sp2 { right: 0; height: 38px; width: 38px; bottom: 1px; opacity: 0.96; }
 .skin-info { flex: 0 0 auto; min-width: 0; }
@@ -566,6 +566,34 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 .skin-state.off { color: #ffb38a; }
 .skin-state small { display: none; }
 .skin-lock { font-size: 10px; display: inline; line-height: 1; margin: 0 1px 0 0; }
+
+/* v30: 털 색깔 팔레트 바 — 스킨 그리드 바로 아래 */
+.fur-picker {
+  margin-top: 7px; padding: 7px 10px 8px; border-radius: 14px;
+  background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.10);
+}
+.fur-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.fur-head b { font-size: 11.5px; font-weight: 900; color: #fff3d0; letter-spacing: -0.2px; white-space: nowrap; }
+.fur-head span { font-size: 10.5px; font-weight: 800; color: #ffe08a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fur-palette { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: nowrap; }
+.fur-chip {
+  flex: 0 0 auto; height: 28px; padding: 0 9px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 900; white-space: nowrap;
+  background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.16); color: #e9fff1;
+}
+.fur-chip.active { background: linear-gradient(180deg, #ffe58a, #ffb347); border-color: #fff1c4; color: #3a1a00; box-shadow: 0 0 0 2px rgba(255,216,77,0.35); }
+.fur-swatch {
+  flex: 0 0 auto; width: 24px; height: 24px; padding: 0; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.42);
+  box-shadow: inset -2px -3px 4px rgba(0,0,0,0.25), inset 2px 2px 3px rgba(255,255,255,0.35);
+  transition: transform .08s, box-shadow .12s, border-color .12s;
+}
+.fur-swatch:active { transform: scale(0.92); }
+.fur-swatch.active {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #1a2e22, 0 0 0 4px #ffd84d, inset -2px -3px 4px rgba(0,0,0,0.25), inset 2px 2px 3px rgba(255,255,255,0.35);
+  transform: scale(1.06);
+}
 
 /* 시즌 랭킹 */
 .rank-season {
@@ -625,12 +653,20 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .skin-grid { grid-auto-columns: calc((100% - 16px) / 5); gap: 5px 4px; }
   .skin-item { padding: 4px 2px 5px; gap: 2px; border-radius: 11px; }
   .skin-thumb { height: 42px; border-radius: 8px; }
-  .skin-thumb img { height: 38px; width: 38px; }
+  .skin-thumb img, .skin-thumb canvas { height: 38px; width: 38px; }
   .skin-thumb .sp2 { height: 32px; width: 32px; }
   .sk-emo { display: none; }
   .skin-info b { font-size: 9.5px; }
   .skin-state { font-size: 8.5px; }
   .skin-lock { font-size: 8.5px; margin-right: 0; }
+  /* v30: 좁은 모바일에서도 털 색 팔레트가 한 줄에 스크롤·잘림 없이 들어간다 */
+  .fur-picker { padding: 6px 8px 7px; border-radius: 12px; }
+  .fur-head { margin-bottom: 4px; }
+  .fur-head b { font-size: 10.5px; }
+  .fur-head span { font-size: 9.5px; }
+  .fur-palette { gap: 3px; }
+  .fur-chip { height: 26px; padding: 0 6px; font-size: 9px; }
+  .fur-swatch { width: 22px; height: 22px; }
 }
 @media (max-height: 700px) {
   .lb-preview-wrap { height: 140px; }

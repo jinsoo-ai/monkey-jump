@@ -1,4 +1,17 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v30 — 게임 엔진 (원숭이 털 색깔 시스템 · 롤러 전원 이동 · 웅덩이 경계 정리)
+ *
+ *  v30 핵심 — 사용자 요청: "원숭이 색깔도 개성있었으면 좋겠어" → "🔥 둘 다! (스킨마다 어울리는 기본 털 색깔 + 원하면 팔레트로 내 맘대로 변경)"
+ *   1) 원숭이 털 색깔(Fur Color): SKINS 각 스킨에 어울리는 defaultFur + 자유 팔레트 FUR_COLORS(10색) 추가.
+ *      · 실제 색 변환은 game.js 의 tintSkinCanvas(런타임 캔버스 캐시)가 assets/skin_{id}_p{1,2}_mask.png 털 마스크로만 수행 —
+ *        의상·얼굴·윤곽선은 보존하고 물리·기믹·맵은 무변경.
+ *      · createWorld({ fur0, fur1 }) · makeSnapshot().fur · applySnapshot — 온라인 2인 털 색 동기화(미지값 'auto' 폴백).
+ *   2) 롤러(컨베이어) 뗏목: 차례(world.turnOwner)와 무관하게 롤러 위에 서 있는 모든 활성 원숭이가
+ *      CONVEYOR_SPEED(96px/s)로 벨트 방향으로 밀린다. 반대 방향 걷기 저항(inputs[i].dir)은 입력이 있는 원숭이만.
+ *   3) 웅덩이(pool) 경계: secAddFloorPool 이 웅덩이 좌우 끝을 인접한 고정 기둥(흙·기둥 발판)의 벽면에 빈 틈 없이 맞물리게 스냅한다
+ *      (뗏목·얇은 판자·무빙 발판은 벽이 아니므로 그 너머의 가까운 고정 기둥 벽까지 연장). 물리 판정식은 그대로.
+ *
+ *  (v28 이하 기록)
  *  🐒 몽키 점프 v28 — 게임 엔진 (버섯↔도깨비불 완전 분리 · 양방향 롤러(컨베이어) 뗏목 · 낙석 두 명 트리거)
  *
  *  v28 핵심 — 사용자 제보: "1. 맵이 겹쳐서 계속 바뀌는 현상 2. 버섯 통과 후 도깨비불 궤적코스라 죽을 수 밖에 없음
@@ -2103,12 +2116,20 @@
     }
     return out;
   }
+  /* v30: 웅덩이 좌우 벽으로 삼을 수 있는 '고정 기둥(지형)' 발판인가?
+   *  - 흙·기둥(kind ground / style ground·pillar) 본체가 웅덩이 수면 높이 아래까지 내려오는 벽이어야 한다.
+   *  - 뗏목·얇은 판자·무빙 발판은 벽이 아니다(웅덩이 끝이 허공에 뜨는 원인). */
+  function isPoolWallPlat(p, sy) {
+    if (!p || p.move || isRaftPlat(p)) return false;
+    if (!(p.kind === 'ground' || p.style === 'ground' || p.style === 'pillar')) return false;
+    return (p.baseY <= sy - 4) && (p.baseY + platEffH(p) >= sy + 120);
+  }
   function secAddFloorPool(world, prev, restPlat, startIdx, kind) {
     if (!restPlat) return null;
     var lv = world.level;
-    var startX = rightExtent(prev) + 8;
-    var endX = restPlat.baseX - 8;
-    var w = endX - startX;
+    var startX0 = rightExtent(prev);          // v30: +8 여유 제거 — 벽에 딱 붙인다
+    var endX = restPlat.baseX;                // v30: 도착 휴식(흙 기둥) 왼쪽 벽면에 딱 붙인다
+    var w = endX - startX0;
     if (w < 90) return null;
     var plats = lv.platforms.slice(startIdx);
     var maxY = 0;
@@ -2117,7 +2138,47 @@
     var sy = Math.min(CFG.POOL_MAX_Y, maxY + CFG.POOL_SURFACE_GAP);
     sy = Math.max(sy, prev.baseY + 34, restPlat.baseY + 34);
     sy = Math.min(sy, CFG.POOL_MAX_Y);
-    return addPool(world, kind, startX, w, sy);
+
+    /* v30: 웅덩이 좌우 끝을 인접 고정 기둥(지형) 벽면에 빈 틈 없이 딱 맞물리게 스냅한다.
+     *  - v28까지는 좌우로 8px 여유를 둬 기둥 벽과의 사이로 배경이 비쳐 웅덩이가 허공에 동강 나 보였다(사용자 제보 837점·600점).
+     *  - 오른쪽 끝 = 도착 휴식 발판(흙 기둥)의 왼쪽 벽면(baseX).
+     *  - 왼쪽 끝 = startX 왼쪽에서 가장 가까운 고정 기둥 벽면(얇은 기둥·앞 휴식 기둥). 단, 그 벽까지 수면을 연장한 구간 위를 지나는
+     *    비-뗏목 발판이 수면에 30px 이내로 잠기거나 다른 체크포인트 발판과 겹치면 연장하지 않는다
+     *    (하늘 뗏목 단락의 얇은 판자처럼 벽이 없는 경우 → 그 끝은 game.js drawPoolEdgeCap 수직 바위 테두리 캡이 막는다).
+     *  - 물리 판정식(용암 피격·물 수영)은 그대로 — 웅덩이 사각형의 좌우 끝만 보정한다. */
+    var wallL = null;
+    for (var wi = 0; wi < lv.platforms.length; wi++) {
+      var wp = lv.platforms[wi];
+      if (wp.id >= restPlat.id) break;
+      if (!isPoolWallPlat(wp, sy)) continue;
+      var wr = wp.baseX + wp.w;
+      if (wr > startX0 + 2) continue;
+      if (!wallL || wr > wallL.baseX + wallL.w) wallL = wp;
+    }
+    if (wallL) {
+      var wallEdge = Math.round(wallL.baseX + wallL.w);
+      var okSpan = true;
+      for (var qi = 0; qi < lv.platforms.length; qi++) {
+        var qp = lv.platforms[qi];
+        if (qp.id >= restPlat.id) break;
+        if (isRaftPlat(qp)) continue;
+        if (qp.baseX + qp.w <= wallEdge || qp.baseX >= endX) continue;
+        if (qp.baseY > sy - 30 && qp.baseY < sy + 400 && qp.type !== 'mushroom') { okSpan = false; break; }
+      }
+      if (okSpan) {
+        for (var ci2 = 0; ci2 < lv.checkpoints.length; ci2++) {
+          var cp = lv.checkpoints[ci2];
+          if (cp.platId == null) continue;
+          var cpp = platById(lv, cp.platId);
+          if (!cpp || cpp === restPlat || cpp === wallL) continue;
+          if (cpp.baseX + cpp.w > wallEdge && cpp.baseX < endX) { okSpan = false; break; }
+        }
+      }
+      if (okSpan) startX0 = wallEdge;
+    }
+    w = endX - startX0;
+    if (w < 90) return null;
+    return addPool(world, kind, startX0, w, sy);
   }
 
   /* 8) 물 웅덩이 건너기 — 푸른 물 위 엷은 판자 징검다리 + 작은 무빙 발판 */
@@ -3116,10 +3177,11 @@
   /* ---------------------------------------------------------------------
    *  월드 생성 / 리셋
    * ------------------------------------------------------------------- */
-  function createMonkey(i, name, skinId) {
+  function createMonkey(i, name, skinId, furId) {
     return {
       idx: i, name: name || ('P' + (i + 1)),
       skinId: skinById(skinId).id,   // v18: 오리지널 캐릭터 스킨 id (기본 explorer)
+      furId: normFurId(furId),       // v30: 선택 털 색 id ('auto' = 스킨 고유 기본색)
       x: 0, y: 0, vx: 0, vy: 0,
       halfW: CFG.HALF_W, halfH: CFG.HALF_H,
       onGround: false, standingPlat: -1,
@@ -3173,7 +3235,7 @@
       scoreMult: scoreMultForMode(mode),
       runSerial: 0,
       slingGrace: 0,
-      monkeys: [createMonkey(0, opts.name0, opts.skin0), createMonkey(1, opts.name1, opts.skin1)],
+      monkeys: [createMonkey(0, opts.name0, opts.skin0, opts.fur0), createMonkey(1, opts.name1, opts.skin1, opts.fur1)],
       events: [],
       ai: createAI(),
       rope: { dist: 0, stretchPx: 0, ratio: 0, pct: 0, taut: false, tautT: 0, tension: 0, hanging: false },
@@ -3456,6 +3518,12 @@
     if (snap.sk && snap.sk.length === 2) {
       for (var ski = 0; ski < 2; ski++) {
         if (world.monkeys[ski].kinematic) world.monkeys[ski].skinId = skinById(snap.sk[ski]).id;
+      }
+    }
+    // v30: 털 색 동기화 — 온라인 상대 화면에도 내 털 색이 보인다(미지·undefined 는 'auto' 폴백)
+    if (snap.fur && snap.fur.length === 2) {
+      for (var fki = 0; fki < 2; fki++) {
+        if (world.monkeys[fki].kinematic) world.monkeys[fki].furId = normFurId(snap.fur[fki]);
       }
     }
     // v15: 호스트 권위 생명력·게임오버·감소 속도 동기화
@@ -3950,10 +4018,10 @@
       }
     }
 
-    // ── v28: 롤러(컨베이어) 뗏목 — 그 위에 서 있는 '차례인' 원숭이를 화살표 방향으로 민다 ──
+    // ── v30: 롤러(컨베이어) 뗏목 — 차례와 무관하게 그 위에 서 있는 모든 활성 원숭이를 화살표 방향으로 민다 ──
     //  · world.time·입력만의 결정적 처리 → 온라인 호스트·게스트 동일.
-    //  · 한 번에 차례인 원숭이만 밀린다(번갈아 뛰는 이 게임의 턴 규칙과 일치 — 다른 원숭이가 조작되는 동안 벨트에 끌려 떨어지지 않는다).
-    //  · 반대 방향 걷기 입력(inputs[i].dir = ∓1)으로 CONVEYOR_WALK_SPEED(150px/s) 저항 가능 — 벨트(96px/s)보다 빨라 버틸 수 있고,
+    //  · v28 은 '차례인 원숭이'만 밀었는데, 사용자 요청으로 턴과 무관하게 롤러 위의 P1·P2 모두가 벨트 방향으로 이동한다.
+    //  · 반대 방향 걷기 입력(inputs[i].dir = ∓1)이 있으면 CONVEYOR_WALK_SPEED(150px/s)로 저항 — 차례인 원숭이(또는 해당 입력이 있는 쪽)만 입력이 들어온다.
     //    점프(JUMP_VX 460px/s)로 탈출할 수도 있다.
     //  · kinematic(온라인 원격 미러)은 건드리지 않는다 — 각 클라이언트가 자기 원숭이만 시뮬레이션한다.
     for (i = 0; i < 2; i++) {
@@ -3962,7 +4030,6 @@
       if (!m.onGround || m.standingPlat < 0) continue;
       var cvp = platById(world.level, m.standingPlat);
       if (!cvp || !cvp.conveyor) continue;
-      if (world.turnOwner !== i) continue;
       var cdirIn = 0;
       if (inputs[i] && typeof inputs[i].dir === 'number') cdirIn = inputs[i].dir > 0 ? 1 : (inputs[i].dir < 0 ? -1 : 0);
       m.x += (cvp.conveyor * CFG.CONVEYOR_SPEED + cdirIn * CFG.CONVEYOR_WALK_SPEED) * dt;
@@ -5157,6 +5224,7 @@
       cr: crumbleSnapshot(world),     // v16: 사라지는 발판 상태 [[id, 1=shake|2=gone|3=revive, breakAt, reviveAt], ...]
       rk: rockSnapshot(world),         // v23: 낙석 상태 [[id, 1=wobble|2=fall|3=gone, wobbleAt, wobbleDur, fallAt, recycleAt, respawnDelay], ...]
       sk: [skinById(world.monkeys[0].skinId).id, skinById(world.monkeys[1].skinId).id],   // v18: 플레이어별 장착 스킨 동기화
+      fur: [normFurId(world.monkeys[0].furId), normFurId(world.monkeys[1].furId)],   // v30: 플레이어별 털 색 동기화
       rs: world.runSerial || 0,       // v19: 판(런) 일련번호 — 재시작(새 판)과 부활을 구분, 늦게 온 옛 판 스냅샷 무시
       sm: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode),   // v19: 점수 배율 참고
       authoritative: true             // v13: 호스트 권위 스냅샷(같은 jumpCount에서도 lastJumper(구출 후 턴 포함)를 반영)
@@ -5225,18 +5293,18 @@
    *   - 기본 스킨 '탐험가'는 0점부터 사용 가능, 나머지는 최고 거리 점수(score)로 해금한다.
    *   - 시즌은 KST(UTC+9) 기준 한 달 단위 'YYYY-MM'. 매월 1일 00:00 KST에 자동으로 새 시즌이 시작된다.
    * ------------------------------------------------------------------- */
-  /* v29: 신규 스킨 5종 추가 — 총 10종(해금 점수 오름차순 유지) */
+  /* v30: 스킨별 고유 기본 털 색깔(defaultFur) — 의상과 대비가 좋고 개성이 뚜렷한 10색 */
   var SKINS = [
-    { id: 'explorer', name: '탐험가', emoji: '🧭', unlock: 0, tagline: '고글과 스카프를 멘 정글 탐험가', desc: 'P1 황금 카라멜 + 빨간 스카프 · P2 코코아 + 파란 스카프' },
-    { id: 'pirate', name: '해적 캡틴', emoji: '🏴‍☠️', unlock: 500, tagline: '해적 모자와 안대를 쓴 카리브해의 원숭이 선장', desc: '500점 달성 시 해금' },
-    { id: 'frog', name: '개구리 우비', emoji: '🐸', unlock: 800, tagline: '초록 개구리 우비와 눈망울 후드를 쓴 빗속의 원숭이', desc: '800점 달성 시 해금 · P1 연두 우비 / P2 하늘 우비' },
-    { id: 'chef', name: '요리사', emoji: '👨‍🍳', unlock: 1200, tagline: '하얀 셰프 모자와 앞치마를 두른 주방 원숭이', desc: '1,200점 달성 시 해금 · P1 빨간 넥타이 / P2 하늘 넥타이' },
-    { id: 'ninja', name: '닌자', emoji: '🥷', unlock: 1500, tagline: '머리띠와 복면을 쓴 그림자 원숭이', desc: '1,500점 달성 시 해금' },
-    { id: 'wizard', name: '마법사', emoji: '🧙', unlock: 2200, tagline: '별빛 마법 모자와 망토를 두른 원숭이 마법사', desc: '2,200점 달성 시 해금 · P1 보라 별빛 / P2 파랑 별빛' },
-    { id: 'astro', name: '우주비행사', emoji: '🚀', unlock: 3000, tagline: '투명 우주 헬멧과 별빛 슈트를 입은 우주 원숭이', desc: '3,000점 달성 시 해금' },
-    { id: 'knight', name: '기사', emoji: '🛡️', unlock: 3800, tagline: '은빛 투구와 망토를 걸친 충성스러운 원숭이 기사', desc: '3,800점 달성 시 해금 · P1 붉은 깃털 / P2 푸른 깃털' },
-    { id: 'santa', name: '산타', emoji: '🎅', unlock: 4500, tagline: '산타 모자와 목도리를 한 겨울 원숭이', desc: '4,500점 달성 시 해금 · P1 빨간 산타 / P2 파란 산타' },
-    { id: 'royal', name: '황금 왕관', emoji: '👑', unlock: 5000, tagline: '황금 왕관과 망토를 두른 정글의 왕', desc: '5,000점 달성 시 해금' }
+    { id: 'explorer', name: '탐험가', emoji: '🧭', unlock: 0, defaultFur: 'brown', tagline: '고글과 스카프를 멘 정글 탐험가', desc: 'P1 황금 카라멜 + 빨간 스카프 · P2 코코아 + 파란 스카프' },
+    { id: 'pirate', name: '해적 캡틴', emoji: '🏴‍☠️', unlock: 500, defaultFur: 'cocoa', tagline: '해적 모자와 안대를 쓴 카리브해의 원숭이 선장', desc: '500점 달성 시 해금' },
+    { id: 'frog', name: '개구리 우비', emoji: '🐸', unlock: 800, defaultFur: 'gold', tagline: '초록 개구리 우비와 눈망울 후드를 쓴 빗속의 원숭이', desc: '800점 달성 시 해금 · P1 연두 우비 / P2 하늘 우비' },
+    { id: 'chef', name: '요리사', emoji: '👨‍🍳', unlock: 1200, defaultFur: 'peach', tagline: '하얀 셰프 모자와 앞치마를 두른 주방 원숭이', desc: '1,200점 달성 시 해금 · P1 빨간 넥타이 / P2 하늘 넥타이' },
+    { id: 'ninja', name: '닌자', emoji: '🥷', unlock: 1500, defaultFur: 'charcoal', tagline: '머리띠와 복면을 쓴 그림자 원숭이', desc: '1,500점 달성 시 해금' },
+    { id: 'wizard', name: '마법사', emoji: '🧙', unlock: 2200, defaultFur: 'lavender', tagline: '별빛 마법 모자와 망토를 두른 원숭이 마법사', desc: '2,200점 달성 시 해금 · P1 보라 별빛 / P2 파랑 별빛' },
+    { id: 'astro', name: '우주비행사', emoji: '🚀', unlock: 3000, defaultFur: 'sky', tagline: '투명 우주 헬멧과 별빛 슈트를 입은 우주 원숭이', desc: '3,000점 달성 시 해금' },
+    { id: 'knight', name: '기사', emoji: '🛡️', unlock: 3800, defaultFur: 'cream', tagline: '은빛 투구와 망토를 걸친 충성스러운 원숭이 기사', desc: '3,800점 달성 시 해금 · P1 붉은 깃털 / P2 푸른 깃털' },
+    { id: 'santa', name: '산타', emoji: '🎅', unlock: 4500, defaultFur: 'cream', tagline: '산타 모자와 목도리를 한 겨울 원숭이', desc: '4,500점 달성 시 해금 · P1 빨간 산타 / P2 파란 산타' },
+    { id: 'royal', name: '황금 왕관', emoji: '👑', unlock: 5000, defaultFur: 'pink', tagline: '황금 왕관과 망토를 두른 정글의 왕', desc: '5,000점 달성 시 해금' }
   ];
   function skinById(id) {
     for (var si = 0; si < SKINS.length; si++) if (SKINS[si].id === id) return SKINS[si];
@@ -5277,6 +5345,45 @@
     if (sk.unlock <= 0) return 1;
     var p = (Number(bestScore) || 0) / sk.unlock;
     return p < 0 ? 0 : (p > 1 ? 1 : p);
+  }
+
+  /* ---------------------------------------------------------------------
+   *  v30: 원숭이 털 색깔(Fur Color) 팔레트 — 'auto'(스킨 고유 기본색) + 자유 10색
+   *   · 실제 픽셀 리컬러링(명암 보존 HSL)은 game.js tintSkinCanvas 가 털 마스크로 수행한다.
+   *   · colors 의 hex 는 UI 스와치·리컬러 기준색. normFurId() 로 미지값은 'auto' 로 안전 폴백.
+   * ------------------------------------------------------------------- */
+  var FUR_COLORS = [
+    { id: 'auto',     name: '스킨 기본',     hex: null },
+    { id: 'brown',    name: '클래식 브라운', hex: '#c87838' },
+    { id: 'cocoa',    name: '다크 코코아',   hex: '#7d4b2e' },
+    { id: 'cream',    name: '밀크 크림',     hex: '#f8e6c8' },
+    { id: 'gold',     name: '골든 허니',     hex: '#f3b43a' },
+    { id: 'peach',    name: '피치 오렌지',   hex: '#ff9a66' },
+    { id: 'pink',     name: '딸기 핑크',     hex: '#ff8db4' },
+    { id: 'mint',     name: '민트 그린',     hex: '#7fdcab' },
+    { id: 'sky',      name: '스카이 블루',   hex: '#6fc3f2' },
+    { id: 'lavender', name: '라벤더 퍼플',   hex: '#b79af0' },
+    { id: 'charcoal', name: '차콜 블랙',     hex: '#3a3d47' }
+  ];
+  function normFurId(id) {
+    if (typeof id !== 'string' || !id) return 'auto';
+    for (var fi = 0; fi < FUR_COLORS.length; fi++) if (FUR_COLORS[fi].id === id) return id;
+    return 'auto';
+  }
+  function furById(id) {
+    var nid = normFurId(id);
+    for (var fi2 = 0; fi2 < FUR_COLORS.length; fi2++) if (FUR_COLORS[fi2].id === nid) return FUR_COLORS[fi2];
+    return FUR_COLORS[0];
+  }
+  function defaultFurForSkin(skinId) {
+    return normFurId((skinById(skinId) || SKINS[0]).defaultFur || 'brown');
+  }
+  /* 스킨 + 선택 털 id → 실제 적용 색 엔트리 ('auto' 는 그 스킨의 고유 defaultFur 로 해석) */
+  function resolveFurColor(skinId, furId) {
+    var fid = normFurId(furId);
+    if (fid === 'auto') fid = defaultFurForSkin(skinId);
+    if (fid === 'auto') fid = 'brown';
+    return furById(fid);
   }
 
   var KST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -5374,6 +5481,12 @@
     nextLockedSkin: nextLockedSkin,
     newlyUnlockedSkins: newlyUnlockedSkins,
     skinProgress: skinProgress,
+    /* v30: 원숭이 털 색깔 팔레트·기본색 (순수 로직) */
+    FUR_COLORS: FUR_COLORS,
+    normFurId: normFurId,
+    furById: furById,
+    defaultFurForSkin: defaultFurForSkin,
+    resolveFurColor: resolveFurColor,
     seasonKey: seasonKey,
     seasonLabel: seasonLabel,
     seasonDaysLeft: seasonDaysLeft,
@@ -5381,7 +5494,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v29',
+    VERSION: 'v30',
     scoreMultForMode: scoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,

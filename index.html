@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>🐒 몽키 점프 — 오리지널 원숭이 어드벤처 · 무한 스테이지 2인 협동 점프!</title>
-<meta name="description" content="누르는 순간 바로 점프! 홀드 추진으로 더 높이·더 멀리! 오리지널 원숭이 스킨 10종(탐험가·해적 캡틴·개구리 우비·요리사·닌자·마법사·우주비행사·기사·산타·황금 왕관)을 점수로 해금하고, 무한 스테이지에서 거리 점수를 쌓아 월간 시즌 랭킹에 도전하는 1인·2인 협동 정글 점프 게임!">
+<meta name="description" content="누르는 순간 바로 점프! 홀드 추진으로 더 높이·더 멀리! 오리지널 원숭이 스킨 10종(탐험가·해적 캡틴·개구리 우비·요리사·닌자·마법사·우주비행사·기사·산타·황금 왕관)과 10색 털 색 팔레트를 입고, 무한 스테이지에서 거리 점수를 쌓아 월간 시즌 랭킹에 도전하는 1인·2인 협동 정글 점프 게임!">
 <meta name="theme-color" content="#ffdca4">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="몽키 점프">
@@ -19,9 +19,9 @@
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
 <meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%92%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="eoi.mp3?v=20261222v29" as="audio">
-<link rel="preload" href="assets/bg_jungle.jpg?v=20261222v29" as="image">
-<link rel="stylesheet" href="style.css?v=20261222v29">
+<link rel="preload" href="eoi.mp3?v=20261222v30" as="audio">
+<link rel="preload" href="assets/bg_jungle.jpg?v=20261222v30" as="image">
+<link rel="stylesheet" href="style.css?v=20261222v30">
 </head>
 <body>
 <div id="app">
@@ -176,6 +176,14 @@
       </div>
       <p class="modal-sub">오리지널 스킨 10종 · 최고 기록을 세워 해금하세요! <span id="skin-modal-best"></span></p>
       <div id="skin-grid" class="skin-grid"></div>
+      <!-- v30: 원숭이 털 색깔 팔레트 바 (스킨 그리드 바로 아래) -->
+      <div id="fur-picker" class="fur-picker">
+        <div class="fur-head">
+          <b>🎨 털 색깔</b>
+          <span id="fur-current-name">스킨 기본</span>
+        </div>
+        <div id="fur-palette" class="fur-palette" role="radiogroup" aria-label="털 색깔 팔레트"></div>
+      </div>
     </div>
   </div>
 
@@ -272,7 +280,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261222v29" defer></script>
-<script src="game.js?v=20261222v29" defer></script>
+<script src="engine.js?v=20261222v30" defer></script>
+<script src="game.js?v=20261222v30" defer></script>
 </body>
 </html>
