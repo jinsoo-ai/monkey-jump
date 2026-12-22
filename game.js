@@ -1,5 +1,12 @@
 /* =========================================================================
- *  🐒 몽키 점프 v25 — 게임 클라이언트 (바이옴 전환 연출 개선: 긴 크로스페이드 제거 · 경계 X 크리스프 존 와이프)
+ *  🐒 몽키 점프 v26 — 게임 클라이언트 (6종 바이옴 일러스트 배경 적용 + 움직이는 방해물 3종 렌더링)
+ *  v26:
+ *   - 6종 바이옴 일러스트 배경(assets/bg_*.jpg, 1280×720 q82)을 게임에 입혔다. v25의 크리스프 세로 경계 와이프를 그대로 두고
+ *     경계 왼쪽 슬래브=이전 바이옴 일러스트 · 오른쪽 슬래브=새 바이옴 일러스트로 선명하게 나눈다.
+ *   - 일러스트는 화면 높이에 맞춰 가로 패럴랙스 타일링하고 인접 타일을 좌우 반전(미러)해 이음매를 잇는다. 이음매엔 아주 옅은 안개 띠,
+ *     아래쪽 안개는 70%·아주 옅은 비네트만 더해 그림 색감은 살리고 전경(원숭이·기둥·발판·불덩이·낙석·바나나)은 또렷하게 둔다.
+ *   - 바이옴 파티클(낙엽·눈송이·하트·불티·반딧불)은 각 바이옴 슬래브 안으로 클리핑된다. 이미지 로드 전/실패 시 기존 벡터 배경으로 폴백.
+ *   - 영상 속 구조물·방해물 3종 렌더링: 기둥 위 지상 패트롤(가시 밤송이) · 물속 헤엄 방해물(가시 둥둥이) · 공중 부유 방해물(도깨비불 램프).
  *  v25:
  *   - 바이옴 전환: 20% 길이의 반투명 크로스페이드를 없애고, 세계 X 경계선에서 왼쪽=이전 바이옴·오른쪽=새 바이옴으로
  *     선명하게 나뉘는 세로 경계 와이프로 바꿨다(두 하늘/나무/장식이 섞여 탁해지지 않음).
@@ -443,7 +450,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261222v25');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261222v26');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -524,7 +531,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261222v25', 'assets/monkey_p2.png?v=20261222v25'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261222v26', 'assets/monkey_p2.png?v=20261222v26'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -532,11 +539,33 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261222v25', 'assets/skin_' + sid + '_p2.png?v=20261222v25'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261222v26', 'assets/skin_' + sid + '_p2.png?v=20261222v26'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
   })();
+  /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
+  var BG_IMG_SRC = {
+    jungle: 'assets/bg_jungle.jpg?v=20261222v26',
+    maple: 'assets/bg_maple.jpg?v=20261222v26',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261222v26',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261222v26',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261222v26',
+    volcano: 'assets/bg_volcano.jpg?v=20261222v26'
+  };
+  var BG_IMGS = {}, BG_IMG_OK = {};
+  function loadBgImages() {
+    for (var nm in BG_IMG_SRC) {
+      if (!Object.prototype.hasOwnProperty.call(BG_IMG_SRC, nm)) continue;
+      (function (name) {
+        var im = new Image();
+        im.onload = function () { BG_IMGS[name] = im; BG_IMG_OK[name] = true; };
+        im.onerror = function () { BG_IMG_OK[name] = false; };
+        im.src = BG_IMG_SRC[name];
+        BG_IMGS[name] = im;
+      })(nm);
+    }
+  }
   var MONKEY_IMGS = [null, null];
   var MONKEY_IMG_OK = [false, false];
   var IMG_SPR = 70;                              // 256px 스프라이트를 월드에 그리는 한 변(px)
@@ -1349,6 +1378,8 @@
       grass: { shadow: 'rgba(20,8,6,0.4)', top: '#ffb46a', mid: '#c85a2e', low: '#8a3a20', deep: '#5a2416', stroke: '#2a120c', hi: 'rgba(255,224,170,0.8)', bladeA: '#ff9a4e', bladeB: '#c8502a', leafCols: LEAF_COLS_VOLCANO }
     }
   };
+  /* v26: 테마 객체에 id 부여 — 바이옴 일러스트 배경(BG_IMGS[id]) 조회용 */
+  (function () { for (var tk in THEMES) if (Object.prototype.hasOwnProperty.call(THEMES, tk)) THEMES[tk].id = tk; })();
   /* ======================================================================
    *  v14: 구간별 심리스 배경 테마 크로스페이드
    *  - 통합 Stage 1의 X 진행률(0..1)에 따라 5개 테마가 구간 경계(20/40/60/80%) 부근에서
@@ -1751,7 +1782,8 @@
     var xL = c.x - 80, xR = c.x + view.w + 80;
     var bounds = MJ.themeBoundaries(xL, xR, startX, mult);
     if (!bounds.length) {
-      drawBackdropTheme(c, t, curTheme());
+      // v26: 화면 안에 경계가 없으면 화면 한가운데 기준 바이옴(일러스트·파티클)으로 그린다
+      drawBackdropTheme(c, t, themeForWorldX(c.x + view.w * 0.5));
       return;
     }
     var edges = [xL];
@@ -1796,7 +1828,7 @@
     g.restore();
   }
 
-  function drawBackdropTheme(c, t, th) {
+  function drawBackdropVector(c, t, th) {
     var g = ctx;
     g.globalAlpha = 1;
     setWorldTransform(c.x, c.y);
@@ -1876,6 +1908,88 @@
       }
     }
 
+    drawBackdropParticles(c, t, th);
+  }
+
+  /* ======================================================================
+   *  v26: 6종 바이옴 일러스트 배경 — v25의 크리스프 세로 경계 와이프는 그대로
+   *   · drawBackdrop 이 경계 슬래브별로 이 함수를 호출한다(왼쪽=이전 바이옴 · 오른쪽=새 바이옴, 서로 반투명 혼합 없음)
+   *   · 일러스트는 화면 높이에 맞춰 가로 패럴랙스(0.22) 타일링 · 인접 타일 미러링 · 이음매 옅은 안개 띠
+   *   · 아래쪽 안개 70% + 아주 옅은 비네트만 더해 그림 색감은 살리고 전경은 또렷하게
+   *   · 이미지 로드 전/실패 시 drawBackdropVector(기존 벡터 배경)로 폴백
+   * ==================================================================== */
+  function drawBackdropTheme(c, t, th) {
+    var nm = th && th.id;
+    var im = nm ? BG_IMGS[nm] : null;
+    if (im && BG_IMG_OK[nm] && im.naturalWidth > 0) { drawBackdropIllo(c, t, th, im); return; }
+    drawBackdropVector(c, t, th);
+  }
+
+  function drawBackdropIllo(c, t, th, im) {
+    var g = ctx;
+    setWorldTransform(c.x, c.y);
+    var top = c.y, H = view.h, W = view.w;
+    var iw = im.naturalWidth || 1280, ih = im.naturalHeight || 720;
+    // 1) 하늘 바탕(이미지가 덮지 못하는 틈 방지)
+    g.fillStyle = th.sky[0][1];
+    g.fillRect(c.x - 20, top - 20, W + 40, H + 40);
+    // 2) 바이옴 일러스트 — 가로 패럴랙스 타일링(홀수 타일 좌우 반전으로 이음매 연결)
+    var tileH = H, tileW = H * (iw / ih);
+    var par = 0.22;
+    var base = c.x * (1 - par);
+    var k0 = Math.floor((c.x - base) / tileW) - 1;
+    var k1 = Math.ceil((c.x + W - base) / tileW) + 1;
+    for (var k = k0; k <= k1; k++) {
+      var tx = base + k * tileW;
+      if (tx > c.x + W + 2 || tx + tileW < c.x - 2) continue;
+      if (k & 1) {
+        g.save();
+        g.translate(tx + tileW, top);
+        g.scale(-1, 1);
+        g.drawImage(im, 0, 0, tileW, tileH);
+        g.restore();
+      } else {
+        g.drawImage(im, tx, top, tileW, tileH);
+      }
+    }
+    // 3) 이음매 페이드 — 미러 경계에 아주 옅은 세로 안개 띠를 덮어 대칭 티를 줄인다
+    var fogLast = parseCol(th.fog[th.fog.length - 1][1]);
+    var bandW = Math.max(16, tileW * 0.030);
+    for (var s = k0; s <= k1; s++) {
+      var sx = base + s * tileW;
+      if (sx < c.x - bandW || sx > c.x + W + bandW) continue;
+      var gseam = g.createLinearGradient(sx - bandW, 0, sx + bandW, 0);
+      var cEnd = colStr([fogLast[0], fogLast[1], fogLast[2], 0]);
+      var cMid = colStr([fogLast[0], fogLast[1], fogLast[2], Math.min(0.30, 0.10 + fogLast[3] * 0.25)]);
+      gseam.addColorStop(0, cEnd); gseam.addColorStop(0.5, cMid); gseam.addColorStop(1, cEnd);
+      g.fillStyle = gseam;
+      g.fillRect(sx - bandW, top, bandW * 2, H);
+    }
+    // 4) 아래쪽 안개 — 그림 색감을 살리도록 옅게(기존 안개의 70%)
+    g.save();
+    var fog = g.createLinearGradient(0, top + H * 0.72, 0, top + H);
+    for (var fi2 = 0; fi2 < th.fog.length; fi2++) {
+      var fc = parseCol(th.fog[fi2][1]); fc[3] *= 0.70;
+      fog.addColorStop(th.fog[fi2][0], colStr(fc));
+    }
+    g.fillStyle = fog; g.fillRect(c.x - 10, top + H * 0.70, W + 20, H * 0.32);
+    g.restore();
+    // 5) 아주 옅은 비네트 — 전경(원숭이·기둥·발판·위험 지형·바나나)이 그림 위에서 또렷하게 보이도록
+    g.save();
+    var vg = g.createRadialGradient(c.x + W * 0.5, top + H * 0.52, Math.min(W, H) * 0.32, c.x + W * 0.5, top + H * 0.52, Math.max(W, H) * 0.78);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(0.72, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(12,10,20,0.16)');
+    g.fillStyle = vg; g.fillRect(c.x - 10, top - 10, W + 20, H + 20);
+    g.restore();
+    // 6) 바이옴 파티클(낙엽·눈송이·하트·불티·반딧불) — 이 바이옴 슬래브 안으로 클리핑되어 그려진다
+    drawBackdropParticles(c, t, th);
+  }
+
+  /* v25의 바이옴 파티클(낙엽·눈송이·하트·불티 + 반딧불) — 벡터 배경과 일러스트 배경이 함께 쓴다 */
+  function drawBackdropParticles(c, t, th) {
+    var g = ctx;
+    var top = c.y, H = view.h, W = view.w;
     // 9) 살랑살랑 떨어지는 것들 — 테마별 나뭇잎/눈발/하트/불티 (패럴랙스 0.85)
     setParallaxX(0.85, c);
     var fx0 = c.x * 0.85;
@@ -2619,6 +2733,158 @@
     }
   }
 
+  /* ======================================================================
+   *  v26: 움직이는 방해물 3종 렌더링 — 지상 패트롤(가시 밤송이) · 물속 헤엄(가시 둥둥이) · 공중 부유(도깨비불 램프)
+   *   오리지널 카툰 스타일 · 피격 판정은 각 방해물의 밝은 본체(반경 PATROL_R/SWIMMER_R/FLOATER_R)와 일치한다.
+   * ==================================================================== */
+  function drawPatrol(g, h, t) {
+    var ps = MJ.patrolPosAt(h, t);
+    var r = h.r || CFG.PATROL_R;
+    var cx = ps.x, cy = h.y - r - Math.abs(Math.sin(t * 7.2 + h.id * 1.7)) * 2.2;
+    var dir = ps.dir || 1;
+    g.save();
+    // 발판 위 그림자
+    g.fillStyle = 'rgba(20,14,24,0.28)';
+    g.beginPath(); g.ellipse(ps.x, h.y + 1, r * 1.1, 4.8, 0, 0, 6.283); g.fill();
+    g.translate(cx, cy);
+    // 발밑 작은 발 2개
+    g.fillStyle = '#4a2413';
+    g.beginPath(); g.ellipse(-r * 0.42, r * 0.95, r * 0.34, r * 0.2, 0, 0, 6.283); g.fill();
+    g.beginPath(); g.ellipse(r * 0.42, r * 0.95, r * 0.34, r * 0.2, 0, 0, 6.283); g.fill();
+    // 뾰족 가시 5개(밤송이)
+    g.lineWidth = 2.4; g.strokeStyle = '#34170a'; g.lineJoin = 'round';
+    for (var i = 0; i < 5; i++) {
+      var a = -Math.PI + i * (Math.PI / 4);
+      var bx = Math.cos(a) * r * 0.86, by = Math.sin(a) * r * 0.86;
+      var tx = Math.cos(a) * r * 1.72, ty = Math.sin(a) * r * 1.72;
+      var px = -Math.sin(a) * r * 0.34, py = Math.cos(a) * r * 0.34;
+      g.beginPath();
+      g.moveTo(bx + px, by + py); g.lineTo(tx, ty); g.lineTo(bx - px, by - py); g.closePath();
+      g.fillStyle = i % 2 ? '#a24c22' : '#8a3a18'; g.fill(); g.stroke();
+    }
+    // 몸통 — 둥근 갈색 밤송이
+    var bg = g.createRadialGradient(-r * 0.3, -r * 0.35, 1, 0, 0, r * 1.15);
+    bg.addColorStop(0, '#d98a4e'); bg.addColorStop(0.55, '#a9542a'); bg.addColorStop(1, '#6e3018');
+    g.fillStyle = bg; g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.fill();
+    g.lineWidth = 2.6; g.strokeStyle = '#34170a'; g.stroke();
+    // 얼굴 — 앙칼진 눈썹 + 반짝이는 눈
+    var edx = dir * r * 0.14;
+    g.fillStyle = '#fff8ec';
+    g.beginPath(); g.ellipse(-r * 0.34 + edx, -r * 0.08, r * 0.26, r * 0.30, 0, 0, 6.283); g.fill();
+    g.beginPath(); g.ellipse(r * 0.34 + edx, -r * 0.08, r * 0.26, r * 0.30, 0, 0, 6.283); g.fill();
+    g.fillStyle = '#1c1108';
+    g.beginPath(); g.arc(-r * 0.28 + edx, -r * 0.05, r * 0.13, 0, 6.283); g.fill();
+    g.beginPath(); g.arc(r * 0.28 + edx, -r * 0.05, r * 0.13, 0, 6.283); g.fill();
+    g.lineWidth = 2.0; g.strokeStyle = '#34170a'; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-r * 0.56 + edx, -r * 0.44); g.lineTo(-r * 0.16 + edx, -r * 0.3); g.stroke();
+    g.beginPath(); g.moveTo(r * 0.56 + edx, -r * 0.44); g.lineTo(r * 0.16 + edx, -r * 0.3); g.stroke();
+    g.fillStyle = '#3a1208';
+    g.beginPath(); g.ellipse(edx, r * 0.46, r * 0.2, r * 0.12, 0, 0, 6.283); g.fill();
+    g.restore();
+  }
+
+  function drawSwimmer(g, s, t) {
+    var sp = MJ.swimmerPosAt(s, t);
+    var r = s.r || CFG.SWIMMER_R;
+    var dir = sp.dir || 1;
+    g.save();
+    // 수면 물결 고리(물속 헤엄 — 물 자체는 무사망)
+    g.strokeStyle = 'rgba(230,250,255,0.85)'; g.lineWidth = 2.6; g.lineCap = 'round';
+    g.beginPath(); g.ellipse(sp.x, s.y - 3, r * 1.5, r * 0.42, 0, 0, 6.283); g.stroke();
+    g.strokeStyle = 'rgba(120,200,240,0.55)'; g.lineWidth = 2.0;
+    g.beginPath(); g.ellipse(sp.x - dir * r * 1.2, s.y - 2, r * 0.6, r * 0.2, 0, 0, 6.283); g.stroke();
+    g.translate(sp.x, sp.y);
+    if (dir < 0) g.scale(-1, 1);
+    // 꼬리 지느러미 — 살랑살랑
+    var wag = Math.sin(t * 9 + s.id * 1.3) * 0.45;
+    g.save(); g.translate(-r * 0.95, 0); g.rotate(wag);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(-r * 0.95, -r * 0.62); g.lineTo(-r * 0.72, 0); g.lineTo(-r * 0.95, r * 0.62); g.closePath();
+    g.fillStyle = '#ff8a5c'; g.fill(); g.lineWidth = 2.2; g.strokeStyle = '#4a1c10'; g.lineJoin = 'round'; g.stroke();
+    g.restore();
+    // 등지느러미 가시 3개
+    for (var i = 0; i < 3; i++) {
+      var bx = -r * 0.45 + i * r * 0.42;
+      g.beginPath(); g.moveTo(bx - r * 0.2, -r * 0.72); g.lineTo(bx + r * 0.04, -r * 1.35 - i * 2); g.lineTo(bx + r * 0.24, -r * 0.72); g.closePath();
+      g.fillStyle = '#ffb347'; g.fill(); g.lineWidth = 2.0; g.strokeStyle = '#4a1c10'; g.stroke();
+    }
+    // 둥근 몸통(복어/가시 물고기)
+    var bg = g.createRadialGradient(-r * 0.3, -r * 0.35, 1, 0, 0, r * 1.15);
+    bg.addColorStop(0, '#ffd27a'); bg.addColorStop(0.55, '#ff8f4a'); bg.addColorStop(1, '#d0522a');
+    g.fillStyle = bg; g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.fill();
+    g.lineWidth = 2.6; g.strokeStyle = '#4a1c10'; g.stroke();
+    // 배 가시 2개
+    g.beginPath(); g.moveTo(-r * 0.2, r * 0.72); g.lineTo(-r * 0.32, r * 1.3); g.lineTo(r * 0.08, r * 0.8); g.closePath(); g.fillStyle = '#ffb347'; g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(r * 0.24, r * 0.75); g.lineTo(r * 0.42, r * 1.25); g.lineTo(r * 0.52, r * 0.6); g.closePath(); g.fillStyle = '#ffb347'; g.fill(); g.stroke();
+    // 눈 + 입
+    g.fillStyle = '#fff8ec'; g.beginPath(); g.arc(r * 0.36, -r * 0.12, r * 0.3, 0, 6.283); g.fill();
+    g.fillStyle = '#1c1108'; g.beginPath(); g.arc(r * 0.42, -r * 0.1, r * 0.14, 0, 6.283); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(r * 0.47, -r * 0.18, r * 0.05, 0, 6.283); g.fill();
+    g.fillStyle = '#4a1c10'; g.beginPath(); g.ellipse(r * 0.62, r * 0.34, r * 0.2, r * 0.11, 0.2, 0, 6.283); g.fill();
+    g.restore();
+  }
+
+  function drawFloater(g, f, t) {
+    var fp = MJ.floaterPosAt(f, t);
+    var r = f.r || CFG.FLOATER_R;
+    var x = fp.x, y = fp.y;
+    var puls = 0.5 + 0.5 * Math.sin(t * 3.1 + f.id * 1.9);
+    g.save();
+    // 바깥 글로우(판정 제외 — 시각 연출)
+    var glowR = r * 3.4 + puls * 5;
+    var gl = g.createRadialGradient(x, y, 1, x, y, glowR);
+    gl.addColorStop(0, 'rgba(190,245,255,0.68)');
+    gl.addColorStop(0.35, 'rgba(130,200,255,0.38)');
+    gl.addColorStop(0.7, 'rgba(150,130,255,0.16)');
+    gl.addColorStop(1, 'rgba(140,120,255,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(x, y, glowR, 0, 6.283); g.fill();
+    // 아래로 흐르는 유령불 꼬리
+    g.beginPath();
+    g.moveTo(x - r * 0.72, y + r * 0.3);
+    g.quadraticCurveTo(x - r * 0.5 + Math.sin(t * 4 + f.id) * 3, y + r * 1.5, x + Math.sin(t * 5 + f.id) * 4, y + r * 2.15);
+    g.quadraticCurveTo(x + r * 0.5 + Math.sin(t * 4 + f.id) * 3, y + r * 1.35, x + r * 0.72, y + r * 0.3);
+    g.closePath();
+    g.fillStyle = 'rgba(150,225,255,0.72)'; g.fill();
+    // 밝은 본체 — 피격 판정 원(r)과 같은 크기의 둥근 도깨비불 램프
+    var bg = g.createRadialGradient(x - r * 0.25, y - r * 0.3, 1, x, y, r * 1.05);
+    bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.55, '#d7f6ff'); bg.addColorStop(1, '#8ad4ff');
+    g.fillStyle = bg; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+    g.lineWidth = 2.2; g.strokeStyle = '#35648f'; g.stroke();
+    // 작은 유령 얼굴
+    g.fillStyle = '#1c3348';
+    g.beginPath(); g.ellipse(x - r * 0.34, y - r * 0.06, r * 0.14, r * 0.2, 0, 0, 6.283); g.fill();
+    g.beginPath(); g.ellipse(x + r * 0.34, y - r * 0.06, r * 0.14, r * 0.2, 0, 0, 6.283); g.fill();
+    g.fillStyle = 'rgba(255,150,190,0.55)';
+    g.beginPath(); g.arc(x - r * 0.56, y + r * 0.26, r * 0.13, 0, 6.283); g.fill();
+    g.beginPath(); g.arc(x + r * 0.56, y + r * 0.26, r * 0.13, 0, 6.283); g.fill();
+    g.fillStyle = '#1c3348'; g.beginPath(); g.ellipse(x, y + r * 0.3, r * 0.12, r * 0.14, 0, 0, 6.283); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.beginPath(); g.arc(x - r * 0.3, y - r * 0.4, r * 0.14, 0, 6.283); g.fill();
+    g.restore();
+  }
+
+  function drawHazardsV26(lv, t, c) {
+    var g = ctx;
+    var tm = world ? world.time : t;   // 피격 판정과 같은 world.time 기준(결정적 · 온라인 동일)
+    var swimmers = lv.swimmers || [];
+    for (var i = 0; i < swimmers.length; i++) {
+      var s = swimmers[i];
+      if (s.x1 < c.x - 80 || s.x0 > c.x + view.w + 80) continue;
+      drawSwimmer(g, s, tm);
+    }
+    var patrols = lv.patrols || [];
+    for (var j = 0; j < patrols.length; j++) {
+      var h = patrols[j];
+      if (h.x1 < c.x - 80 || h.x0 > c.x + view.w + 80) continue;
+      drawPatrol(g, h, tm);
+    }
+    var floaters = lv.floaters || [];
+    for (var k = 0; k < floaters.length; k++) {
+      var f = floaters[k];
+      if (f.x + f.ax < c.x - 90 || f.x - f.ax > c.x + view.w + 90) continue;
+      drawFloater(g, f, tm);
+    }
+  }
+
   function drawStartSign(x, y) {
     var g = ctx;
     var pg = g.createLinearGradient(x - 6, 0, x + 6, 0);
@@ -3221,6 +3487,7 @@
     // v23: 불덩이 간헐천 · 낙석은 발판 앞·원숭이 뒤에 그린다
     drawGeysers(lvS, t, c);
     drawRocks(lvS, t, c);
+    drawHazardsV26(lvS, t, c);   // v26: 지상 패트롤 · 물속 헤엄 · 공중 부유 방해물
     if (c.x < 420) drawStartSign(60, lvS.checkpoints[0].y);
     // v13: 체크포인트 깃발은 화면에 그리지 않는다 (도달 저장·부활은 엔진에서 그대로 동작)
     if (lvS.goal && lvS.goal.x > c.x - 320 && lvS.goal.x < c.x + view.w + 320) drawGoal(t);
@@ -4327,6 +4594,18 @@
         if (e.cause === 'lava' || e.cause === 'fireball') {
           Audio.hazardBurn();
           for (var hb = 0; hb < 16; hb++) spawnParticle(e.x + (Math.random() - 0.5) * 28, e.y + (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 180, -100 - Math.random() * 220, 0.4 + Math.random() * 0.35, hb % 2 ? '#ffb347' : '#ff5a22', 3 + Math.random() * 3, 600, 'circle');
+        } else if (e.cause === 'patrol') {
+          // v26: 기둥 위 지상 패트롤(가시 밤송이) 피격 — 갈색 가시 조각이 튄다
+          Audio.rockShatter();
+          for (var hpz = 0; hpz < 12; hpz++) spawnParticle(e.x + (Math.random() - 0.5) * 26, e.y + (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 190, -80 - Math.random() * 170, 0.38 + Math.random() * 0.3, hpz % 2 ? '#c46a34' : '#6e3018', 2.8 + Math.random() * 2.6, 800, 'circle');
+        } else if (e.cause === 'swimmer') {
+          // v26: 물속 헤엄 방해물 피격 — 물보라 + 주황 가시 조각
+          Audio.hazardSplash();
+          for (var hsw = 0; hsw < 16; hsw++) spawnParticle(e.x + (Math.random() - 0.5) * 30, e.y - 4, (Math.random() - 0.5) * 200, -100 - Math.random() * 210, 0.36 + Math.random() * 0.3, hsw % 2 ? '#ffb347' : '#8fd8f6', 2.6 + Math.random() * 2.4, 900, 'circle');
+        } else if (e.cause === 'floater') {
+          // v26: 공중 부유 방해물(도깨비불 램프) 피격 — 푸른 유령불 불티
+          Audio.hazardBurn();
+          for (var hfl = 0; hfl < 16; hfl++) spawnParticle(e.x + (Math.random() - 0.5) * 26, e.y + (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 170, -70 - Math.random() * 170, 0.4 + Math.random() * 0.32, hfl % 2 ? '#d7f6ff' : '#a48cff', 2.6 + Math.random() * 2.6, -60, 'circle');
         } else {
           Audio.rockShatter();
           for (var hr = 0; hr < 12; hr++) spawnParticle(e.x + (Math.random() - 0.5) * 30, e.y - 6, (Math.random() - 0.5) * 200, -80 - Math.random() * 160, 0.4 + Math.random() * 0.3, hr % 2 ? '#b8b0a4' : '#7a736c', 3 + Math.random() * 3, 900, 'rect');
@@ -5379,6 +5658,7 @@
     fitCanvas();
     buildSprites();
     loadMonkeyImages();
+    loadBgImages();   // v26: 6종 바이옴 일러스트 배경 로드
     initEoiAudio();
     initHearts();
     try {
@@ -5428,6 +5708,8 @@
     get chipScale() { return CHIP_SCALE; },
     get monkeyImgOk() { return SKIN_IMG_OK['explorer'] ? SKIN_IMG_OK['explorer'].slice() : MONKEY_IMG_OK.slice(); },
     get skinImgsOk() { var o = {}; for (var k in SKIN_IMG_OK) o[k] = SKIN_IMG_OK[k].slice(); return o; },
+    get bgImgsOk() { var o = {}; for (var k in BG_IMG_OK) o[k] = !!BG_IMG_OK[k] && !!(BG_IMGS[k] && BG_IMGS[k].naturalWidth > 0); return o; },
+    get bgSrc() { return BG_IMG_SRC; },
     get skinId() { return State.skinId; },
     get rank() { return RANK; },
     get lobbyPreview() { return elLobbyPreview ? { w: elLobbyPreview.width, h: elLobbyPreview.height } : null; },

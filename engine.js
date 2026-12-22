@@ -1,4 +1,19 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v26 — 게임 엔진 (영상 속 구조물·방해물 3종 + 다채로운 단락 확장 · 6종 일러스트 배경은 game.js)
+ *
+ *  v26 핵심 — 사용자 피드백: "구조물 같은거 이야기한거야 / 구조물 배치 등등"
+ *   1) 지상 패트롤(groundPatrol): 넓은 기둥(w>=140) 위를 좌우로 순찰하는 가시 방해물. 체크포인트(휴식) 발판 금지.
+ *   2) 물속 헤엄 방해물(waterSwimmer): 넓은 waterPool(폭>=240) 수면 아래를 좌우로 헤엄. 물은 여전히 무사망, 이 방해물에 닿을 때만 사망.
+ *   3) 공중 부유 방해물(airFloater): 틈 위 공중을 8자·사인파로 떠다니는 도깨비불/유령 램프. 밝은 본체 중심 반경으로 공정 판정.
+ *   4) 세 방해물 모두 world.time 만의 결정적 함수(삼각파/사인·8자) — 온라인 호스트·게스트 위상이 정확히 일치.
+ *   5) 단락 확장(18종): patrolPillars(넓은 기둥 순찰→좁은 기둥) · swimmerCrossing(긴 물 위 얇은 징검다리·무빙) ·
+ *      ghostGap(도깨비불 틈) · skyTower(초고층 좁은 기둥 연속 점프) · gauntlet(넓은 기둥 순찰→좁은 기둥→긴 용암/물 구간 콤보, Lv.2+).
+ *      rockAmbush 는 Lv.2+ 에서 이동 발판을 섞고, 밤 묘지·고난도 구간에는 틈 위 공중 부유 방해물을 가끔 추가한다.
+ *   6) 초반부 시드(prefix)는 바이옴별 대표 방해물 단락을 한 번씩 거치도록 유도(정글=물속 헤엄 · 단풍=기둥 순찰 ·
+ *      밤 묘지=도깨비불 · 핑크 산맥=하늘 기둥 탑 · 설산=물속 헤엄).
+ *   7) v25의 크리스프 바이옴 경계·단락 믹스·물리·수영·추락선·낙석·불덩이·온라인·랭킹은 100% 유지.
+ *
+ *  (v25 이하 기록)
  *  🐒 몽키 점프 v25 — 게임 엔진 (바이옴 전환 연출 개선: 긴 크로스페이드 제거 · 경계 X 크리스프 존)
  *
  *  v25 핵심 — 사용자 피드백: "이맵으로 바뀔때 너무 부자연스러워 300대 ~ 600대 전환 / 7000대 9000대 전환"
@@ -321,6 +336,24 @@
     FALL_Y: 1060,              // v24: 공중 추락 사망선(월드 y) 기본값 — 화면 하단 바깥. 게임은 뷰포트 하단+여유로 더 내린다
     FALL_MARGIN: 90,           // 뷰포트 하단보다 이만큼 더 아래까지 떨어지면 사망
     FALL_CLAMP_EXTRA: 240,     // 사망선 아래 좌표 안전 클램프 여유(무한 낙하 방지)
+
+    /* ── v26: 움직이는 방해물 3종 — 지상 패트롤 · 물속 헤엄 · 공중 부유 ── */
+    PATROL_MIN_W: 140,         // 지상 패트롤을 놓을 수 있는 발판 최소 폭(px)
+    PATROL_PAD: 24,            // 패트롤이 발판 좌우 끝에서 방향을 바꾸는 여유(px)
+    PATROL_R: 13,              // 지상 패트롤 피격 반경(중심 기준)
+    PATROL_SPEED_MIN: 58,      // Lv.1 순찰 속도(px/s)
+    PATROL_SPEED_MAX: 104,     // 고난도 순찰 속도(px/s)
+    SWIMMER_MIN_POOL_W: 240,   // 헤엄 방해물을 놓을 수 있는 물 웅덩이 최소 폭(px)
+    SWIMMER_PAD: 36,           // 웅덩이 좌우 끝 여유(px)
+    SWIMMER_DEPTH: 12,         // 수면 아래 중심 깊이(px)
+    SWIMMER_R: 13,             // 물속 헤엄 방해물 피격 반경
+    SWIMMER_SPEED_MIN: 34,     // Lv.1 헤엄 속도(px/s) — 천천히
+    SWIMMER_SPEED_MAX: 64,     // 고난도 헤엄 속도
+    FLOATER_R: 12,             // 공중 부유 방해물의 밝은 본체 중심 피격 반경(글로우 제외)
+    FLOATER_AMP_X: 38,         // 좌우 흔들림 기준 폭(±px)
+    FLOATER_AMP_Y: 24,         // 상하 흔들림 기준 폭(±px)
+    FLOATER_PERIOD_MIN: 4.2,   // 공중 부유 주기 최소(초)
+    FLOATER_PERIOD_MAX: 6.0,   // 공중 부유 주기 최대(초)
 
     /* ── v23: 바나나 대폭 축소 확률(생성 결정적 rng) ── */
     BANANA_SPARSE_P1: 0.72,    // 고위험 디딤 발판 위 1개 확률
@@ -848,8 +881,8 @@
       deathY: tpl.deathY || CFG.DEATH_Y,
       zones: tpl.zones,
       platforms: [], platMap: {}, checkpoints: [],
-      pools: [], geysers: [], rocks: [],
-      nextPoolId: 0, nextGeyserId: 0, nextRockId: 0,
+      pools: [], geysers: [], rocks: [], patrols: [], swimmers: [], floaters: [],
+      nextPoolId: 0, nextGeyserId: 0, nextRockId: 0, nextPatrolId: 0, nextSwimmerId: 0, nextFloaterId: 0,
       goal: null, width: tpl.width || CFG.PREFIX_WIDTH,
       nextPlatId: 0, nextBananaId: 0, gen: null
     };
@@ -885,6 +918,12 @@
       lv.rocks.push({ id: tr.id, x: tr.x, y0: tr.y0, y: tr.y0, w: tr.w, h: tr.h, st: 'idle', wobbleAt: 0, wobbleDur: tr.wobbleDur, fallAt: 0, goneAt: 0, recycleAt: 0, respawnDelay: tr.respawnDelay, vy: 0 });
     }
     lv.nextPoolId = tpools.length; lv.nextGeyserId = tgey.length; lv.nextRockId = trocks.length;
+    /* v26: 움직이는 방해물 3종도 템플릿에서 월드별로 복사한다 */
+    var tpat = tpl.patrols || [], tsw = tpl.swimmers || [], tfl = tpl.floaters || [];
+    for (i = 0; i < tpat.length; i++) { var tp = tpat[i]; lv.patrols.push({ id: tp.id, platId: tp.platId, x0: tp.x0, x1: tp.x1, y: tp.y, speed: tp.speed, phase: tp.phase, r: tp.r }); }
+    for (i = 0; i < tsw.length; i++) { var ts = tsw[i]; lv.swimmers.push({ id: ts.id, poolId: ts.poolId, x0: ts.x0, x1: ts.x1, y: ts.y, speed: ts.speed, phase: ts.phase, bob: ts.bob, r: ts.r }); }
+    for (i = 0; i < tfl.length; i++) { var tf = tfl[i]; lv.floaters.push({ id: tf.id, x: tf.x, y: tf.y, cx: tf.cx, cy: tf.cy, ax: tf.ax, ay: tf.ay, period: tf.period, phase: tf.phase, mode: tf.mode, r: tf.r }); }
+    lv.nextPatrolId = tpat.length; lv.nextSwimmerId = tsw.length; lv.nextFloaterId = tfl.length;
     var last = tpl.platforms[tpl.platforms.length - 1];
     var lastX = last.x + last.w, lastY = last.y;
     var lastCp = tpl.checkpoints[tpl.checkpoints.length - 1];
@@ -893,7 +932,8 @@
       prevId: tpl.platforms.length - 1,
       nextX: lastX, frontierX: lastX, steps: 0,
       lastCpX: lastCp.x, nextCpX: lastCp.x + CFG.CP_SPACING_MIN,
-      secIdx: tpl.secIdx || 0, secCount: 0, prevSec: tpl.lastSection || null    // v22: 무한 구간이 이어받을 섹션 카운터·직전 섹션
+      secIdx: tpl.secIdx || 0, secCount: 0, prevSec: tpl.lastSection || null,   // v22: 무한 구간이 이어받을 섹션 카운터·직전 섹션
+      recent: []                                                               // v26: 최근 4단락 기록(연속 반복 완화)
     };
     if (lastX > lv.width) lv.width = lastX;
     world.level = lv;
@@ -1003,6 +1043,164 @@
     return rock;
   }
 
+  /* =====================================================================
+   *  v26: 움직이는 방해물 3종 — 지상 패트롤(groundPatrol) · 물속 헤엄(waterSwimmer) · 공중 부유(airFloater)
+   *   - 모두 world.time 만의 결정적 함수(삼각파·사인/8자)라 호스트·게스트 위치가 정확히 일치한다.
+   *   - 피격 시 즉시 사망(하트 1개 차감 → 체크포인트 부활) — updateHazards 파이프라인 재사용.
+   *   - 체크포인트(휴식) 발판 위에는 절대 배치하지 않는다.
+   * ===================================================================== */
+  function isCheckpointPlat(lv, plat) {
+    if (!lv || !plat) return true;
+    if (plat.role === 'rest' || plat.role === 'start' || plat.role === 'plaza') return true;
+    var cps = lv.checkpoints || [];
+    for (var i = 0; i < cps.length; i++) if (cps[i].platId === plat.id) return true;
+    return false;
+  }
+
+  /* 지상 패트롤 — 넓은 고체 기둥(흙/기둥 발판, w>=140) 위를 좌우로 순찰한다. 체크포인트 발판에는 절대 배치하지 않는다. */
+  function addPatrol(world, plat, opts) {
+    var lv = world && world.level;
+    if (!lv || !plat) return null;
+    if (!lv.patrols) lv.patrols = [];
+    if (lv.nextPatrolId == null) lv.nextPatrolId = 0;
+    opts = opts || {};
+    if (!isSafeStatic(plat) || plat.move || plat.type === 'crumble' || plat.type === 'mushroom') return null;
+    if (plat.kind !== 'ground') return null;
+    if (plat.w < CFG.PATROL_MIN_W) return null;
+    if (isCheckpointPlat(lv, plat)) return null;
+    for (var i = 0; i < lv.patrols.length; i++) if (lv.patrols[i].platId === plat.id) return null;   // 발판당 1마리
+    var pad = opts.pad != null ? opts.pad : CFG.PATROL_PAD;
+    var x0 = Math.round(plat.baseX + pad), x1 = Math.round(plat.baseX + plat.w - pad);
+    if (x1 - x0 < 44) return null;
+    var rng = opts.rng || (lv.gen && lv.gen.rng) || Math.random;
+    var g01 = clampN(((opts.tier || 1) - 1) / 6, 0, 1);
+    var speed = opts.speed != null ? opts.speed : Math.round(Math.min(CFG.PATROL_SPEED_MAX, lerpN(CFG.PATROL_SPEED_MIN, CFG.PATROL_SPEED_MAX, g01) + rng() * 10) * 10) / 10;
+    var phase = opts.phase != null ? opts.phase : Math.round(rng() * 200) / 100;
+    var h = {
+      id: lv.nextPatrolId++, platId: plat.id, x0: x0, x1: x1, y: Math.round(plat.baseY),
+      speed: speed, phase: phase, r: CFG.PATROL_R
+    };
+    lv.patrols.push(h);
+    return h;
+  }
+  /* 지상 패트롤 위치 — world.time 만의 결정적 삼각파(x0 ↔ x1) */
+  function patrolPosAt(h, t) {
+    if (!h) return { x: 0, dir: 1, u: 0 };
+    var span = Math.max(1, h.x1 - h.x0);
+    var u = ((t || 0) * (h.speed || 70)) / span + (h.phase || 0);
+    u = u - Math.floor(u / 2) * 2;
+    if (u < 0) u += 2;
+    var tri = u < 1 ? u : 2 - u;
+    return { x: h.x0 + span * tri, dir: u < 1 ? 1 : -1, u: u };
+  }
+
+  /* 물속 헤엄 방해물 — 물 웅덩이(pool.kind==='water', 폭>=240) 안에서 레인별로 좌우 왕복. 물 자체는 무사망 유지. */
+  function addSwimmersForPool(world, pool, count, opts) {
+    var lv = world && world.level;
+    if (!lv || !pool || pool.kind !== 'water') return [];
+    if (!lv.swimmers) lv.swimmers = [];
+    if (lv.nextSwimmerId == null) lv.nextSwimmerId = 0;
+    opts = opts || {};
+    if (pool.w < CFG.SWIMMER_MIN_POOL_W) return [];
+    var pad = opts.pad != null ? opts.pad : CFG.SWIMMER_PAD;
+    var span = pool.w - pad * 2;
+    if (span < 80) return [];
+    var maxLanes = Math.max(1, Math.floor(span / 150));   // 레인당 최소 150px
+    var n = Math.min(count || 1, maxLanes, opts.max != null ? opts.max : 4);
+    if (n < 1) return [];
+    var rng = opts.rng || (lv.gen && lv.gen.rng) || Math.random;
+    var g01 = clampN(((opts.tier || 1) - 1) / 6, 0, 1);
+    var laneW = span / n;
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var lx0 = Math.round(pool.x + pad + laneW * i + 14);
+      var lx1 = Math.round(pool.x + pad + laneW * (i + 1) - 14);
+      if (lx1 - lx0 < 44) continue;
+      var speed = Math.round(Math.min(CFG.SWIMMER_SPEED_MAX, lerpN(CFG.SWIMMER_SPEED_MIN, CFG.SWIMMER_SPEED_MAX, g01) + rng() * 10) * 10) / 10;
+      var sw = {
+        id: lv.nextSwimmerId++, poolId: pool.id, x0: lx0, x1: lx1,
+        y: Math.round(pool.y + (opts.depth != null ? opts.depth : CFG.SWIMMER_DEPTH)),
+        speed: opts.speed != null ? opts.speed : speed,
+        phase: opts.phase != null ? opts.phase : Math.round(rng() * 200) / 100,
+        bob: opts.bob != null ? opts.bob : Math.round(rng() * 628) / 100, r: CFG.SWIMMER_R
+      };
+      lv.swimmers.push(sw); out.push(sw);
+    }
+    return out;
+  }
+  /* 물속 헤엄 방해물 위치 — world.time 만의 결정적 삼각파(x0 ↔ x1) + 잔잔한 상하 보빙 */
+  function swimmerPosAt(s, t) {
+    if (!s) return { x: 0, y: 0, dir: 1, u: 0 };
+    var span = Math.max(1, s.x1 - s.x0);
+    var u = ((t || 0) * (s.speed || 44)) / span + (s.phase || 0);
+    u = u - Math.floor(u / 2) * 2;
+    if (u < 0) u += 2;
+    var tri = u < 1 ? u : 2 - u;
+    return { x: s.x0 + span * tri, dir: u < 1 ? 1 : -1, y: (s.y || 0) + Math.sin((t || 0) * 1.6 + (s.bob || 0)) * 3, u: u };
+  }
+
+  /* 공중 부유 방해물 — 틈 위 공중을 8자(fig8)·사인파(sine)로 느긋하게 떠다닌다. 밝은 본체 중심 반경으로 공정 판정. */
+  function addFloater(world, x, y, opts) {
+    var lv = world && world.level;
+    if (!lv) return null;
+    if (!lv.floaters) lv.floaters = [];
+    if (lv.nextFloaterId == null) lv.nextFloaterId = 0;
+    opts = opts || {};
+    x = Math.round(x); y = Math.round(y);
+    var rng = opts.rng || (lv.gen && lv.gen.rng) || Math.random;
+    var ax = opts.ax != null ? opts.ax : Math.round(26 + rng() * 16);     // ±26~42
+    var ay = opts.ay != null ? opts.ay : Math.round(18 + rng() * 12);     // ±18~30
+    var r = CFG.FLOATER_R;
+    var bx0 = x - ax - r, bx1 = x + ax + r, by0 = y - ay - r, by1 = y + ay + r;
+    if (by0 < 30) return null;
+    /* 체크포인트 발판 금지: 궤적 상자가 체크포인트 발판 가로 범위와 겹치면 배치하지 않는다 */
+    var cps = lv.checkpoints || [];
+    for (var ci = 0; ci < cps.length; ci++) {
+      var cpp = cps[ci].platId != null ? platById(lv, cps[ci].platId) : null;
+      if (cpp) { if (bx1 > cpp.baseX - 4 && bx0 < cpp.baseX + cpp.w + 4) return null; }
+      else { var ccx = cps[ci].x; if (bx1 > ccx - 70 && bx0 < ccx + 70) return null; }
+    }
+    /* 발판 몸통과 겹치면 금지(발판 위/몸통 안) */
+    var plats = lv.platforms || [];
+    for (var pi = 0; pi < plats.length; pi++) {
+      var p = plats[pi];
+      var px1 = p.baseX + p.w + ((p.move && p.move.dx > 0) ? p.move.dx : 0);
+      if (bx1 > p.baseX - 8 && bx0 < px1 + 8 && by1 > p.baseY - 8) return null;
+    }
+    /* 웅덩이 위/속 금지 */
+    var pools = lv.pools || [];
+    for (var qi = 0; qi < pools.length; qi++) {
+      var pl = pools[qi];
+      if (bx1 > pl.x - 8 && bx0 < pl.x + pl.w + 8 && by1 > pl.y - 8) return null;
+    }
+    /* 다른 부유 방해물과 겹침 금지 */
+    for (var fi = 0; fi < lv.floaters.length; fi++) {
+      var f = lv.floaters[fi];
+      if (Math.abs(f.x - x) < (f.ax + ax + r * 2 + 10) && Math.abs(f.y - y) < (f.ay + ay + r * 2 + 10)) return null;
+    }
+    var period = opts.period != null ? opts.period : Math.round((CFG.FLOATER_PERIOD_MIN + (CFG.FLOATER_PERIOD_MAX - CFG.FLOATER_PERIOD_MIN) * rng()) * 100) / 100;
+    var phase = opts.phase != null ? opts.phase : Math.round(rng() * 628) / 100;
+    var mode = opts.mode || (rng() < 0.55 ? 'fig8' : 'sine');
+    var h = { id: lv.nextFloaterId++, x: x, y: y, cx: x, cy: y, ax: ax, ay: ay, period: period, phase: phase, mode: mode, r: r };
+    lv.floaters.push(h);
+    return h;
+  }
+  /* 공중 부유 방해물 위치 — world.time 만의 결정적 8자(fig8)·사인(sine) 궤적 */
+  function floaterPosAt(h, t) {
+    if (!h) return { x: 0, y: 0 };
+    var u = ((t || 0) / (h.period || 5)) * Math.PI * 2 + (h.phase || 0);
+    if (h.mode === 'sine') return { x: h.x + Math.sin(u) * h.ax * 0.30, y: h.y + Math.sin(u) * h.ay };
+    return { x: h.x + Math.sin(u) * h.ax, y: h.y + Math.sin(u * 2) * h.ay };
+  }
+  /* 원숭이 몸(사각형)과 원형 방해물의 공정한 피격 판정 — 원 숨돌이와 가장 가까운 점 거리 */
+  function hazardCircleHit(m, hx, hy, r) {
+    if (!m) return false;
+    var cx = clampN(hx, m.x - m.halfW, m.x + m.halfW);
+    var cy = clampN(hy, m.y - m.halfH, m.y + m.halfH);
+    var dx = hx - cx, dy = hy - cy;
+    return dx * dx + dy * dy <= r * r;
+  }
+
   /* 불덩이(간헐천) 위상 — world.time 만의 결정적 주기 함수(호스트·게스트 동일)
    *  반환: { phase: 'idle'|'warn'|'fly', y, u, k } — warn 은 기포·붉은 빛 전조, fly 는 포물선 상승·하강 */
   function fireballStateAt(g, t) {
@@ -1040,33 +1238,59 @@
    *  - 바나나는 발판 위 중앙 일렬(2~4개) · 무빙 발판 중앙 포인트(1개) · 점프 포물선 아치(3개) ·
    *    버섯 바운스 궤적 아치(4개+상승 전조) 로만 정렬 배치한다.
    * ===================================================================== */
-  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard'];
-  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4 };
+  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet'];
+  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2 };
   var SECTION_NAME = {
     warmup: '기본 도약', mushroom: '버섯 바운스', smallMoving: '작은 무빙', crumble: '사라지는 발판',
     mushMoving: '버섯→무빙 콤보', crumbleMush: '크럼블→버섯 탈출', stairs: '고저차 계단 도약',
     waterPool: '물 웅덩이 건너기', lavaCrossing: '용암 건너기', fireGeyser: '불덩이 분출',
-    rockAmbush: '낙석 회피', pillarRun: '기둥 러시', mixedHazard: '복합 위험 지형'
+    rockAmbush: '낙석 회피', pillarRun: '기둥 러시', mixedHazard: '복합 위험 지형',
+    patrolPillars: '기둥 위 순찰', swimmerCrossing: '물속 헤엄 방해물', ghostGap: '도깨비불 틈', skyTower: '하늘 기둥 탑', gauntlet: '종합 장애 코스'
   };
   function sectionAvailable(type, tier) {
-    if (type === 'mixedHazard') return (tier || 1) >= 2;   // mixedHazard 는 Lv.2+ 전용
+    if (type === 'mixedHazard' || type === 'gauntlet') return (tier || 1) >= 2;   // Lv.2+ 전용
     return true;
   }
-  function sectionWeight(type, g01) {
+  function sectionWeight(type, g01, biome) {
     var w = SECTION_WEIGHT[type] || 1;
     if (type === 'warmup') return Math.max(0.7, w - 0.7 * g01);
     if (type === 'mushMoving' || type === 'crumbleMush' || type === 'stairs') return w + 0.8 * g01;
     if (type === 'mixedHazard') return w + 1.4 * g01;
-    if (type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'rockAmbush' || type === 'pillarRun') return w + 0.5 * g01;
+    if (type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'rockAmbush' || type === 'pillarRun') w = w + 0.5 * g01;
+    /* v26: 새 방해물 단락 — 바이옴 맞춤 가중치(밤 묘지=도깨비불, 설산=물속 헤엄, 단풍/정글/핑크=기둥 순찰) + 고난도 소폭 상승 */
+    if (type === 'patrolPillars' || type === 'swimmerCrossing' || type === 'ghostGap' || type === 'skyTower') w += 0.35 * g01;
+    if (biome) {
+      if (type === 'ghostGap') { if (biome === 'graveyard') w *= 2.8; else if (biome === 'volcano') w *= 1.5; }
+      else if (type === 'patrolPillars') { if (biome === 'maple' || biome === 'pinkpeaks' || biome === 'jungle') w *= 1.25; }
+      else if (type === 'swimmerCrossing') { if (biome === 'snowglacier') w *= 1.5; else if (biome === 'jungle') w *= 1.2; }
+      else if (type === 'skyTower') { if (biome === 'snowglacier' || biome === 'volcano') w *= 1.3; }
+    }
     return w;
   }
-  function pickSectionType(g, tier, prevType) {
+  function sectionFamily(t) {
+    if (t === 'waterPool' || t === 'swimmerCrossing') return 'water';
+    if (t === 'lavaCrossing' || t === 'fireGeyser') return 'lava';
+    if (t === 'ghostGap') return 'ghost';
+    if (t === 'patrolPillars' || t === 'gauntlet') return 'patrol';
+    if (t === 'rockAmbush') return 'rock';
+    if (t === 'skyTower' || t === 'pillarRun' || t === 'stairs') return 'pillar';
+    return t;
+  }
+  function pickSectionType(g, tier, prevType, biome) {
     var t = Math.max(1, Math.floor(tier || 1));
     var g01 = clampN((t - 1) / 7, 0, 1);
+    var recent = g.recent || (g.recent = []);
     var w = [], total = 0, i;
     for (i = 0; i < SECTION_TYPES.length; i++) {
       var ty = SECTION_TYPES[i];
-      var wt = (ty === prevType || !sectionAvailable(ty, t)) ? 0 : sectionWeight(ty, g01);
+      var wt = (ty === prevType || !sectionAvailable(ty, t)) ? 0 : sectionWeight(ty, g01, biome);
+      /* v26: 최근 4단락 안에 같은 단락·같은 계열이 반복되면 비중을 크게 낮춘다(물·용암 단락 연속 방지) */
+      if (wt > 0 && recent.length) {
+        for (var ri = 0; ri < recent.length; ri++) {
+          if (recent[ri] === ty) wt *= 0.20;
+          else if (ri >= recent.length - 3 && sectionFamily(recent[ri]) === sectionFamily(ty)) wt *= 0.5;
+        }
+      }
       w.push(wt); total += wt;
     }
     if (total <= 0) return 'warmup';
@@ -1721,7 +1945,10 @@
       cur = p;
     }
     var okRest = sectionRest(world, cur, tier, SECTION_NAME.waterPool + ' 휴식');
-    if (okRest && g.lastRest) secAddFloorPool(world, prev, g.lastRest, startIdx, 'water');
+    if (okRest && g.lastRest) {
+      var pool = secAddFloorPool(world, prev, g.lastRest, startIdx, 'water');
+      if (pool) addSwimmersForPool(world, pool, pool.w > 780 ? 2 : 1, { rng: g.rng, tier: tier });   // v26: 물속 헤엄 방해물(물 자체는 무사망)
+    }
     return okRest;
   }
 
@@ -1796,19 +2023,31 @@
     return okRest;
   }
 
-  /* 11) 낙석 회피 — 좁은 기둥·계단 위에 흔들리다 떨어지는 돌(간격 위주, 가끔 좁은 디딤 발판 위) */
+  /* 11) 낙석 회피 — 좁은 기둥·계단 위에 흔들리다 떨어지는 돌(간격 위주, 가끔 좁은 디딤 발판 위). v26: Lv.2+는 이동 발판을 섞는다 */
   function buildRockAmbush(world, prev, tier) {
     var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
     var startIdx = lv.platforms.length, cur = prev;
     var n = 3 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0);
     for (var i = 0; i < n; i++) {
       var narrow = (i % 2 === 0);
-      var p = secPlace(world, cur, {
-        kind: narrow ? 'ground' : 'stone', style: narrow ? 'pillar' : 'plank',
-        w: narrow ? randInt(g, 82, 102) : randInt(g, 104, 128), h: narrow ? 420 : 26,
-        gapMin: Math.round(lerpN(92, 116, sp.g)), gapMax: Math.round(lerpN(124, 168, sp.g)),
-        upMax: 34, dropMax: 38, yMin: 220, yMax: 540, tier: tier, role: 'rockStep', bananas: 'sparse', arc: true
-      });
+      var p = null;
+      /* v26: 기둥 위 낙석 + 발판 이동 조합 — Lv.2+ 의 두 번째(넓은) 디딤 발판을 좌우 무빙 발판으로 */
+      if (!narrow && tier >= 2 && i === 1) {
+        p = secPlace(world, cur, {
+          kind: 'log', style: 'blue', w: randInt(g, 96, 104), h: 26,
+          move: secMove(g, randInt(g, 42, sp.smallDx), 0, sp.smallPeriod + 0.14),
+          gapMin: Math.round(lerpN(92, 116, sp.g)), gapMax: Math.round(lerpN(124, 168, sp.g)),
+          upMax: 34, dropMax: 38, yMin: 220, yMax: 540, tier: tier, role: 'rockStep', bananas: 'none', arc: false, attempts: 80
+        });
+      }
+      if (!p) {
+        p = secPlace(world, cur, {
+          kind: narrow ? 'ground' : 'stone', style: narrow ? 'pillar' : 'plank',
+          w: narrow ? randInt(g, 82, 102) : randInt(g, 104, 128), h: narrow ? 420 : 26,
+          gapMin: Math.round(lerpN(92, 116, sp.g)), gapMax: Math.round(lerpN(124, 168, sp.g)),
+          upMax: 34, dropMax: 38, yMin: 220, yMax: 540, tier: tier, role: 'rockStep', bananas: 'sparse', arc: true
+        });
+      }
       if (!p) p = secFallback(world, cur, tier, narrow ? 92 : 116, 'rockStep', narrow ? 'ground' : 'plank');
       if (!p) break;
       cur = p;
@@ -1916,28 +2155,264 @@
         for (var gj = gaps.length - 1; gj >= 0; gj--) {
           if (gaps[gj].w >= 96) { addGeyser(world, gaps[gj].x, pool.y, { rng: g.rng }); break; }
         }
+      } else if (pool && pool.kind === 'water' && pool.w >= 400) {
+        addSwimmersForPool(world, pool, 1, { rng: g.rng, tier: tier });   // v26: 복합 위험 지형의 물 웅덩이에도 헤엄 방해물 1마리
       }
     }
     return okRest;
+  }
+
+  /* =====================================================================
+   *  v26: 새 단락 5종 — 참고 영상의 구조물 배치·움직이는 방해물을 오리지널 카툰 스타일로
+   *   14) patrolPillars   : 넓은 기둥(지상 패트롤) → 좁은 기둥 연속 점프 → 휴식
+   *   15) swimmerCrossing : 긴 물 웅덩이 위 얇은 판자·무빙·크럼블 징검다리 + 물속 헤엄 방해물 → 휴식
+   *   16) ghostGap        : 틈 위 공중을 8자·사인파로 떠다니는 도깨비불 틈 → 휴식 (밤 묘지·후반·고난도)
+   *   17) skyTower        : 초고층 좁은 기둥 연속 점프(고저차 큰 오르내림) → 휴식
+   *   18) gauntlet(Lv.2+): 넓은 기둥(지상 패트롤) → 좁은 기둥 → 긴 용암/물 위 얇은 징검다리·무빙 콤보 → 휴식
+   * ===================================================================== */
+  function buildPatrolPillars(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen;
+    var cur = prev;
+    var nWide = 2 + (tier >= 2 ? 1 : 0) + (tier >= 4 ? 1 : 0);
+    for (var i = 0; i < nWide; i++) {
+      var p = secPlace(world, cur, {
+        kind: 'ground', style: 'pillar', w: randInt(g, 156, 188), h: 420,
+        gapMin: Math.round(lerpN(88, 116, sp.g)), gapMax: Math.round(lerpN(120, 158, sp.g)),
+        upMax: 34, dropMax: 38, yMin: 220, yMax: 540, tier: tier, role: 'patrolPillar', bananas: 'sparse', arc: true, attempts: 90
+      });
+      if (!p) p = secFallback(world, cur, tier, 168, 'patrolPillar', 'ground');
+      if (!p) return sectionRest(world, cur, tier, SECTION_NAME.patrolPillars + ' 휴식');
+      addPatrol(world, p, { rng: g.rng, tier: tier });
+      cur = p;
+    }
+    var nNarrow = 2 + (tier >= 3 ? 1 : 0);
+    for (var j = 0; j < nNarrow; j++) {
+      var up = (j % 2 === 0);
+      var mag = Math.round(lerpN(36, 62, sp.g) + randRange(g, 0, 14));
+      var dy = up ? -mag : Math.round(mag * 0.8);
+      var np = secPlace(world, cur, {
+        kind: 'ground', style: 'pillar', w: randInt(g, 74, 94), h: 420,
+        gapMin: Math.round(lerpN(92, 118, sp.g)), gapMax: Math.round(lerpN(122, 160, sp.g)),
+        dy: dy, yMin: 220, yMax: 540, tier: tier, role: 'patrolNarrow', bananas: 'sparse', arc: true, attempts: 85
+      });
+      if (!np) np = secPlace(world, cur, {
+        kind: 'ground', style: 'pillar', w: randInt(g, 76, 94), h: 420,
+        gapMin: 84, gapMax: 140, dy: -Math.round(dy * 0.5), yMin: 220, yMax: 540, tier: tier, role: 'patrolNarrow', bananas: 'sparse', arc: true, attempts: 75
+      });
+      if (!np) break;
+      cur = np;
+    }
+    return sectionRest(world, cur, tier, SECTION_NAME.patrolPillars + ' 휴식');
+  }
+
+  function buildSwimmerCrossing(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
+    var startIdx = lv.platforms.length, cur = prev;
+    var seq = ['plank', 'move', 'plank', 'crumble', 'plank'];
+    var n = 3 + (tier >= 2 ? 1 : 0) + (tier >= 4 ? 1 : 0);
+    for (var i = 0; i < n; i++) {
+      var kk = seq[i % seq.length], p = null;
+      if (kk === 'move') {
+        p = secPlace(world, cur, {
+          kind: 'log', style: 'blue', w: randInt(g, 96, 104), h: 26,
+          move: secMove(g, randInt(g, 42, sp.smallDx), 0, sp.smallPeriod + 0.14),
+          gapMin: 92, gapMax: Math.round(124 + 34 * sp.g), upMax: 12, dropMax: 24,
+          yMin: 250, yMax: 530, tier: tier, role: 'swimStep', bananas: 'none', arc: false
+        });
+      } else if (kk === 'crumble') {
+        p = secPlace(world, cur, {
+          kind: 'crumble', style: 'crumble', type: 'crumble', w: 112, h: 26,
+          gapMin: 98, gapMax: Math.round(130 + 34 * sp.g), upMax: 14, dropMax: 26,
+          yMin: 250, yMax: 530, tier: tier, role: 'swimStep', bananas: 'sparse', arc: true
+        });
+      } else {
+        p = secPlace(world, cur, {
+          kind: 'stone', style: 'plank', w: randInt(g, 98, 120), h: 26,
+          gapMin: 104, gapMax: Math.round(136 + 40 * sp.g), upMax: 20, dropMax: 28,
+          yMin: 250, yMax: 530, tier: tier, role: 'swimStep', bananas: 'sparse', arc: true
+        });
+      }
+      if (!p) p = secFallback(world, cur, tier, kk === 'move' ? 100 : (kk === 'crumble' ? 112 : 110), 'swimStep', kk === 'move' ? 'small' : (kk === 'crumble' ? 'crumble' : 'plank'));
+      if (!p) break;
+      cur = p;
+    }
+    var okRest = sectionRest(world, cur, tier, SECTION_NAME.swimmerCrossing + ' 휴식');
+    if (okRest && g.lastRest) {
+      var pool = secAddFloorPool(world, prev, g.lastRest, startIdx, 'water');
+      if (pool) addSwimmersForPool(world, pool, pool.w > 1050 ? 3 : (pool.w > 560 ? 2 : 1), { rng: g.rng, tier: tier });
+    }
+    return okRest;
+  }
+
+  function buildGhostGap(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
+    var startIdx = lv.platforms.length, cur = prev;
+    var n = 3 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0);
+    for (var i = 0; i < n; i++) {
+      var plankStep = (i % 2 === 1);
+      var p = secPlace(world, cur, {
+        kind: plankStep ? 'stone' : 'ground', style: plankStep ? 'plank' : 'pillar',
+        w: plankStep ? randInt(g, 106, 130) : randInt(g, 88, 116), h: plankStep ? 26 : 420,
+        gapMin: Math.round(lerpN(104, 138, sp.g)), gapMax: Math.round(lerpN(140, 190, sp.g)),
+        upMax: 36, dropMax: 40, yMin: 230, yMax: 540, tier: tier, role: 'ghostStep', bananas: 'sparse', arc: true, attempts: 85
+      });
+      if (!p) p = secFallback(world, cur, tier, plankStep ? 118 : 104, 'ghostStep', plankStep ? 'plank' : 'ground');
+      if (!p) break;
+      cur = p;
+    }
+    var okRest = sectionRest(world, cur, tier, SECTION_NAME.ghostGap + ' 휴식');
+    if (okRest && g.lastRest) {
+      var plats = lv.platforms.slice(startIdx);
+      var gaps = secGaps(prev, plats, 84);
+      var want = 2 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0);
+      var placed = 0;
+      for (var gi = 0; gi < gaps.length && placed < want; gi++) {
+        var gp = gaps[gi];
+        if (gi > 0 && g.rng() < 0.18) continue;
+        var cy = Math.max(70, Math.min(gp.a.baseY, gp.b.baseY) - randInt(g, 96, 142));
+        if (addFloater(world, gp.x, cy, { rng: g.rng })) placed++;
+      }
+    }
+    return okRest;
+  }
+
+  function buildSkyTower(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen;
+    var cur = prev;
+    var nSteps = 4 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0);
+    for (var i = 0; i < nSteps; i++) {
+      var up = (i % 2 === 0);
+      var mag = Math.round(lerpN(46, 84, sp.g) + randRange(g, 0, 16));
+      var dy = up ? -mag : Math.round(mag * 0.92);
+      var w = randInt(g, 70, 90);
+      var spec = {
+        kind: 'ground', style: 'pillar', w: w, h: 420,
+        gapMin: Math.round(lerpN(96, 122, sp.g)), gapMax: Math.round(lerpN(126, 168, sp.g)),
+        dy: dy, yMin: 165, yMax: 545, tier: tier, role: 'towerStep', bananas: 'sparse', arc: true, attempts: 85
+      };
+      var p = secPlace(world, cur, spec);
+      if (!p) { spec.gapMin = 84; spec.gapMax = 148; spec.dy = -Math.round(dy * 0.5); spec.attempts = 75; p = secPlace(world, cur, spec); }
+      if (!p) break;
+      cur = p;
+    }
+    return sectionRest(world, cur, tier, SECTION_NAME.skyTower + ' 휴식');
+  }
+
+  function buildGauntlet(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
+    var cur = prev;
+    for (var i = 0; i < 2; i++) {
+      var wp = secPlace(world, cur, {
+        kind: 'ground', style: 'pillar', w: randInt(g, 156, 186), h: 420,
+        gapMin: Math.round(lerpN(90, 116, sp.g)), gapMax: Math.round(lerpN(120, 156, sp.g)),
+        upMax: 32, dropMax: 36, yMin: 220, yMax: 540, tier: tier, role: 'gauntletPillar', bananas: 'sparse', arc: true, attempts: 90
+      });
+      if (!wp) wp = secFallback(world, cur, tier, 168, 'gauntletPillar', 'ground');
+      if (!wp) return sectionRest(world, cur, tier, SECTION_NAME.gauntlet + ' 휴식');
+      addPatrol(world, wp, { rng: g.rng, tier: tier });
+      cur = wp;
+    }
+    for (var j = 0; j < 2; j++) {
+      var np = secPlace(world, cur, {
+        kind: 'ground', style: 'pillar', w: randInt(g, 76, 94), h: 420,
+        gapMin: Math.round(lerpN(92, 118, sp.g)), gapMax: Math.round(lerpN(122, 158, sp.g)),
+        upMax: 30, dropMax: 34, yMin: 220, yMax: 540, tier: tier, role: 'gauntletNarrow', bananas: 'sparse', arc: true, attempts: 85
+      });
+      if (!np) break;
+      cur = np;
+    }
+    var poolPrev = cur;
+    var startIdx = lv.platforms.length;
+    var useLava = g.rng() < 0.55;
+    var seq = ['plank', 'move', 'plank', 'move'];
+    var n = 3 + (tier >= 4 ? 1 : 0);
+    for (var k2 = 0; k2 < n; k2++) {
+      var kk = seq[k2 % seq.length], pp = null;
+      if (kk === 'move') {
+        pp = secPlace(world, cur, {
+          kind: 'log', style: 'blue', w: randInt(g, 96, 104), h: 26,
+          move: secMove(g, randInt(g, 44, sp.smallDx), 0, sp.smallPeriod + 0.12),
+          gapMin: 90, gapMax: Math.round(122 + 30 * sp.g), upMax: 12, dropMax: 24,
+          yMin: 240, yMax: 525, tier: tier, role: 'gauntletStep', bananas: 'none', arc: false
+        });
+      } else {
+        pp = secPlace(world, cur, {
+          kind: 'stone', style: 'plank', w: randInt(g, 96, 116), h: 26,
+          gapMin: 100, gapMax: Math.round(130 + 40 * sp.g), upMax: 18, dropMax: 26,
+          yMin: 240, yMax: 525, tier: tier, role: 'gauntletStep', bananas: 'sparse', arc: true
+        });
+      }
+      if (!pp) pp = secFallback(world, cur, tier, kk === 'move' ? 100 : 106, 'gauntletStep', kk === 'move' ? 'small' : 'plank');
+      if (!pp) break;
+      cur = pp;
+    }
+    var okRest = sectionRest(world, cur, tier, SECTION_NAME.gauntlet + ' 휴식');
+    if (okRest && g.lastRest) {
+      var pool = secAddFloorPool(world, poolPrev, g.lastRest, startIdx, useLava ? 'lava' : 'water');
+      if (pool) {
+        if (useLava) {
+          var gaps2 = secGaps(poolPrev, lv.platforms.slice(startIdx), 92);
+          var placedG = 0;
+          for (var gi2 = 0; gi2 < gaps2.length && placedG < 2; gi2++) {
+            if (gaps2[gi2].w >= 96 && addGeyser(world, gaps2[gi2].x, pool.y, { rng: g.rng })) placedG++;
+          }
+        } else {
+          addSwimmersForPool(world, pool, pool.w > 800 ? 2 : 1, { rng: g.rng, tier: tier });
+        }
+      }
+    }
+    return okRest;
+  }
+
+  /* v26: 밤 묘지·고난도 구간의 일반 단락에도 틈 위 공중 부유 방해물을 가끔(1마리) 추가한다 */
+  function maybeAddAmbientFloaters(world, prev, type, tier) {
+    if (!world || !world.level || !world.level.gen) return 0;
+    if (type === 'ghostGap' || type === 'swimmerCrossing' || type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'gauntlet') return 0;
+    var g = world.level.gen, lv = world.level;
+    if (!g.lastRest) return 0;
+    var x = g.lastRest.baseX;
+    var biome = zoneThemeNameAtX(x, world.startX == null ? CFG.START_X : world.startX, world.scoreMult || 1);
+    var graveyard = (biome === 'graveyard');
+    if (!graveyard && (tier || 1) < 4) return 0;
+    if (g.rng() > (graveyard ? 0.85 : 0.4)) return 0;
+    var plats = [];
+    for (var i = 0; i < lv.platforms.length; i++) {
+      var p = lv.platforms[i];
+      if (p !== g.lastRest && p.id > (prev ? prev.id : -1)) plats.push(p);
+    }
+    var gaps = secGaps(prev, plats, 90);
+    if (!gaps.length) return 0;
+    var best = null;
+    for (var gi = 0; gi < gaps.length; gi++) if (!best || gaps[gi].w > best.w) best = gaps[gi];
+    var cy = Math.max(70, Math.min(best.a.baseY, best.b.baseY) - randInt(g, 100, 146));
+    return addFloater(world, best.x, cy, { rng: g.rng }) ? 1 : 0;
   }
 
   /* 단락 하나를 통째로 만든다 — v23: 표지판 없이 발판·위험 지형 배치 자체가 전조이고, 끝 휴식(체크포인트) 발판에서 닫는다 */
   function buildSection(world, prev, type, tier) {
     var g = world.level.gen;
     g.curSection = type;
-    if (type === 'mushroom') return buildMushroom(world, prev, tier);
-    if (type === 'smallMoving') return buildSmallMoving(world, prev, tier);
-    if (type === 'crumble') return buildCrumble(world, prev, tier);
-    if (type === 'mushMoving') return buildMushMoving(world, prev, tier);
-    if (type === 'crumbleMush') return buildCrumbleMush(world, prev, tier);
-    if (type === 'stairs') return buildStairs(world, prev, tier);
-    if (type === 'waterPool') return buildWaterPool(world, prev, tier);
-    if (type === 'lavaCrossing') return buildLavaCrossing(world, prev, tier);
-    if (type === 'fireGeyser') return buildFireGeyser(world, prev, tier);
-    if (type === 'rockAmbush') return buildRockAmbush(world, prev, tier);
-    if (type === 'pillarRun') return buildPillarRun(world, prev, tier);
-    if (type === 'mixedHazard') return buildMixedHazard(world, prev, tier);
-    return buildWarmup(world, prev, tier);
+    var ok;
+    if (type === 'mushroom') ok = buildMushroom(world, prev, tier);
+    else if (type === 'smallMoving') ok = buildSmallMoving(world, prev, tier);
+    else if (type === 'crumble') ok = buildCrumble(world, prev, tier);
+    else if (type === 'mushMoving') ok = buildMushMoving(world, prev, tier);
+    else if (type === 'crumbleMush') ok = buildCrumbleMush(world, prev, tier);
+    else if (type === 'stairs') ok = buildStairs(world, prev, tier);
+    else if (type === 'waterPool') ok = buildWaterPool(world, prev, tier);
+    else if (type === 'lavaCrossing') ok = buildLavaCrossing(world, prev, tier);
+    else if (type === 'fireGeyser') ok = buildFireGeyser(world, prev, tier);
+    else if (type === 'rockAmbush') ok = buildRockAmbush(world, prev, tier);
+    else if (type === 'pillarRun') ok = buildPillarRun(world, prev, tier);
+    else if (type === 'mixedHazard') ok = buildMixedHazard(world, prev, tier);
+    else if (type === 'patrolPillars') ok = buildPatrolPillars(world, prev, tier);
+    else if (type === 'swimmerCrossing') ok = buildSwimmerCrossing(world, prev, tier);
+    else if (type === 'ghostGap') ok = buildGhostGap(world, prev, tier);
+    else if (type === 'skyTower') ok = buildSkyTower(world, prev, tier);
+    else if (type === 'gauntlet') ok = buildGauntlet(world, prev, tier);
+    else ok = buildWarmup(world, prev, tier);
+    if (ok) maybeAddAmbientFloaters(world, prev, type, tier);
+    return ok;
   }
 
   /* 무한 생성 1스텝: 다음 단락 하나를 통째로 붙인다 (호스트·게스트가 같은 순서로 결정론적 생성) */
@@ -1948,7 +2423,8 @@
     if (g.secIdx == null) g.secIdx = 0;
     var xHere = rightExtent(prev);
     var tier = tierForScore(scoreForX(xHere + 12, world.startX, world.scoreMult));
-    var type = pickSectionType(g, tier, g.prevSec || null);
+    var biome = zoneThemeNameAtX(xHere + 12, world.startX == null ? CFG.START_X : world.startX, world.scoreMult || 1);
+    var type = pickSectionType(g, tier, g.prevSec || null, biome);
     var ok = buildSection(world, prev, type, tier);
     if (!ok) {
       // 극단적 폴백 — 안전한 넓은 흙 발판 + 체크포인트로 단락을 닫는다
@@ -1959,6 +2435,8 @@
     g.prevSec = type;
     g.secIdx = (g.secIdx || 0) + 1;
     g.secCount = (g.secCount || 0) + 1;
+    if (!g.recent) g.recent = [];
+    g.recent.push(type); if (g.recent.length > 4) g.recent.shift();
     return true;
   }
 
@@ -2020,6 +2498,22 @@
       for (var ri3 = 0; ri3 < lv.rocks.length; ri3++) if (lv.rocks[ri3].x >= cutoff - 120) rout.push(lv.rocks[ri3]);
       if (rout.length !== lv.rocks.length) lv.rocks = rout;
     }
+    // v26: 지나온 움직이는 방해물(지상 패트롤·물속 헤엄·공중 부유)도 같은 경계 뒤로 정리
+    if (lv.patrols && lv.patrols.length) {
+      var paout = [];
+      for (var pai = 0; pai < lv.patrols.length; pai++) if (lv.patrols[pai].x1 >= cutoff - 120) paout.push(lv.patrols[pai]);
+      if (paout.length !== lv.patrols.length) lv.patrols = paout;
+    }
+    if (lv.swimmers && lv.swimmers.length) {
+      var swout = [];
+      for (var swi = 0; swi < lv.swimmers.length; swi++) if (lv.swimmers[swi].x1 >= cutoff - 120) swout.push(lv.swimmers[swi]);
+      if (swout.length !== lv.swimmers.length) lv.swimmers = swout;
+    }
+    if (lv.floaters && lv.floaters.length) {
+      var flout = [];
+      for (var fli = 0; fli < lv.floaters.length; fli++) if (lv.floaters[fli].x >= cutoff - 160) flout.push(lv.floaters[fli]);
+      if (flout.length !== lv.floaters.length) lv.floaters = flout;
+    }
     // 바나나·바나나셋도 같은 경계 뒤로 정리 (스냅샷·프레임 부담 방지)
     var bCut = cutoff - 260;
     if (world.bananas && world.bananas.length) {
@@ -2073,18 +2567,47 @@
    *  - 고정 시드('mj-v22-prefix-20261220')로 모듈 로드 시 한 번만 만들어 모든 월드·클라이언트가 같은 맵을 공유한다.
    *  - 시작 발판(출발 체크포인트) → 7종 단락이 시드 난수로 뒤섞여 반복 없이(연속 동일 금지) → 정상 광장(체크포인트)까지.
    *  - 무한 구간은 이 정상 광장 오른쪽부터 이어서 각 월드 시드로 다시 섞인 믹스를 계속한다. */
+  /* v26: 초반부 바이옴별 대표 방해물 단락을 한 번씩 거치도록 유도한다(나머지는 시드 난수 믹스 그대로).
+   *  정글=물속 헤엄 · 단풍=기둥 위 순찰 · 밤 묘지=도깨비불 · 핑크 산맥=하늘 기둥 탑 · 설산=물속 헤엄 */
+  function prefixSteer(g, xHere, prevType) {
+    if (!g.steer) g.steer = {};
+    var biome = zoneThemeNameAtX(xHere, CFG.START_X, 1);
+    var plans = {
+      jungle:      [{ key: 'jungleSwim',  type: 'swimmerCrossing', lo: 1200, hi: 3000 }],
+      maple:       [{ key: 'maplePatrol', type: 'patrolPillars',   lo: 5200, hi: 7000 },
+                    { key: 'mapleRock',   type: 'rockAmbush',      lo: 7000, hi: 9200 }],
+      graveyard:   [{ key: 'graveGhost',  type: 'ghostGap',        lo: 10200, hi: 13900 },
+                    { key: 'graveFire',   type: 'fireGeyser',      lo: 11300, hi: 12600 }],
+      pinkpeaks:   [{ key: 'pinkTower',   type: 'skyTower',        lo: 15200, hi: 19200 }],
+      snowglacier: [{ key: 'snowSwim',    type: 'swimmerCrossing', lo: 20200, hi: 22600 },
+                    { key: 'snowRock',    type: 'rockAmbush',      lo: 22600, hi: 24000 }]
+    };
+    var slots = plans[biome];
+    if (!slots) return null;
+    for (var i = 0; i < slots.length; i++) {
+      var pl = slots[i];
+      if (g.steer[pl.key]) continue;
+      if (xHere > pl.hi) { g.steer[pl.key] = true; continue; }   // 기회가 지남
+      if (xHere < pl.lo) return null;                             // 아직 이르면 일반 믹스로 진행
+      if (prevType === pl.type) return null;
+      g.steer[pl.key] = true;
+      return pl.type;
+    }
+    return null;
+  }
+
   function buildPrefixTemplate(tpl) {
     var lv = {
       id: 1, name: tpl.name, theme: tpl.theme, infinite: true,
       deathY: tpl.deathY || CFG.DEATH_Y, zones: tpl.zones,
       platforms: [], platMap: {}, checkpoints: [], goal: null,
-      pools: [], geysers: [], rocks: [],
-      nextPoolId: 0, nextGeyserId: 0, nextRockId: 0,
+      pools: [], geysers: [], rocks: [], patrols: [], swimmers: [], floaters: [],
+      nextPoolId: 0, nextGeyserId: 0, nextRockId: 0, nextPatrolId: 0, nextSwimmerId: 0, nextFloaterId: 0,
       width: tpl.width || CFG.PREFIX_WIDTH, nextPlatId: 0, nextBananaId: 0, gen: null
     };
     var g = {
       seed: normSeed('mj-v23-prefix-20261222-30'), rng: mulberry32(normSeed('mj-v23-prefix-20261222-30')),
-      prevId: 0, nextX: 0, frontierX: 0, steps: 0, lastCpX: 0, nextCpX: 0, secIdx: 0, secCount: 0, prevSec: null
+      prevId: 0, nextX: 0, frontierX: 0, steps: 0, lastCpX: 0, nextCpX: 0, secIdx: 0, secCount: 0, prevSec: null, steer: {}, recent: []
     };
     lv.gen = g;
     var world = { level: lv, bananas: [], bananaMap: {}, startX: CFG.START_X, scoreMult: 1, tier: 1 };
@@ -2094,7 +2617,10 @@
     var guard = 0;
     while (rightExtent(platById(lv, g.prevId)) < 24000 && guard++ < 60) {
       var prev = platById(lv, g.prevId);
-      var type = pickSectionType(g, 1, g.prevSec || null);
+      var xHere = rightExtent(prev);
+      var biome = zoneThemeNameAtX(xHere, CFG.START_X, 1);
+      var steerType = prefixSteer(g, xHere, g.prevSec || null);
+      var type = steerType || pickSectionType(g, 1, g.prevSec || null, biome);
       var ok = buildSection(world, prev, type, 1);
       if (!ok) {
         var fb = secFallback(world, prev, 1, 200, 'secFallback');
@@ -2104,6 +2630,7 @@
       g.prevSec = type;
       g.secIdx = (g.secIdx || 0) + 1;
       g.secCount += 1;
+      g.recent.push(type); if (g.recent.length > 4) g.recent.shift();
     }
     // 정상 광장 — 넓은 휴식 발판(체크포인트)으로 손제작 구간을 닫고 무한 구간이 이어질 자리를 만든다
     var last = platById(lv, g.prevId);
@@ -2123,6 +2650,9 @@
     tpl.pools = lv.pools;
     tpl.geysers = lv.geysers;
     tpl.rocks = lv.rocks;
+    tpl.patrols = lv.patrols;      // v26: 지상 패트롤
+    tpl.swimmers = lv.swimmers;    // v26: 물속 헤엄 방해물
+    tpl.floaters = lv.floaters;    // v26: 공중 부유 방해물
     tpl.bananasRaw = world.bananas.map(function (b) { return [b.x, b.y]; });
     tpl.bananasSrc = world.bananas.map(function (b) { return b.src || ''; });
     tpl.secIdx = g.secIdx;          // 무한 구간이 이어받을 단락 카운터
@@ -2827,6 +3357,58 @@
         if (t >= r.recycleAt) {
           r.st = 'idle'; r.y = r.y0; r.vy = 0;
           ev.push({ type: 'rockRespawn', id: r.id, x: r.x, y: r.y0 });
+        }
+      }
+    }
+
+    /* ── 4) v26: 지상 패트롤(groundPatrol) — 넓은 기둥 위를 좌우로 순찰하는 가시 방해물 ── */
+    var patrols = lv.patrols || [];
+    for (k = 0; k < patrols.length; k++) {
+      if (world.respawnProtect > 0 || world.hazardLatch) break;
+      var pt = patrols[k];
+      var pps = patrolPosAt(pt, t);
+      var pr = pt.r || CFG.PATROL_R;
+      var pcy = pt.y - pr;                       // 발판 윗면에 딱 닿는 본체 중심
+      for (i = 0; i < 2; i++) {
+        m = monkeys[i];
+        if (!m || m.kinematic) continue;
+        if (hazardCircleHit(m, pps.x, pcy, pr)) {
+          hazardKill(world, i, 'patrol', pps.x, pcy);
+          break;
+        }
+      }
+    }
+
+    /* ── 5) v26: 물속 헤엄 방해물(waterSwimmer) — 물은 무사망 유지, 이 방해물에 직접 닿을 때만 사망 ── */
+    var swimmers = lv.swimmers || [];
+    for (k = 0; k < swimmers.length; k++) {
+      if (world.respawnProtect > 0 || world.hazardLatch) break;
+      var sw = swimmers[k];
+      var sps = swimmerPosAt(sw, t);
+      var sr = sw.r || CFG.SWIMMER_R;
+      for (i = 0; i < 2; i++) {
+        m = monkeys[i];
+        if (!m || m.kinematic) continue;
+        if (hazardCircleHit(m, sps.x, sps.y, sr)) {
+          hazardKill(world, i, 'swimmer', sps.x, sps.y);
+          break;
+        }
+      }
+    }
+
+    /* ── 6) v26: 공중 부유 방해물(airFloater) — 밝은 본체 중심(반경 FLOATER_R) 기준 공정 판정 ── */
+    var floaters = lv.floaters || [];
+    for (k = 0; k < floaters.length; k++) {
+      if (world.respawnProtect > 0 || world.hazardLatch) break;
+      var fl = floaters[k];
+      var fps = floaterPosAt(fl, t);
+      var fr = fl.r || CFG.FLOATER_R;
+      for (i = 0; i < 2; i++) {
+        m = monkeys[i];
+        if (!m || m.kinematic) continue;
+        if (hazardCircleHit(m, fps.x, fps.y, fr)) {
+          hazardKill(world, i, 'floater', fps.x, fps.y);
+          break;
         }
       }
     }
@@ -4326,7 +4908,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v25',
+    VERSION: 'v26',
     scoreMultForMode: scoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,
@@ -4393,7 +4975,16 @@
     fallLineY: fallLineY,
     isFullyBelowFall: isFullyBelowFall,
     waterPoolFor: waterPoolFor,
-    refreshWater: refreshWater
+    refreshWater: refreshWater,
+    /* v26: 움직이는 방해물 3종 (테스트/디버그용) */
+    addPatrol: addPatrol,
+    addSwimmersForPool: addSwimmersForPool,
+    addFloater: addFloater,
+    patrolPosAt: patrolPosAt,
+    swimmerPosAt: swimmerPosAt,
+    floaterPosAt: floaterPosAt,
+    hazardCircleHit: hazardCircleHit,
+    isCheckpointPlat: isCheckpointPlat
   };
 
   global.MJ = MJ;
