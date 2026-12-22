@@ -1,5 +1,19 @@
 /* =========================================================================
- *  🐒 몽키 점프 v23 — 게임 엔진 (낙석·용암/물·불덩이 위험 지형 + 바이옴 테마 확장 + 13종 단락 + 바나나 대폭 축소)
+ *  🐒 몽키 점프 v24 — 게임 엔진 (물 사망 해제·수영 탈출 + 공중 추락 판정 수정 + 불덩이/낙석 완화·불꼬리)
+ *
+ *  v24 핵심 — 사용자 피드백: "물에서는 죽는게 아닌데 빠져버리면 죽네.. 그리고 공중에서 두명이 다 떠있을때
+ *   다 떨어지지도 않았는데 죽는경우들이 있어. 공중에서는 두명 모두 아래로 끝까지 떨어졌을때 죽는걸로하자"
+ *   + "불이랑 돌떨어지는 속도가 넘 빨라 그리고 돌은 크기도 조금더 컸으면 좋겠어! 불은 영상속처럼 불꼬리가
+ *   왔다갔다 할 수 있도록 했으면 좋겠구"
+ *   1) 물 웅덩이(waterPool) 사망 판정 완전 제거 — 물속 부력·항력·가상 바닥(수영)으로 수면 근처에 머물고,
+ *      물속에서도 점프(터치 차지/이륙)로 탈출할 수 있다. 물보라(waterSplash)만 띄우고 절대 죽지 않는다.
+ *      용암(lava)·불덩이(fireball)·낙석(rock) 직접 피격만 즉사 유지.
+ *   2) 공중 추락 사망선(fallY) — 화면 하단 바깥(뷰포트 하단+여유)까지 두 원숭이 모두 머리끝까지 떨어졌을 때만 사망.
+ *      한 명만 떨어지면 기존 매달림/구출 메커니즘 유지. (v23은 레벨 고정 deathY=700에서 죽어 모바일 세로 화면에서
+ *      아직 화면 안인데도 죽었고, 물 웅덩이에 발이 닿기만 해도 공중에서 조기 사망했다.)
+ *   3) 불덩이 완화: FIRE_VY 900→560 · FIRE_GRAVITY 1550→600 (체공 약 1.87초, 정점 261px 유지) · 주기 3.1~4.1초.
+ *      불꼬리는 이동 반대 방향으로 길게 뻗어 좌우로 흔들린다(그리기: game.js drawFireball, 판정은 밝은 코어 FIRE_RADIUS).
+ *   4) 낙석 완화: ROCK_GRAV 2150→840 · ROCK_MAX_VY 1050→640 (약 40% 느리게) · 크기 ROCK_W/H 44×36→58×48 (약 +32%).
  *
  *  v23 핵심 — 사용자 피드백: "패턴 파악해서 몽키점프에 추가해줘 1. 공중에서 떨어지는 돌 2. 바닥에 불이랑 튀어오르는 불
  *   3. 여러가지 유형의 맵들 / 그리고 바나나 갯수좀 줄여줘.. 금방 하트가 차서 재미가 없고 / 맵도 너무 단순해서 더 재미있게"
@@ -266,23 +280,38 @@
     MUSHROOM_VX: 440,          // 점프 버섯에 밟힌 순간 보장되는 전진 속도(px/s) — 높고 멀리
 
     /* ── v23: 낙석(fallingRock) · 용암/물 웅덩이(lavaPool/waterPool) · 불덩이(fireball) ── */
-    ROCK_W: 44,                // 낙석 충돌 박스 폭(각진 바위)
-    ROCK_H: 36,                // 낙석 충돌 박스 높이
+    ROCK_W: 58,                // v24: 44 → 58 (약 +32%) 낙석 충돌 박스 폭(각진 바위) — 그려지는 바위 본체와 일치
+    ROCK_H: 48,                // v24: 36 → 48 (약 +33%) 낙석 충돌 박스 높이
     ROCK_TRIGGER_X: 135,       // 원숭이가 이 가로 거리 안에 들면 흔들림 예고 시작
     ROCK_WOBBLE_MIN: 0.65,     // 흔들림 예고 최소(초) — 돌마다 0.65~0.85 사이 결정적 값
     ROCK_WOBBLE_MAX: 0.85,
-    ROCK_GRAV: 2150,           // 낙하 가속(px/s²)
-    ROCK_MAX_VY: 1050,         // 낙하 속도 상한
+    ROCK_GRAV: 840,            // v24: 2150 → 840 (약 40% 느린 낙하 — 같은 높이 낙하 시간 약 1.6배)
+    ROCK_MAX_VY: 640,          // v24: 1050 → 640 (최대 낙하 속도도 함께 낮춤)
     ROCK_RESPAWN_MIN: 2.8,     // 부서진 뒤 재생성까지 최소(초)
     ROCK_RESPAWN_MAX: 3.6,     // 부서진 뒤 재생성까지 최대(초)
     POOL_SURFACE_GAP: 56,      // 웅덩이 표면은 통과 발판 중 가장 낮은 발판 윗면보다 이만큼 아래
     POOL_MAX_Y: 648,           // 웅덩이 표면 최대 y (데드존 700 위)
-    FIRE_PERIOD_MIN: 2.6,      // 불덩이 분출 주기 최소(초)
-    FIRE_PERIOD_MAX: 3.4,      // 불덩이 분출 주기 최대(초)
+    FIRE_PERIOD_MIN: 3.1,      // v24: 2.6 → 3.1 (느려진 체공 1.87초 + 전조 0.5초에 맞춘 주기)
+    FIRE_PERIOD_MAX: 4.1,      // v24: 3.4 → 4.1
     FIRE_WARN: 0.5,            // 분사 직전 기포·붉은 빛 전조(초)
-    FIRE_VY: 900,              // 분사 상승 초기 속도(px/s) → 정점 약 261px
-    FIRE_GRAVITY: 1550,        // 불덩이 포물선 중력(px/s²)
-    FIRE_RADIUS: 17,           // 불덩이 충돌 반경(px)
+    FIRE_VY: 560,              // v24: 900 → 560 (약 38% 느린 분사 — 체공 약 1.87초)
+    FIRE_GRAVITY: 600,         // v24: 1550 → 600 (정점 높이 약 261px 유지 · 호스트·게스트 동일)
+    FIRE_RADIUS: 17,           // 불덩이 밝은 코어(본체) 충돌 반경(px) — 꼬리 끝은 판정 제외
+
+    /* ── v24: 물 웅덩이 수영(부력·항력) · 공중 추락 사망선 ── */
+    WATER_GRAVITY_MULT: 0.30,  // 물속 중력 배율(0.30×2600=780px/s²)
+    WATER_DRAG_X: 3.4,         // 물속 수평 항력(1/s)
+    WATER_DRAG_Y: 4.6,         // 물속 수직 항력(1/s)
+    WATER_FLOAT_DEPTH: 10,     // 부력 평형 기준 깊이(수면 아래 발끝 px) — 평형 수심 ≈ 28px
+    WATER_BUOY_K: 44,          // 부력 스프링(1/s²) — 평형점보다 깊이 들어간 만큼 위로 미는 가속
+    WATER_BUOY_MAX: 6000,      // 부력 가속 상한(px/s²)
+    WATER_MAX_DEPTH: 118,      // 웅덩이 가상 바닥(발끝 최대 깊이) — 이보다 깊이 가라앉지 않는다
+    WATER_JUMP_VY_MULT: 1.15,  // 물속 탈출 점프: 수직 점프력 배율(수면 위로 힘차게 솟구침)
+    WATER_JUMP_VX_MULT: 0.50,  // 물속 탈출 점프: 전진 속도 배율(발판 모서리에 바로 부딪히지 않게 거의 수직에 가깝게)
+    FALL_Y: 1060,              // v24: 공중 추락 사망선(월드 y) 기본값 — 화면 하단 바깥. 게임은 뷰포트 하단+여유로 더 내린다
+    FALL_MARGIN: 90,           // 뷰포트 하단보다 이만큼 더 아래까지 떨어지면 사망
+    FALL_CLAMP_EXTRA: 240,     // 사망선 아래 좌표 안전 클램프 여유(무한 낙하 방지)
+
     /* ── v23: 바나나 대폭 축소 확률(생성 결정적 rng) ── */
     BANANA_SPARSE_P1: 0.72,    // 고위험 디딤 발판 위 1개 확률
     BANANA_SPARSE_P2: 0.10,    // 2개(드묾) 추가 확률
@@ -958,7 +987,7 @@
     var flight = 2 * vy / gr;
     if (ft < flight) {
       var y = g.y - (vy * ft - 0.5 * gr * ft * ft);
-      return { phase: 'fly', y: y, u: u, ft: ft, k: ft / flight };
+      return { phase: 'fly', y: y, u: u, ft: ft, k: ft / flight, vy: gr * ft - vy };   // v24: 캔버스 좌표 수직 속도(음수=상승, 양수=하강) — 불꼬리 방향 렌더링용
     }
     return { phase: 'idle', y: g.y, u: u, k: 0 };
   }
@@ -2114,7 +2143,9 @@
       hanging: false, hangTime: 0, hangCooldown: 0, wasHanging: false, rescuedAt: 0,
       jumpSeq: 0, airTime: 0, lastFallVy: 0,
       boost: 1, boostState: 'even', boostMultApplied: 1,
-      kinematic: false, respawnInvuln: 0,
+      kinematic: false, respawnInvuln: 0, jumpFromWater: false,
+      /* v24: 물 웅덩이 수영 상태 */
+      inWater: false, waterId: -1, waterY: 0, waterDepth: 0,
       /* 홀드 점프 상태 */
       propelling: false, holdTime: 0, lastHold: 0, prevHold: false, eoiCooldown: 0
     };
@@ -2166,6 +2197,7 @@
       fellLatch: false,
       hazardLatch: false,
       respawnProtect: 0,
+      fallY: CFG.FALL_Y,          // v24: 공중 추락 사망선(게임이 뷰포트 하단+여유로 갱신, 기본은 화면 하단 바깥)
       lastCheckpointTime: 0,
       lastDt: CFG.STEP,
       /* v15: 생명력(하트 3개) 상태 */
@@ -2228,6 +2260,7 @@
         m.boost = 1; m.boostState = 'even';
         m.propelling = false; m.holdTime = 0; m.lastHold = 0; m.prevHold = false; m.eoiCooldown = 0;
         m.boostMultApplied = 1;
+        m.inWater = false; m.waterId = -1; m.waterY = 0; m.waterDepth = 0;   // v24: 물 상태 초기화
       }
     }
     world.fellLatch = false;
@@ -2549,8 +2582,76 @@
   }
 
   /* ---------------------------------------------------------------------
-   *  v23: 위험 지형(hazard) 업데이트 — 웅덩이(용암/물) · 불덩이(간헐천) · 낙석
+   *  v24: 물 웅덩이(water) — 절대 사망하지 않는 수영 구역 + 공중 추락 사망선
+   *   - 물에 빠지면 물보라(waterSplash)만 띄우고 부력·항력으로 수면 근처에 머문다(가상 바닥 WATER_MAX_DEPTH).
+   *   - 물속에서도 점프(터치 차지/이륙) 가능 — 물 밖 발판으로 탈출하거나 매달린 파트너를 구출한다.
+   *   - 용암(lava)·불덩이(fireball)·낙석(rock) 피격은 즉시 사망 유지.
+   *   - 일반 공중 추락은 두 원숭이 모두(1인 모드도 두 캐릭터 모두) 화면 하단 바깥 추락선(fallY) 아래로
+   *     머리끝까지 완전히 떨어졌을 때만 사망한다.
+   * ------------------------------------------------------------------- */
+  /* 공중 추락 사망선 — 월드 fallY(게임 쪽에서 매 프레임 뷰포트 하단+여유로 갱신) 또는 기본 CFG.FALL_Y */
+  function fallLineY(world) {
+    return (world && typeof world.fallY === 'number' && world.fallY > 0) ? world.fallY : CFG.FALL_Y;
+  }
+  /* 머리끝까지 추락선 아래로 완전히 떨어진 상태인지 */
+  function isFullyBelowFall(world, m) {
+    return !!m && (m.y - m.halfH) > fallLineY(world);
+  }
+
+  /* 원숭이 몸이 수면 아래로 들어간 물 웅덩이를 찾는다(용암은 절대 반환하지 않는다) */
+  function waterPoolFor(world, m) {
+    var lv = world && world.level;
+    var pools = lv && lv.pools;
+    if (!pools || !pools.length) return null;
+    var feet = m.y + m.halfH;
+    for (var k = 0; k < pools.length; k++) {
+      var p = pools[k];
+      if (p.kind !== 'water') continue;
+      if (m.x + m.halfW < p.x || m.x - m.halfW > p.x + p.w) continue;
+      if (feet > p.y + 1.5) return p;
+    }
+    return null;
+  }
+
+  /* 물 상태 갱신 — 이동 뒤에 호출해 inWater/수심을 최신 위치로 맞추고, 웅덩이 가상 바닥을 넘지 않게 막는다.
+   * 처음 들어오는 순간 waterSplash 이벤트(물보라)를 1회 발생시킨다. 절대 hazardKill(사망)을 부르지 않는다. */
+  function refreshWater(world) {
+    var monkeys = world.monkeys, ev = world.events;
+    for (var i = 0; i < 2; i++) {
+      var m = monkeys[i];
+      if (!m) continue;
+      var was = !!m.inWater;
+      var pool = waterPoolFor(world, m);
+      m.inWater = !!pool;
+      m.waterId = pool ? pool.id : -1;
+      m.waterY = pool ? pool.y : 0;
+      if (pool) {
+        var feet = m.y + m.halfH;
+        var bed = pool.y + Math.min(CFG.WATER_MAX_DEPTH, Math.max(24, (pool.h || 400) - 14));
+        if (!m.kinematic && feet > bed) {
+          m.y = bed - m.halfH;
+          if (m.vy > 0) m.vy = 0;
+          feet = bed;
+        }
+        m.waterDepth = Math.max(0, feet - pool.y);
+        if (!was && !m.kinematic) {
+          ev.push({ type: 'waterSplash', idx: i, x: m.x, y: pool.y, vy: m.vy, depth: m.waterDepth });
+          if (m.propelling) {
+            m.propelling = false; m.lastHold = m.holdTime;
+            kinkOnRelease(m);
+            ev.push({ type: 'holdEnd', idx: i, hold: m.lastHold, x: m.x, y: m.y });
+          }
+        }
+      } else {
+        m.waterDepth = 0;
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------------------
+   *  v23: 위험 지형(hazard) 업데이트 — 웅덩이(용암) · 불덩이(간헐천) · 낙석
    *   - 피격 시 즉시 사망(하트 1개 차감 → 체크포인트 부활) — 기존 bothFell 파이프라인을 재사용한다.
+   *   - v24: 물 웅덩이(water)는 사망 판정에서 제외한다(수영·부력·점프 탈출). 용암(lava)만 즉사 유지.
    *   - RESPAWN_PROTECT(0.8초) 동안에는 어떤 위험에도 피격되지 않는다.
    *   - 낙석 트리거 → 흔들림(0.65~0.85초) → 수직 낙하. 부서진 뒤 2.8~3.6초 후 원래 자리로 재생성.
    *   - 온라인: 낙석 트리거/전이는 호스트가 결정하고 스냅샷 rk 로 게스트에 동기화한다.
@@ -2587,7 +2688,7 @@
     var i, k, m;
     var protect = world.respawnProtect > 0 || !!world.hazardLatch;
 
-    /* ── 1) 웅덩이(용암/물) — 표면 아래로 발이 들어가면 즉시 사망 ── */
+    /* ── 1) 웅덩이: 용암(lava)만 표면 아래로 들어가면 즉시 사망 — v24: 물(water)은 절대 사망시키지 않는다 ── */
     var pools = lv.pools || [];
     if (pools.length && !protect) {
       for (i = 0; i < 2; i++) {
@@ -2596,9 +2697,10 @@
         var feet = m.y + m.halfH;
         for (k = 0; k < pools.length; k++) {
           var pool = pools[k];
+          if (pool.kind !== 'lava') continue;   // v24: 물 웅덩이는 사망 판정 제외(수영·부력·탈출)
           if (m.x + m.halfW < pool.x || m.x - m.halfW > pool.x + pool.w) continue;
           if (feet >= pool.y + 2 && m.y < pool.y + 420) {
-            hazardKill(world, i, pool.kind === 'lava' ? 'lava' : 'water', m.x, pool.y);
+            hazardKill(world, i, 'lava', m.x, pool.y);
             break;
           }
         }
@@ -2717,7 +2819,8 @@
   /* ---------------------------------------------------------------------
    *  턴 규칙
    * ------------------------------------------------------------------- */
-  function isEligible(m) { return !!m && m.onGround && !m.hanging && !m.propelling; }
+  /* v24: 물속(inWater)에서도 점프(터치 차지/이륙) 가능 — 물 밖 발판으로 직접 뛰어오르고 매달린 파트너를 구출한다 */
+  function isEligible(m) { return !!m && (m.onGround || !!m.inWater) && !m.hanging && !m.propelling; }
 
   function computeTurn(world) {
     var a = world.monkeys[0], b = world.monkeys[1];
@@ -2851,6 +2954,22 @@
         // v9: 기본 속도는 그대로(등속, HOLD_ACCEL_X=0)지만 팽팽한 줄의 탄성 킥·스프링 가속은 덮어쓰지 않도록
         //     안전 상한을 HOLD_VX_HARD로 넉넉히 잡는다 (기존 HOLD_VX_MAX 클램프가 줄 효과를 지우고 있었다)
         m.vx = Math.min(CFG.HOLD_VX_HARD * bm, m.vx + CFG.HOLD_ACCEL_X * bm * dt);
+        /* v24: 물속 탈출 점프 중에는 벽 충돌로 0이 된 전진 속도를 유지 — 수면 위 발판 옆면에 붙어도 윗면을 넘으면 올라탈 수 있다 */
+        if (m.jumpFromWater) {
+          var wjvx = CFG.JUMP_VX * bm * CFG.WATER_JUMP_VX_MULT;
+          if (m.vx < wjvx) m.vx = wjvx;
+        }
+      } else if (m.inWater && !m.hanging) {
+        /* v24: 물속 — 낮은 중력 + 부력(수면 아래 평형 수심으로 되밀기) + 강한 항력. 절대 사망하지 않는다 */
+        m.vy = Math.min(CFG.MAX_FALL, m.vy + CFG.GRAVITY * CFG.WATER_GRAVITY_MULT * dt);
+        var wDepth = (m.y + m.halfH) - (m.waterY || 0);
+        if (wDepth > CFG.WATER_FLOAT_DEPTH) {
+          var buoy = CFG.WATER_BUOY_K * (wDepth - CFG.WATER_FLOAT_DEPTH);
+          if (buoy > CFG.WATER_BUOY_MAX) buoy = CFG.WATER_BUOY_MAX;
+          m.vy -= buoy * dt;
+        }
+        m.vx *= Math.exp(-CFG.WATER_DRAG_X * dt);
+        m.vy *= Math.exp(-CFG.WATER_DRAG_Y * dt);
       } else {
         var gm = m.hanging ? CFG.GRAVITY * CFG.HANG_GRAVITY_MULT : CFG.GRAVITY;
         m.vy = Math.min(CFG.MAX_FALL, m.vy + gm * dt);
@@ -2870,6 +2989,8 @@
     applyRopeCap(world);
     // v17: 로프 장력·구출 당김으로 위치가 직접 바뀐 뒤에도 발판·기둥 벽을 뚫지 않게 보정
     resolveAllWalls(world);
+    // v24: 물 웅덩이 수영 상태(부력·가상 바닥·물보라) — 매달림/위험 판정보다 먼저 갱신
+    refreshWater(world);
 
     // 줄 · 부스트 상태 지표
     updateRopeMetrics(world);
@@ -2952,6 +3073,10 @@
       }
     }
 
+    /* v24: 물속 탈출 점프 — 수직으로 힘차게 솟구치고 전진은 줄여, 수면 위 발판 모서리·기둥으로 오를 수 있게 */
+    var fromWater = !!m.inWater;
+    if (fromWater) { vy *= CFG.WATER_JUMP_VY_MULT; vx *= CFG.WATER_JUMP_VX_MULT; }
+
     m.vx = vx;
     m.vy = vy;
     m.onGround = false;
@@ -2962,6 +3087,7 @@
     m.propelling = true;
     m.holdTime = 0;
     m.lastHold = 0;
+    m.jumpFromWater = fromWater;   // v24: 물속 탈출 점프 — 벽에 막혀도 전진 의도를 유지(발판 윗면을 넘는 순간 올라탐)
 
     // v9: 줄이 이미 팽팽하면 그 탄성으로 줄 방향 킥이 붙는다 (뒤처진 쪽은 앞으로·위로 튕겨 오르고, 앞선 쪽은 당겨진다)
     tautLaunchKick(m, o);
@@ -2981,7 +3107,7 @@
 
     world.events.push({
       type: 'jump', idx: i, mult: b.mult, state: b.state,
-      vx: vx, vy: vy, jc: world.jumpCount
+      vx: vx, vy: vy, jc: world.jumpCount, fromWater: fromWater
     });
   }
 
@@ -3049,7 +3175,9 @@
       /* v21: 발이 땅에 닿아 있는 원숭이는 줄이 아무리 팽팽하게 당겨져도 절대 위치·속도가 움직이지 않는다.
        *  - 지면 원숭이에는 스프링 힘(위·앞 당김)과 슬링샷 팝(SLING_GROUND_POP)을 모두 적용하지 않는다.
        *  - 둘 다 공중일 때만 줄 탄성·포물선 스윙이 작용한다. */
-      if (m.onGround) continue;
+      /* v24: 물속 원숭이도 줄 스프링에 끌려가지 않는다(pool 안에서 파트너 쪽으로 계속 미끄러지지 않게) —
+       *  대신 줄이 380px를 넘으면 applyRopeCap 위치 보정으로만 부드럽게 당겨진다 */
+      if (m.onGround || m.inWater) continue;
       var isFollower = i !== leadIdx;
       // v17: 팽팽해지만 앞선 주자는 덜 당겨지고, 뒤처진 주자가 줄에 크게 끌려온다(공중 스윙)
       if (tautT > 0.3) {
@@ -3084,9 +3212,11 @@
        *   · 한쪽만 onGround → 그쪽 0, 공중인 쪽이 초과분 전부(1)를 가져간다
        *   · 둘 다 onGround → 둘 다 0 (아무도 끌려가지 않는다 — 줄은 느슨하게 처진 채 유지)
        *   · 둘 다 공중 → 기존 슬링샷 분배(뒤처진 쪽 SLING_FOLLOW_CARRY) 유지 */
-      if (a.onGround && b.onGround) { wa = 0; wb = 0; }
-      else if (a.onGround) { wa = 0; wb = 1; }
-      else if (b.onGround) { wb = 0; wa = 1; }
+      /* v24: 물속(inWater) 원숭이도 지면 원숭이처럼 줄 위치 보정에서 고정 — 수영 중 파트너 쪽으로 끌려가지 않는다 */
+      var afix = a.onGround || a.inWater, bfix = b.onGround || b.inWater;
+      if (afix && bfix) { wa = 0; wb = 0; }
+      else if (afix) { wa = 0; wb = 1; }
+      else if (bfix) { wb = 0; wa = 1; }
       else if (leadIdx === 0) { wa = 1 - CFG.SLING_FOLLOW_CARRY; wb = CFG.SLING_FOLLOW_CARRY; }
       else { wb = 1 - CFG.SLING_FOLLOW_CARRY; wa = CFG.SLING_FOLLOW_CARRY; }
       wa *= a.kinematic ? 0 : 1; wb *= b.kinematic ? 0 : 1;
@@ -3160,10 +3290,13 @@
     // 가로 이동
     if (m.vx !== 0) {
       var nx = m.x + m.vx * dt;
+      /* v24: 물속 탈출 점프 중에는 발판 옆면이 윗면까지 이어지도록 막는다 —
+       *  수면 위로 솟는 동안 발판 아랫면에 머리를 박지 않고, 발이 윗면을 넘는 순간 올라탈 수 있다 */
+      var wjWater = !!(m.jumpFromWater && m.propelling);
       for (k = 0; k < plats.length; k++) {
         p = plats[k];
         if (crGone(p)) continue;
-        if (nx + hw > p.x && nx - hw < p.x + p.w && m.y + hh > p.y + 1.5 && m.y - hh < p.y + platEffH(p)) {
+        if (nx + hw > p.x && nx - hw < p.x + p.w && m.y + hh > p.y + 1.5 && (wjWater || m.y - hh < p.y + platEffH(p))) {
           if (m.vx > 0) nx = p.x - hw; else nx = p.x + p.w + hw;
           m.vx = 0;
           break;
@@ -3241,15 +3374,18 @@
       else if (ev.type === 'bonk') world.events.push({ type: 'bonk', idx: m.idx });
       else if (ev.type === 'bounce') world.events.push({ type: 'mushroom', idx: m.idx, plat: ev.plat, x: m.x, y: m.y + m.halfH, vy: ev.vy });
     }
-    // 낙하 중 데드존 아래로 너무 멀리 가면 좌표 제한(무한 낙하 방지)
-    if (m.y > CFG.DEATH_Y + 220) { m.y = CFG.DEATH_Y + 220; if (m.vy > 0) m.vy = 0; }
+    // v24: 추락 사망선(fallY) 아래로도 좌표가 사라지지 않게 안전 클램프(무한 낙하 방지)
+    var fy = fallLineY(world);
+    if (m.y > fy + CFG.FALL_CLAMP_EXTRA) { m.y = fy + CFG.FALL_CLAMP_EXTRA; if (m.vy > 0) m.vy = 0; }
   }
 
   /* ---------------------------------------------------------------------
    *  매달림 · 구출 · 추락
    * ------------------------------------------------------------------- */
   function handleHang(world, dt) {
-    var dm = world.level.deathY || CFG.DEATH_Y;
+    /* v24: 죽음 판정 기준을 공중 추락 사망선(fallY)으로 — 화면 하단 바깥까지 두 명 모두 떨어졌을 때만 사망.
+     *  레벨의 deathY(700)는 발판 생성·낙석 트리거 등 지형 기준선으로만 남겨 둔다. */
+    var dm = fallLineY(world);
     var ev = world.events;
     var plats = world.level.platforms;
     // v17b: 같은 스텝에서 두 원숭이가 함께 데드존에 들어가면 bothFell이 2번 쌓여
@@ -3267,6 +3403,11 @@
       var m = world.monkeys[i];
       if (m.kinematic) continue;
       var o = world.monkeys[1 - i];
+
+      /* v24: 물 웅덩이에 들어간 원숭이는 매달림을 풀고 수영한다 — 물속에서도 직접 점프로 탈출할 수 있게 */
+      if (m.hanging && m.inWater) {
+        m.hanging = false; m.hangTime = 0; m.hangCooldown = CFG.HANG_COOLDOWN;
+      }
 
       if (m.hanging) {
         m.hangTime += dt;
@@ -3321,7 +3462,9 @@
           m.hanging = false; m.hangTime = 0; m.hangCooldown = CFG.HANG_COOLDOWN;
         } else {
           m.standingPlat = -1;
-          if (o.hanging || o.y > dm) pushBothFell(i);
+          /* v24: 매달린 원숭이와 파트너 둘 다 추락선 아래로 머리끝까지 완전히 떨어졌을 때만 사망.
+           *  한 명이라도 화면 안 공중·발판·매달림 상태면 구출 메커니즘을 유지한다. */
+          if (isFullyBelowFall(world, m) && isFullyBelowFall(world, o)) pushBothFell(i);
           continue;
         }
       }
@@ -3333,7 +3476,8 @@
         var partnerSafe = !o.hanging && o.y < dm - 20 && o.y < m.y - 40;
         var below = m.y > o.y + 60;
         var hangByDist = dist > CFG.HANG_LEN && !(world.slingGrace > 0);
-        var catchNow = !m.onGround && below && partnerSafe && (m.y > dm || hangByDist) && m.vy > -150;
+        /* v24: 물속에서는 매달리지 않는다(수영·부력으로 안전하고 언제든 점프 탈출 가능) */
+        var catchNow = !m.onGround && !m.inWater && below && partnerSafe && (m.y > dm || hangByDist) && m.vy > -150;
         if (catchNow) {
           m.hanging = true;
           m.hangTime = 0;
@@ -3349,8 +3493,10 @@
             if (rad2 > 0) { m.vx -= ux * rad2; m.vy -= uy * rad2; }
           }
           ev.push({ type: 'hang', idx: i });
-        } else if (m.y > dm && !partnerSafe && !o.hanging && o.y > dm - 20) {
-          // 둘 다 데드존으로 추락
+        } else if (isFullyBelowFall(world, m) && isFullyBelowFall(world, o)) {
+          /* v24: 두 원숭이 모두(1인 모드도 두 캐릭터 모두) 화면 하단 바깥 추락선(fallY) 아래로
+           *  머리끝까지 완전히 떨어졌을 때만 사망 — 한 명이라도 화면 안 공중에 떠 있거나
+           *  발판에 서 있거나 매달려 있으면 절대 죽지 않는다. */
           pushBothFell(i);
         }
       }
@@ -3411,8 +3557,9 @@
     //      게스트가 로컬에서 먼저 cp를 올리면 그 cp 기준으로 pruneWorld가 발판을 지워버려
     //      호스트 화면에는 있는 발판이 게스트 화면에서만 사라지는(공중에 뜨는) 버그가 있었다.
     var next = lv.checkpoints[world.checkpoint + 1];
+    var aliveY = fallLineY(world);
     if (world.mode !== 'guest' && next && !a.hanging && !b.hanging &&
-        a.y < CFG.DEATH_Y && b.y < CFG.DEATH_Y &&
+        a.y < aliveY && b.y < aliveY &&
         a.x >= next.x && b.x >= next.x) {
       world.checkpoint += 1;
       ev.push({ type: 'checkpoint', index: world.checkpoint });
@@ -4148,7 +4295,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v23',
+    VERSION: 'v24',
     scoreMultForMode: scoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,
@@ -4208,7 +4355,12 @@
     restoreAllHazards: restoreAllHazards,
     rockSnapshot: rockSnapshot,
     secGaps: secGaps,
-    secAddFloorPool: secAddFloorPool
+    secAddFloorPool: secAddFloorPool,
+    /* v24: 물 웅덩이 수영 · 공중 추락선 (테스트/디버그용) */
+    fallLineY: fallLineY,
+    isFullyBelowFall: isFullyBelowFall,
+    waterPoolFor: waterPoolFor,
+    refreshWater: refreshWater
   };
 
   global.MJ = MJ;

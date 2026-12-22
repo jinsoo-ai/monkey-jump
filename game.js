@@ -1,5 +1,10 @@
 /* =========================================================================
- *  🐒 몽키 점프 v22 — 게임 클라이언트
+ *  🐒 몽키 점프 v24 — 게임 클라이언트 (물 사망 해제·수영 탈출 + 공중 추락 판정 수정 + 불꼬리·낙석 완화)
+ *  v24:
+ *   - 물 웅덩이: 사망 대신 수영(부력·항력) — 물보라·물결 고리·기포·잔잔한 자세, 물속에서도 점프로 탈출
+ *   - 공중 추락 사망선: 카메라 뷰포트 하단 + FALL_MARGIN 바깥까지 두 마리 모두 떨어져야 사망(updateFallLine)
+ *   - 불덩이: 불꼬리가 이동 반대 방향으로 길게 뻗어 좌우로 흔들리는 화염구(drawFireball/flameBlob)
+ *   - 낙석: 커진 바위에 맞춘 그림자·속도선, 느려진 낙하에 맞춘 전조 연출
  *  v22 (분기·표지판 제거 · 시드 기반 다채로운 섹션 믹스 · 물리 전조 패턴):
  *   - v21의 안내 표지판(drawHintSign)과 분기 단락을 완전히 제거했다 — 표지판 없이 입구 버섯+상승 바나나 아치,
  *     왕복 예고 무빙 발판, 단독 크럼블 전조가 다음 패턴을 물리적으로 암시한다(엔진 v22 섹션 믹스 담당).
@@ -432,7 +437,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261222v23');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261222v24');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -513,7 +518,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261222v23', 'assets/monkey_p2.png?v=20261222v23'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261222v24', 'assets/monkey_p2.png?v=20261222v24'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -521,7 +526,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261222v23', 'assets/skin_' + sid + '_p2.png?v=20261222v23'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261222v24', 'assets/skin_' + sid + '_p2.png?v=20261222v24'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1008,10 +1013,21 @@
   var CAM_SOLO_KX = 12;        // v17b: 1인 모드 가로 추적 이득(1/s) — 앞선 캐릭터를 빠르게 따라가 기준점에 고정
   var CAM_SOLO_EDGE = 0.10;    // v17b: 선두가 화면 왼쪽 이 비율 안쪽까지 밀려날 때만 후퇴 허용
   var CAM_SOLO_BACK_K = 6.0;   // v17b: 안전 후퇴 이득(1/s)
+  var CAM_ANCHOR_MAX = 760;    // v24: 세로 카메라 기준 상한 — 낙하·매달림을 끝없이 따라 내려가지 않게 고정
+
+  /* v24: 공중 추락 사망선 갱신 — 화면 하단(뷰포트 바닥)보다 FALL_MARGIN 만큼 더 아래.
+   *  카메라 anchor 가 CAM_ANCHOR_MAX 에서 멈추므로 사망선도 끝없이 내려가지 않는다.
+   *  (v23은 레벨 고정 deathY=700 에서 죽어, 세로로 긴 폰 화면에서는 아직 화면 안인데도 죽었다) */
+  function updateFallLine() {
+    if (!world) return;
+    var bottom = cam.y + view.h;
+    world.fallY = Math.max(CFG.FALL_Y, bottom + CFG.FALL_MARGIN);
+  }
 
   /* 세로 anchor 지수 스무딩 + 속도 상한 (목표가 없으면 이전 값 유지) */
   function smoothAnchor(dt, tg) {
     if (tg == null) return;
+    if (tg > CAM_ANCHOR_MAX) tg = CAM_ANCHOR_MAX;
     var k = 1 - Math.exp(-dt / CAM_Y_TAU);
     var step = (tg - cam.anchor) * k;
     var upMax = CAM_Y_MAX_UP * dt, downMax = CAM_Y_MAX_DOWN * dt;
@@ -1030,16 +1046,17 @@
     if (snap) {
       if (online) {
         var t0 = stageAnchorTarget();
-        cam.anchor = (t0 == null) ? nearestGroundAnchor() : t0;
+        cam.anchor = Math.min(CAM_ANCHOR_MAX, (t0 == null) ? nearestGroundAnchor() : t0);
         cam.x = clamp(cameraFocusX() - view.w * CAM_X_FRAC, 0, maxCamX);
       } else {
         // 1인 모드: 스냅(시작·부활·체크포인트 복귀 등) 때는 앞선 캐릭터 자리로 기준을 새로 맞춘다
         cam.soloLeadX = leaderX;
         cam.x = clamp(leaderX - view.w * CAM_X_FRAC, 0, maxCamX);
         var t1 = soloAnchorTarget();
-        cam.anchor = (t1 == null) ? nearestGroundAnchor() : t1;
+        cam.anchor = Math.min(CAM_ANCHOR_MAX, (t1 == null) ? nearestGroundAnchor() : t1);
       }
       cam.y = camYForAnchor(cam.anchor);
+      updateFallLine();
       return;
     }
 
@@ -1079,13 +1096,14 @@
         // 둘 다 공중/매달림: 이전 anchor 유지. 단 선두가 화면 높이 88% 아래로 내려가려 하면 그만큼만 따라 내려간다
         var fmS = focusMonkey();
         if (fmS) {
-          var lowY = fmS.y - view.h * 0.22;
+          var lowY = Math.min(CAM_ANCHOR_MAX, fmS.y - view.h * 0.22);   // v24: 상한에서 멈춰 끝없이 따라 내려가지 않는다
           if (lowY > cam.anchor) tg = lowY;
         }
       }
       smoothAnchor(dt, tg);
     }
     cam.y = camYForAnchor(cam.anchor);
+    updateFallLine();
   }
 
   /* ======================================================================
@@ -2307,21 +2325,73 @@
     g.restore();
   }
 
-  function drawFireball(g, x, y, t) {
-    var glow = g.createRadialGradient(x, y, 2, x, y, 54);
-    glow.addColorStop(0, 'rgba(255,236,150,0.95)');
-    glow.addColorStop(0.3, 'rgba(255,150,50,0.62)');
+  /* v24: 불꽃 물방울 모양 — 둥근 본체(bx,by,rb) + tailDir 방향(+1 아래 · -1 위)으로 뻗는 뾰족한 꼬리.
+   *  꼬리는 S자 베지어 곡선(sway 로 끝을 좌우로 흔든다)이고, 본체 반대쪽은 둥근 머리로 닫는다. */
+  function flameBlob(g, bx, by, rb, tailDir, len, sway) {
+    var sx = rb * 0.92, sy = by + tailDir * rb * 0.15;
+    var tipX = bx + sway, tipY = by + tailDir * (rb * 0.6 + len);
+    var c1x = bx - sway * 0.32, c1y = by + tailDir * (rb + len * 0.30);   // S자 곡선: 뿌리는 반대로 휘었다가 끝이 sway 쪽으로
+    var c2x = bx + sway * 1.08, c2y = by + tailDir * (rb + len * 0.74);
+    g.beginPath();
+    g.moveTo(bx - sx, sy);
+    g.bezierCurveTo(bx - sx * 1.05, by + tailDir * (rb + len * 0.22), c1x - rb * 0.42, c1y, tipX, tipY);
+    g.bezierCurveTo(c2x + rb * 0.36, c2y, bx + sx * 1.05, by + tailDir * (rb + len * 0.22), bx + sx, sy);
+    g.arc(bx, by, sx, Math.atan2(sy - by, -sx), Math.atan2(sy - by, sx), tailDir < 0);
+    g.closePath();
+  }
+
+  /* v24: 불꼬리가 좌우로 흔들리는 화염구.
+   *  - 상승(vy<-30): 위가 둥글고 꼬리는 아래로 / 정점 부근·하강: 아래가 둥글고 꼬리는 위로 위로 흔들린다.
+   *  - 피격 판정은 밝은 코어(본체) 반지름 FIRE_RADIUS(17) 기준 — 꼬리 끝은 시각 연출이며 판정에 넣지 않는다. */
+  function drawFireball(g, x, y, t, vy, seed) {
+    var R = CFG.FIRE_RADIUS;
+    var s = seed || 0;
+    vy = vy || 0;
+    var tailDir = (vy < -30) ? 1 : -1;               // +1 = 꼬리 아래(상승 중) · -1 = 꼬리 위(정점·하강)
+    var spd = clamp(Math.abs(vy) / 560, 0, 1);
+    var len = 30 + 30 * spd + (tailDir < 0 ? 6 : 0);
+    var swayOuter = Math.sin(t * 10.5 + s * 1.7) * (9 + 8 * spd) + Math.sin(t * 17.7 + 0.7 + s) * 4.0;
+    var swayMid = Math.sin(t * 10.5 + 0.8 + s * 1.7) * (6.5 + 6 * spd);
+    var swayCore = Math.sin(t * 12.0 + 1.4 + s * 1.7) * (4 + 3.5 * spd);
+
+    // 1) 바깥 주황 글로우
+    var glowR = 58 + 10 * spd;
+    var glow = g.createRadialGradient(x, y, 2, x, y, glowR);
+    glow.addColorStop(0, 'rgba(255,236,150,0.92)');
+    glow.addColorStop(0.32, 'rgba(255,150,50,0.55)');
     glow.addColorStop(1, 'rgba(255,80,30,0)');
-    g.fillStyle = glow; g.beginPath(); g.arc(x, y, 54, 0, 6.283); g.fill();
-    for (var i = 1; i <= 4; i++) {
-      var ty = y + i * 15;
-      g.fillStyle = 'rgba(255,' + (170 - i * 22) + ',70,' + (0.5 - i * 0.1).toFixed(2) + ')';
-      g.beginPath(); g.arc(x + Math.sin(t * 20 + i) * 3, ty, 12 - i * 2.2, 0, 6.283); g.fill();
+    g.fillStyle = glow; g.beginPath(); g.arc(x, y, glowR, 0, 6.283); g.fill();
+
+    // 2) 작은 불티 파티클 — 위로 떠오르며 사라지는 잔불
+    for (var e = 0; e < 5; e++) {
+      var ph = ((t * 1.35 + e * 0.21 + s * 0.37) % 1);
+      var ex = x + Math.sin(t * 5.2 + e * 2.1 + s) * (10 + 14 * ph) + (e - 2) * 3;
+      var ey = y - 12 - ph * (36 + 18 * spd);
+      g.fillStyle = 'rgba(255,' + (200 - e * 14) + ',90,' + (0.85 * (1 - ph)).toFixed(2) + ')';
+      g.beginPath(); g.arc(ex, ey, 1.8 + (1 - ph) * 1.6, 0, 6.283); g.fill();
     }
-    g.fillStyle = '#ff8a2a'; g.beginPath(); g.arc(x, y, CFG.FIRE_RADIUS + 4, 0, 6.283); g.fill();
-    g.fillStyle = '#ffd24a'; g.beginPath(); g.arc(x, y, CFG.FIRE_RADIUS - 2, 0, 6.283); g.fill();
-    g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(x - 3, y - 3, CFG.FIRE_RADIUS * 0.45, 0, 6.283); g.fill();
-    g.lineWidth = 2.4; g.strokeStyle = '#7a2408'; g.beginPath(); g.arc(x, y, CFG.FIRE_RADIUS + 4, 0, 6.283); g.stroke();
+
+    // 3) 바깥 불꼬리(주황) — 끝이 좌우로 흔들리는 뾰족한 물방울꼴
+    g.save();
+    flameBlob(g, x, y, R * 1.22, tailDir, len, swayOuter);
+    var og = g.createLinearGradient(x, y - R * 2, x, y + R * 2);
+    og.addColorStop(0, '#ff9b2e'); og.addColorStop(0.55, '#ff6a1c'); og.addColorStop(1, '#e8481c');
+    g.fillStyle = og; g.fill();
+    g.lineWidth = 2.2; g.lineJoin = 'round'; g.strokeStyle = '#8f2a08'; g.stroke();
+    g.restore();
+
+    // 4) 밝은 불꽃 본체(노랑) — 피격 판정 원(FIRE_RADIUS)과 같은 크기
+    g.save();
+    flameBlob(g, x, y, R * 0.95, tailDir, len * 0.72, swayMid);
+    g.fillStyle = '#ffc93c'; g.fill();
+    g.restore();
+
+    // 5) 흰노랑 코어
+    g.save();
+    flameBlob(g, x, y, R * 0.60, tailDir, len * 0.42, swayCore);
+    g.fillStyle = '#fff2b0'; g.fill();
+    g.beginPath(); g.arc(x - 2, y - 2, R * 0.36, 0, 6.283); g.fillStyle = '#fffbe6'; g.fill();
+    g.restore();
   }
 
   function drawGeysers(lv, t, c) {
@@ -2348,7 +2418,7 @@
           g.beginPath(); g.arc(bx, by, 2 + bu * 5.5, 0, 6.283); g.fill(); g.stroke();
         }
       } else if (fs.phase === 'fly') {
-        drawFireball(g, ge.x, fs.y, tm);
+        drawFireball(g, ge.x, fs.y, tm, fs.vy, ge.id);
         if (fs.k > 0.55) {
           g.strokeStyle = 'rgba(255,190,90,' + (0.5 * (1 - (fs.k - 0.55) / 0.45)).toFixed(2) + ')';
           g.lineWidth = 3; g.beginPath(); g.ellipse(ge.x, ge.y + 1, 22, 5, 0, 0, 6.283); g.stroke();
@@ -2385,14 +2455,15 @@
       cy += Math.sin(now * 1.7 + r.id * 1.3) * 4;
     } else if (r.st === 'wobble') {
       var k = clamp((now - r.wobbleAt) / Math.max(0.1, r.wobbleDur), 0, 1);
-      cx += Math.sin(now * 58 + r.id) * (1.6 + 4.2 * k);
-      cy += Math.abs(Math.sin(now * 43 + r.id * 0.7)) * (0.8 + 1.8 * k);
+      cx += Math.sin(now * 58 + r.id) * (1.8 + 4.6 * k);
+      cy += Math.abs(Math.sin(now * 43 + r.id * 0.7)) * (0.9 + 2.0 * k);
       // 떨어질 자리 그림자·먼지 전조
       var gy = rockGroundY(curLevel(), r);
       g.save();
       g.globalAlpha = 0.16 + 0.34 * k;
       g.fillStyle = '#1a1014';
-      g.beginPath(); g.ellipse(r.x, gy, 16 + 10 * k, 5 + 2.5 * k, 0, 0, 6.283); g.fill();
+      // v24: 커진 바위에 맞춰 그림자 폭·높이도 확대 (hw=29 → 22~35px)
+      g.beginPath(); g.ellipse(r.x, gy, hw * (0.78 + 0.42 * k), 6.5 + 3 * k, 0, 0, 6.283); g.fill();
       g.globalAlpha = 0.10 + 0.20 * k;
       g.fillStyle = '#3a2a1e';
       g.beginPath();
@@ -2689,7 +2760,8 @@
     var g = ctx;
     // v9: 홀드 상승(rise) / 하강(fall) / 매달림(hang) / 정지(idle) 포즈
     var isRise = !!m.propelling, isHang = !!m.hanging, isAir = !m.onGround && !isHang;
-    var pose = isHang ? 'hang' : (isRise ? 'rise' : (!m.onGround ? 'fall' : 'idle'));
+    var inWater = !!m.inWater && !isHang;   // v24: 물속 수영 — 하강 자세 대신 잔잔히 떠 있는 자세
+    var pose = isHang ? 'hang' : (isRise ? 'rise' : ((!m.onGround && !inWater) ? 'fall' : 'idle'));
     var spr = SPRITES[m.idx][pose] || SPRITES[m.idx].fall;
     var s = SPR_SCALE;
     var x = m.x, y = m.y;
@@ -2700,6 +2772,22 @@
       g.beginPath(); g.ellipse(m.x, m.y + m.halfH + 3, 16, 4.6, 0, 0, 6.283); g.fill();
       g.fillStyle = 'rgba(70,35,12,0.16)';
       g.beginPath(); g.ellipse(m.x, m.y + m.halfH + 3, 23, 6.4, 0, 0, 6.283); g.fill();
+    }
+    if (inWater) {
+      // v24: 물결 고리 + 솟아오르는 기포 — 물에 빠져도 죽지 않고 수영한다는 시각 피드백
+      var wyW = (m.waterY != null && m.waterY > 0) ? m.waterY : (m.y + m.halfH - 28);
+      g.save();
+      var rwW = 24 + Math.sin(t * 4 + m.idx * 1.3) * 3;
+      g.strokeStyle = 'rgba(236,251,255,0.9)'; g.lineWidth = 2.6;
+      g.beginPath(); g.ellipse(m.x, wyW + 2, rwW, 6.2, 0, 0, 6.283); g.stroke();
+      g.strokeStyle = 'rgba(190,235,255,0.5)'; g.lineWidth = 1.8;
+      g.beginPath(); g.ellipse(m.x, wyW + 3, rwW + 13, 8.4, 0, 0, 6.283); g.stroke();
+      for (var wb = 0; wb < 3; wb++) {
+        var bph = ((t * 0.7 + wb * 0.33 + m.idx * 0.21) % 1);
+        g.fillStyle = 'rgba(228,249,255,' + (0.62 * (1 - bph)).toFixed(2) + ')';
+        g.beginPath(); g.arc(m.x + (wb - 1) * 13 + Math.sin(t * 5 + wb) * 3, m.y + 8 - bph * 32, 2.2 + bph * 1.4, 0, 6.283); g.fill();
+      }
+      g.restore();
     }
     if (m.respawnInvuln > 0 && Math.floor(t * 20) % 2 === 0) g.globalAlpha = 0.45;
 
@@ -2721,6 +2809,10 @@
       rot = 0.045 + vk * 0.075 + Math.sin(t * 52 + m.idx) * 0.022;
       jx = Math.sin(t * 54 + m.idx) * 0.75;
       sqx = 0.975; sqy = 1.045;
+    } else if (inWater) {
+      // v24: 물 위에 둥둥 떠 있는 잔잔한 바운스
+      bob = Math.sin(t * 4.2 + m.idx * 1.7) * 2.4;
+      rot = Math.sin(t * 2.4 + m.idx) * 0.05;
     } else if (m.onGround) {
       // 정지: 귀여운 숨쉬기 바운스
       var br = Math.sin(t * 3.2 + m.idx * 2.1);
@@ -2777,8 +2869,8 @@
     }
     g.globalAlpha = 1;
 
-    // 하강 중 놀란 표정의 '!' 표시 (빠르게 떨어질 때만)
-    if (isAir && !isRise && (m.vy || 0) > 120) {
+    // 하강 중 놀란 표정의 '!' 표시 (빠르게 떨어질 때만) — v24: 물속에서는 표시하지 않는다
+    if (isAir && !inWater && !isRise && (m.vy || 0) > 120) {
       var ex = m.x + 20, ey = m.y - 39 + Math.sin(t * 32 + m.idx) * 1.4;
       g.save();
       g.font = '900 20px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -2843,7 +2935,7 @@
         tr[k].age += dt;
         if (tr[k].age >= TRAIL_LIFE) tr.splice(k, 1);
       }
-      var air = !m.onGround && !m.hanging;
+      var air = !m.onGround && !m.hanging && !m.inWater;   // v24: 물속 수영 중에는 궤적 리본을 그리지 않는다
       if (!air) continue;
       var last = tr.length ? tr[tr.length - 1] : null;
       var px = m.x, py = m.y - 7;   // 몸통 뒤쪽(머리·어깨 높이)에서 리본이 이어짐
@@ -4018,7 +4110,15 @@
         if (online && !isLocal) break; // 상대 점프는 evt로 처리
         Audio.jump(e.mult);
         spawnJumpDust(world.monkeys[e.idx], e);
-        if (online && isLocal) sendEvt({ type: 'jump', idx: e.idx, mult: e.mult, jc: e.jc, vy: e.vy });
+        if (e.fromWater) {
+          // v24: 물속 탈출 점프 — 물보라가 튀며 솟아오른다
+          var wj = world.monkeys[e.idx];
+          if (wj && wj.waterY != null) {
+            spawnRing(wj.x, wj.waterY + 2, 'rgba(205,242,255,0.92)');
+            for (var wj2 = 0; wj2 < 10; wj2++) spawnParticle(wj.x + (Math.random() - 0.5) * 26, wj.waterY - 2, (Math.random() - 0.5) * 150, -90 - Math.random() * 170, 0.3 + Math.random() * 0.3, wj2 % 2 ? '#dff7ff' : '#6fc6f0', 2.2 + Math.random() * 2, 800, 'circle');
+          }
+        }
+        if (online && isLocal) sendEvt({ type: 'jump', idx: e.idx, mult: e.mult, jc: e.jc, vy: e.vy, fw: e.fromWater ? 1 : 0 });
         break;
       case 'holdEnd':
         // v9: 손 떼는 순간 가벼운 '휘익' (공기 빠지는 소리) — 상대 홀드 종료도 함께
@@ -4122,15 +4222,23 @@
         Audio.hazardBurn();
         for (var fsp = 0; fsp < 10; fsp++) spawnParticle(e.x + (Math.random() - 0.5) * 26, e.y + 2, (Math.random() - 0.5) * 140, -80 - Math.random() * 150, 0.3 + Math.random() * 0.25, fsp % 2 ? '#ffb347' : '#ff6a2a', 2.5 + Math.random() * 2.5, 700, 'circle');
         break;
+      case 'waterSplash':
+        // v24: 물 웅덩이에 빠질 때 물보라 — 사망 아님(수영·부력으로 안전)
+        Audio.hazardSplash();
+        (function () {
+          var nSp = (e.vy || 0) > 200 ? 20 : 12;
+          for (var ws = 0; ws < nSp; ws++) {
+            spawnParticle(e.x + (Math.random() - 0.5) * 34, e.y - 4, (Math.random() - 0.5) * 210, -110 - Math.random() * 230, 0.36 + Math.random() * 0.34, ws % 3 === 0 ? '#eafcff' : (ws % 3 === 1 ? '#8fd8f6' : '#5fb8e8'), 2.4 + Math.random() * 2.8, 900, 'circle');
+          }
+          spawnRing(e.x, e.y, 'rgba(200,240,255,0.9)');
+          spawnRing(e.x, e.y, 'rgba(150,220,250,0.55)');
+        })();
+        break;
       case 'hazardHit':
-        // v23: 위험 지형 피격 — 원인별 파티클/소리 (하트 차감·부활은 뒤따르는 bothFell 이 처리)
+        // v23: 위험 지형 피격 — 원인별 파티클/소리 (하트 차감·부활은 뒤따르는 bothFell 이 처리). v24: 물은 사망하지 않음
         if (e.cause === 'lava' || e.cause === 'fireball') {
           Audio.hazardBurn();
           for (var hb = 0; hb < 16; hb++) spawnParticle(e.x + (Math.random() - 0.5) * 28, e.y + (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 180, -100 - Math.random() * 220, 0.4 + Math.random() * 0.35, hb % 2 ? '#ffb347' : '#ff5a22', 3 + Math.random() * 3, 600, 'circle');
-        } else if (e.cause === 'water') {
-          Audio.hazardSplash();
-          for (var hw2 = 0; hw2 < 16; hw2++) spawnParticle(e.x + (Math.random() - 0.5) * 28, e.y - 4, (Math.random() - 0.5) * 170, -120 - Math.random() * 200, 0.4 + Math.random() * 0.3, hw2 % 2 ? '#bfeeff' : '#5fb8e8', 2.5 + Math.random() * 2.5, 800, 'circle');
-          spawnRing(e.x, e.y, 'rgba(200,240,255,0.9)');
         } else {
           Audio.rockShatter();
           for (var hr = 0; hr < 12; hr++) spawnParticle(e.x + (Math.random() - 0.5) * 30, e.y - 6, (Math.random() - 0.5) * 200, -80 - Math.random() * 160, 0.4 + Math.random() * 0.3, hr % 2 ? '#b8b0a4' : '#7a736c', 3 + Math.random() * 3, 900, 'rect');
@@ -5214,6 +5322,7 @@
   window.__MJ = {
     State: State,
     get world() { return world; },
+    get fallLine() { return world ? world.fallY : 0; },   // v24: 현재 화면 기준 공중 추락 사망선(디버그/검수용)
     get net() { return net; },
     get cam() { return cam; },
     get view() { return view; },
