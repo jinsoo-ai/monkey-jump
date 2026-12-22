@@ -1,5 +1,24 @@
 /* =========================================================================
- *  🐒 몽키 점프 v22 — 게임 엔진 (분기·표지판 제거 · 시드 기반 다채로운 섹션 믹스 · 물리 전조 패턴)
+ *  🐒 몽키 점프 v23 — 게임 엔진 (낙석·용암/물·불덩이 위험 지형 + 바이옴 테마 확장 + 13종 단락 + 바나나 대폭 축소)
+ *
+ *  v23 핵심 — 사용자 피드백: "패턴 파악해서 몽키점프에 추가해줘 1. 공중에서 떨어지는 돌 2. 바닥에 불이랑 튀어오르는 불
+ *   3. 여러가지 유형의 맵들 / 그리고 바나나 갯수좀 줄여줘.. 금방 하트가 차서 재미가 없고 / 맵도 너무 단순해서 더 재미있게"
+ *   1) 낙석(fallingRock): 좁은 기둥·틈 위 공중에 떠 있는 각진 바위. 원숭이가 트리거 범위(ROCK_TRIGGER_X) 안에 들면
+ *      흔들림(wobble) 0.65~0.85초 예고(그림자·먼지·균열 전조) 뒤 수직 낙하한다. 맞으면 즉시 사망(하트 1개 차감 → 체크포인트 부활,
+ *      RESPAWN_PROTECT 0.8초 동안 재피격 방지). 바닥·용암에 부딪히면 부서지고 2.8~3.6초 뒤 원래 자리로 재생성된다.
+ *      체크포인트(휴식) 발판 바로 위에는 절대 배치하지 않는다. 온라인 2인은 호스트 권위 상태를 스냅샷 rk 로 동기화한다.
+ *   2) 용암/물 웅덩이(lavaPool·waterPool): 기둥·발판 사이 구덩이를 채우는 출렁이는 바닥 — 닿으면 즉시 사망(용암=불꽃, 물=물보라).
+ *   3) 불덩이(fireball): 용암 바닥의 간헐천이 주기(2.6~3.4초)마다 기포·붉은 빛 전조(FIRE_WARN 0.5초) 뒤 수직으로 포물선 분사한다.
+ *      world.time 만의 결정적 주기 함수(fireballStateAt)라 호스트·게스트의 위상이 자동으로 일치한다.
+ *   4) 바이옴 테마 6종 순환: 초록 정글(jungle) → 단풍 숲(maple) → 밤 묘지(graveyard) → 핑크 하트 산맥(pinkpeaks) →
+ *      설산·빙하(snowglacier) → 화산/노을(volcano). 초반부 5구간도 같은 순서로 크로스페이드한다(그리기 스타일·재질은 game.js).
+ *   5) 단락 13종: 기존 7종(warmup·mushroom·smallMoving·crumble·mushMoving·crumbleMush·stairs) +
+ *      waterPool(물 웅덩이 + 징검다리/무빙) · lavaCrossing(용암 위 좁은 기둥·크럼블·무빙) · fireGeyser(불덩이 분출을 넘는 구간) ·
+ *      rockAmbush(흔들리다 떨어지는 낙석 회피) · pillarRun(폭이 다른 기둥 고저차 리듬) · mixedHazard(Lv.2+: 물/용암 + 낙석 + 무빙 콤보).
+ *      연속 동일 단락 금지 · Lv.가 오를수록 위험 단락 비중 증가 · 표지판 없이 물리·시각 전조만으로 읽히게.
+ *   6) 바나나 대폭 축소(약 70% 감축): 쉬운 발판 일렬(행) · 무빙 중앙 · 버섯 대량 아치를 제거하고, 고위험 디딤 발판·
+ *      단락 끝에 가끔 1개(드물게 2개)만 둔다. 회복량(반비례 0.12→0.03)은 v21 그대로.
+ *   7) v20·v21·v22 안전장치·물리·온라인 2인·랭킹은 100% 유지.
  *
  *  v22 핵심 — 사용자 피드백: "몽키 분기는 없어도 될 것 같아 / 가르키는 표지판 없어도 돼 /
  *   반복되지 않아도 이런 패턴이 나오겠구나 하는 느낌이 오도록, 패턴이 뒤섞여도 돼 다채로웠으면 좋겠어"
@@ -244,7 +263,33 @@
     CRUMBLE_REVIVE: 2.8,       // 사라진 뒤 다시 반투명으로 재생되기까지(초)
     CRUMBLE_REVIVE_FADE: 0.45, // 반투명 → 원래 모습으로 서서히 재생되는 시간(초)
     MUSHROOM_VY: 1030,         // 점프 버섯이 튕겨 올리는 상승 속도(px/s) — 상승 약 195px(홀드 점프 최대 184.4를 넘는 높이)
-    MUSHROOM_VX: 440           // 점프 버섯에 밟힌 순간 보장되는 전진 속도(px/s) — 높고 멀리
+    MUSHROOM_VX: 440,          // 점프 버섯에 밟힌 순간 보장되는 전진 속도(px/s) — 높고 멀리
+
+    /* ── v23: 낙석(fallingRock) · 용암/물 웅덩이(lavaPool/waterPool) · 불덩이(fireball) ── */
+    ROCK_W: 44,                // 낙석 충돌 박스 폭(각진 바위)
+    ROCK_H: 36,                // 낙석 충돌 박스 높이
+    ROCK_TRIGGER_X: 135,       // 원숭이가 이 가로 거리 안에 들면 흔들림 예고 시작
+    ROCK_WOBBLE_MIN: 0.65,     // 흔들림 예고 최소(초) — 돌마다 0.65~0.85 사이 결정적 값
+    ROCK_WOBBLE_MAX: 0.85,
+    ROCK_GRAV: 2150,           // 낙하 가속(px/s²)
+    ROCK_MAX_VY: 1050,         // 낙하 속도 상한
+    ROCK_RESPAWN_MIN: 2.8,     // 부서진 뒤 재생성까지 최소(초)
+    ROCK_RESPAWN_MAX: 3.6,     // 부서진 뒤 재생성까지 최대(초)
+    POOL_SURFACE_GAP: 56,      // 웅덩이 표면은 통과 발판 중 가장 낮은 발판 윗면보다 이만큼 아래
+    POOL_MAX_Y: 648,           // 웅덩이 표면 최대 y (데드존 700 위)
+    FIRE_PERIOD_MIN: 2.6,      // 불덩이 분출 주기 최소(초)
+    FIRE_PERIOD_MAX: 3.4,      // 불덩이 분출 주기 최대(초)
+    FIRE_WARN: 0.5,            // 분사 직전 기포·붉은 빛 전조(초)
+    FIRE_VY: 900,              // 분사 상승 초기 속도(px/s) → 정점 약 261px
+    FIRE_GRAVITY: 1550,        // 불덩이 포물선 중력(px/s²)
+    FIRE_RADIUS: 17,           // 불덩이 충돌 반경(px)
+    /* ── v23: 바나나 대폭 축소 확률(생성 결정적 rng) ── */
+    BANANA_SPARSE_P1: 0.72,    // 고위험 디딤 발판 위 1개 확률
+    BANANA_SPARSE_P2: 0.10,    // 2개(드묾) 추가 확률
+    BANANA_REST_P1: 0.70,      // 단락 끝 휴식(체크포인트) 발판 위 1개 확률
+    BANANA_REST_P2: 0.08,      // 2개(드묾) 추가 확률
+    BANANA_JUMPARC_P: 0.75,    // 점프 아치 1개 확률
+    BANANA_MUSHARC_P: 0.60     // 버섯 궤적 위 1개 확률
   };
 
   /* ---------------------------------------------------------------------
@@ -269,8 +314,11 @@
    *   - v16 손제작 구간(0~약 1,000점, 25,200px) 뒤를 이어서 발판·바나나·체크포인트를 끝없이 생성.
    *   - 생성 발판은 실제 점프 물리(JUMP_VX/JUMP_VY/GRAVITY/HOLD)로 도달 가능함을 매 배치마다 검증.
    * ===================================================================== */
-  var PREFIX_THEME_SEQ = ['autumn', 'dusk', 'mist', 'night', 'golden'];
-  var THEME_CYCLE = ['autumn', 'dusk', 'mist', 'night', 'golden', 'blossom'];
+  /* v23: 바이옴 테마 6종 순환 — 초록 정글 → 단풍 숲 → 밤 묘지 → 핑크 하트 산맥 → 설산·빙하 → 화산/노을.
+   *  초반부 5구간(jungle → maple → graveyard → pinkpeaks → snowglacier)은 각 20%씩 크로스페이드되고,
+   *  무한 구간은 snowglacier(정상 광장 끝) → volcano → jungle → maple … 순으로 이어진다. */
+  var PREFIX_THEME_SEQ = ['jungle', 'maple', 'graveyard', 'pinkpeaks', 'snowglacier'];
+  var THEME_CYCLE = ['jungle', 'maple', 'graveyard', 'pinkpeaks', 'snowglacier', 'volcano'];
   var _landCache = {};
 
   function clampN(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -345,7 +393,7 @@
     }
     return { a: PREFIX_THEME_SEQ[n - 1], b: PREFIX_THEME_SEQ[n - 1], t: 0 };
   }
-  /* 구간별 테마 순환(6가지): Lv.1 끝 golden → Lv.2 blossom → Lv.3 autumn → dusk → mist → night → golden ... */
+  /* 구간별 테마 순환(6가지): Lv.1 끝 snowglacier → Lv.2 volcano → Lv.3 jungle → maple → graveyard → pinkpeaks ... */
   function tierThemeName(tier) {
     tier = Math.max(1, Math.floor(tier || 1));
     return THEME_CYCLE[(4 + (tier - 1)) % THEME_CYCLE.length];
@@ -736,10 +784,12 @@
     world.seed = seed;
     var tpl = STAGES[0];
     var lv = {
-      id: 1, name: tpl.name, theme: 'autumn', infinite: true,
+      id: 1, name: tpl.name, theme: tpl.theme || 'jungle', infinite: true,
       deathY: tpl.deathY || CFG.DEATH_Y,
       zones: tpl.zones,
       platforms: [], platMap: {}, checkpoints: [],
+      pools: [], geysers: [], rocks: [],
+      nextPoolId: 0, nextGeyserId: 0, nextRockId: 0,
       goal: null, width: tpl.width || CFG.PREFIX_WIDTH,
       nextPlatId: 0, nextBananaId: 0, gen: null
     };
@@ -766,6 +816,15 @@
         spawn: [{ x: tc.spawn[0].x, y: tc.spawn[0].y }, { x: tc.spawn[1].x, y: tc.spawn[1].y }]
       });
     }
+    /* v23: 웅덩이·간헐천·낙석도 템플릿에서 월드별로 복사한다(상태는 항상 idle로 시작) */
+    var tpools = tpl.pools || [], tgey = tpl.geysers || [], trocks = tpl.rocks || [];
+    for (i = 0; i < tpools.length; i++) { var tpo = tpools[i]; lv.pools.push({ id: tpo.id, kind: tpo.kind, x: tpo.x, y: tpo.y, w: tpo.w, h: tpo.h }); }
+    for (i = 0; i < tgey.length; i++) { var tg = tgey[i]; lv.geysers.push({ id: tg.id, x: tg.x, y: tg.y, period: tg.period, phase: tg.phase, warn: tg.warn, vy: tg.vy, grav: tg.grav }); }
+    for (i = 0; i < trocks.length; i++) {
+      var tr = trocks[i];
+      lv.rocks.push({ id: tr.id, x: tr.x, y0: tr.y0, y: tr.y0, w: tr.w, h: tr.h, st: 'idle', wobbleAt: 0, wobbleDur: tr.wobbleDur, fallAt: 0, goneAt: 0, recycleAt: 0, respawnDelay: tr.respawnDelay, vy: 0 });
+    }
+    lv.nextPoolId = tpools.length; lv.nextGeyserId = tgey.length; lv.nextRockId = trocks.length;
     var last = tpl.platforms[tpl.platforms.length - 1];
     var lastX = last.x + last.w, lastY = last.y;
     var lastCp = tpl.checkpoints[tpl.checkpoints.length - 1];
@@ -820,6 +879,89 @@
     world.bananas.push(bn); world.bananaMap[bn.id] = bn;
     return bn;
   }
+
+  /* =====================================================================
+   *  v23: 위험 지형(hazard) 생성기 — 웅덩이(pool) · 불덩이 간헐천(geyser) · 낙석(rock)
+   *   - 모두 섹션 생성 시드 rng 로 만들어 시드가 같으면 호스트·게스트가 같은 위치·주기를 갖는다.
+   * ===================================================================== */
+  function addPool(world, kind, x, w, surfaceY) {
+    var lv = world && world.level;
+    if (!lv) return null;
+    if (!lv.pools) lv.pools = [];
+    x = Math.round(x); w = Math.round(w);
+    if (w < 70) return null;
+    var y = Math.round(clampN(surfaceY, 230, CFG.POOL_MAX_Y));
+    var deathY = lv.deathY || CFG.DEATH_Y;
+    var pool = { id: lv.nextPoolId++, kind: kind === 'water' ? 'water' : 'lava', x: x, y: y, w: w, h: Math.max(60, deathY + 120 - y) };
+    lv.pools.push(pool);
+    return pool;
+  }
+
+  function addGeyser(world, x, surfaceY, opts) {
+    var lv = world && world.level;
+    if (!lv) return null;
+    if (!lv.geysers) lv.geysers = [];
+    if (lv.nextGeyserId == null) lv.nextGeyserId = 0;
+    opts = opts || {};
+    x = Math.round(x);
+    for (var i = 0; i < lv.geysers.length; i++) if (Math.abs(lv.geysers[i].x - x) < 88) return null;   // 간헐천끼리 너무 가깝지 않게
+    var rng = opts.rng || (lv.gen && lv.gen.rng) || Math.random;
+    var period = opts.period != null ? opts.period : Math.round((CFG.FIRE_PERIOD_MIN + (CFG.FIRE_PERIOD_MAX - CFG.FIRE_PERIOD_MIN) * rng()) * 100) / 100;
+    var phase = opts.phase != null ? opts.phase : Math.round(rng() * period * 100) / 100;
+    var g = {
+      id: lv.nextGeyserId++, x: x, y: Math.round(surfaceY), period: period, phase: phase,
+      warn: CFG.FIRE_WARN, vy: CFG.FIRE_VY, grav: CFG.FIRE_GRAVITY
+    };
+    lv.geysers.push(g);
+    return g;
+  }
+
+  /* 낙석 추가 — 체크포인트(휴식) 발판 바로 위에는 절대 배치하지 않는다 */
+  function addRock(world, x, y, opts) {
+    var lv = world && world.level;
+    if (!lv) return null;
+    if (!lv.rocks) lv.rocks = [];
+    if (lv.nextRockId == null) lv.nextRockId = 0;
+    opts = opts || {};
+    x = Math.round(x); y = Math.round(y);
+    for (var ci = 0; ci < lv.checkpoints.length; ci++) {
+      var cp = lv.checkpoints[ci];
+      var cpp = cp.platId != null ? platById(lv, cp.platId) : null;
+      var cl = cpp ? cpp.baseX - 40 : (cp.x != null ? cp.x - 70 : 0);
+      var cr = cpp ? cpp.baseX + cpp.w + 40 : (cp.x != null ? cp.x + 70 : 0);
+      if (x > cl && x < cr) return null;
+    }
+    for (var i = 0; i < lv.rocks.length; i++) if (Math.abs(lv.rocks[i].x - x) < 70) return null;   // 돌끼리 중복 방지
+    var rng = opts.rng || (lv.gen && lv.gen.rng) || Math.random;
+    var wob = opts.wobble != null ? opts.wobble : Math.round((CFG.ROCK_WOBBLE_MIN + (CFG.ROCK_WOBBLE_MAX - CFG.ROCK_WOBBLE_MIN) * rng()) * 100) / 100;
+    var rsp = opts.respawn != null ? opts.respawn : Math.round((CFG.ROCK_RESPAWN_MIN + (CFG.ROCK_RESPAWN_MAX - CFG.ROCK_RESPAWN_MIN) * rng()) * 100) / 100;
+    var rock = {
+      id: lv.nextRockId++, x: x, y0: y, y: y, w: CFG.ROCK_W, h: CFG.ROCK_H,
+      st: 'idle', wobbleAt: 0, wobbleDur: wob, fallAt: 0, goneAt: 0, recycleAt: 0, respawnDelay: rsp, vy: 0
+    };
+    lv.rocks.push(rock);
+    return rock;
+  }
+
+  /* 불덩이(간헐천) 위상 — world.time 만의 결정적 주기 함수(호스트·게스트 동일)
+   *  반환: { phase: 'idle'|'warn'|'fly', y, u, k } — warn 은 기포·붉은 빛 전조, fly 는 포물선 상승·하강 */
+  function fireballStateAt(g, t) {
+    if (!g) return { phase: 'idle', y: 0, u: 0, k: 0 };
+    var period = g.period || 3;
+    var warn = g.warn != null ? g.warn : CFG.FIRE_WARN;
+    var u = (t || 0) + (g.phase || 0);
+    u = u - Math.floor(u / period) * period;
+    if (u < 0) u += period;
+    if (u < warn) return { phase: 'warn', y: g.y, u: u, k: u / warn };
+    var ft = u - warn;
+    var vy = g.vy || CFG.FIRE_VY, gr = g.grav || CFG.FIRE_GRAVITY;
+    var flight = 2 * vy / gr;
+    if (ft < flight) {
+      var y = g.y - (vy * ft - 0.5 * gr * ft * ft);
+      return { phase: 'fly', y: y, u: u, ft: ft, k: ft / flight };
+    }
+    return { phase: 'idle', y: g.y, u: u, k: 0 };
+  }
   /* =====================================================================
    * v22: 시드 기반 다채로운 단락(섹션) 믹스 — 맵 전체(손제작 초반부 0~25,200px + 무한 생성 구간)
    *
@@ -838,16 +980,24 @@
    *  - 바나나는 발판 위 중앙 일렬(2~4개) · 무빙 발판 중앙 포인트(1개) · 점프 포물선 아치(3개) ·
    *    버섯 바운스 궤적 아치(4개+상승 전조) 로만 정렬 배치한다.
    * ===================================================================== */
-  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs'];
-  var SECTION_WEIGHT = { warmup: 2.2, mushroom: 2.8, smallMoving: 2.8, crumble: 2.8, mushMoving: 1.8, crumbleMush: 1.8, stairs: 1.8 };
+  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard'];
+  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4 };
   var SECTION_NAME = {
     warmup: '기본 도약', mushroom: '버섯 바운스', smallMoving: '작은 무빙', crumble: '사라지는 발판',
-    mushMoving: '버섯→무빙 콤보', crumbleMush: '크럼블→버섯 탈출', stairs: '고저차 계단 도약'
+    mushMoving: '버섯→무빙 콤보', crumbleMush: '크럼블→버섯 탈출', stairs: '고저차 계단 도약',
+    waterPool: '물 웅덩이 건너기', lavaCrossing: '용암 건너기', fireGeyser: '불덩이 분출',
+    rockAmbush: '낙석 회피', pillarRun: '기둥 러시', mixedHazard: '복합 위험 지형'
   };
+  function sectionAvailable(type, tier) {
+    if (type === 'mixedHazard') return (tier || 1) >= 2;   // mixedHazard 는 Lv.2+ 전용
+    return true;
+  }
   function sectionWeight(type, g01) {
     var w = SECTION_WEIGHT[type] || 1;
-    if (type === 'warmup') return Math.max(0.8, w - 0.8 * g01);
-    if (type === 'mushMoving' || type === 'crumbleMush' || type === 'stairs') return w + 1.0 * g01;
+    if (type === 'warmup') return Math.max(0.7, w - 0.7 * g01);
+    if (type === 'mushMoving' || type === 'crumbleMush' || type === 'stairs') return w + 0.8 * g01;
+    if (type === 'mixedHazard') return w + 1.4 * g01;
+    if (type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'rockAmbush' || type === 'pillarRun') return w + 0.5 * g01;
     return w;
   }
   function pickSectionType(g, tier, prevType) {
@@ -856,7 +1006,7 @@
     var w = [], total = 0, i;
     for (i = 0; i < SECTION_TYPES.length; i++) {
       var ty = SECTION_TYPES[i];
-      var wt = (ty === prevType) ? 0 : sectionWeight(ty, g01);
+      var wt = (ty === prevType || !sectionAvailable(ty, t)) ? 0 : sectionWeight(ty, g01);
       w.push(wt); total += wt;
     }
     if (total <= 0) return 'warmup';
@@ -1016,17 +1166,25 @@
     return added;
   }
 
-  /* 새 발판에 바나나를 정렬 배치 — 무빙=중앙 1개 · 크럼블=중앙 2개 · 일반=중앙 2~4개 · 버섯=궤적 아치 · 점프 아치 */
+  /* 새 발판에 바나나를 배치 — v23 대폭 축소: 쉬운 발판 일렬(행)·무빙 중앙·버섯 대량 아치를 없앴다.
+   *  - spec.bananas === 'sparse' : 고위험 디딤 발판 위 가끔 1개(드물게 2개)
+   *  - spec.bananas === 'rest'   : 단락 끝 휴식(체크포인트) 발판 위 가끔 1개(드물게 2개)
+   *  - 점프 아치·버섯 궤적 아치는 낮은 확률로 1개만 */
   function secFillBananas(world, prev, p, spec) {
-    if (spec.bananas !== 'none') {
-      if (p.move) addCenterBanana(world, p);
-      else if (isMushroom(p)) { /* 버섯 자체에는 두지 않는다 — 다음 착지 발판을 놓을 때 궤적 아치를 채운다 */ }
-      else if (p.type === 'crumble') addRowBananas(world, p, 2);
-      else addRowBananas(world, p);
+    var g = world.level && world.level.gen;
+    var rng = g ? g.rng : Math.random;
+    if (spec.bananas === 'sparse' && !p.move && !isMushroom(p)) {
+      var r = rng();
+      if (r < CFG.BANANA_SPARSE_P1) addRowBananas(world, p, 1);
+      else if (r < CFG.BANANA_SPARSE_P1 + CFG.BANANA_SPARSE_P2) addRowBananas(world, p, 2);
+    } else if (spec.bananas === 'rest' && !p.move && !isMushroom(p)) {
+      var r2 = rng();
+      if (r2 < CFG.BANANA_REST_P1) addRowBananas(world, p, 1);
+      else if (r2 < CFG.BANANA_REST_P1 + CFG.BANANA_REST_P2) addRowBananas(world, p, 2);
     }
-    if (isMushroom(prev) && !isMushroom(p)) mushArcBananas(world, prev, p, 4);
-    if (isMushroom(prev) && isMushroom(p)) mushArcBananas(world, prev, p, 4);
-    if (spec.arc && prev && !isMushroom(prev) && !isMushroom(p) && !prev.move && !p.move) jumpArcBananas(world, prev, p, 3);
+    if (isMushroom(prev) && !isMushroom(p) && rng() < CFG.BANANA_MUSHARC_P) mushArcBananas(world, prev, p, 1);
+    if (isMushroom(prev) && isMushroom(p) && rng() < CFG.BANANA_MUSHARC_P) mushArcBananas(world, prev, p, 1);
+    if (spec.arc && prev && !isMushroom(prev) && !isMushroom(p) && !prev.move && !p.move && rng() < CFG.BANANA_JUMPARC_P) jumpArcBananas(world, prev, p, 1);
   }
 
   function secMove(g, dx, dy, period) {
@@ -1128,6 +1286,7 @@
    *  opt 로 접근 범위(특히 버섯 바운드로 착지하는 휴식)를 바꿀 수 있다. */
   function secFinishRest(world, prev, tier, cpName, opt) {
     var sp = sectionParams(tier), o = opt || {};
+    var g = world.level.gen;
     var p = secPlace(world, prev, {
       kind: 'ground', w: sp.restW,
       gapMin: o.gapMin != null ? o.gapMin : 84,
@@ -1136,11 +1295,12 @@
       dropMax: o.dropMax != null ? o.dropMax : 44,
       yMin: o.yMin != null ? o.yMin : 190,
       yMax: o.yMax != null ? o.yMax : 546,
-      tier: tier, role: 'rest', arc: o.arc !== false, attempts: o.attempts || 70
+      tier: tier, role: 'rest', arc: o.arc !== false, attempts: o.attempts || 70, bananas: 'rest'
     });
     if (!p) p = secFallback(world, prev, tier, sp.restW, 'rest');
     if (!p) return false;
     secAddCheckpoint(world.level, world.level.gen, p, cpName);
+    g.lastRest = p;   // v23: 섹션 끝 휴식 발판(웅덩이 범위·낙석 금지 구역 계산용)
     return true;
   }
   function sectionRest(world, prev, tier, cpName) {
@@ -1182,8 +1342,8 @@
     });
     if (!cur) cur = secFallback(world, prev, tier, 108, 'mushEntry', 'mushroom');
     if (!cur) return false;
-    // v22 물리 전조: 입구 버섯 위로 솟는 바나나 아치 (표지판 없이 버섯 패턴임을 미리 보여 준다)
-    mushRiseBananas(world, cur, 3);
+    // v22 물리 전조: 입구 버섯 위로 솟는 바나나 아치 (v23: 가끔 1개만)
+    if (g.rng() < CFG.BANANA_MUSHARC_P) mushRiseBananas(world, cur, 1);
     // 연속 버섯 바운스 체인 (버섯 궤적 아치는 바나나가 따라붙는다)
     for (var i = 1; i < chain; i++) {
       var p = secPlace(world, cur, {
@@ -1322,7 +1482,7 @@
     });
     if (!cur) cur = secFallback(world, prev, tier, 108, 'mushEntry', 'mushroom');
     if (!cur) return false;
-    mushRiseBananas(world, cur, 3);
+    if (g.rng() < CFG.BANANA_MUSHARC_P) mushRiseBananas(world, cur, 1);
     // 버섯 바운스 1~2회
     var hops = 1 + (tier >= 3 ? 1 : 0);
     for (var i = 0; i < hops; i++) {
@@ -1407,8 +1567,8 @@
       yMin: 300, yMax: 548, tier: tier, role: 'mushEscape', bananas: 'none', arc: false, attempts: 80
     });
     if (!esc) return sectionRest(world, cur, tier, SECTION_NAME.crumbleMush + ' 휴식');
-    // 탈출 버섯 위로 솟는 바나나 아치 + 버섯 바운드 궤적 위 휴식 발판
-    mushRiseBananas(world, esc, 3);
+    // 탈출 버섯 위로 솟는 바나나 아치(v23: 가끔 1개) + 버섯 바운드 궤적 위 휴식 발판
+    if (g.rng() < CFG.BANANA_MUSHARC_P) mushRiseBananas(world, esc, 1);
     return secFinishRest(world, esc, tier, SECTION_NAME.crumbleMush + ' 휴식', {
       gapMin: 56, gapMax: 230, upMax: 30, dropMax: 60, yMin: 180, yMax: 548, arc: false, attempts: 95
     });
@@ -1444,7 +1604,264 @@
     return sectionRest(world, cur, tier, SECTION_NAME.stairs + ' 휴식');
   }
 
-  /* 단락 하나를 통째로 만든다 — v22: 표지판 없이 발판 배치 자체가 전조이고, 끝 휴식(체크포인트) 발판에서 닫는다 */
+  /* =====================================================================
+   *  v23: 새 단락 6종 — 물 웅덩이 · 용암 건너기 · 불덩이 분출 · 낙석 회피 · 기둥 러시 · 복합 위험 지형
+   *   공통 도우미: 섹션 안의 발판 사이 간격 목록 · 바닥 웅덩이(출발 휴식 오른쪽 ~ 도착 휴식 왼쪽)
+   * ===================================================================== */
+  function secGaps(prev, plats, minGap) {
+    var out = [], cur = prev;
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      var gapL = rightExtent(cur), gapR = p.baseX;
+      if (gapR - gapL >= (minGap || 80)) out.push({ a: cur, b: p, x: (gapL + gapR) / 2, w: gapR - gapL });
+      cur = p;
+    }
+    return out;
+  }
+  function secAddFloorPool(world, prev, restPlat, startIdx, kind) {
+    if (!restPlat) return null;
+    var lv = world.level;
+    var startX = rightExtent(prev) + 8;
+    var endX = restPlat.baseX - 8;
+    var w = endX - startX;
+    if (w < 90) return null;
+    var plats = lv.platforms.slice(startIdx);
+    var maxY = 0;
+    for (var i = 0; i < plats.length; i++) if (plats[i].baseY > maxY) maxY = plats[i].baseY;
+    var sy = Math.min(CFG.POOL_MAX_Y, maxY + CFG.POOL_SURFACE_GAP);
+    sy = Math.max(sy, prev.baseY + 34, restPlat.baseY + 34);
+    sy = Math.min(sy, CFG.POOL_MAX_Y);
+    return addPool(world, kind, startX, w, sy);
+  }
+
+  /* 8) 물 웅덩이 건너기 — 푸른 물 위 엷은 판자 징검다리 + 작은 무빙 발판 */
+  function buildWaterPool(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
+    var startIdx = lv.platforms.length, cur = prev;
+    var n = 3 + (tier >= 3 ? 1 : 0);
+    for (var i = 0; i < n; i++) {
+      var isMove = (i === 1 && tier >= 2);
+      var p;
+      if (isMove) {
+        p = secPlace(world, cur, {
+          kind: 'log', style: 'blue', w: randInt(g, 96, 104), h: 26,
+          move: secMove(g, randInt(g, 42, sp.smallDx), 0, sp.smallPeriod + 0.15),
+          gapMin: 84, gapMax: Math.round(114 + 30 * sp.g), upMax: 14, dropMax: 26,
+          yMin: 250, yMax: 540, tier: tier, role: 'waterStep', bananas: 'none', arc: false
+        });
+      } else {
+        p = secPlace(world, cur, {
+          kind: 'stone', style: 'plank', w: randInt(g, 104, 136), h: 26,
+          gapMin: 100, gapMax: Math.round(132 + 46 * sp.g), upMax: 22, dropMax: 30,
+          yMin: 250, yMax: 540, tier: tier, role: 'waterStep', bananas: 'sparse', arc: true
+        });
+      }
+      if (!p) p = secFallback(world, cur, tier, isMove ? 100 : 124, 'waterStep', isMove ? 'small' : 'plank');
+      if (!p) break;
+      cur = p;
+    }
+    var okRest = sectionRest(world, cur, tier, SECTION_NAME.waterPool + ' 휴식');
+    if (okRest && g.lastRest) secAddFloorPool(world, prev, g.lastRest, startIdx, 'water');
+    return okRest;
+  }
+
+  /* 9) 용암 건너기 — 용암 바닥 위 좁은 기둥 · 사라지는 발판 · 작은 무빙으로 건너기 */
+  function buildLavaCrossing(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
+    var startIdx = lv.platforms.length, cur = prev;
+    var seq = ['pillar', 'crumble', 'pillar', 'move'];
+    var n = tier >= 4 ? 4 : 3;
+    for (var i = 0; i < n; i++) {
+      var kk = seq[i % seq.length], p;
+      if (kk === 'pillar') {
+        p = secPlace(world, cur, {
+          kind: 'ground', style: 'pillar', w: randInt(g, 76, 96), h: 420,
+          gapMin: 104, gapMax: Math.round(134 + 40 * sp.g), upMax: 26, dropMax: 34,
+          yMin: 230, yMax: 530, tier: tier, role: 'lavaStep', bananas: 'sparse', arc: true
+        });
+      } else if (kk === 'crumble') {
+        p = secPlace(world, cur, {
+          kind: 'crumble', style: 'crumble', type: 'crumble', w: 114, h: 26,
+          gapMin: 94, gapMax: Math.round(116 + 30 * sp.g), upMax: 16, dropMax: 30,
+          yMin: 230, yMax: 530, tier: tier, role: 'lavaStep', bananas: 'sparse', arc: true
+        });
+      } else {
+        p = secPlace(world, cur, {
+          kind: 'log', style: 'blue', w: randInt(g, 96, 104), h: 26,
+          move: secMove(g, randInt(g, 44, sp.smallDx), 0, sp.smallPeriod + 0.12),
+          gapMin: 84, gapMax: Math.round(116 + 28 * sp.g), upMax: 12, dropMax: 26,
+          yMin: 230, yMax: 530, tier: tier, role: 'lavaStep', bananas: 'none', arc: false
+        });
+      }
+      if (!p) p = secFallback(world, cur, tier, kk === 'pillar' ? 86 : (kk === 'crumble' ? 112 : 100), 'lavaStep', kk === 'pillar' ? 'ground' : (kk === 'crumble' ? 'crumble' : 'small'));
+      if (!p) break;
+      cur = p;
+    }
+    var okRest = sectionRest(world, cur, tier, SECTION_NAME.lavaCrossing + ' 휴식');
+    if (okRest && g.lastRest) secAddFloorPool(world, prev, g.lastRest, startIdx, 'lava');
+    return okRest;
+  }
+
+  /* 10) 불덩이 분출 — 용암 바닥 간헐천이 주기적으로 수직 분사하는 불덩이를 타이밍 맞춰 넘는 구간 */
+  function buildFireGeyser(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
+    var startIdx = lv.platforms.length, cur = prev;
+    var n = 3 + (tier >= 4 ? 1 : 0);
+    for (var i = 0; i < n; i++) {
+      var p = secPlace(world, cur, {
+        kind: 'stone', style: 'plank', w: randInt(g, 110, 140), h: 26,
+        gapMin: 112, gapMax: Math.round(144 + 52 * sp.g), upMax: 20, dropMax: 26,
+        yMin: 260, yMax: 520, tier: tier, role: 'geyserStep', bananas: 'sparse', arc: true
+      });
+      if (!p) p = secFallback(world, cur, tier, 124, 'geyserStep', 'plank');
+      if (!p) break;
+      cur = p;
+    }
+    var okRest = sectionRest(world, cur, tier, SECTION_NAME.fireGeyser + ' 휴식');
+    if (okRest && g.lastRest) {
+      var pool = secAddFloorPool(world, prev, g.lastRest, startIdx, 'lava');
+      if (pool) {
+        var plats = lv.platforms.slice(startIdx);
+        var gaps = secGaps(prev, plats, 92);
+        var want = Math.min(gaps.length, 2 + (tier >= 4 ? 1 : 0));
+        var chosen = 0;
+        for (var gi = 0; gi < gaps.length && chosen < want; gi++) {
+          var gp = gaps[gi];
+          if (gp.w < 96) continue;
+          if (chosen >= 1 && g.rng() < 0.15) continue;
+          if (addGeyser(world, gp.x, pool.y, { rng: g.rng })) chosen++;
+        }
+      }
+    }
+    return okRest;
+  }
+
+  /* 11) 낙석 회피 — 좁은 기둥·계단 위에 흔들리다 떨어지는 돌(간격 위주, 가끔 좁은 디딤 발판 위) */
+  function buildRockAmbush(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
+    var startIdx = lv.platforms.length, cur = prev;
+    var n = 3 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0);
+    for (var i = 0; i < n; i++) {
+      var narrow = (i % 2 === 0);
+      var p = secPlace(world, cur, {
+        kind: narrow ? 'ground' : 'stone', style: narrow ? 'pillar' : 'plank',
+        w: narrow ? randInt(g, 82, 102) : randInt(g, 104, 128), h: narrow ? 420 : 26,
+        gapMin: Math.round(lerpN(92, 116, sp.g)), gapMax: Math.round(lerpN(124, 168, sp.g)),
+        upMax: 34, dropMax: 38, yMin: 220, yMax: 540, tier: tier, role: 'rockStep', bananas: 'sparse', arc: true
+      });
+      if (!p) p = secFallback(world, cur, tier, narrow ? 92 : 116, 'rockStep', narrow ? 'ground' : 'plank');
+      if (!p) break;
+      cur = p;
+    }
+    var okRest = sectionRest(world, cur, tier, SECTION_NAME.rockAmbush + ' 휴식');
+    if (okRest && g.lastRest) {
+      var plats = lv.platforms.slice(startIdx);
+      var gaps = secGaps(prev, plats, 84);
+      var placed = 0, want = 2 + (tier >= 4 ? 1 : 0) + (tier >= 6 ? 1 : 0);
+      for (var gi = 0; gi < gaps.length && placed < want; gi++) {
+        var gp = gaps[gi];
+        if (g.rng() < 0.25) continue;
+        var ry = Math.max(40, Math.min(gp.a.baseY, gp.b.baseY) - randInt(g, 190, 230));
+        if (addRock(world, gp.x, ry, { rng: g.rng })) placed++;
+      }
+      for (var pi = 0; pi < plats.length - 1 && placed < want; pi++) {
+        var pp = plats[pi];
+        if (pp === g.lastRest || pp.move || pp.type === 'crumble' || pp.w > 112) continue;
+        if (g.rng() < 0.4) continue;
+        var py = Math.max(40, pp.baseY - randInt(g, 225, 265));
+        if (addRock(world, pp.baseX + pp.w / 2, py, { rng: g.rng })) placed++;
+      }
+    }
+    return okRest;
+  }
+
+  /* 12) 기둥 러시 — 폭이 다른 기둥들 + 오르내림 리듬 점프 */
+  function buildPillarRun(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen;
+    var cur = prev;
+    var nSteps = 4 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0);
+    for (var i = 0; i < nSteps; i++) {
+      var up = (i % 2 === 0);
+      var mag = Math.round(lerpN(42, 74, sp.g) + randRange(g, 0, 16));
+      var dy = up ? -mag : Math.round(mag * 0.85);
+      var w = randInt(g, 74, 98);
+      var spec = {
+        kind: 'ground', style: 'pillar', w: w, h: 420,
+        gapMin: Math.round(lerpN(92, 118, sp.g)), gapMax: Math.round(lerpN(122, 164, sp.g)),
+        dy: dy, yMin: 210, yMax: 540, tier: tier, role: 'pillarStep', bananas: 'sparse', arc: true, attempts: 80
+      };
+      var p = secPlace(world, cur, spec);
+      if (!p) {
+        spec.gapMin = 84; spec.gapMax = 150; spec.dy = -Math.round(dy * 0.5); spec.attempts = 70;
+        p = secPlace(world, cur, spec);
+      }
+      if (!p) break;
+      cur = p;
+    }
+    return sectionRest(world, cur, tier, SECTION_NAME.pillarRun + ' 휴식');
+  }
+
+  /* 13) 복합 위험 지형(Lv.2+) — 물/용암 + 낙석 + 무빙·크럼블 콤보 */
+  function buildMixedHazard(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
+    var startIdx = lv.platforms.length, cur = prev;
+    var useLava = g.rng() < 0.55;
+    var seq = ['pillar', 'move', 'crumble', 'pillar', 'move2', 'plank'];
+    var n = 5 + (tier >= 4 ? 1 : 0);
+    for (var i = 0; i < n; i++) {
+      var kk = seq[i % seq.length], p;
+      if (kk === 'pillar') {
+        p = secPlace(world, cur, {
+          kind: 'ground', style: 'pillar', w: randInt(g, 78, 98), h: 420,
+          gapMin: 100, gapMax: Math.round(126 + 36 * sp.g), upMax: 30, dropMax: 34,
+          yMin: 230, yMax: 530, tier: tier, role: 'mixStep', bananas: 'sparse', arc: true
+        });
+      } else if (kk === 'crumble') {
+        p = secPlace(world, cur, {
+          kind: 'crumble', style: 'crumble', type: 'crumble', w: 112, h: 26,
+          gapMin: 92, gapMax: Math.round(114 + 28 * sp.g), upMax: 16, dropMax: 30,
+          yMin: 230, yMax: 530, tier: tier, role: 'mixStep', bananas: 'sparse', arc: true
+        });
+      } else if (kk === 'move' || kk === 'move2') {
+        var vertical = (kk === 'move2' && tier >= 3);
+        p = secPlace(world, cur, {
+          kind: vertical ? 'lift' : 'log', style: 'blue', w: randInt(g, 96, 104), h: 26,
+          move: secMove(g, vertical ? 0 : randInt(g, 44, sp.smallDx), vertical ? -randInt(g, 52, sp.smallDy) : 0, sp.smallPeriod + 0.1),
+          gapMin: 82, gapMax: Math.round(112 + 28 * sp.g), upMax: 14, dropMax: 26,
+          yMin: 230, yMax: 530, tier: tier, role: 'mixStep', bananas: 'none', arc: false
+        });
+      } else {
+        p = secPlace(world, cur, {
+          kind: 'stone', style: 'plank', w: randInt(g, 108, 132), h: 26,
+          gapMin: 96, gapMax: Math.round(124 + 36 * sp.g), upMax: 24, dropMax: 30,
+          yMin: 230, yMax: 530, tier: tier, role: 'mixStep', bananas: 'sparse', arc: true
+        });
+      }
+      if (!p) p = secFallback(world, cur, tier, 104, 'mixStep', kk === 'crumble' ? 'crumble' : ((kk === 'move' || kk === 'move2') ? 'small' : (kk === 'pillar' ? 'ground' : 'plank')));
+      if (!p) break;
+      cur = p;
+    }
+    var okRest = sectionRest(world, cur, tier, SECTION_NAME.mixedHazard + ' 휴식');
+    if (okRest && g.lastRest) {
+      var pool = secAddFloorPool(world, prev, g.lastRest, startIdx, useLava ? 'lava' : 'water');
+      var plats = lv.platforms.slice(startIdx);
+      var gaps = secGaps(prev, plats, 84);
+      var placed = 0, wantR = 1 + (tier >= 4 ? 1 : 0);
+      for (var gi = 0; gi < gaps.length && placed < wantR; gi++) {
+        var gp = gaps[gi];
+        if (gi > 0 && g.rng() < 0.35) continue;
+        if (addRock(world, gp.x, Math.max(40, Math.min(gp.a.baseY, gp.b.baseY) - randInt(g, 200, 240)), { rng: g.rng })) placed++;
+      }
+      if (pool && pool.kind === 'lava') {
+        for (var gj = gaps.length - 1; gj >= 0; gj--) {
+          if (gaps[gj].w >= 96) { addGeyser(world, gaps[gj].x, pool.y, { rng: g.rng }); break; }
+        }
+      }
+    }
+    return okRest;
+  }
+
+  /* 단락 하나를 통째로 만든다 — v23: 표지판 없이 발판·위험 지형 배치 자체가 전조이고, 끝 휴식(체크포인트) 발판에서 닫는다 */
   function buildSection(world, prev, type, tier) {
     var g = world.level.gen;
     g.curSection = type;
@@ -1454,6 +1871,12 @@
     if (type === 'mushMoving') return buildMushMoving(world, prev, tier);
     if (type === 'crumbleMush') return buildCrumbleMush(world, prev, tier);
     if (type === 'stairs') return buildStairs(world, prev, tier);
+    if (type === 'waterPool') return buildWaterPool(world, prev, tier);
+    if (type === 'lavaCrossing') return buildLavaCrossing(world, prev, tier);
+    if (type === 'fireGeyser') return buildFireGeyser(world, prev, tier);
+    if (type === 'rockAmbush') return buildRockAmbush(world, prev, tier);
+    if (type === 'pillarRun') return buildPillarRun(world, prev, tier);
+    if (type === 'mixedHazard') return buildMixedHazard(world, prev, tier);
     return buildWarmup(world, prev, tier);
   }
 
@@ -1521,6 +1944,22 @@
       else { delete lv.platMap[p.id]; removed++; }
     }
     if (removed) lv.platforms = out;
+    // v23: 지나온 위험 지형(웅덩이·간헐천·낙석)도 같은 경계 뒤로 정리
+    if (lv.pools && lv.pools.length) {
+      var pout = [];
+      for (var pi3 = 0; pi3 < lv.pools.length; pi3++) if (lv.pools[pi3].x + lv.pools[pi3].w >= cutoff) pout.push(lv.pools[pi3]);
+      if (pout.length !== lv.pools.length) lv.pools = pout;
+    }
+    if (lv.geysers && lv.geysers.length) {
+      var gout = [];
+      for (var gi3 = 0; gi3 < lv.geysers.length; gi3++) if (lv.geysers[gi3].x >= cutoff) gout.push(lv.geysers[gi3]);
+      if (gout.length !== lv.geysers.length) lv.geysers = gout;
+    }
+    if (lv.rocks && lv.rocks.length) {
+      var rout = [];
+      for (var ri3 = 0; ri3 < lv.rocks.length; ri3++) if (lv.rocks[ri3].x >= cutoff - 120) rout.push(lv.rocks[ri3]);
+      if (rout.length !== lv.rocks.length) lv.rocks = rout;
+    }
     // 바나나·바나나셋도 같은 경계 뒤로 정리 (스냅샷·프레임 부담 방지)
     var bCut = cutoff - 260;
     if (world.bananas && world.bananas.length) {
@@ -1579,17 +2018,18 @@
       id: 1, name: tpl.name, theme: tpl.theme, infinite: true,
       deathY: tpl.deathY || CFG.DEATH_Y, zones: tpl.zones,
       platforms: [], platMap: {}, checkpoints: [], goal: null,
+      pools: [], geysers: [], rocks: [],
+      nextPoolId: 0, nextGeyserId: 0, nextRockId: 0,
       width: tpl.width || CFG.PREFIX_WIDTH, nextPlatId: 0, nextBananaId: 0, gen: null
     };
     var g = {
-      seed: normSeed('mj-v22-prefix-20261220'), rng: mulberry32(normSeed('mj-v22-prefix-20261220')),
+      seed: normSeed('mj-v23-prefix-20261222-30'), rng: mulberry32(normSeed('mj-v23-prefix-20261222-30')),
       prevId: 0, nextX: 0, frontierX: 0, steps: 0, lastCpX: 0, nextCpX: 0, secIdx: 0, secCount: 0, prevSec: null
     };
     lv.gen = g;
     var world = { level: lv, bananas: [], bananaMap: {}, startX: CFG.START_X, scoreMult: 1, tier: 1 };
     var start = addGenPlatform(world, { x: 0, y: 540, w: 480, h: 420, kind: 'ground', style: null, type: null, tier: 1, role: 'start' });
     g.prevId = start.id; g.nextX = start.w; g.frontierX = start.w;
-    addRowBananas(world, start, 4);
     secAddCheckpoint(lv, g, start, '출발');
     var guard = 0;
     while (rightExtent(platById(lv, g.prevId)) < 24000 && guard++ < 60) {
@@ -1620,6 +2060,9 @@
     tpl.platforms = lv.platforms;
     tpl.platMap = lv.platMap;
     tpl.checkpoints = lv.checkpoints;
+    tpl.pools = lv.pools;
+    tpl.geysers = lv.geysers;
+    tpl.rocks = lv.rocks;
     tpl.bananasRaw = world.bananas.map(function (b) { return [b.x, b.y]; });
     tpl.bananasSrc = world.bananas.map(function (b) { return b.src || ''; });
     tpl.secIdx = g.secIdx;          // 무한 구간이 이어받을 단락 카운터
@@ -1721,6 +2164,7 @@
       rope: { dist: 0, stretchPx: 0, ratio: 0, pct: 0, taut: false, tautT: 0, tension: 0, hanging: false },
       respawnCooldown: 0,
       fellLatch: false,
+      hazardLatch: false,
       respawnProtect: 0,
       lastCheckpointTime: 0,
       lastDt: CFG.STEP,
@@ -1787,6 +2231,8 @@
       }
     }
     world.fellLatch = false;
+    world.hazardLatch = false;   // v23: 위험 지형 피격 레치 초기화
+    restoreAllHazards(world);    // v23: 낙석을 모두 원래 자리로 되돌린다(부활 직후 재피격 방지)
     world.slingGrace = 0;
     world.lastJumper = 1; // P1(호스트/플레이어)부터 시작
     world.turnOwner = 0;
@@ -1961,6 +2407,34 @@
         }
       }
     }
+    // v23: 낙석 상태 동기화 (호스트 권위) — 게스트는 스냅샷 rk 로 받은 상태를 그대로 따라간다
+    if (snap.rk) {
+      var gRocks = world.level.rocks || [];
+      var ri, rj, rk, re;
+      for (ri = 0; ri < gRocks.length; ri++) {
+        if (gRocks[ri].st !== 'idle') { gRocks[ri].st = 'idle'; gRocks[ri].y = gRocks[ri].y0; gRocks[ri].vy = 0; }
+      }
+      for (rj = 0; rj < snap.rk.length; rj++) {
+        re = snap.rk[rj];
+        rk = null;
+        for (ri = 0; ri < gRocks.length; ri++) if (gRocks[ri].id === re[0]) { rk = gRocks[ri]; break; }
+        if (!rk) continue;
+        var prevSt = rk.st;
+        var nst = re[1] === 1 ? 'wobble' : (re[1] === 2 ? 'fall' : 'gone');
+        rk.st = nst;
+        rk.wobbleAt = re[2] || 0;
+        if (typeof re[3] === 'number' && re[3] > 0) rk.wobbleDur = re[3];
+        rk.fallAt = re[4] || 0;
+        rk.recycleAt = re[5] || 0;
+        if (typeof re[6] === 'number' && re[6] > 0) rk.respawnDelay = re[6];
+        if (nst === 'wobble') rk.y = rk.y0;
+        else if (nst === 'fall') { var ftg = Math.max(0, world.time - rk.fallAt); rk.y = rk.y0 + 0.5 * CFG.ROCK_GRAV * ftg * ftg; }
+        else { rk.y = Math.min(rk.y0 + 320, rk.y); }
+        if (prevSt === 'idle' && nst === 'wobble') world.events.push({ type: 'rockWobble', id: rk.id, x: rk.x, y: rk.y0 });
+        else if (prevSt === 'wobble' && nst === 'fall') world.events.push({ type: 'rockFall', id: rk.id, x: rk.x, y: rk.y0 });
+        else if (prevSt !== 'gone' && nst === 'gone') world.events.push({ type: 'rockShatter', id: rk.id, x: rk.x, y: rk.y, ground: rk.y + rk.h * 0.5 });
+      }
+    }
     // v18: 호스트 권위 스킨 동기화 — 상대 화면에도 상대가 고른 스킨이 보인다
     if (snap.sk && snap.sk.length === 2) {
       for (var ski = 0; ski < 2; ski++) {
@@ -2072,6 +2546,172 @@
   }
   function isMushroom(p) {
     return !!(p && (p.type === 'mushroom' || p.kind === 'mushroom'));
+  }
+
+  /* ---------------------------------------------------------------------
+   *  v23: 위험 지형(hazard) 업데이트 — 웅덩이(용암/물) · 불덩이(간헐천) · 낙석
+   *   - 피격 시 즉시 사망(하트 1개 차감 → 체크포인트 부활) — 기존 bothFell 파이프라인을 재사용한다.
+   *   - RESPAWN_PROTECT(0.8초) 동안에는 어떤 위험에도 피격되지 않는다.
+   *   - 낙석 트리거 → 흔들림(0.65~0.85초) → 수직 낙하. 부서진 뒤 2.8~3.6초 후 원래 자리로 재생성.
+   *   - 온라인: 낙석 트리거/전이는 호스트가 결정하고 스냅샷 rk 로 게스트에 동기화한다.
+   *     불덩이는 world.time 만의 결정적 주기 함수라 양쪽이 자동으로 같은 위상이다.
+   * ------------------------------------------------------------------- */
+  function hazardKill(world, idx, cause, x, y) {
+    if (!world || world.gameOver || world.hazardLatch) return false;
+    if (world.respawnProtect > 0) return false;
+    world.hazardLatch = true;
+    world.events.push({ type: 'hazardHit', idx: idx, cause: cause || 'hazard', x: x, y: y });
+    world.events.push({ type: 'bothFell', idx: idx, cause: cause || 'hazard' });
+    return true;
+  }
+
+  /* 사라지는 발판 복구와 함께 모든 낙석을 원래 자리(idle)로 돌린다 — 부활·리셋 때 재피격 방지 */
+  function restoreAllHazards(world) {
+    var lv = world && world.level;
+    if (!lv) return 0;
+    var rocks = lv.rocks || [], n = 0;
+    for (var i = 0; i < rocks.length; i++) {
+      var r = rocks[i];
+      if (r.st !== 'idle' || r.y !== r.y0) n++;
+      r.st = 'idle'; r.y = r.y0; r.vy = 0; r.wobbleAt = 0; r.fallAt = 0; r.goneAt = 0; r.recycleAt = 0;
+    }
+    return n;
+  }
+
+  function updateHazards(world, dt) {
+    var lv = world.level;
+    if (!lv) return;
+    var t = world.time;
+    var dm = lv.deathY || CFG.DEATH_Y;
+    var monkeys = world.monkeys, ev = world.events;
+    var i, k, m;
+    var protect = world.respawnProtect > 0 || !!world.hazardLatch;
+
+    /* ── 1) 웅덩이(용암/물) — 표면 아래로 발이 들어가면 즉시 사망 ── */
+    var pools = lv.pools || [];
+    if (pools.length && !protect) {
+      for (i = 0; i < 2; i++) {
+        m = monkeys[i];
+        if (!m || m.kinematic) continue;
+        var feet = m.y + m.halfH;
+        for (k = 0; k < pools.length; k++) {
+          var pool = pools[k];
+          if (m.x + m.halfW < pool.x || m.x - m.halfW > pool.x + pool.w) continue;
+          if (feet >= pool.y + 2 && m.y < pool.y + 420) {
+            hazardKill(world, i, pool.kind === 'lava' ? 'lava' : 'water', m.x, pool.y);
+            break;
+          }
+        }
+        if (world.hazardLatch) break;
+      }
+    }
+
+    /* ── 2) 불덩이(용암 간헐천) — world.time 결정적 주기 함수 ── */
+    var geysers = lv.geysers || [];
+    for (k = 0; k < geysers.length; k++) {
+      var gy = geysers[k];
+      var fs = fireballStateAt(gy, t);
+      if (gy._ph !== fs.phase) {
+        if (fs.phase === 'warn') ev.push({ type: 'fireWarn', id: gy.id, x: gy.x, y: gy.y });
+        else if (fs.phase === 'fly') ev.push({ type: 'fireLaunch', id: gy.id, x: gy.x, y: gy.y });
+        else if (fs.phase === 'idle' && gy._ph === 'fly') ev.push({ type: 'fireSplash', id: gy.id, x: gy.x, y: gy.y });
+        gy._ph = fs.phase;
+      }
+      if (fs.phase === 'fly' && !(world.respawnProtect > 0 || world.hazardLatch)) {
+        for (i = 0; i < 2; i++) {
+          m = monkeys[i];
+          if (!m || m.kinematic) continue;
+          var cx = clampN(gy.x, m.x - m.halfW, m.x + m.halfW);
+          var cy = clampN(fs.y, m.y - m.halfH, m.y + m.halfH);
+          var fdx = gy.x - cx, fdy = fs.y - cy;
+          if (fdx * fdx + fdy * fdy <= CFG.FIRE_RADIUS * CFG.FIRE_RADIUS) {
+            hazardKill(world, i, 'fireball', gy.x, fs.y);
+            break;
+          }
+        }
+      }
+    }
+
+    /* ── 3) 낙석 — 트리거(호스트/솔로) → 흔들림 → 낙하 → 부서짐 → 재생성 ── */
+    var rocks = lv.rocks || [];
+    for (k = 0; k < rocks.length; k++) {
+      var r = rocks[k];
+      if (r.st === 'idle') {
+        if (world.mode !== 'guest' && !(world.respawnProtect > 0 || world.hazardLatch)) {
+          for (i = 0; i < 2; i++) {
+            m = monkeys[i];
+            if (!m) continue;
+            if (Math.abs(m.x - r.x) <= CFG.ROCK_TRIGGER_X && m.y > r.y0 - 20 && m.y < r.y0 + 330 && m.y + m.halfH < dm) {
+              r.st = 'wobble'; r.wobbleAt = t;
+              ev.push({ type: 'rockWobble', id: r.id, x: r.x, y: r.y0 });
+              break;
+            }
+          }
+        }
+      } else if (r.st === 'wobble') {
+        if (t >= r.wobbleAt + r.wobbleDur) {
+          r.st = 'fall'; r.fallAt = t; r.y = r.y0; r.vy = 0;
+          ev.push({ type: 'rockFall', id: r.id, x: r.x, y: r.y0 });
+        }
+      } else if (r.st === 'fall') {
+        var prevY = r.y;
+        var ft = Math.max(0, t - r.fallAt);
+        r.y = r.y0 + 0.5 * CFG.ROCK_GRAV * ft * ft;
+        r.vy = Math.min(CFG.ROCK_MAX_VY, CFG.ROCK_GRAV * ft);
+        var rl = r.x - r.w * 0.5, rr = r.x + r.w * 0.5;
+        var prevTop = prevY - r.h * 0.5, prevBot = prevY + r.h * 0.5;
+        var newTop = r.y - r.h * 0.5, newBot = r.y + r.h * 0.5;
+        /* 원숭이 피격(쓸기 판정) — 발판 부서짐보다 먼저 검사해 발판 위 원숭이도 맞게 한다 */
+        if (!(world.respawnProtect > 0 || world.hazardLatch)) {
+          for (i = 0; i < 2; i++) {
+            m = monkeys[i];
+            if (!m || m.kinematic) continue;
+            if (rl < m.x + m.halfW && rr > m.x - m.halfW && newTop < m.y + m.halfH && newBot > m.y - m.halfH) {
+              hazardKill(world, i, 'rock', r.x, r.y);
+              break;
+            }
+          }
+        }
+        /* 바닥·발판·웅덩이 충돌 → 부서짐 */
+        var hitY = null;
+        for (i = 0; i < lv.platforms.length; i++) {
+          var p = lv.platforms[i];
+          if (crGone(p)) continue;
+          if (rr < p.x + 2 || rl > p.x + p.w - 2) continue;
+          if (prevBot <= p.y + 2 && newBot >= p.y) { if (hitY == null || p.y < hitY) hitY = p.y; }
+        }
+        for (i = 0; i < pools.length; i++) {
+          var pl = pools[i];
+          if (rr < pl.x || rl > pl.x + pl.w) continue;
+          if (prevBot <= pl.y + 2 && newBot >= pl.y) { if (hitY == null || pl.y < hitY) hitY = pl.y; }
+        }
+        if (newBot >= dm + 80) { if (hitY == null || dm + 80 < hitY) hitY = dm + 80; }
+        if (hitY != null) {
+          r.st = 'gone'; r.goneAt = t; r.recycleAt = t + r.respawnDelay; r.y = hitY - r.h * 0.5;
+          ev.push({ type: 'rockShatter', id: r.id, x: r.x, y: r.y, ground: hitY });
+        }
+      } else if (r.st === 'gone') {
+        if (t >= r.recycleAt) {
+          r.st = 'idle'; r.y = r.y0; r.vy = 0;
+          ev.push({ type: 'rockRespawn', id: r.id, x: r.x, y: r.y0 });
+        }
+      }
+    }
+  }
+
+  /* 호스트 → 게스트 낙석 상태 스냅샷 (idle 은 생략, crumbleSnapshot 과 같은 형식) */
+  function rockSnapshot(world) {
+    var out = [], rocks = world && world.level && world.level.rocks;
+    if (!rocks) return out;
+    for (var i = 0; i < rocks.length; i++) {
+      var r = rocks[i];
+      if (r.st === 'idle') continue;
+      out.push([r.id, r.st === 'wobble' ? 1 : (r.st === 'fall' ? 2 : 3),
+        Math.round(r.wobbleAt * 1000) / 1000, Math.round(r.wobbleDur * 1000) / 1000,
+        Math.round(r.fallAt * 1000) / 1000, Math.round(r.recycleAt * 1000) / 1000,
+        Math.round(r.respawnDelay * 1000) / 1000]);
+    }
+    return out;
   }
 
   /* ---------------------------------------------------------------------
@@ -2236,6 +2876,8 @@
 
     // 매달림 · 구출 · 추락
     handleHang(world, dt);
+    // v23: 위험 지형(낙석 · 용암/물 웅덩이 · 불덩이) — 피격 시 하트 1개 차감 후 체크포인트 부활
+    updateHazards(world, dt);
 
     // 바나나 · 체크포인트 · 골인
     checkProgress(world, dt);
@@ -3286,6 +3928,7 @@
       tr: world.tier || 1,            // v17: 현재 난이도 구간
       bc: world.bananasCollected || 0, // v17: 모은 바나나 누적 수
       cr: crumbleSnapshot(world),     // v16: 사라지는 발판 상태 [[id, 1=shake|2=gone|3=revive, breakAt, reviveAt], ...]
+      rk: rockSnapshot(world),         // v23: 낙석 상태 [[id, 1=wobble|2=fall|3=gone, wobbleAt, wobbleDur, fallAt, recycleAt, respawnDelay], ...]
       sk: [skinById(world.monkeys[0].skinId).id, skinById(world.monkeys[1].skinId).id],   // v18: 플레이어별 장착 스킨 동기화
       rs: world.runSerial || 0,       // v19: 판(런) 일련번호 — 재시작(새 판)과 부활을 구분, 늦게 온 옛 판 스냅샷 무시
       sm: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode),   // v19: 점수 배율 참고
@@ -3505,7 +4148,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v22',
+    VERSION: 'v23',
     scoreMultForMode: scoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,
@@ -3544,6 +4187,7 @@
     SECTION_WEIGHT: SECTION_WEIGHT,
     SECTION_NAME: SECTION_NAME,
     sectionWeight: sectionWeight,
+    sectionAvailable: sectionAvailable,
     pickSectionType: pickSectionType,
     sectionParams: sectionParams,
     rightExtent: rightExtent,
@@ -3553,7 +4197,18 @@
     mushArcBananas: mushArcBananas,
     mushRiseBananas: mushRiseBananas,
     jumpArcBananas: jumpArcBananas,
-    addRowBananas: addRowBananas
+    addRowBananas: addRowBananas,
+    /* v23: 위험 지형(낙석·용암/물 웅덩이·불덩이) (테스트/디버그용) */
+    addPool: addPool,
+    addGeyser: addGeyser,
+    addRock: addRock,
+    fireballStateAt: fireballStateAt,
+    updateHazards: updateHazards,
+    hazardKill: hazardKill,
+    restoreAllHazards: restoreAllHazards,
+    rockSnapshot: rockSnapshot,
+    secGaps: secGaps,
+    secAddFloorPool: secAddFloorPool
   };
 
   global.MJ = MJ;
