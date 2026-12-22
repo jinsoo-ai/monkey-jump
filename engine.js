@@ -1,4 +1,29 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v27 — 게임 엔진 (수면·용암 뗏목 surfaceRaft · 2층 판자 구조물 · 밤송이/도깨비불 여유 완화)
+ *
+ *  v27 핵심 — 사용자 요청: "이 구조도 추가해줘. 그리고 밤송이랑 공중부유 방해물은 구도상 딜레이타임까지 하면
+ *   타이트 한부분이 있어 조금 여유가 있었으면 좋겠어" (첨부 영상 2개 분석 → 아래 구조물·단락)
+ *   1) 수면/용암 뗏목(surfaceRaft): 넓은 waterPool·lavaPool 의 수면/용암 표면 바로 위(6px)에 떠 있는 가로 납작한
+ *      뗏목 발판(kind 'raft', style 'raftWater'|'raftLava'). 밟으면 안전하게 서서 점프할 수 있고, 고정형과 느린
+ *      좌우 왕복형(p.move · world.time 결정적)을 함께 쓴다. 원숭이가 뗏목 위에 서 있으면(standingPlat=raft) 절대
+ *      용암 피격이 나지 않도록 용암 판정에서 raftSupport 를 먼저 확인하고, 물 웅덩이 수영 판정에서도 제외한다.
+ *      뗏목은 일방통행(위에서 착지) 발판 — 옆면·머리 충돌이 없어 물속에서 탈출할 때 걸리지 않는다.
+ *   2) 신규 단락 4종(18 → 22종):
+ *      raftCrossing — 긴 물/용암 웅덩이 표면 위 surfaceRaft 징검다리 건너기
+ *      doubleDeckPlanks — 높은 쪽/낮은 쪽 2층으로 엇갈리게 놓인 얇은 나무 판자 브릿지(위/아래 루트 선택)
+ *      thinPillarRun — 아주 좁고 높은 기둥 4~6개가 리듬감 있게 이어진 뒤 넓은 물/용암 웅덩이 + 뗏목
+ *      skyRaftCombo — 높낮이 다른 무빙 슬랩 2개 + 공중 얇은 나무 판자 + 수면/용암 뗏목 복합 단락
+ *      초반부 시드(prefix)에는 바이옴별로 raftCrossing(정글)·doubleDeckPlanks(단풍)·thinPillarRun(핑크)·
+ *      skyRaftCombo(설산)을 한 번씩 섞고, 물 웅덩이도 정글에 한 번 유도한다.
+ *   3) 지상 패트롤(groundPatrol) 여유 확대: 최소 기둥 폭 140→184 · 끝 여백 24→48 · 속도 58~104 → 40~72(약 30% 감속) ·
+ *      양 끝 방향 전환 시 0.45~0.55초 잠깐 멈춤(world.time 결정적) · 피격 반경 13→11.
+ *   4) 공중 부유 방해물(airFloater) 여유 확대: 주기 4.2~6.0s → 6.5~8.5s · 진폭 축소(±22~36 / ±12~22, 짝수 눈금) ·
+ *      피격 반경 12→10 · 최소 틈 폭 148px + 좌우 여백 24px(이륙·착지 지점 침범 금지) · 기본 높이 188~234px(메인
+ *      점프 궤적 정중앙을 비워 일반 점프는 아래로 통과).
+ *   5) v24~v26 기능(6종 일러스트 배경·크리스프 경계·물 수영·추락선·불덩이·낙석·복어·바나나 축소·고무줄·구출·
+ *      5스킨·월간 랭킹·온라인 2인)은 100% 유지.
+ *
+ *  (v26 이하 기록)
  *  🐒 몽키 점프 v26 — 게임 엔진 (영상 속 구조물·방해물 3종 + 다채로운 단락 확장 · 6종 일러스트 배경은 game.js)
  *
  *  v26 핵심 — 사용자 피드백: "구조물 같은거 이야기한거야 / 구조물 배치 등등"
@@ -338,22 +363,39 @@
     FALL_CLAMP_EXTRA: 240,     // 사망선 아래 좌표 안전 클램프 여유(무한 낙하 방지)
 
     /* ── v26: 움직이는 방해물 3종 — 지상 패트롤 · 물속 헤엄 · 공중 부유 ── */
-    PATROL_MIN_W: 140,         // 지상 패트롤을 놓을 수 있는 발판 최소 폭(px)
-    PATROL_PAD: 24,            // 패트롤이 발판 좌우 끝에서 방향을 바꾸는 여유(px)
-    PATROL_R: 13,              // 지상 패트롤 피격 반경(중심 기준)
-    PATROL_SPEED_MIN: 58,      // Lv.1 순찰 속도(px/s)
-    PATROL_SPEED_MAX: 104,     // 고난도 순찰 속도(px/s)
+    /* v27: 여유 완화 — 밤송이(지상 패트롤)는 넓은 기둥·끝 여백 확대·감속·끝점 멈춤, 도깨비불(공중 부유)은 느린 주기·작은 진폭·높고 여유 있는 배치 */
+    PATROL_MIN_W: 184,         // v27: 140 → 184 — 지상 패트롤을 놓을 수 있는 발판 최소 폭(px)
+    PATROL_PAD: 48,            // v27: 24 → 48 — 패트롤이 발판 좌우 끝에서 방향을 바꾸는 여유(px) — 끝에 착지해도 여유
+    PATROL_R: 11,              // v27: 13 → 11 — 지상 패트롤 피격 반경(중심 기준, 공정한 스침 허용)
+    PATROL_SPEED_MIN: 40,      // v27: 58 → 40 — Lv.1 순찰 속도(px/s), Lv.1 실제 40~48 (약 30% 감속)
+    PATROL_SPEED_MAX: 72,      // v27: 104 → 72 — 고난도 순찰 속도(px/s)
+    PATROL_HOLD: 0.5,          // v27: 양 끝 방향 전환 시 잠깐 멈추는 시간(초) — 개체별 0.45~0.55 (world.time 결정적)
     SWIMMER_MIN_POOL_W: 240,   // 헤엄 방해물을 놓을 수 있는 물 웅덩이 최소 폭(px)
     SWIMMER_PAD: 36,           // 웅덩이 좌우 끝 여유(px)
     SWIMMER_DEPTH: 12,         // 수면 아래 중심 깊이(px)
     SWIMMER_R: 13,             // 물속 헤엄 방해물 피격 반경
     SWIMMER_SPEED_MIN: 34,     // Lv.1 헤엄 속도(px/s) — 천천히
     SWIMMER_SPEED_MAX: 64,     // 고난도 헤엄 속도
-    FLOATER_R: 12,             // 공중 부유 방해물의 밝은 본체 중심 피격 반경(글로우 제외)
-    FLOATER_AMP_X: 38,         // 좌우 흔들림 기준 폭(±px)
-    FLOATER_AMP_Y: 24,         // 상하 흔들림 기준 폭(±px)
-    FLOATER_PERIOD_MIN: 4.2,   // 공중 부유 주기 최소(초)
-    FLOATER_PERIOD_MAX: 6.0,   // 공중 부유 주기 최대(초)
+    FLOATER_R: 10,             // v27: 12 → 10 — 공중 부유 방해물의 밝은 본체 중심 피격 반경(글로우 제외)
+    FLOATER_AMP_X: 36,         // v27: 38 → 36 — 좌우 흔들림 최대 폭(±22~36, 짝수 눈금)
+    FLOATER_AMP_Y: 22,         // v27: 24 → 22 — 상하 흔들림 최대 폭(±12~22, 짝수 눈금)
+    FLOATER_PERIOD_MIN: 6.5,   // v27: 4.2 → 6.5 — 공중 부유 주기 최소(초)
+    FLOATER_PERIOD_MAX: 8.5,   // v27: 6.0 → 8.5 — 공중 부유 주기 최대(초)
+    FLOATER_MIN_GAP_W: 148,    // v27: 부유 방해물을 놓을 수 있는 틈 최소 폭(px) — 좁은 틈 제외
+    FLOATER_SIDE_MARGIN: 24,   // v27: 이륙·착지 지점(틈 좌우 끝)에서 부유 궤적까지 최소 수평 여백(px)
+    FLOATER_CLEAR_MIN: 188,    // v27: 발판 윗면에서 부유 중심까지 기본 높이 최소(px) — 일반 점프 궤적 정중앙을 비운다
+    FLOATER_CLEAR_MAX: 234,    // v27: 발판 윗면에서 부유 중심까지 기본 높이 최대(px)
+
+    /* ── v27: 수면·용암 뗏목(surfaceRaft) ── */
+    RAFT_W_MIN: 104,           // 뗏목 폭 최소(px)
+    RAFT_W_MAX: 138,           // 뗏목 폭 최대(px)
+    RAFT_H: 20,                // 뗏목 충돌 두께(px)
+    RAFT_HOVER: 6,             // 뗏목 윗면은 웅덩이 표면보다 이만큼 위 — 표면에 떠 있는 모양
+    RAFT_DROP: 50,             // 단락 기준선(휴식 발판 높이)에서 뗏목 윗면까지 내려앉는 높이(웅덩이 표면 = 기준선+56 → 뗏목 = 표면-6)
+    RAFT_MOVE_DX_MIN: 34,      // 느린 좌우 왕복형 뗏목 왕복 폭 최소(px)
+    RAFT_MOVE_DX_MAX: 64,      // 느린 좌우 왕복형 뗏목 왕복 폭 최대(px)
+    RAFT_MOVE_PERIOD_MIN: 5.0, // 느린 좌우 왕복형 뗏목 주기 최소(초) — 소형 무빙보다 느리다
+    RAFT_MOVE_PERIOD_MAX: 6.6, // 느린 좌우 왕복형 뗏목 주기 최대(초)
 
     /* ── v23: 바나나 대폭 축소 확률(생성 결정적 rng) ── */
     BANANA_SPARSE_P1: 0.72,    // 고위험 디딤 발판 위 1개 확률
@@ -643,7 +685,24 @@
   function randRange(g, a, b) { return a + (b - a) * g.rng(); }
   function randInt(g, a, b) { a = Math.ceil(a); b = Math.floor(b); if (b < a) b = a; return a + Math.floor(g.rng() * (b - a + 1)); }
   function isSafeStatic(p) {
-    return !!(p && !p.move && p.type !== 'crumble' && p.type !== 'mushroom' && p.kind !== 'crumble' && p.kind !== 'mushroom');
+    /* v27: 뗏목(raft)은 수면/용암 위에 뜬 일방통행 발판 — 부활 스폰·패트롤 기둥으로 쓰지 않는다 */
+    return !!(p && !p.move && p.type !== 'crumble' && p.type !== 'mushroom' && p.kind !== 'crumble' && p.kind !== 'mushroom' && p.kind !== 'raft' && p.type !== 'raft');
+  }
+  /* v27: 수면·용암 뗏목 발판인가? */
+  function isRaftPlat(p) {
+    return !!(p && (p.kind === 'raft' || p.type === 'raft'));
+  }
+  /* v27: 원숭이 발밑에 뗏목이 받쳐 주고 있는가? — 뗏목 위에 서 있으면 용암 피격을 절대 내지 않는다 */
+  function raftSupportAt(lv, m) {
+    if (!lv || !m) return null;
+    var plats = lv.platforms || [], feet = m.y + m.halfH;
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      if (!isRaftPlat(p)) continue;
+      if (m.x + m.halfW < p.x + 1 || m.x - m.halfW > p.x + p.w - 1) continue;
+      if (feet >= p.y - 3 && feet <= p.y + 10) return p;
+    }
+    return null;
   }
   function platById(lv, id) {
     if (!lv || !lv.platMap) return null;
@@ -676,6 +735,7 @@
       for (var k = 0; k < plats.length; k++) {
         var p = plats[k];
         if (crGone(p)) continue;
+        if (isRaftPlat(p)) continue;   // v27: 뗏목은 일방통행 — 옆면·아래 몸통이 원숭이를 밀어내지 않는다(물속 탈출 방해 금지)
         var eh = platEffH(p);
         // 위에서 착지한 상태(발이 윗면)는 충돌 아님
         if (!(m.x + hw > p.x + 0.5 && m.x - hw < p.x + p.w - 0.5 && m.y + hh > p.y + 1.5 && m.y - hh < p.y + eh)) continue;
@@ -920,7 +980,7 @@
     lv.nextPoolId = tpools.length; lv.nextGeyserId = tgey.length; lv.nextRockId = trocks.length;
     /* v26: 움직이는 방해물 3종도 템플릿에서 월드별로 복사한다 */
     var tpat = tpl.patrols || [], tsw = tpl.swimmers || [], tfl = tpl.floaters || [];
-    for (i = 0; i < tpat.length; i++) { var tp = tpat[i]; lv.patrols.push({ id: tp.id, platId: tp.platId, x0: tp.x0, x1: tp.x1, y: tp.y, speed: tp.speed, phase: tp.phase, r: tp.r }); }
+    for (i = 0; i < tpat.length; i++) { var tp = tpat[i]; lv.patrols.push({ id: tp.id, platId: tp.platId, x0: tp.x0, x1: tp.x1, y: tp.y, speed: tp.speed, phase: tp.phase, hold: tp.hold, r: tp.r }); }
     for (i = 0; i < tsw.length; i++) { var ts = tsw[i]; lv.swimmers.push({ id: ts.id, poolId: ts.poolId, x0: ts.x0, x1: ts.x1, y: ts.y, speed: ts.speed, phase: ts.phase, bob: ts.bob, r: ts.r }); }
     for (i = 0; i < tfl.length; i++) { var tf = tfl[i]; lv.floaters.push({ id: tf.id, x: tf.x, y: tf.y, cx: tf.cx, cy: tf.cy, ax: tf.ax, ay: tf.ay, period: tf.period, phase: tf.phase, mode: tf.mode, r: tf.r }); }
     lv.nextPatrolId = tpat.length; lv.nextSwimmerId = tsw.length; lv.nextFloaterId = tfl.length;
@@ -1057,7 +1117,8 @@
     return false;
   }
 
-  /* 지상 패트롤 — 넓은 고체 기둥(흙/기둥 발판, w>=140) 위를 좌우로 순찰한다. 체크포인트 발판에는 절대 배치하지 않는다. */
+  /* 지상 패트롤 — 넓은 고체 기둥(흙/기둥 발판, v27: w>=184) 위를 좌우로 순찰한다. 체크포인트 발판에는 절대 배치하지 않는다.
+   *  v27 여유 완화: 양 끝 여백 48px · 감속(Lv.1 40~48, 최대 72) · 양 끝에서 0.45~0.55초 잠깐 멈춤 · 피격 반경 11. */
   function addPatrol(world, plat, opts) {
     var lv = world && world.level;
     if (!lv || !plat) return null;
@@ -1074,24 +1135,34 @@
     if (x1 - x0 < 44) return null;
     var rng = opts.rng || (lv.gen && lv.gen.rng) || Math.random;
     var g01 = clampN(((opts.tier || 1) - 1) / 6, 0, 1);
-    var speed = opts.speed != null ? opts.speed : Math.round(Math.min(CFG.PATROL_SPEED_MAX, lerpN(CFG.PATROL_SPEED_MIN, CFG.PATROL_SPEED_MAX, g01) + rng() * 10) * 10) / 10;
+    var speed = opts.speed != null ? opts.speed : Math.round(Math.min(CFG.PATROL_SPEED_MAX, lerpN(CFG.PATROL_SPEED_MIN, CFG.PATROL_SPEED_MAX, g01) + rng() * 8) * 10) / 10;
     var phase = opts.phase != null ? opts.phase : Math.round(rng() * 200) / 100;
+    var hold = opts.hold != null ? opts.hold : Math.round((CFG.PATROL_HOLD - 0.05 + rng() * 0.10) * 100) / 100;   // 0.45~0.55초
     var h = {
       id: lv.nextPatrolId++, platId: plat.id, x0: x0, x1: x1, y: Math.round(plat.baseY),
-      speed: speed, phase: phase, r: CFG.PATROL_R
+      speed: speed, phase: phase, hold: hold, r: CFG.PATROL_R
     };
     lv.patrols.push(h);
     return h;
   }
-  /* 지상 패트롤 위치 — world.time 만의 결정적 삼각파(x0 ↔ x1) */
+  /* 지상 패트롤 위치 — world.time 만의 결정적 함수(왕복 + 양 끝 잠깐 멈춤).
+   *  반주기 = 이동 시간(span/speed) + 정지 시간(hold). u∈[0,2) 반주기 단위(phase 도 같은 단위). */
   function patrolPosAt(h, t) {
-    if (!h) return { x: 0, dir: 1, u: 0 };
+    if (!h) return { x: 0, dir: 1, u: 0, hold: false };
     var span = Math.max(1, h.x1 - h.x0);
-    var u = ((t || 0) * (h.speed || 70)) / span + (h.phase || 0);
+    var trav = span / (h.speed || 56);
+    var hold = h.hold != null ? h.hold : CFG.PATROL_HOLD;
+    var half = trav + hold;
+    var u = ((t || 0) / half) + (h.phase || 0);
     u = u - Math.floor(u / 2) * 2;
     if (u < 0) u += 2;
-    var tri = u < 1 ? u : 2 - u;
-    return { x: h.x0 + span * tri, dir: u < 1 ? 1 : -1, u: u };
+    var k = (u < 1 ? u : u - 1) * half;   // 이번 반주기 안에서 경과한 시간(초)
+    if (u < 1) {
+      if (k < trav) return { x: h.x0 + span * (k / trav), dir: 1, u: u, hold: false };
+      return { x: h.x1, dir: -1, u: u, hold: true };       // 오른쪽 끝에서 잠깐 멈춤
+    }
+    if (k < trav) return { x: h.x1 - span * (k / trav), dir: -1, u: u, hold: false };
+    return { x: h.x0, dir: 1, u: u, hold: true };           // 왼쪽 끝에서 잠깐 멈춤
   }
 
   /* 물속 헤엄 방해물 — 물 웅덩이(pool.kind==='water', 폭>=240) 안에서 레인별로 좌우 왕복. 물 자체는 무사망 유지. */
@@ -1139,7 +1210,9 @@
     return { x: s.x0 + span * tri, dir: u < 1 ? 1 : -1, y: (s.y || 0) + Math.sin((t || 0) * 1.6 + (s.bob || 0)) * 3, u: u };
   }
 
-  /* 공중 부유 방해물 — 틈 위 공중을 8자(fig8)·사인파(sine)로 느긋하게 떠다닌다. 밝은 본체 중심 반경으로 공정 판정. */
+  /* 공중 부유 방해물 — 틈 위 공중을 8자(fig8)·사인파(sine)로 느긋하게 떠다닌다. 밝은 본체 중심 반경으로 공정 판정.
+   *  v27 여유 완화: 주기 6.5~8.5초 · 진폭 축소(±22~36 / ±12~22, 짝수 눈금) · 피격 반경 10 ·
+   *  opts.gap { x0, x1 } 을 주면 틈 최소 폭(FLOATER_MIN_GAP_W)과 좌우 여백(FLOATER_SIDE_MARGIN)을 보장한다. */
   function addFloater(world, x, y, opts) {
     var lv = world && world.level;
     if (!lv) return null;
@@ -1148,9 +1221,18 @@
     opts = opts || {};
     x = Math.round(x); y = Math.round(y);
     var rng = opts.rng || (lv.gen && lv.gen.rng) || Math.random;
-    var ax = opts.ax != null ? opts.ax : Math.round(26 + rng() * 16);     // ±26~42
-    var ay = opts.ay != null ? opts.ay : Math.round(18 + rng() * 12);     // ±18~30
+    /* v27: 진폭은 짝수 눈금으로 작게 — 좌우 ±22~36 · 상하 ±12~22 */
+    var ax = opts.ax != null ? opts.ax : 22 + 2 * Math.floor(rng() * 8);     // ±22~36
+    var ay = opts.ay != null ? opts.ay : 12 + 2 * Math.floor(rng() * 6);     // ±12~22
     var r = CFG.FLOATER_R;
+    /* v27: 틈 폭 제약 — 너무 좁은 틈과 이륙·착지 지점 근처에는 놓지 않는다(수평 여백 FLOATER_SIDE_MARGIN) */
+    if (opts.gap) {
+      var gw = opts.gap.x1 - opts.gap.x0;
+      if (gw < CFG.FLOATER_MIN_GAP_W) return null;
+      var maxAx = Math.floor(gw / 2 - r - CFG.FLOATER_SIDE_MARGIN);
+      if (maxAx < 14) return null;
+      if (ax > maxAx) ax = maxAx;
+    }
     var bx0 = x - ax - r, bx1 = x + ax + r, by0 = y - ay - r, by1 = y + ay + r;
     if (by0 < 30) return null;
     /* 체크포인트 발판 금지: 궤적 상자가 체크포인트 발판 가로 범위와 겹치면 배치하지 않는다 */
@@ -1238,14 +1320,15 @@
    *  - 바나나는 발판 위 중앙 일렬(2~4개) · 무빙 발판 중앙 포인트(1개) · 점프 포물선 아치(3개) ·
    *    버섯 바운스 궤적 아치(4개+상승 전조) 로만 정렬 배치한다.
    * ===================================================================== */
-  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet'];
-  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2 };
+  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo'];
+  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4 };
   var SECTION_NAME = {
     warmup: '기본 도약', mushroom: '버섯 바운스', smallMoving: '작은 무빙', crumble: '사라지는 발판',
     mushMoving: '버섯→무빙 콤보', crumbleMush: '크럼블→버섯 탈출', stairs: '고저차 계단 도약',
     waterPool: '물 웅덩이 건너기', lavaCrossing: '용암 건너기', fireGeyser: '불덩이 분출',
     rockAmbush: '낙석 회피', pillarRun: '기둥 러시', mixedHazard: '복합 위험 지형',
-    patrolPillars: '기둥 위 순찰', swimmerCrossing: '물속 헤엄 방해물', ghostGap: '도깨비불 틈', skyTower: '하늘 기둥 탑', gauntlet: '종합 장애 코스'
+    patrolPillars: '기둥 위 순찰', swimmerCrossing: '물속 헤엄 방해물', ghostGap: '도깨비불 틈', skyTower: '하늘 기둥 탑', gauntlet: '종합 장애 코스',
+    raftCrossing: '수면 뗏목 건너기', doubleDeckPlanks: '2층 판자 다리', thinPillarRun: '좁은 기둥→웅덩이', skyRaftCombo: '하늘 발판→뗏목 콤보'
   };
   function sectionAvailable(type, tier) {
     if (type === 'mixedHazard' || type === 'gauntlet') return (tier || 1) >= 2;   // Lv.2+ 전용
@@ -1257,13 +1340,18 @@
     if (type === 'mushMoving' || type === 'crumbleMush' || type === 'stairs') return w + 0.8 * g01;
     if (type === 'mixedHazard') return w + 1.4 * g01;
     if (type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'rockAmbush' || type === 'pillarRun') w = w + 0.5 * g01;
-    /* v26: 새 방해물 단락 — 바이옴 맞춤 가중치(밤 묘지=도깨비불, 설산=물속 헤엄, 단풍/정글/핑크=기둥 순찰) + 고난도 소폭 상승 */
+    /* v26: 새 방해물 단락 — 바이옴 맞춤 가중치(밤 묘지=도깨비불, 설산=물속 헤엄, 단풍/정글/핑크=기둥 순찰) + 난이도 소폭 상승 */
     if (type === 'patrolPillars' || type === 'swimmerCrossing' || type === 'ghostGap' || type === 'skyTower') w += 0.35 * g01;
+    /* v27: 수면·용암 뗏목·2층 판자·좁은 기둥 단락 — 고난도에서 소폭 상승 + 바이옴 맞춤 */
+    if (type === 'raftCrossing' || type === 'doubleDeckPlanks' || type === 'thinPillarRun' || type === 'skyRaftCombo') w += 0.35 * g01;
     if (biome) {
       if (type === 'ghostGap') { if (biome === 'graveyard') w *= 2.8; else if (biome === 'volcano') w *= 1.5; }
       else if (type === 'patrolPillars') { if (biome === 'maple' || biome === 'pinkpeaks' || biome === 'jungle') w *= 1.25; }
       else if (type === 'swimmerCrossing') { if (biome === 'snowglacier') w *= 1.5; else if (biome === 'jungle') w *= 1.2; }
       else if (type === 'skyTower') { if (biome === 'snowglacier' || biome === 'volcano') w *= 1.3; }
+      else if (type === 'raftCrossing' || type === 'skyRaftCombo') { if (biome === 'snowglacier' || biome === 'volcano' || biome === 'jungle') w *= 1.25; }
+      else if (type === 'thinPillarRun') { if (biome === 'pinkpeaks' || biome === 'maple' || biome === 'snowglacier') w *= 1.25; }
+      else if (type === 'doubleDeckPlanks') { if (biome === 'maple' || biome === 'pinkpeaks' || biome === 'graveyard') w *= 1.2; }
     }
     return w;
   }
@@ -1273,7 +1361,9 @@
     if (t === 'ghostGap') return 'ghost';
     if (t === 'patrolPillars' || t === 'gauntlet') return 'patrol';
     if (t === 'rockAmbush') return 'rock';
-    if (t === 'skyTower' || t === 'pillarRun' || t === 'stairs') return 'pillar';
+    if (t === 'skyTower' || t === 'pillarRun' || t === 'stairs' || t === 'thinPillarRun') return 'pillar';
+    if (t === 'raftCrossing' || t === 'skyRaftCombo') return 'raft';
+    if (t === 'doubleDeckPlanks') return 'deck';
     return t;
   }
   function pickSectionType(g, tier, prevType, biome) {
@@ -1577,6 +1667,7 @@
       gapMax: o.gapMax != null ? o.gapMax : Math.round(126 + 62 * sp.g),
       upMax: o.upMax != null ? o.upMax : 34,
       dropMax: o.dropMax != null ? o.dropMax : 44,
+      dy: o.dy != null ? o.dy : null,   // v27: 뗏목 단락 — 기준선 높이로 정확히 돌아오기
       yMin: o.yMin != null ? o.yMin : 190,
       yMax: o.yMax != null ? o.yMax : 546,
       tier: tier, role: 'rest', arc: o.arc !== false, attempts: o.attempts || 70, bananas: 'rest'
@@ -1911,7 +2002,8 @@
     if (w < 90) return null;
     var plats = lv.platforms.slice(startIdx);
     var maxY = 0;
-    for (var i = 0; i < plats.length; i++) if (plats[i].baseY > maxY) maxY = plats[i].baseY;
+    /* v27: 수면 뗏목(surfaceRaft)은 웅덩이 표면 위에 떠 있는 발판이므로 표면 높이 계산에서 제외한다 */
+    for (var i = 0; i < plats.length; i++) if (!isRaftPlat(plats[i]) && plats[i].baseY > maxY) maxY = plats[i].baseY;
     var sy = Math.min(CFG.POOL_MAX_Y, maxY + CFG.POOL_SURFACE_GAP);
     sy = Math.max(sy, prev.baseY + 34, restPlat.baseY + 34);
     sy = Math.min(sy, CFG.POOL_MAX_Y);
@@ -2175,12 +2267,13 @@
     var cur = prev;
     var nWide = 2 + (tier >= 2 ? 1 : 0) + (tier >= 4 ? 1 : 0);
     for (var i = 0; i < nWide; i++) {
+      /* v27: 패트롤 기둥 최소 폭 184 + 끝 여백 48 — 넓은 기둥(200~244px)으로 올려 좌우 착지 안전 구역을 확보 */
       var p = secPlace(world, cur, {
-        kind: 'ground', style: 'pillar', w: randInt(g, 156, 188), h: 420,
+        kind: 'ground', style: 'pillar', w: randInt(g, 200, 244), h: 420,
         gapMin: Math.round(lerpN(88, 116, sp.g)), gapMax: Math.round(lerpN(120, 158, sp.g)),
         upMax: 34, dropMax: 38, yMin: 220, yMax: 540, tier: tier, role: 'patrolPillar', bananas: 'sparse', arc: true, attempts: 90
       });
-      if (!p) p = secFallback(world, cur, tier, 168, 'patrolPillar', 'ground');
+      if (!p) p = secFallback(world, cur, tier, 204, 'patrolPillar', 'ground');
       if (!p) return sectionRest(world, cur, tier, SECTION_NAME.patrolPillars + ' 휴식');
       addPatrol(world, p, { rng: g.rng, tier: tier });
       cur = p;
@@ -2250,11 +2343,12 @@
     var n = 3 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0);
     for (var i = 0; i < n; i++) {
       var plankStep = (i % 2 === 1);
+      /* v27: 틈을 넓혀(156~200px) 공중 부유 방해물이 최소 틈 폭(FLOATER_MIN_GAP_W=148)과 좌우 여백을 지켜 들어갈 수 있게 */
       var p = secPlace(world, cur, {
         kind: plankStep ? 'stone' : 'ground', style: plankStep ? 'plank' : 'pillar',
         w: plankStep ? randInt(g, 106, 130) : randInt(g, 88, 116), h: plankStep ? 26 : 420,
-        gapMin: Math.round(lerpN(104, 138, sp.g)), gapMax: Math.round(lerpN(140, 190, sp.g)),
-        upMax: 36, dropMax: 40, yMin: 230, yMax: 540, tier: tier, role: 'ghostStep', bananas: 'sparse', arc: true, attempts: 85
+        gapMin: Math.round(lerpN(112, 138, sp.g)), gapMax: Math.round(lerpN(156, 200, sp.g)),
+        upMax: 36, dropMax: 40, yMin: 230, yMax: 540, tier: tier, role: 'ghostStep', bananas: 'sparse', arc: true, attempts: 90
       });
       if (!p) p = secFallback(world, cur, tier, plankStep ? 118 : 104, 'ghostStep', plankStep ? 'plank' : 'ground');
       if (!p) break;
@@ -2269,8 +2363,11 @@
       for (var gi = 0; gi < gaps.length && placed < want; gi++) {
         var gp = gaps[gi];
         if (gi > 0 && g.rng() < 0.18) continue;
-        var cy = Math.max(70, Math.min(gp.a.baseY, gp.b.baseY) - randInt(g, 96, 142));
-        if (addFloater(world, gp.x, cy, { rng: g.rng })) placed++;
+        if (gp.w < CFG.FLOATER_MIN_GAP_W) continue;   // v27: 좁은 틈에는 놓지 않는다
+        /* v27: 기본 높이를 올려(188~234px) 메인 점프 궤적 정중앙을 비운다 — 일반 점프는 아래로 통과.
+         *  발판이 너무 높아 화면 위로 벗어나면(by0<30) addFloater 가 null — 억지로 내리지 않는다. */
+        var cy = Math.round(Math.min(gp.a.baseY, gp.b.baseY) - randInt(g, CFG.FLOATER_CLEAR_MIN, CFG.FLOATER_CLEAR_MAX));
+        if (addFloater(world, gp.x, cy, { rng: g.rng, gap: { x0: gp.a.baseX + gp.a.w, x1: gp.b.baseX } })) placed++;
       }
     }
     return okRest;
@@ -2303,11 +2400,11 @@
     var cur = prev;
     for (var i = 0; i < 2; i++) {
       var wp = secPlace(world, cur, {
-        kind: 'ground', style: 'pillar', w: randInt(g, 156, 186), h: 420,
+        kind: 'ground', style: 'pillar', w: randInt(g, 200, 240), h: 420,
         gapMin: Math.round(lerpN(90, 116, sp.g)), gapMax: Math.round(lerpN(120, 156, sp.g)),
         upMax: 32, dropMax: 36, yMin: 220, yMax: 540, tier: tier, role: 'gauntletPillar', bananas: 'sparse', arc: true, attempts: 90
       });
-      if (!wp) wp = secFallback(world, cur, tier, 168, 'gauntletPillar', 'ground');
+      if (!wp) wp = secFallback(world, cur, tier, 204, 'gauntletPillar', 'ground');
       if (!wp) return sectionRest(world, cur, tier, SECTION_NAME.gauntlet + ' 휴식');
       addPatrol(world, wp, { rng: g.rng, tier: tier });
       cur = wp;
@@ -2364,10 +2461,200 @@
     return okRest;
   }
 
+  /* =====================================================================
+   *  v27: 수면·용암 뗏목(surfaceRaft) · 신규 단락 4종(18 → 22종)
+   *   19) raftCrossing     : 긴 물/용암 웅덩이 표면 위 수면 뗏목(surfaceRaft) 징검다리 건너기
+   *   20) doubleDeckPlanks : 높은/낮은 2층으로 엇갈린 얇은 나무 판자 브릿지(위/아래 루트 선택)
+   *   21) thinPillarRun    : 좁고 높은 기둥 4~6개 리듬 점프 → 넓은 물/용암 웅덩이 + 수면 뗏목
+   *   22) skyRaftCombo     : 높낮이 다른 무빙 슬랩 2개 → 공중 얇은 판자 → 수면/용암 뗏목 → 휴식
+   *   - 수면 뗏목 윗면은 모두 웅덩이 표면보다 RAFT_HOVER(6px) 위:
+   *     pool.y = 기준선 + 56(POOL_SURFACE_GAP) · 뗏목 y = 기준선 + RAFT_DROP(50) = pool.y - 6.
+   *   - 고정형과 느린 좌우 왕복형(주기 5.0~6.6초, p.move · world.time 결정적)을 함께 쓴다.
+   * ===================================================================== */
+  function secPickPoolKind(g) { return g.rng() < 0.5 ? 'lava' : 'water'; }
+  function secRaftStyle(kind) { return kind === 'lava' ? 'raftLava' : 'raftWater'; }
+
+  /* 수면/용암 뗏목 한 칸 — cur 뒤 절대 높이 yAbs 에 놓는다(웅덩이 표면은 나중에 secAddFloorPool 이 만든다). */
+  function secPlaceRaft(world, cur, tier, kind, yAbs, spec) {
+    spec = spec || {};
+    var g = world.level.gen;
+    var move = null;
+    if (spec.move) {
+      var dx = randInt(g, CFG.RAFT_MOVE_DX_MIN, CFG.RAFT_MOVE_DX_MAX);
+      var period = Math.round((CFG.RAFT_MOVE_PERIOD_MIN + (CFG.RAFT_MOVE_PERIOD_MAX - CFG.RAFT_MOVE_PERIOD_MIN) * g.rng()) * 100) / 100;
+      move = secMove(g, dx, 0, period);
+    }
+    return secPlace(world, cur, {
+      kind: 'raft', style: secRaftStyle(kind), w: randInt(g, CFG.RAFT_W_MIN, CFG.RAFT_W_MAX), h: CFG.RAFT_H,
+      dy: Math.round(yAbs - cur.baseY),
+      gapMin: spec.gapMin != null ? spec.gapMin : 92,
+      gapMax: spec.gapMax != null ? spec.gapMax : 150,
+      yMin: 200, yMax: 602, tier: tier, role: spec.role || 'raftStep',
+      bananas: 'none', arc: false, move: move, attempts: spec.attempts || 95
+    });
+  }
+
+  /* 19) 수면 뗏목 건너기 — 넓은 물/용암 웅덩이 표면에 떠 있는 뗏목 징검다리(일부 느린 좌우 왕복) */
+  function buildRaftCrossing(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
+    var startIdx = lv.platforms.length, cur = prev;
+    var kind = secPickPoolKind(g);
+    var n = 3 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0);
+    var baseY = Math.round(clampN(prev.baseY, 240, 540));
+    var yR = baseY + CFG.RAFT_DROP;
+    for (var i = 0; i < n; i++) {
+      var p = secPlaceRaft(world, cur, tier, kind, yR, {
+        gapMin: 92, gapMax: Math.round(136 + 28 * sp.g), move: (i === 1), role: 'raftStep'
+      });
+      if (!p) p = secFallback(world, cur, tier, 112, 'raftStep', 'plank');
+      if (!p) return sectionRest(world, cur, tier, SECTION_NAME.raftCrossing + ' 휴식');
+      cur = p;
+    }
+    var okRest = secFinishRest(world, cur, tier, SECTION_NAME.raftCrossing + ' 휴식', {
+      dy: baseY - cur.baseY, gapMin: 88, gapMax: Math.round(132 + 34 * sp.g)
+    });
+    if (okRest && g.lastRest) secAddFloorPool(world, prev, g.lastRest, startIdx, kind);
+    return okRest;
+  }
+
+  /* 20) 2층 판자 다리 — 위층(높은 얇은 판자)과 아랫층(낮은 얇은 판자)을 엇갈리게 배치해 위/아래 루트를 고를 수 있다 */
+  function buildDoubleDeckPlanks(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen;
+    var curUp = prev, curLo = prev;
+    var n = 2 + (tier >= 3 ? 1 : 0);   // 층당 판자 2~3장
+    var upY = Math.round(clampN(prev.baseY - 76, 190, 500));
+    var loY = Math.round(clampN(prev.baseY + 4, 220, 545));
+    for (var i = 0; i < n; i++) {
+      var p = secPlace(world, curUp, {
+        kind: 'stone', style: 'plank', w: randInt(g, 110, 132), h: 26,
+        dy: i === 0 ? Math.round(upY - curUp.baseY) : 0,
+        gapMin: Math.round(lerpN(88, 106, sp.g)), gapMax: Math.round(lerpN(116, 138, sp.g)),
+        yMin: 190, yMax: 500, tier: tier, role: 'deckUpper', bananas: 'sparse', arc: true, attempts: 90, minX: prev.baseX + prev.w + 78
+      });
+      if (!p) p = secFallback(world, curUp, tier, 118, 'deckUpper', 'plank');
+      if (!p) break;
+      curUp = p;
+    }
+    for (var j = 0; j < n; j++) {
+      var q = secPlace(world, curLo, {
+        kind: 'stone', style: 'plank', w: randInt(g, 110, 132), h: 26,
+        dy: j === 0 ? Math.round(loY - curLo.baseY) : 0,
+        gapMin: j === 0 ? Math.round(lerpN(188, 218, sp.g)) : Math.round(lerpN(88, 106, sp.g)),
+        gapMax: j === 0 ? Math.round(lerpN(226, 262, sp.g)) : Math.round(lerpN(116, 138, sp.g)),
+        yMin: 220, yMax: 545, tier: tier, role: 'deckLower', bananas: 'sparse', arc: true, attempts: 95
+      });
+      if (!q) q = secFallback(world, curLo, tier, 118, 'deckLower', 'plank');
+      if (!q) break;
+      curLo = q;
+    }
+    var front = curUp.baseX + curUp.w >= curLo.baseX + curLo.w ? curUp : curLo;
+    var restY = Math.round(clampN(prev.baseY - 38, 200, 540));
+    return secFinishRest(world, front, tier, SECTION_NAME.doubleDeckPlanks + ' 휴식', {
+      dy: restY - front.baseY, gapMin: 88, gapMax: Math.round(126 + 34 * sp.g), attempts: 95
+    });
+  }
+
+  /* 21) 좁은 기둥 → 웅덩이 — 아주 좁고 높은 기둥 4~6개 리듬 점프 뒤 넓은 물/용암 구간을 수면 뗏목으로 건넌다 */
+  function buildThinPillarRun(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
+    var cur = prev;
+    var nP = 4 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0) + (tier >= 7 ? 1 : 0);
+    if (nP > 6) nP = 6;
+    for (var i = 0; i < nP; i++) {
+      var up = (i % 2 === 0);
+      var mag = Math.round(lerpN(34, 60, sp.g) + randRange(g, 0, 12));
+      var dy = up ? -mag : Math.round(mag * 0.85);
+      var spec = {
+        kind: 'ground', style: 'pillar', w: randInt(g, 56, 68), h: 420,
+        gapMin: Math.round(lerpN(88, 110, sp.g)), gapMax: Math.round(lerpN(116, 140, sp.g)),
+        dy: dy, yMin: 220, yMax: 540, tier: tier, role: 'thinPillar', bananas: 'sparse', arc: true, attempts: 110
+      };
+      var p = secPlace(world, cur, spec);
+      if (!p) { spec.gapMin = 80; spec.gapMax = 124; spec.dy = -Math.round(dy * 0.45); spec.attempts = 110; p = secPlace(world, cur, spec); }
+      if (!p) p = secFallback(world, cur, tier, 62, 'thinPillar', 'ground');
+      if (!p) break;
+      cur = p;
+    }
+    var poolPrev = cur, startIdx = lv.platforms.length;
+    var kind = secPickPoolKind(g);
+    var baseY = Math.round(clampN(poolPrev.baseY, 240, 540));
+    var yR = baseY + CFG.RAFT_DROP;
+    var nR = 2 + (tier >= 4 ? 1 : 0);
+    for (var j = 0; j < nR; j++) {
+      var rp = secPlaceRaft(world, cur, tier, kind, yR, {
+        gapMin: 96, gapMax: Math.round(140 + 28 * sp.g), move: (j === 0), role: 'raftStep'
+      });
+      if (!rp) rp = secFallback(world, cur, tier, 112, 'raftStep', 'plank');
+      if (!rp) return sectionRest(world, cur, tier, SECTION_NAME.thinPillarRun + ' 휴식');
+      cur = rp;
+    }
+    var okRest = secFinishRest(world, cur, tier, SECTION_NAME.thinPillarRun + ' 휴식', {
+      dy: baseY - cur.baseY, gapMin: 88, gapMax: Math.round(132 + 34 * sp.g)
+    });
+    if (okRest && g.lastRest) secAddFloorPool(world, poolPrev, g.lastRest, startIdx, kind);
+    return okRest;
+  }
+
+  /* 22) 하늘 발판→뗏목 콤보 — 높낮이 다른 무빙 슬랩 2개 + 공중 얇은 나무 판자 2장 + 수면/용암 뗏목 2~3개 */
+  function buildSkyRaftCombo(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
+    var cur = prev;
+    var slabA = secPlace(world, cur, {
+      kind: 'lift', style: 'blue', w: randInt(g, 96, 108), h: 26,
+      move: secMove(g, 0, -randInt(g, 54, 80), sp.smallPeriod + 0.24),
+      gapMin: 92, gapMax: Math.round(124 + 30 * sp.g), upMax: 24, dropMax: 24,
+      yMin: 240, yMax: 520, tier: tier, role: 'skySlab', bananas: 'none', arc: false, attempts: 90
+    });
+    if (!slabA) slabA = secFallback(world, cur, tier, 100, 'skySlab', 'small');
+    if (!slabA) return sectionRest(world, cur, tier, SECTION_NAME.skyRaftCombo + ' 휴식');
+    cur = slabA;
+    var slabB = secPlace(world, cur, {
+      kind: 'log', style: 'blue', w: randInt(g, 96, 108), h: 26,
+      move: secMove(g, randInt(g, 40, 62), 0, sp.smallPeriod + 0.3),
+      gapMin: 96, gapMax: Math.round(128 + 30 * sp.g), upMax: 30, dropMax: 28,
+      yMin: 230, yMax: 520, tier: tier, role: 'skySlab', bananas: 'none', arc: false, attempts: 90
+    });
+    if (!slabB) slabB = secFallback(world, cur, tier, 100, 'skySlab', 'small');
+    if (!slabB) return sectionRest(world, cur, tier, SECTION_NAME.skyRaftCombo + ' 휴식');
+    cur = slabB;
+    for (var i = 0; i < 2; i++) {
+      var up = (i === 0);
+      var mag = Math.round(lerpN(40, 64, sp.g) + randRange(g, 0, 12));
+      var pk = secPlace(world, cur, {
+        kind: 'stone', style: 'plank', w: randInt(g, 106, 126), h: 26,
+        dy: up ? -mag : Math.round(mag * 0.8),
+        gapMin: Math.round(lerpN(92, 112, sp.g)), gapMax: Math.round(lerpN(124, 146, sp.g)),
+        yMin: 200, yMax: 520, tier: tier, role: 'skyPlank', bananas: 'sparse', arc: true, attempts: 90
+      });
+      if (!pk) pk = secFallback(world, cur, tier, 118, 'skyPlank', 'plank');
+      if (!pk) break;
+      cur = pk;
+    }
+    var poolPrev = cur, startIdx = lv.platforms.length;
+    var kind = secPickPoolKind(g);
+    var baseY = Math.round(clampN(poolPrev.baseY, 240, 540));
+    var yR = baseY + CFG.RAFT_DROP;
+    var nR = 2 + (tier >= 4 ? 1 : 0);
+    for (var j = 0; j < nR; j++) {
+      var rp = secPlaceRaft(world, cur, tier, kind, yR, {
+        gapMin: 94, gapMax: Math.round(138 + 28 * sp.g), move: (j === 1), role: 'raftStep'
+      });
+      if (!rp) rp = secFallback(world, cur, tier, 112, 'raftStep', 'plank');
+      if (!rp) return sectionRest(world, cur, tier, SECTION_NAME.skyRaftCombo + ' 휴식');
+      cur = rp;
+    }
+    var okRest = secFinishRest(world, cur, tier, SECTION_NAME.skyRaftCombo + ' 휴식', {
+      dy: baseY - cur.baseY, gapMin: 88, gapMax: Math.round(132 + 34 * sp.g)
+    });
+    if (okRest && g.lastRest) secAddFloorPool(world, poolPrev, g.lastRest, startIdx, kind);
+    return okRest;
+  }
+
   /* v26: 밤 묘지·고난도 구간의 일반 단락에도 틈 위 공중 부유 방해물을 가끔(1마리) 추가한다 */
   function maybeAddAmbientFloaters(world, prev, type, tier) {
     if (!world || !world.level || !world.level.gen) return 0;
-    if (type === 'ghostGap' || type === 'swimmerCrossing' || type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'gauntlet') return 0;
+    /* v27: 뗏목·2층 판자·좁은 기둥·하늘 뗏목 콤보 단락에도 넣지 않는다(여유 있는 배치) */
+    if (type === 'ghostGap' || type === 'swimmerCrossing' || type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'gauntlet' || type === 'raftCrossing' || type === 'doubleDeckPlanks' || type === 'thinPillarRun' || type === 'skyRaftCombo') return 0;
     var g = world.level.gen, lv = world.level;
     if (!g.lastRest) return 0;
     var x = g.lastRest.baseX;
@@ -2383,9 +2670,10 @@
     var gaps = secGaps(prev, plats, 90);
     if (!gaps.length) return 0;
     var best = null;
-    for (var gi = 0; gi < gaps.length; gi++) if (!best || gaps[gi].w > best.w) best = gaps[gi];
-    var cy = Math.max(70, Math.min(best.a.baseY, best.b.baseY) - randInt(g, 100, 146));
-    return addFloater(world, best.x, cy, { rng: g.rng }) ? 1 : 0;
+    for (var gi = 0; gi < gaps.length; gi++) if ((!best || gaps[gi].w > best.w) && gaps[gi].w >= CFG.FLOATER_MIN_GAP_W) best = gaps[gi];
+    if (!best) return 0;
+    var cy = Math.round(Math.min(best.a.baseY, best.b.baseY) - randInt(g, CFG.FLOATER_CLEAR_MIN, CFG.FLOATER_CLEAR_MIN + 16));
+    return addFloater(world, best.x, cy, { rng: g.rng, gap: { x0: best.a.baseX + best.a.w, x1: best.b.baseX } }) ? 1 : 0;
   }
 
   /* 단락 하나를 통째로 만든다 — v23: 표지판 없이 발판·위험 지형 배치 자체가 전조이고, 끝 휴식(체크포인트) 발판에서 닫는다 */
@@ -2410,6 +2698,10 @@
     else if (type === 'ghostGap') ok = buildGhostGap(world, prev, tier);
     else if (type === 'skyTower') ok = buildSkyTower(world, prev, tier);
     else if (type === 'gauntlet') ok = buildGauntlet(world, prev, tier);
+    else if (type === 'raftCrossing') ok = buildRaftCrossing(world, prev, tier);
+    else if (type === 'doubleDeckPlanks') ok = buildDoubleDeckPlanks(world, prev, tier);
+    else if (type === 'thinPillarRun') ok = buildThinPillarRun(world, prev, tier);
+    else if (type === 'skyRaftCombo') ok = buildSkyRaftCombo(world, prev, tier);
     else ok = buildWarmup(world, prev, tier);
     if (ok) maybeAddAmbientFloaters(world, prev, type, tier);
     return ok;
@@ -2573,13 +2865,19 @@
     if (!g.steer) g.steer = {};
     var biome = zoneThemeNameAtX(xHere, CFG.START_X, 1);
     var plans = {
-      jungle:      [{ key: 'jungleSwim',  type: 'swimmerCrossing', lo: 1200, hi: 3000 }],
-      maple:       [{ key: 'maplePatrol', type: 'patrolPillars',   lo: 5200, hi: 7000 },
+      jungle:      [{ key: 'jungleRaft',  type: 'raftCrossing',    lo: 300, hi: 2200 },   // v27: 첫 단락부터 수면 뗏목 체험
+                    { key: 'jungleSwim',  type: 'swimmerCrossing', lo: 1200, hi: 3000 },
+                    { key: 'junglePool',  type: 'waterPool',       lo: 3400, hi: 4900 }],
+      maple:       [{ key: 'mapleDeck',   type: 'doubleDeckPlanks', lo: 5200, hi: 6900 },  // v27: 2층 판자 다리
+                    { key: 'maplePatrol', type: 'patrolPillars',   lo: 5200, hi: 7000 },
                     { key: 'mapleRock',   type: 'rockAmbush',      lo: 7000, hi: 9200 }],
       graveyard:   [{ key: 'graveGhost',  type: 'ghostGap',        lo: 10200, hi: 13900 },
-                    { key: 'graveFire',   type: 'fireGeyser',      lo: 11300, hi: 12600 }],
-      pinkpeaks:   [{ key: 'pinkTower',   type: 'skyTower',        lo: 15200, hi: 19200 }],
-      snowglacier: [{ key: 'snowSwim',    type: 'swimmerCrossing', lo: 20200, hi: 22600 },
+                    { key: 'graveFire',   type: 'fireGeyser',      lo: 11300, hi: 13900 },
+                    { key: 'graveLava',   type: 'lavaCrossing',    lo: 12500, hi: 15000 }],
+      pinkpeaks:   [{ key: 'pinkThin',    type: 'thinPillarRun',   lo: 15200, hi: 18000 },  // v27: 좁은 기둥→웅덩이
+                    { key: 'pinkTower',   type: 'skyTower',        lo: 15200, hi: 19200 }],
+      snowglacier: [{ key: 'snowSkyRaft', type: 'skyRaftCombo',    lo: 20200, hi: 21900 },  // v27: 하늘 발판→뗏목 콤보
+                    { key: 'snowSwim',    type: 'swimmerCrossing', lo: 20200, hi: 22600 },
                     { key: 'snowRock',    type: 'rockAmbush',      lo: 22600, hi: 24000 }]
     };
     var slots = plans[biome];
@@ -3159,11 +3457,16 @@
     return !!m && (m.y - m.halfH) > fallLineY(world);
   }
 
-  /* 원숭이 몸이 수면 아래로 들어간 물 웅덩이를 찾는다(용암은 절대 반환하지 않는다) */
+  /* 원숭이 몸이 수면 아래로 들어간 물 웅덩이를 찾는다(용암은 절대 반환하지 않는다).
+   *  v27: 뗏목(surfaceRaft) 위에 서 있으면 수면 아래로 치지 않는다 — 뗏목은 물 위에 떠 있는 안전 발판. */
   function waterPoolFor(world, m) {
     var lv = world && world.level;
     var pools = lv && lv.pools;
     if (!pools || !pools.length) return null;
+    if (m.onGround && m.standingPlat >= 0) {
+      var sup = platById(lv, m.standingPlat);
+      if (isRaftPlat(sup)) return null;
+    }
     var feet = m.y + m.halfH;
     for (var k = 0; k < pools.length; k++) {
       var p = pools[k];
@@ -3261,6 +3564,10 @@
           if (pool.kind !== 'lava') continue;   // v24: 물 웅덩이는 사망 판정 제외(수영·부력·탈출)
           if (m.x + m.halfW < pool.x || m.x - m.halfW > pool.x + pool.w) continue;
           if (feet >= pool.y + 2 && m.y < pool.y + 420) {
+            /* v27: 용암 위 뗏목(surfaceRaft) 위에 서 있으면 절대 용암 피격을 내지 않는다 —
+             *  뗏목 윗면은 표면보다 6px 위이고, 뗏목이 받쳐 주는 동안은 무피격(안전 표면 판정) */
+            if (m.onGround && m.standingPlat >= 0 && isRaftPlat(platById(lv, m.standingPlat))) continue;
+            if (raftSupportAt(lv, m)) continue;
             hazardKill(world, i, 'lava', m.x, pool.y);
             break;
           }
@@ -3909,6 +4216,7 @@
       for (k = 0; k < plats.length; k++) {
         p = plats[k];
         if (crGone(p)) continue;
+        if (isRaftPlat(p)) continue;   // v27: 뗏목은 일방통행 — 옆면이 원숭이를 막지 않는다
         if (nx + hw > p.x && nx - hw < p.x + p.w && m.y + hh > p.y + 1.5 && (wjWater || m.y - hh < p.y + platEffH(p))) {
           if (m.vx > 0) nx = p.x - hw; else nx = p.x + p.w + hw;
           m.vx = 0;
@@ -3927,6 +4235,11 @@
       p = plats[k];
       if (crGone(p)) continue;
       if (!(m.x + hw > p.x + 0.5 && m.x - hw < p.x + p.w - 0.5)) continue;
+      /* v27: 뗏목(surfaceRaft) — 위에서 내려와 닿을 때만 착지(일방통행). 아래에서 올라올 때 머리 충돌·옆면 밀기 없음 */
+      if (isRaftPlat(p)) {
+        if (m.vy >= 0 && oldFeet <= p.y + 2.5 && ny + hh >= p.y) { ny = p.y - hh; m.vy = 0; landedOn = p.id; break; }
+        continue;
+      }
       if (m.vy >= 0) {
         if (oldFeet <= p.y + 2.5 && ny + hh >= p.y) {
           // v16: 점프 버섯 — 밟는 순간 높고 멀리 튕겨 오른다 (착지하지 않고 튕겨 나감)
@@ -4061,8 +4374,8 @@
                 m.hanging = false; m.hangTime = 0; m.hangCooldown = CFG.HANG_COOLDOWN;
                 if (p.type === 'crumble') touchCrumble(world, p, m);
               }
-            } else {
-              // v17: 최소 침투 방향으로 밀어낸다 (진자·구출 중에도 기둥 몸통 벽을 뚫지 않음)
+            } else if (!isRaftPlat(p)) {
+              // v17: 최소 침투 방향으로 밀어낸다 (진자·구출 중에도 기둥 몸통 벽을 뚫지 않음) — v27: 뗏목은 밀어내지 않는다
               var penL = (m.x + m.halfW) - p.x;
               var penR = (p.x + p.w) - (m.x - m.halfW);
               if (penL <= penR) { m.x = p.x - m.halfW; if (m.vx > 0) m.vx = 0; }
@@ -4908,7 +5221,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v26',
+    VERSION: 'v27',
     scoreMultForMode: scoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,
@@ -4984,7 +5297,11 @@
     swimmerPosAt: swimmerPosAt,
     floaterPosAt: floaterPosAt,
     hazardCircleHit: hazardCircleHit,
-    isCheckpointPlat: isCheckpointPlat
+    isCheckpointPlat: isCheckpointPlat,
+    /* v27: 수면·용암 뗏목(surfaceRaft) (테스트/디버그용) */
+    isRaftPlat: isRaftPlat,
+    raftSupportAt: raftSupportAt,
+    secPlaceRaft: secPlaceRaft
   };
 
   global.MJ = MJ;
