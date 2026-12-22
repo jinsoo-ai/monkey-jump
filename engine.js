@@ -1,5 +1,14 @@
 /* =========================================================================
- *  🐒 몽키 점프 v24 — 게임 엔진 (물 사망 해제·수영 탈출 + 공중 추락 판정 수정 + 불덩이/낙석 완화·불꼬리)
+ *  🐒 몽키 점프 v25 — 게임 엔진 (바이옴 전환 연출 개선: 긴 크로스페이드 제거 · 경계 X 크리스프 존)
+ *
+ *  v25 핵심 — 사용자 피드백: "이맵으로 바뀔때 너무 부자연스러워 300대 ~ 600대 전환 / 7000대 9000대 전환"
+ *   1) 20% 길이(나무·하늘·색 보간)의 반투명 크로스페이드 제거 — 어두운 밤 묘지와 밝은 핑크 산맥이 섞여 탁한 회색/자주색이 되던 문제.
+ *   2) zoneThemeNameAtX(x, startX, mult): 세계 X 기준 크리스프 존(경계 왼쪽=이전 바이옴 · 경계부터=새 바이옴).
+ *      초반부 경계는 20/40/60/80%(5040·10080·15120·20160px), 무한 구간은 난이도 경계(1,000·3,000·5,000·7,000·9,000점…).
+ *   3) themeBoundaries(fromX, toX, startX, mult): 화면에 들어온 경계 목록 { x, left, right } — game.js 가 경계 왼쪽/오른쪽을
+ *      서로 다른 바이옴 슬래브로 클리핑 렌더해 하늘·나무·장식·파티클이 섞이지 않게 한다.
+ *   4) 2인 1.25배에서 1,000점 경계(20,220px)가 초반 80% 경계(20,160px)와 60px 차로 붙는 경우 뒤 경계를 생략해 눈 조각을 방지(ZONE_MIN_GAP_PX).
+ *   5) 게임플레이·물리·기믹·수치(v24의 모든 밸런스)는 100% 유지.
  *
  *  v24 핵심 — 사용자 피드백: "물에서는 죽는게 아닌데 빠져버리면 죽네.. 그리고 공중에서 두명이 다 떠있을때
  *   다 떨어지지도 않았는데 죽는경우들이 있어. 공중에서는 두명 모두 아래로 끝까지 떨어졌을때 죽는걸로하자"
@@ -250,7 +259,8 @@
     TIER_STEP_SCORE: 2000,     // 1,000점 이후 2,000점마다 Lv.2 → Lv.3 → ...
     GEN_AHEAD: 3200,           // 현재 최대 x보다 이만큼 앞까지 무한 발판을 미리 생성
     KEEP_BEHIND: 1800,         // 현재 체크포인트보다 이만큼 뒤쪽 발판만 정리(그 앞·체크포인트 주변은 절대 보존)
-    TIER_BLEND_X: 700,         // 난이도 구간 경계 ±px 구간에서 배경 테마 크로스페이드
+    TIER_BLEND_X: 700,         // (v24 이하 호환용) 난이도 구간 경계 크로스페이드 폭 — v25부터는 경계에서 선명하게 분리
+    ZONE_MIN_GAP_PX: 900,      // v25: 바이옴 경계가 너무 붙으면(예: 2인 1.25배 1,000점과 초반 80% 경계 60px 차) 뒤 경계를 생략
     PREFIX_WIDTH: 25200,       // v16 손제작 구간 폭(0~약 1,000점)
     PREFIX_PLATFORMS: 90,      // v16 손제작 발판 수
     GEN_Y_MIN: 150,            // 생성 발판 높이 범위(위)
@@ -407,43 +417,64 @@
     return ((Math.random() * 0xFFFFFFFF) >>> 0);
   }
 
-  /* v16 구간(0~25,200px)의 5가지 테마 크로스페이드 그대로 */
-  function prefixThemeAtX(x) {
-    var p = clampN(x / CFG.PREFIX_WIDTH, 0, 1);
-    var half = 0.055, n = PREFIX_THEME_SEQ.length;
-    for (var i = 0; i < n - 1; i++) {
-      var b = (i + 1) / n;
-      if (p < b - half) return { a: PREFIX_THEME_SEQ[i], b: PREFIX_THEME_SEQ[i], t: 0 };
-      if (p <= b + half) {
-        var t = (p - (b - half)) / (2 * half);
-        t = t * t * (3 - 2 * t);
-        return { a: PREFIX_THEME_SEQ[i], b: PREFIX_THEME_SEQ[i + 1], t: t };
-      }
-    }
-    return { a: PREFIX_THEME_SEQ[n - 1], b: PREFIX_THEME_SEQ[n - 1], t: 0 };
-  }
   /* 구간별 테마 순환(6가지): Lv.1 끝 snowglacier → Lv.2 volcano → Lv.3 jungle → maple → graveyard → pinkpeaks ... */
   function tierThemeName(tier) {
     tier = Math.max(1, Math.floor(tier || 1));
     return THEME_CYCLE[(4 + (tier - 1)) % THEME_CYCLE.length];
   }
-  /* x 위치의 배경 테마 블렌드 { a, b, t } — v16 구간은 기존 20/40/60/80% 경계, 이후는 난이도 경계(±700px)에서 크로스페이드 */
-  function themeAtX(x, startX, mult) {
+  /* v25: 초반부 5바이옴 중 마지막 경계(80%)가 Lv.2 경계와 ZONE_MIN_GAP_PX 안으로 붙으면 뒤 경계 생략(2인 1.25배 60px 조각 방지) */
+  function prefixZoneMaxIdx(B2) {
+    var n = PREFIX_THEME_SEQ.length, unit = CFG.PREFIX_WIDTH / n;
+    return (unit * (n - 1) > B2 - CFG.ZONE_MIN_GAP_PX) ? n - 2 : n - 1;
+  }
+  /* v25: x 위치의 바이옴 이름 — 색 보간 없이 경계 X 기준으로 왼쪽=이전 바이옴, 오른쪽=새 바이옴 (크리스프 존)
+   *  초반부는 20/40/60/80% 경계(5040·10080·15120·20160px), 이후는 난이도 경계(1,000·3,000·5,000·7,000·9,000점…). */
+  function zoneThemeNameAtX(x, startX, mult) {
     var sx = (startX == null) ? CFG.START_X : startX;
     var m = (typeof mult === 'number' && mult > 0 && isFinite(mult)) ? mult : 1;
-    var B2 = xForScore(tierStartScore(2), sx, m);   // 1000점 경계 x (v19: 2인 1.25배면 20,220px)
-    var half = CFG.TIER_BLEND_X;
-    if (x < B2 - half) return prefixThemeAtX(x);
-    var stepPx = CFG.TIER_STEP_SCORE * CFG.SCORE_PX / m;   // 1인 50,000px · 2인 40,000px
-    var k = 2 + Math.floor(Math.max(0, (x - (B2 - half)) / stepPx));
-    var Bk = B2 + (k - 2) * stepPx;
-    var prevThe = tierThemeName(k - 1), cur = tierThemeName(k);
-    if (x < Bk + half) {
-      var t = clampN((x - (Bk - half)) / (2 * half), 0, 1);
-      t = t * t * (3 - 2 * t);
-      return { a: prevThe, b: cur, t: t };
+    var B2 = xForScore(tierStartScore(2), sx, m);
+    if (x < B2) {
+      var unit = CFG.PREFIX_WIDTH / PREFIX_THEME_SEQ.length;
+      var idx = Math.floor(Math.max(0, x) / unit);
+      var maxIdx = prefixZoneMaxIdx(B2);
+      if (idx > maxIdx) idx = maxIdx;
+      if (idx < 0) idx = 0;
+      return PREFIX_THEME_SEQ[idx];
     }
-    return { a: cur, b: cur, t: 0 };
+    var stepPx = CFG.TIER_STEP_SCORE * CFG.SCORE_PX / m;
+    var k = 2 + Math.floor((x - B2) / stepPx);
+    return tierThemeName(k);
+  }
+  /* v25: [fromX, toX] 안에 있는 바이옴 경계 목록 [{ x, left, right }] — 배경/기둥을 경계에서 선명하게 나누는 데 쓴다 */
+  function themeBoundaries(fromX, toX, startX, mult) {
+    var sx = (startX == null) ? CFG.START_X : startX;
+    var m = (typeof mult === 'number' && mult > 0 && isFinite(mult)) ? mult : 1;
+    var B2 = xForScore(tierStartScore(2), sx, m);
+    var out = [], n = PREFIX_THEME_SEQ.length, unit = CFG.PREFIX_WIDTH / n;
+    var maxIdx = prefixZoneMaxIdx(B2);
+    for (var i = 1; i <= maxIdx; i++) {
+      var bx = unit * i;
+      if (bx > B2 - CFG.ZONE_MIN_GAP_PX) continue;
+      if (bx >= fromX && bx <= toX) out.push({ x: bx, left: PREFIX_THEME_SEQ[i - 1], right: PREFIX_THEME_SEQ[i] });
+    }
+    if (toX >= B2) {
+      var stepPx = CFG.TIER_STEP_SCORE * CFG.SCORE_PX / m;
+      var lo = Math.max(fromX, B2);
+      var k = 2 + Math.max(0, Math.floor((lo - B2) / stepPx));
+      for (var guard = 0; guard < 64; guard++) {
+        var Bk = B2 + (k - 2) * stepPx;
+        if (Bk > toX) break;
+        if (Bk >= fromX) out.push({ x: Bk, left: zoneThemeNameAtX(Bk - 0.01, sx, m), right: tierThemeName(k) });
+        k++;
+      }
+    }
+    out.sort(function (a, b) { return a.x - b.x; });
+    return out;
+  }
+  /* v25: 기존 호환 { a, b, t } — 크리스프 존에서는 한 위치가 언제나 단일 바이옴(a === b, t === 0)이다 */
+  function themeAtX(x, startX, mult) {
+    var nm = zoneThemeNameAtX(x, startX, mult);
+    return { a: nm, b: nm, t: 0 };
   }
 
   /* 난이도 단계별 생성 파라미터 — 단계가 오를수록 좁아지고·멀어지고·높낮이가 커지고·기믹이 늘어난다 */
@@ -4295,7 +4326,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v24',
+    VERSION: 'v25',
     scoreMultForMode: scoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,
@@ -4305,6 +4336,8 @@
     scoreForX: scoreForX,
     scoreFor: scoreFor,
     themeAtX: themeAtX,
+    zoneThemeNameAtX: zoneThemeNameAtX,
+    themeBoundaries: themeBoundaries,
     tierThemeName: tierThemeName,
     tierParams: tierParams,
     mulberry32: mulberry32,

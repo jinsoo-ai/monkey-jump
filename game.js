@@ -1,5 +1,11 @@
 /* =========================================================================
- *  🐒 몽키 점프 v24 — 게임 클라이언트 (물 사망 해제·수영 탈출 + 공중 추락 판정 수정 + 불꼬리·낙석 완화)
+ *  🐒 몽키 점프 v25 — 게임 클라이언트 (바이옴 전환 연출 개선: 긴 크로스페이드 제거 · 경계 X 크리스프 존 와이프)
+ *  v25:
+ *   - 바이옴 전환: 20% 길이의 반투명 크로스페이드를 없애고, 세계 X 경계선에서 왼쪽=이전 바이옴·오른쪽=새 바이옴으로
+ *     선명하게 나뉘는 세로 경계 와이프로 바꿨다(두 하늘/나무/장식이 섞여 탁해지지 않음).
+ *   - 나무·장식·하늘·파티클(낙엽·하트·눈·불티)은 각 바이옴 쪽으로 클리핑되어 이전 바이옴 낙엽이 새 바이옴 하늘에 남지 않는다.
+ *   - 기둥·잔디 캡·기둥 재질은 기둥의 세계 X 위치를 따라 경계 왼쪽/오른쪽이 즉시 이전/새 스타일로 바뀐다(경계에 걸친 기둥은 분할).
+ *   - 초반부(400·600점대)와 무한 구간(1,000·3,000·5,000·7,000·9,000점… 경계)에 동일 적용.
  *  v24:
  *   - 물 웅덩이: 사망 대신 수영(부력·항력) — 물보라·물결 고리·기포·잔잔한 자세, 물속에서도 점프로 탈출
  *   - 공중 추락 사망선: 카메라 뷰포트 하단 + FALL_MARGIN 바깥까지 두 마리 모두 떨어져야 사망(updateFallLine)
@@ -437,7 +443,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261222v24');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261222v25');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -518,7 +524,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261222v24', 'assets/monkey_p2.png?v=20261222v24'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261222v25', 'assets/monkey_p2.png?v=20261222v25'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -526,7 +532,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261222v24', 'assets/skin_' + sid + '_p2.png?v=20261222v24'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261222v25', 'assets/skin_' + sid + '_p2.png?v=20261222v25'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1450,18 +1456,18 @@
     if (!world) return 0;
     return clamp(cameraFocusX() / CFG.PREFIX_WIDTH, 0, 1);
   }
-  var _themeCache = { key: '', th: null };
-  /* v17: X 위치 기반 테마 — v16 구간은 기존 20/40/60/80% 크로스페이드, 이후 무한 구간은 난이도 경계(±700px)에서 6가지 테마가 순환 크로스페이드 */
-  function curTheme() {
-    var x = world ? cameraFocusX() : 0;
+  /* v25: 세계 X 위치의 바이옴 테마(크리스프 존) — 색 보간 없이 경계 왼쪽/오른쪽이 서로 다른 테마 오브젝트를 쓴다 */
+  function themeForWorldX(x) {
     var startX = world && world.startX != null ? world.startX : CFG.START_X;
-    var tb = MJ.themeAtX(x, startX, world && world.scoreMult);
-    var key = Math.round(x / 8) + '|' + tb.a + '|' + tb.b + '|' + Math.round(tb.t * 200);
-    if (_themeCache.key === key && _themeCache.th) return _themeCache.th;
-    var A = THEMES[tb.a] || THEMES.autumn, B = THEMES[tb.b] || A;
-    var th = tb.t <= 0 ? A : (tb.t >= 1 ? B : blendTheme(A, B, tb.t));
-    _themeCache.key = key; _themeCache.th = th;
-    return th;
+    var nm = MJ.zoneThemeNameAtX(x, startX, world && world.scoreMult);
+    return THEMES[nm] || THEMES.jungle;
+  }
+  function themeNameForWorldX(x) {
+    var startX = world && world.startX != null ? world.startX : CFG.START_X;
+    return MJ.zoneThemeNameAtX(x, startX, world && world.scoreMult);
+  }
+  function curTheme() {
+    return themeForWorldX(world ? cameraFocusX() : 0);
   }
 
   /* 단풍잎 모양 (매끄러운 베지어 잎 + 잎맥) */
@@ -1735,9 +1741,64 @@
     else if (th.deco === 'volcano') drawVolcanoDeco(g, c, t, a);
   }
 
+  /* v25: 바이옴 경계 와이프 — 화면에 들어온 경계 X를 기준으로 왼쪽 슬래브=이전 바이옴 · 오른쪽 슬래브=새 바이옴.
+   *  두 바이옴은 서로 반투명 합성되지 않고 각자 자기 영역에만 그려진다(하늘·나무·장식·파티클 모두 경계에서 클리핑).
+   *  경계가 화면 밖이면 기존처럼 한 바이옴만 그린다. */
   function drawBackdrop(c, t) {
     var g = ctx;
-    var th = curTheme();
+    var startX = world && world.startX != null ? world.startX : CFG.START_X;
+    var mult = world && world.scoreMult;
+    var xL = c.x - 80, xR = c.x + view.w + 80;
+    var bounds = MJ.themeBoundaries(xL, xR, startX, mult);
+    if (!bounds.length) {
+      drawBackdropTheme(c, t, curTheme());
+      return;
+    }
+    var edges = [xL];
+    for (var i = 0; i < bounds.length; i++) edges.push(bounds[i].x);
+    edges.push(xR);
+    for (var si = 0; si < edges.length - 1; si++) {
+      var w0 = edges[si], w1 = edges[si + 1];
+      if (w1 <= w0) continue;
+      var th = themeForWorldX((w0 + w1) * 0.5);
+      var px0 = si === 0 ? 0 : Math.max(0, Math.round(((w0 - c.x) * view.scale + view.offX) * view.dpr));
+      var px1 = si === edges.length - 2 ? canvas.width : Math.min(canvas.width, Math.round(((w1 - c.x) * view.scale + view.offX) * view.dpr));
+      if (px1 <= px0) continue;
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.beginPath();
+      g.rect(px0, 0, px1 - px0, canvas.height);
+      g.clip();
+      drawBackdropTheme(c, t, th);
+      g.restore();
+    }
+    /* 경계선 — 얇고 깨끗한 빛 띠(색 혼합 없음)로 두 바이옴의 세로 경계를 표시한다 */
+    g.save();
+    g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    var seamTop = view.offY, seamH = view.h * view.scale;
+    for (var bi = 0; bi < bounds.length; bi++) {
+      var gx = (bounds[bi].x - c.x) * view.scale + view.offX;
+      if (gx < -48 || gx > view.cssW + 48) continue;
+      var hw = 30;
+      var sg = g.createLinearGradient(gx - hw, 0, gx + hw, 0);
+      sg.addColorStop(0, 'rgba(255,255,255,0)');
+      sg.addColorStop(0.40, 'rgba(255,255,255,0)');
+      sg.addColorStop(0.47, 'rgba(255,255,255,0.10)');
+      sg.addColorStop(0.492, 'rgba(255,255,255,0.40)');
+      sg.addColorStop(0.5, 'rgba(255,255,255,0.78)');
+      sg.addColorStop(0.508, 'rgba(255,255,255,0.40)');
+      sg.addColorStop(0.53, 'rgba(255,255,255,0.10)');
+      sg.addColorStop(0.60, 'rgba(255,255,255,0)');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = sg;
+      g.fillRect(gx - hw, seamTop, hw * 2, seamH);
+    }
+    g.restore();
+  }
+
+  function drawBackdropTheme(c, t, th) {
+    var g = ctx;
+    g.globalAlpha = 1;
     setWorldTransform(c.x, c.y);
     var top = c.y, H = view.h, W = view.w;
 
@@ -1762,7 +1823,7 @@
 
     // 2) 햇살 / 석양 광원
     setParallaxX(0.03, c);
-    var sx = W * th.sunX, sy = top + H * th.sunY;
+    var sx = c.x * 0.03 + W * th.sunX, sy = top + H * th.sunY;   // v25: 월드 X를 따라가도 해·달이 화면 밖으로 밀려나지 않게 패럴랙스 기준 추가
     var glow = g.createRadialGradient(sx, sy, 6, sx, sy, W * th.sunR);
     for (var gi = 0; gi < th.glow.length; gi++) glow.addColorStop(th.glow[gi][0], th.glow[gi][1]);
     g.fillStyle = glow; g.beginPath(); g.arc(sx, sy, W * th.sunR, 0, 6.283); g.fill();
@@ -1792,10 +1853,13 @@
       drawTreeLayer(g, c, ly2.par, ly2.every, ly2.baseFrac, ly2.tallFrac, ly2.trunkW, ly2.trunkCol, ly2.trunkHi, ly2.canopyR, ly2.cols, ly2.seed, ly2.alpha, ly2.bare);
     }
 
-    // 7) 아래쪽 숲 안개 — 테마 색으로 마무리
+    // 7) 아래쪽 숲 안개 — 테마 색으로 마무리 (v25: 나무 레이어 패럴랙스 변환이 남은 상태에서 월드 변환으로 그리도록 수정)
+    g.save();
+    setWorldTransform(c.x, c.y);
     var fog = g.createLinearGradient(0, top + H * 0.72, 0, top + H);
     for (var fi2 = 0; fi2 < th.fog.length; fi2++) fog.addColorStop(th.fog[fi2][0], th.fog[fi2][1]);
     g.fillStyle = fog; g.fillRect(c.x - 10, top + H * 0.7, W + 20, H * 0.32);
+    g.restore();
 
     // 8) 위쪽을 감싸는 나뭇잎 캐노피 프레임
     setParallaxX(0.55, c);
@@ -1895,9 +1959,9 @@
     g.closePath();
   }
 
-  function drawGrassCap(g, p, t) {
+  function drawGrassCap(g, p, t, th) {
     var x = p.x, y = p.y, w = p.w, h = 17;
-    var gc = curTheme().grass;
+    var gc = (th || curTheme()).grass;   // v25: 기둥의 세계 X 위치에 맞는 바이옴 잔디 색
     // 캡 아래 부드러운 그림자
     g.fillStyle = gc.shadow;
     roundRectPath(g, x + 2, y + 11, w - 4, 12, 6); g.fill();
@@ -1944,9 +2008,9 @@
     }
   }
 
-  function drawDirtBody(g, p, depth) {
+  function drawDirtBody(g, p, depth, th) {
     var x = p.x, y = p.y + 12, w = p.w, h = depth;
-    var pk = curTheme().pillarKind || 'dirt';   // v23: 바이옴별 기둥 재질(흙·석조·사탕줄무늬·얼음·현무암)
+    var pk = (th || curTheme()).pillarKind || 'dirt';   // v23: 바이옴별 기둥 재질(흙·석조·사탕줄무늬·얼음·현무암) — v25: 기둥별 바이옴
     var gr = g.createLinearGradient(0, y, 0, y + Math.min(h, 800));
     if (pk === 'stone') { gr.addColorStop(0, '#a9a7bd'); gr.addColorStop(0.3, '#8a889f'); gr.addColorStop(0.65, '#6a687e'); gr.addColorStop(1, '#494760'); }
     else if (pk === 'candy') { gr.addColorStop(0, '#ffc8e6'); gr.addColorStop(0.3, '#ff9ad0'); gr.addColorStop(0.65, '#f074b4'); gr.addColorStop(1, '#c95494'); }
@@ -2235,7 +2299,23 @@
     g.restore();
   }
 
-  function drawPlatform(p, t) {
+  /* v25: 기둥 하나를 지정한 바이옴/클립 범위로 그린다(경계에 걸친 기둥은 왼쪽=이전, 오른쪽=새 바이옴 분할 렌더) */
+  function drawPillarStyled(g, p, t, depth, style, th) {
+    drawDirtBody(g, p, depth, th);
+    drawGrassCap(g, p, t, th);
+    if (style === 'ground' && ((th.pillarKind || 'dirt') === 'dirt')) {
+      drawVines(g, p, t);
+    } else if (style === 'pillar') {
+      for (var pk = 0; pk < 3; pk++) {
+        var px2 = p.x + 16 + hash(p.id * 7.1 + pk * 3.3) * Math.max(4, p.w - 40);
+        var py2 = p.y + 48 + pk * 80 + hash(p.id * 2.9 + pk) * 16;
+        g.fillStyle = '#4f8c3f'; g.beginPath(); g.ellipse(px2, py2, 9, 4.5, 0, 0, 6.283); g.fill();
+        g.fillStyle = 'rgba(160,220,110,0.55)'; g.beginPath(); g.ellipse(px2 - 2, py2 - 1.2, 4.5, 2, 0, 0, 6.283); g.fill();
+      }
+    }
+  }
+
+  function drawPlatform(p, t, splitB) {
     var g = ctx;
     if (p.type === 'crumble') { drawCrumble(g, p, t); return; }
     if (p.type === 'mushroom') { drawMushroom(g, p, t); return; }
@@ -2244,18 +2324,20 @@
       var depth = style === 'pillar'
         ? Math.max(760, p.h + 620)
         : Math.max(p.h, 420 + Math.max(0, view.h - 700));
-      drawDirtBody(g, p, depth);
-      drawGrassCap(g, p, t);
-      if (style === 'ground' && ((curTheme().pillarKind || 'dirt') === 'dirt')) {
-        drawVines(g, p, t);
-      } else if (style === 'pillar') {
-        for (var pk = 0; pk < 3; pk++) {
-          var px2 = p.x + 16 + hash(p.id * 7.1 + pk * 3.3) * Math.max(4, p.w - 40);
-          var py2 = p.y + 48 + pk * 80 + hash(p.id * 2.9 + pk) * 16;
-          g.fillStyle = '#4f8c3f'; g.beginPath(); g.ellipse(px2, py2, 9, 4.5, 0, 0, 6.283); g.fill();
-          g.fillStyle = 'rgba(160,220,110,0.55)'; g.beginPath(); g.ellipse(px2 - 2, py2 - 1.2, 4.5, 2, 0, 0, 6.283); g.fill();
-        }
+      if (splitB) {
+        // v25: 경계에 걸친 기둥 — 왼쪽 절반은 이전 바이옴, 오른쪽 절반은 새 바이옴 스타일로 선명하게 나눈다
+        var thL = THEMES[splitB.left] || themeForWorldX(p.x), thR = THEMES[splitB.right] || themeForWorldX(p.x + p.w);
+        var y0 = p.y - 600, yh = depth + 1200;
+        // 오른쪽을 먼저 1.5px 겹쳐 그린 뒤 왼쪽을 위에 그린다 — 두 클립 가장자리가 정확히 겹쳐 생기는 1px 빛 틈 제거
+        g.save(); g.beginPath(); g.rect(splitB.x - 1.5, y0, p.x + p.w + 40 - (splitB.x - 1.5), yh); g.clip();
+        drawPillarStyled(g, p, t, depth, style, thR);
+        g.restore();
+        g.save(); g.beginPath(); g.rect(p.x - 40, y0, splitB.x - (p.x - 40), yh); g.clip();
+        drawPillarStyled(g, p, t, depth, style, thL);
+        g.restore();
+        return;
       }
+      drawPillarStyled(g, p, t, depth, style, themeForWorldX(p.x + p.w * 0.5));
     } else if (style === 'plank') {
       drawPlank(g, p);
     } else if (style === 'blue') {
@@ -3117,6 +3199,8 @@
     setWorldTransform(c.x, c.y);
     var lvS = curLevel();
     var p, k;
+    // v25: 화면 근처 바이옴 경계 — 경계에 걸친 기둥을 좌우 바이옴 스타일로 분할 렌더하는 데 쓴다
+    var zbS = MJ.themeBoundaries(c.x - 60, c.x + view.w + 60, world && world.startX != null ? world.startX : CFG.START_X, world && world.scoreMult);
     // v23: 용암/물 웅덩이는 발판 몸통 뒤에 깔린다
     if (lvS.pools && lvS.pools.length) {
       for (k = 0; k < lvS.pools.length; k++) {
@@ -3128,7 +3212,11 @@
     for (k = 0; k < lvS.platforms.length; k++) {
       p = lvS.platforms[k];
       if (p.x + p.w < c.x - 140 || p.x > c.x + view.w + 140) continue;
-      drawPlatform(p, t);
+      var splP = null;
+      for (var zbi = 0; zbi < zbS.length; zbi++) {
+        if (zbS[zbi].x > p.x + 2 && zbS[zbi].x < p.x + p.w - 2) { splP = zbS[zbi]; break; }
+      }
+      drawPlatform(p, t, splP);
     }
     // v23: 불덩이 간헐천 · 낙석은 발판 앞·원숭이 뒤에 그린다
     drawGeysers(lvS, t, c);
@@ -5331,6 +5419,10 @@
     get themeBlend() { return MJ.themeAtX(world ? cameraFocusX() : 0, world && world.startX != null ? world.startX : CFG.START_X, world && world.scoreMult); },
     get bestScore() { return State.bestScore; },
     get themeInfo() { var t = curTheme(); return { sky0: t.sky[0][1], skyMid: t.sky[2][1], stars: t.stars, fireflies: t.fireflies, grassTop: t.grass.top }; },
+    // v25: 크리스프 바이옴 검수용 — 현재 카메라 초점/임의 세계 X의 바이옴 이름과 화면 안 경계 목록
+    get themeName() { return themeNameForWorldX(world ? cameraFocusX() : 0); },
+    themeNameAt: function (x) { return themeNameForWorldX(x); },
+    get zoneBoundaries() { var sx = world && world.startX != null ? world.startX : CFG.START_X; var m = world && world.scoreMult; var c = world ? cam : lobbyCam; return MJ.themeBoundaries(c.x - 80, c.x + view.w + 80, sx, m); },
     get spriteSize() { return (SPRITES && SPRITES[0] && SPRITES[0].idle) ? { w: SPRITES[0].idle.width, h: SPRITES[0].idle.height } : null; },
     get spriteRes() { return CHIP_RES; },
     get chipScale() { return CHIP_SCALE; },
