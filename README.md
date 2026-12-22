@@ -44,6 +44,8 @@
   - 검증(QuickJS `test_conveyor_v30.js` 6/6): +1 롤러 1초 차례 P1 +96.0px · **차례 아닌 P2 +96.0px** · turnOwner=1일 때도 둘 다 +96.0px · -1 롤러 둘 다 -96.0px · P1 반대 입력 -54.0px(입력 없는 P2 +96.0px) · P2 반대 입력 -54.0px · host 모드 kinematic P2 0.0px. 기존 v28 회귀 스위트 v30판 **156/156**.
 - **보존**: 물리·기믹·맵은 위 2건(웅덩이 경계 좌표, 컨베이어 규칙) 외 변경 없음. `engine.js` `VERSION: 'v30'`, `?v=20261222v30`.
 - **검증 요약**: 로컬 Playwright **55/55** · QuickJS v30 스위트 **156/156** + 컨베이어 6/6 · 콘솔/페이지 에러 0 · `submit_monkey_score` RPC 0건 · `/assets/` 4xx/5xx 0. 스크린샷 `downloads/mj_v30_lobby_fur.png` · `mj_v30_lobby_fur_mobile.png` · `mj_v30_ingame_fur.png` (+`mj_v30_ingame_fur_variants.png`) · `mj_v30_pools_fixed.png` · `mj_v30_transition_smooth.png` · 시트 `mj_v30_fur_mask_check.png` · `mj_v30_fur_skins_10.png` · `mj_v30_fur_palette_demo.png`.
+- **온라인 동기화 실측**: 로컬 2페이지 → Supabase Realtime 룸(수동 코드)으로 호스트(마법사 `auto`)·게스트(개구리 우비 `mint`) 접속 → 양쪽 `world.monkeys` 모두 `furs ['auto','mint']` · `skins ['wizard','frog']` 일치, 호스트 화면에 게스트 민트 털·게스트 화면에 호스트 라벤더 털 표시, 에러 0.
+- **라이브(GitHub Pages) 스모크 17/17**: `?v=20261222v30` HTTP 200 · 엔진 v30 · FUR_COLORS 11·defaultFur 10 · 스킨 20장 + 마스크 20장 네트워크 200 · PC/모바일 팔레트 11버튼·넘침/잘림/스크롤 0 · 딸기 핑크 선택 저장·새로고침 유지 · 인게임 마법사 라벤더(P1)+산타 크림(P2) · 콘솔/페이지 에러 0 · `submit_monkey_score` RPC 0건 (`mj_v30_live_lobby.png` · `mj_v30_live_mobile.png` · `mj_v30_live_ingame.png`).
 
 ## 게임 규칙 (v29)
 
