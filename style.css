@@ -525,11 +525,20 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 .modal-sub { margin: 0 0 10px; font-size: 11.5px; color: #b6e0c6; }
 .modal-sub span { color: #ffe08a; font-weight: 800; }
 
-/* 스킨 선택 그리드 */
-.skin-grid { display: flex; flex-direction: column; gap: 7px; }
+/* 스킨 선택 그리드 — v29: 10종 2줄 그리드(PC·모바일 5열 × 2줄, 잘림·넘침 0) */
+.skin-grid {
+  display: grid;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 24px) / 5);
+  gap: 6px;
+  overflow: hidden;
+  padding: 2px 1px 4px;
+}
 .skin-item {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 7px 9px; border-radius: 16px; text-align: left;
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px;
+  width: 100%; min-width: 0; padding: 5px 4px 6px; border-radius: 13px;
+  text-align: center;
   background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.10);
   color: #fff; transition: transform .06s, border-color .12s, background .12s;
 }
@@ -540,23 +549,23 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 .skin-item.shake { animation: skinShake .32s ease-in-out; }
 @keyframes skinShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 .skin-thumb {
-  position: relative; flex: none; width: 88px; height: 66px;
-  border-radius: 12px; background: radial-gradient(circle at 50% 35%, rgba(126, 220, 168, 0.24), rgba(10, 28, 18, 0.55));
+  position: relative; flex: none; width: 100%; height: 48px; overflow: hidden;
+  border-radius: 10px; background: radial-gradient(circle at 50% 35%, rgba(126, 220, 168, 0.24), rgba(10, 28, 18, 0.55));
   border: 1px solid rgba(255,255,255,0.08);
 }
-.skin-thumb img { position: absolute; bottom: 1px; height: 62px; width: 62px; object-fit: contain; }
-.skin-thumb .sp1 { left: 2px; }
-.skin-thumb .sp2 { right: 2px; height: 52px; width: 52px; bottom: 0; opacity: 0.96; }
-.skin-info { flex: 1 1 auto; min-width: 0; }
-.skin-info b { display: block; font-size: 14.5px; font-weight: 900; color: #fff7dc; }
-.skin-info small { display: block; font-size: 10.5px; color: #a9d6bb; line-height: 1.3; margin-top: 1px; }
-.skin-progress { height: 5px; border-radius: 99px; background: rgba(255,255,255,0.12); margin-top: 5px; overflow: hidden; }
+.skin-thumb img { position: absolute; bottom: 1px; height: 45px; width: 45px; object-fit: contain; }
+.skin-thumb .sp1 { left: 0; }
+.skin-thumb .sp2 { right: 0; height: 38px; width: 38px; bottom: 1px; opacity: 0.96; }
+.skin-info { flex: 0 0 auto; min-width: 0; }
+.skin-info b { display: block; font-size: 10px; font-weight: 900; color: #fff7dc; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skin-info small { display: none; }
+.skin-progress { height: 4px; border-radius: 99px; background: rgba(255,255,255,0.12); margin-top: 2px; overflow: hidden; }
 .skin-progress i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffd84d, #ff9d2e); }
-.skin-state { flex: none; text-align: right; font-size: 11.5px; font-weight: 900; white-space: nowrap; }
+.skin-state { flex: 0 0 auto; text-align: center; font-size: 9.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
 .skin-state.on { color: #ffe15a; }
 .skin-state.off { color: #ffb38a; }
-.skin-state small { display: block; font-size: 10px; font-weight: 700; color: #a9d6bb; margin-top: 2px; }
-.skin-lock { font-size: 15px; display: block; line-height: 1; margin-bottom: 2px; }
+.skin-state small { display: none; }
+.skin-lock { font-size: 10px; display: inline; line-height: 1; margin: 0 1px 0 0; }
 
 /* 시즌 랭킹 */
 .rank-season {
@@ -612,9 +621,16 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .lobby-card.v18 .join-box { flex: 0 0 132px; }
   .lobby-card.v18 .join-box input { font-size: 12px; letter-spacing: 1px; padding: 0 4px; }
   .lobby-card.v18 .join-box .btn { padding: 0 7px; font-size: 11.5px; }
-  .skin-thumb { width: 78px; height: 60px; }
-  .skin-thumb img { height: 56px; width: 56px; }
-  .skin-thumb .sp2 { height: 46px; width: 46px; }
+  /* v29: 좁은 모바일에서도 10종이 5열 × 2줄로 스크롤·잘림 없이 모두 보인다 */
+  .skin-grid { grid-auto-columns: calc((100% - 16px) / 5); gap: 5px 4px; }
+  .skin-item { padding: 4px 2px 5px; gap: 2px; border-radius: 11px; }
+  .skin-thumb { height: 42px; border-radius: 8px; }
+  .skin-thumb img { height: 38px; width: 38px; }
+  .skin-thumb .sp2 { height: 32px; width: 32px; }
+  .sk-emo { display: none; }
+  .skin-info b { font-size: 9.5px; }
+  .skin-state { font-size: 8.5px; }
+  .skin-lock { font-size: 8.5px; margin-right: 0; }
 }
 @media (max-height: 700px) {
   .lb-preview-wrap { height: 140px; }

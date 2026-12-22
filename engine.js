@@ -5225,11 +5225,17 @@
    *   - 기본 스킨 '탐험가'는 0점부터 사용 가능, 나머지는 최고 거리 점수(score)로 해금한다.
    *   - 시즌은 KST(UTC+9) 기준 한 달 단위 'YYYY-MM'. 매월 1일 00:00 KST에 자동으로 새 시즌이 시작된다.
    * ------------------------------------------------------------------- */
+  /* v29: 신규 스킨 5종 추가 — 총 10종(해금 점수 오름차순 유지) */
   var SKINS = [
     { id: 'explorer', name: '탐험가', emoji: '🧭', unlock: 0, tagline: '고글과 스카프를 멘 정글 탐험가', desc: 'P1 황금 카라멜 + 빨간 스카프 · P2 코코아 + 파란 스카프' },
     { id: 'pirate', name: '해적 캡틴', emoji: '🏴‍☠️', unlock: 500, tagline: '해적 모자와 안대를 쓴 카리브해의 원숭이 선장', desc: '500점 달성 시 해금' },
+    { id: 'frog', name: '개구리 우비', emoji: '🐸', unlock: 800, tagline: '초록 개구리 우비와 눈망울 후드를 쓴 빗속의 원숭이', desc: '800점 달성 시 해금 · P1 연두 우비 / P2 하늘 우비' },
+    { id: 'chef', name: '요리사', emoji: '👨‍🍳', unlock: 1200, tagline: '하얀 셰프 모자와 앞치마를 두른 주방 원숭이', desc: '1,200점 달성 시 해금 · P1 빨간 넥타이 / P2 하늘 넥타이' },
     { id: 'ninja', name: '닌자', emoji: '🥷', unlock: 1500, tagline: '머리띠와 복면을 쓴 그림자 원숭이', desc: '1,500점 달성 시 해금' },
+    { id: 'wizard', name: '마법사', emoji: '🧙', unlock: 2200, tagline: '별빛 마법 모자와 망토를 두른 원숭이 마법사', desc: '2,200점 달성 시 해금 · P1 보라 별빛 / P2 파랑 별빛' },
     { id: 'astro', name: '우주비행사', emoji: '🚀', unlock: 3000, tagline: '투명 우주 헬멧과 별빛 슈트를 입은 우주 원숭이', desc: '3,000점 달성 시 해금' },
+    { id: 'knight', name: '기사', emoji: '🛡️', unlock: 3800, tagline: '은빛 투구와 망토를 걸친 충성스러운 원숭이 기사', desc: '3,800점 달성 시 해금 · P1 붉은 깃털 / P2 푸른 깃털' },
+    { id: 'santa', name: '산타', emoji: '🎅', unlock: 4500, tagline: '산타 모자와 목도리를 한 겨울 원숭이', desc: '4,500점 달성 시 해금 · P1 빨간 산타 / P2 파란 산타' },
     { id: 'royal', name: '황금 왕관', emoji: '👑', unlock: 5000, tagline: '황금 왕관과 망토를 두른 정글의 왕', desc: '5,000점 달성 시 해금' }
   ];
   function skinById(id) {
@@ -5375,7 +5381,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v28',
+    VERSION: 'v29',
     scoreMultForMode: scoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,

@@ -49,7 +49,7 @@
  *     호스트가 새 seed 로 리셋하고 양쪽이 동시에 같은 맵·하트 3·점수 0으로 재시작.
  *   - 2인 협동 1.25× 점수(HUD “2인 1.25×” 배지) · 게스트 체크포인트/발판 동기화 수정(공중 부양 버그) · 상태 ep 검사.
  *  v18 (오리지널 스킨 · 새 로비 · 월간 시즌 랭킹):
- *   - 오리지널 카툰 원숭이 스킨 5종(탐험가·해적 캡틴·닌자·우주비행사·황금 왕관) × P1/P2 256×256 스프라이트,
+ *   - 오리지널 카툰 원숭이 스킨 10종(탐험가·해적 캡틴·개구리 우비·요리사·닌자·마법사·우주비행사·기사·산타·황금 왕관) × P1/P2 256×256 스프라이트,
  *     최고 거리 점수(mj_best_score_v17) 기준 해금 · 게임 중 해금 토스트 · 온라인 2인 스킨 동기화
  *   - 로비 전면 개편: 타이틀 · 월간 시즌 배지(D-xx) · 내 최고 기록 · 스킨 라이브 프리뷰 캔버스 · 스킨 선택 모달
  *   - KST 한 달 단위 시즌 랭킹 보드(전체/1인/2인 협동 필터 · 메달 · 스킨 아이콘 · 내 기록 하이라이트 · Supabase 연동,
@@ -464,7 +464,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261222v28');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261222v29');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -546,7 +546,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261222v28', 'assets/monkey_p2.png?v=20261222v28'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261222v29', 'assets/monkey_p2.png?v=20261222v29'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -554,19 +554,19 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261222v28', 'assets/skin_' + sid + '_p2.png?v=20261222v28'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261222v29', 'assets/skin_' + sid + '_p2.png?v=20261222v29'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
   })();
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261222v28',
-    maple: 'assets/bg_maple.jpg?v=20261222v28',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261222v28',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261222v28',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261222v28',
-    volcano: 'assets/bg_volcano.jpg?v=20261222v28'
+    jungle: 'assets/bg_jungle.jpg?v=20261222v29',
+    maple: 'assets/bg_maple.jpg?v=20261222v29',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261222v29',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261222v29',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261222v29',
+    volcano: 'assets/bg_volcano.jpg?v=20261222v29'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -3928,23 +3928,30 @@
   function renderSkinGrid() {
     if (!elSkinGrid) return;
     var html = '';
-    for (var i = 0; i < MJ.SKINS.length; i++) {
-      var sk = MJ.SKINS[i];
+    /* v29: 2줄 그리드(column flow)에서 윗줄 = 1~5번째, 아랫줄 = 6~10번째가 되도록 행 우선 순서로 배치 */
+    function skinCardHtml(sk) {
       var unlocked = MJ.skinUnlocked(sk.id, State.bestScore);
       var equipped = State.skinId === sk.id;
       var prog = Math.round(MJ.skinProgress(sk.id, State.bestScore) * 100);
-      html += '<button type="button" class="skin-item' + (equipped ? ' equipped' : '') + (unlocked ? '' : ' locked') + '" data-skin="' + sk.id + '">' +
+      return '<button type="button" class="skin-item' + (equipped ? ' equipped' : '') + (unlocked ? '' : ' locked') + '" data-skin="' + sk.id + '" title="' + sk.emoji + ' ' + sk.name + ' — ' + sk.tagline + (unlocked ? '' : ' (' + fmtNum(sk.unlock) + '점 해금)') + '">' +
         '<div class="skin-thumb">' +
         '<img class="sp1" src="' + SKIN_IMG_SRC[sk.id][0] + '" alt="" draggable="false">' +
         '<img class="sp2" src="' + SKIN_IMG_SRC[sk.id][1] + '" alt="" draggable="false">' +
         '</div>' +
-        '<div class="skin-info"><b>' + sk.emoji + ' ' + sk.name + '</b><small>' + sk.tagline + '</small>' +
+        '<div class="skin-info"><b><span class="sk-emo">' + sk.emoji + '</span> ' + sk.name + '</b><small>' + sk.tagline + '</small>' +
         (unlocked ? '' : '<div class="skin-progress"><i style="width:' + prog + '%"></i></div>') +
         '</div>' +
         '<div class="skin-state ' + (equipped ? 'on' : (unlocked ? '' : 'off')) + '">' +
         (equipped ? '✓ 장착 중' : (unlocked ? '장착하기' : '<span class="skin-lock">🔒</span>' + fmtNum(sk.unlock) + '점')) +
         (unlocked ? '' : '<small>내 최고 ' + fmtNum(State.bestScore) + '점</small>') +
         '</div></button>';
+    }
+    var cols = Math.ceil(MJ.SKINS.length / 2);
+    for (var ci = 0; ci < cols; ci++) {
+      for (var ri = 0; ri < 2; ri++) {
+        var si = ri * cols + ci;
+        if (si < MJ.SKINS.length) html += skinCardHtml(MJ.SKINS[si]);
+      }
     }
     elSkinGrid.innerHTML = html;
     if (elSkinModalBest) elSkinModalBest.textContent = '내 최고 기록 ' + fmtNum(State.bestScore) + '점';
