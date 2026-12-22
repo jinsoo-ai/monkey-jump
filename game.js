@@ -1,5 +1,13 @@
 /* =========================================================================
- *  🐒 몽키 점프 v27 — 게임 클라이언트 (수면·용암 뗏목 렌더링 + 바이옴 경계 페더드 알파 와이프)
+ *  🐒 몽키 점프 v28 — 게임 클라이언트 (바이옴 경계 깔끔한 전환 · 양방향 롤러(컨베이어) 뗏목 렌더링 · 깨끗한 일반 뗏목)
+ *  v28:
+ *   - 바이옴 경계: v27의 240px 알파 크로스페이드는 두 일러스트가 넓게 겹쳐 보여 "맵이 겹쳐서 계속 바뀌는" 현상이 있었다.
+ *     v28은 각 바이옴을 자기 영역에만 딱 1번 그리되, 경계 좌우 EDGE_HALF(총 56px)에서만 부드러운 와이프로 넘어간다.
+ *     전환이 일어나는 월드 X 범위는 경계 ±TRANS_HALF(120px, 총 240px) 안으로 제한하고, 그 밖은 언제나 단일 바이옴이다.
+ *     경계가 여러 개 걸쳐도 슬래브별 클리핑으로 각 바이옴이 자기 영역에만 그려진다(오프스크린 캔버스 완전 초기화·절단).
+ *   - 롤러(컨베이어) 뗏목(plat.conveyor +1 >>> / -1 <<<): 벨트 화살표가 world.time에 맞춰 실제로 흐르고 양끝 회전 드럼이 돌아간다.
+ *   - 일반 뗏목(conveyor 0): 화살표처럼 보이던 현무암 균열 `>` 자국을 없애 깨끗한 통나무·연잎 / 내화 현무암 판으로 그린다.
+ *   - 엔진 v28: 버섯 바운스 ↔ 도깨비불 분리 · 양방향 롤러 배치 · 낙석 두 명 트리거.
  *  v27:
  *   - 수면·용암 뗏목(surfaceRaft) 렌더링: 물 위=통나무 뗏목+연잎 · 용암 위=내화 현무암 판+금박 브래킷·잔열 균열.
  *     둥둥 뜨는 연출은 시각 전용(충돌·피격 판정은 엔진 고정값).
@@ -456,7 +464,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261222v27');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261222v28');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -477,6 +485,7 @@
     mode: null,             // solo | online
     localIndex: 0,
     keyHold: false,
+    keyDir: 0,              // v28: 좌우 방향 입력(-1 왼쪽 / +1 오른쪽) — 롤러(컨베이어) 위에서 반대로 걷기 저항
     pointerHold: false,
     pressLatch: false,      // 아주 짧은 탭도 1스텝은 누른 것으로 잡아주는 래치
     pointerId: null,
@@ -537,7 +546,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261222v27', 'assets/monkey_p2.png?v=20261222v27'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261222v28', 'assets/monkey_p2.png?v=20261222v28'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -545,19 +554,19 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261222v27', 'assets/skin_' + sid + '_p2.png?v=20261222v27'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261222v28', 'assets/skin_' + sid + '_p2.png?v=20261222v28'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
   })();
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261222v27',
-    maple: 'assets/bg_maple.jpg?v=20261222v27',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261222v27',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261222v27',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261222v27',
-    volcano: 'assets/bg_volcano.jpg?v=20261222v27'
+    jungle: 'assets/bg_jungle.jpg?v=20261222v28',
+    maple: 'assets/bg_maple.jpg?v=20261222v28',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261222v28',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261222v28',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261222v28',
+    volcano: 'assets/bg_volcano.jpg?v=20261222v28'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1778,9 +1787,17 @@
     else if (th.deco === 'volcano') drawVolcanoDeco(g, c, t, a);
   }
 
-  /* v27: 바이옴 경계 부드러운 페더 전환 — 경계 월드 X 전후 ±TRANS_HALF(120px, 총 240px) 안에서만 스며든다.
-   *  v25/v26의 딱딱한 세로 직선과 흰 빛 띠는 제거됐다. 오프스크린 알파 마스크(destination-in 수평 그라데이션) 사용. */
-  var TRANS_HALF = 120;
+  /* ======================================================================
+   *  v28: 바이옴 경계 전환 — "한 바이옴은 자기 영역에만 깔끔하게 1번만, 경계에서만 단 한 번 부드럽게"
+   *   · 전환이 일어나는 월드 X 구간은 경계 ±TRANS_HALF(120px, 총 240px)뿐이다. 그 밖은 언제나 단일 바이옴.
+   *   · 실제 알파 페더는 경계 ±EDGE_HALF(28px, 총 56px)로 좁다 — v27의 240px 이중 노출(두 일러스트가 넓게
+   *     겹쳐 보이며 "맵이 겹쳐서 계속 바뀌는" 현상)을 없앴다. 와이프 가장자리는 자연스럽게 부드럽다.
+   *   · 각 바이옴은 자기 영역(슬래브)에만 클리핑해 딱 1번 그린다. 경계가 2개 이상 화면에 걸쳐도 방어된다.
+   *   · 오프스크린 캔버스는 매번 완전히 clearRect + source-over/alpha=1 리셋, ctx 교체는 try/finally로 반드시 복원.
+   *   · 경계 위에는 도착 바이옴 안개색의 아주 옅은 수직 미스트 띠(최대 0.16)를 얹어 하늘·지형의 이음매만 부드럽게 잇는다.
+   * ==================================================================== */
+  var TRANS_HALF = 120;   // 바이옴 전환이 허용되는 월드 X 범위(경계 ±120px, 총 240px)
+  var EDGE_HALF = 28;     // 실제 알파 페더 반폭(월드 px) — 좁은 소프트 와이프(총 56px)
   var _maskCv = null, _maskCtx = null;
   function themeMaskCtx() {
     try {
@@ -1793,65 +1810,96 @@
     } catch (e) { return null; }
   }
 
-  /* v25: 바이옴 경계 와이프 — 화면에 들어온 경계 X를 기준으로 왼쪽=이전 바이옴 · 오른쪽=새 바이옴.
-   *  v27: 경계 ±120px 구간을 오프스크린 알파 마스크로 부드럽게 페더드 크로스페이드한다(딱딱한 세로선 없음).
-   *  경계가 화면 밖이면 한 바이옴만 그린다. */
   function drawBackdrop(c, t) {
     var g = ctx;
     var startX = world && world.startX != null ? world.startX : CFG.START_X;
     var mult = world && world.scoreMult;
-    var xL = c.x - (TRANS_HALF + 20), xR = c.x + view.w + (TRANS_HALF + 20);
+    var xL = c.x - TRANS_HALF, xR = c.x + view.w + TRANS_HALF;
     var bounds = MJ.themeBoundaries(xL, xR, startX, mult);
-    if (!bounds.length) {
-      // 경계가 화면 근처에 없으면 화면 한가운데 기준 바이옴(일러스트·파티클)으로 그린다
+    var k = view.scale * view.dpr, offXpx = view.offX * view.dpr;
+    /* 화면에 실제로 걸치는 경계만 추린다(경계 ±EDGE_HALF 밖이면 이 화면과 무관) */
+    var vis = [];
+    for (var bi = 0; bi < bounds.length; bi++) {
+      var b = bounds[bi];
+      var bxv = (b.x - c.x) * k + offXpx;
+      if (bxv + EDGE_HALF * k < -1 || bxv - EDGE_HALF * k > canvas.width + 1) continue;
+      vis.push({ wx: b.x, bx: bxv, th: themeForWorldX(b.x + 10) });
+    }
+    if (!vis.length) {
+      // 경계가 화면에 없으면: 화면 전체가 하나의 바이옴 — 딱 1번만 그린다
       drawBackdropTheme(c, t, themeForWorldX(c.x + view.w * 0.5));
       return;
     }
-    /* v27: 부드러운 페더드 알파 와이프(딱딱한 세로선·흰 빛 띠 제거)
-     *  1) 화면 왼쪽(첫 경계 이전) 바이옴을 바탕으로 화면 전체에 그린다.
-     *  2) 경계 오른쪽 바이옴을 오프스크린 캔버스에 통째로 그린 뒤(배경·장식·파티클 포함),
-     *     경계 ±TRANS_HALF(120px → 총 240px) 구간의 스무스스텝 수평 그라데이션을 destination-in 알파 마스크로 적용.
-     *  3) 본 캔버스 위에 합성 → 왼쪽 바이옴 위에 오른쪽 바이옴이 자연스럽게 스며들고, 양쪽 색감은 그대로 산다.
-     *  파티클(낙엽·눈·하트·불티·반딧불)도 같은 마스크를 그대로 받아 경계에서 뚝 잘리지 않고 페이드된다. */
-    drawBackdropTheme(c, t, themeForWorldX(bounds[0].x - 10));
-    var k = view.scale * view.dpr;
-    var offXpx = view.offX * view.dpr;
-    for (var bi = 0; bi < bounds.length; bi++) {
-      var b = bounds[bi];
-      var th = themeForWorldX(b.x + 10);
-      var bx = (b.x - c.x) * k + offXpx;
-      if (bx + TRANS_HALF * k < -2 || bx - TRANS_HALF * k > canvas.width + 2) continue;
+    /* 1) 화면 왼쪽 바이옴 — 자기 영역(화면 왼쪽 ~ 첫 경계 + EDGE_HALF)에만 그린다 */
+    var b0 = vis[0];
+    var leftW = Math.max(0, Math.min(canvas.width, b0.bx + EDGE_HALF * k));
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.beginPath(); g.rect(0, 0, leftW, canvas.height); g.clip();
+    drawBackdropTheme(c, t, themeForWorldX(b0.wx - 10));
+    g.restore();
+    /* 2) 경계마다 오른쪽(새) 바이옴을 오프스크린에 통째로 그린 뒤 경계 ±EDGE_HALF만 알파 마스크로 합성 */
+    for (var vi = 0; vi < vis.length; vi++) {
+      var v = vis[vi];
+      var clipL = Math.max(0, v.bx - EDGE_HALF * k);
+      var clipR = vi + 1 < vis.length ? Math.min(canvas.width, vis[vi + 1].bx + EDGE_HALF * k) : canvas.width;
+      if (clipR <= clipL) continue;
       var mc = themeMaskCtx();
       if (!mc) {
         /* 비상 폴백: 오프스크린 캔버스를 만들 수 없으면 경계 오른쪽만 직접 그린다 */
-        var fpx = Math.max(0, Math.round(bx));
-        g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
-        g.beginPath(); g.rect(fpx, 0, canvas.width - fpx, canvas.height); g.clip();
-        drawBackdropTheme(c, t, th);
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.beginPath(); g.rect(Math.max(0, Math.round(v.bx)), 0, canvas.width, canvas.height); g.clip();
+        g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        drawBackdropTheme(c, t, v.th);
         g.restore();
         continue;
       }
       var mainCtx = ctx;
-      ctx = mc;
+      try {
+        ctx = mc;
+        mc.setTransform(1, 0, 0, 1, 0, 0);
+        mc.globalAlpha = 1; mc.globalCompositeOperation = 'source-over';
+        mc.clearRect(0, 0, _maskCv.width, _maskCv.height);
+        drawBackdropTheme(c, t, v.th);
+      } finally {
+        ctx = mainCtx;   // 예외가 나도 반드시 본 캔버스로 복원
+      }
       mc.setTransform(1, 0, 0, 1, 0, 0);
-      mc.globalAlpha = 1; mc.globalCompositeOperation = 'source-over';
-      mc.clearRect(0, 0, _maskCv.width, _maskCv.height);
-      drawBackdropTheme(c, t, th);
-      ctx = mainCtx;
-      mc.setTransform(1, 0, 0, 1, 0, 0);
+      mc.globalAlpha = 1;
       mc.globalCompositeOperation = 'destination-in';
-      var grad = mc.createLinearGradient(bx - TRANS_HALF * k, 0, bx + TRANS_HALF * k, 0);
-      for (var mi = 0; mi <= 10; mi++) {
-        var u = mi / 10, a = u * u * (3 - 2 * u);   // 스무스스텝 0 → 1
-        grad.addColorStop(u, 'rgba(0,0,0,' + a.toFixed(3) + ')');
+      var grad = mc.createLinearGradient(v.bx - EDGE_HALF * k, 0, v.bx + EDGE_HALF * k, 0);
+      for (var mi = 0; mi <= 8; mi++) {
+        var u = mi / 8, aa = u * u * (3 - 2 * u);
+        grad.addColorStop(u, 'rgba(0,0,0,' + aa.toFixed(3) + ')');
       }
       mc.fillStyle = grad;
       mc.fillRect(0, 0, _maskCv.width, _maskCv.height);
       mc.globalCompositeOperation = 'source-over';
+      mc.globalAlpha = 1;
       g.save();
       g.setTransform(1, 0, 0, 1, 0, 0);
-      g.globalAlpha = 1;
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      g.beginPath(); g.rect(clipL, 0, clipR - clipL, canvas.height); g.clip();
       g.drawImage(_maskCv, 0, 0);
+      g.restore();
+    }
+    /* 3) 경계 미스트 띠 — 도착 바이옴 안개색을 아주 옅게(최대 0.16) 수직으로 얹어 와이프 가장자리를 부드럽게 마무리 */
+    for (var mi2 = 0; mi2 < vis.length; mi2++) {
+      var vm = vis[mi2];
+      if (vm.bx + TRANS_HALF * k < 0 || vm.bx - TRANS_HALF * k > canvas.width) continue;
+      var fogArr = vm.th && vm.th.fog && vm.th.fog.length ? parseCol(vm.th.fog[vm.th.fog.length - 1][1]) : [255, 255, 255, 0.3];
+      var soft = Math.max(10, EDGE_HALF * k * 1.6);
+      var mg = g.createLinearGradient(vm.bx - soft, 0, vm.bx + soft, 0);
+      mg.addColorStop(0, 'rgba(' + fogArr[0] + ',' + fogArr[1] + ',' + fogArr[2] + ',0)');
+      mg.addColorStop(0.5, 'rgba(' + fogArr[0] + ',' + fogArr[1] + ',' + fogArr[2] + ',0.16)');
+      mg.addColorStop(1, 'rgba(' + fogArr[0] + ',' + fogArr[1] + ',' + fogArr[2] + ',0)');
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      g.fillStyle = mg;
+      g.fillRect(vm.bx - soft, 0, soft * 2, canvas.height);
       g.restore();
     }
   }
@@ -2335,11 +2383,14 @@
       // 윗면 하이라이트(열 차단 금박 띠)
       g.fillStyle = 'rgba(255,226,160,0.72)';
       roundRectPath(g, x + 5, y + 2.2, w - 10, 3.2, 1.6); g.fill();
-      // 식은 듯 은은한 균열 사이로 노란 잔열
-      g.strokeStyle = 'rgba(255,170,70,0.75)'; g.lineWidth = 1.6; g.lineCap = 'round';
-      for (var cv = 0; cv < 3; cv++) {
-        var cx = x + w * (0.22 + cv * 0.28) + hash(p.id * 3.1 + cv * 2.3) * 8;
-        g.beginPath(); g.moveTo(cx, y + 6); g.lineTo(cx + 5, y + 10); g.lineTo(cx - 2, y + 15); g.stroke();
+      // v28: 화살표처럼 보이던 `>` 자국(균열)은 제거 — 작은 잔열 점점이(둥근 은은한 잔불)만 남긴다
+      for (var cv = 0; cv < 4; cv++) {
+        var cx = x + w * (0.20 + cv * 0.20);
+        var gl2 = g.createRadialGradient(cx, y + 10.5, 0.5, cx, y + 10.5, 7);
+        gl2.addColorStop(0, 'rgba(255,196,96,0.85)');
+        gl2.addColorStop(1, 'rgba(255,150,50,0)');
+        g.fillStyle = gl2; g.beginPath(); g.arc(cx, y + 10.5, 7, 0, 6.283); g.fill();
+        g.fillStyle = 'rgba(255,232,170,0.9)'; g.beginPath(); g.arc(cx, y + 10.5, 1.4, 0, 6.283); g.fill();
       }
       // 양끝 강철 보강 브래킷 + 리벳
       [x + 4, x + w - 16].forEach(function (bx) {
@@ -2381,6 +2432,98 @@
       g.fillStyle = '#4fa85a'; g.beginPath(); g.ellipse(lpx, lpy, 10, 4.6, -0.12, 0, 6.283); g.fill();
       g.fillStyle = 'rgba(170,230,150,0.65)'; g.beginPath(); g.ellipse(lpx - 2.2, lpy - 1.2, 4.6, 1.9, -0.12, 0, 6.283); g.fill();
     }
+    g.restore();
+  }
+
+  /* ======================================================================
+   *  v28: 롤러(컨베이어) 뗏목 — plat.conveyor(+1 →, -1 ←)이 있는 surfaceRaft.
+   *   · 벨트 위 화살표(>>> / <<<)가 world.time × CONVEYOR_SPEED 로 실제로 흐르고,
+   *     양끝 회전 드럼(원통)이 벨트 이동에 맞춰 돌아간다 → 한눈에 롤러임이 보인다.
+   *   · 물 위=나무 프레임 + 청록 벨트 · 용암 위=강철 프레임 + 자줏빛 벨트(열 차단 금 박음).
+   *   · 충돌 윗면은 p.y 그대로 — 그림만 바뀐다(물리·판정 불변).
+   * ==================================================================== */
+  function drawConveyorRaft(g, p, t, isLava) {
+    var x = p.x, y = p.y, w = p.w;
+    var dir = p.conveyor > 0 ? 1 : -1;
+    var now = world ? world.time : t;
+    var speed = CFG.CONVEYOR_SPEED || 96;
+    var frameHi = isLava ? '#a89ab8' : '#f0c586';
+    var frameMid = isLava ? '#7a6f8c' : '#c9934f';
+    var frameLo = isLava ? '#3a3148' : '#7a4a20';
+    var beltHi = isLava ? '#5a5170' : '#6b4a2a';
+    var beltMid = isLava ? '#3c3452' : '#4a311c';
+    var beltLo = isLava ? '#241e36' : '#2c1b0d';
+    var chevCol = isLava ? 'rgba(255,214,110,0.95)' : 'rgba(255,240,190,0.95)';
+    var bodyH = 20, drumR = 11, cy = y + bodyH * 0.5;
+    g.save();
+    if (isLava) {
+      /* 용암 위 열기 글로우(판정 제외) */
+      var heat = g.createLinearGradient(0, y + 6, 0, y + 30);
+      heat.addColorStop(0, 'rgba(255,170,60,0.55)');
+      heat.addColorStop(1, 'rgba(255,110,30,0)');
+      g.fillStyle = heat;
+      roundRectPath(g, x + 4, y + 8, w - 8, 26, 10); g.fill();
+    }
+    // 1) 벨트 몸통(양끝 드럼과 이어지는 둥근 사각 실루엣) + 아래 그늘
+    g.fillStyle = 'rgba(16,8,14,0.35)';
+    roundRectPath(g, x + 4, y + bodyH - 2, w - 8, 11, 5.5); g.fill();
+    var bg = g.createLinearGradient(0, y, 0, y + bodyH);
+    bg.addColorStop(0, beltHi); bg.addColorStop(0.5, beltMid); bg.addColorStop(1, beltLo);
+    roundRectPath(g, x + 2, y, w - 4, bodyH, 9); g.fillStyle = bg; g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = frameLo; g.lineJoin = 'round'; g.stroke();
+    // 2) 흐르는 벨트 띠(드럼 사이) — 안쪽에 클립하고 화살표를 speed×time 으로 굴린다
+    var belX0 = x + 16, belX1 = x + w - 16, belW = Math.max(8, belX1 - belX0);
+    g.save();
+    roundRectPath(g, belX0, y + 3, belW, bodyH - 6, 4); g.clip();
+    var beltG = g.createLinearGradient(0, y + 3, 0, y + bodyH - 3);
+    beltG.addColorStop(0, isLava ? '#2a233c' : '#3a2614');
+    beltG.addColorStop(0.5, isLava ? '#463c62' : '#5c3c20');
+    beltG.addColorStop(1, isLava ? '#221c34' : '#2f1d0e');
+    g.fillStyle = beltG; g.fillRect(belX0, y + 3, belW, bodyH - 6);
+    // 벨트 이동 줄무늬(트레드)
+    var gap = 28;
+    var flow = (now * speed) % gap; if (flow < 0) flow += gap;
+    for (var tx = belX0 - gap + flow; tx < belX1 + gap; tx += gap) {
+      g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(tx, y + 3); g.lineTo(tx, y + bodyH - 3); g.stroke();
+    }
+    // 흐르는 화살표(>>> 또는 <<<) — 방향 dir 쪽으로 굴러간다
+    var chevGap = 30;
+    var cflow = (now * speed * dir) % chevGap; if (cflow < 0) cflow += chevGap;
+    for (var cx2 = belX0 - chevGap + cflow; cx2 < belX1 + chevGap; cx2 += chevGap) {
+      for (var k2 = 0; k2 < 2; k2++) {
+        var ox = cx2 + (dir > 0 ? k2 * 8 : -k2 * 8);
+        g.strokeStyle = chevCol; g.lineWidth = 2.8; g.lineCap = 'round'; g.lineJoin = 'round';
+        g.beginPath();
+        if (dir > 0) { g.moveTo(ox - 4, y + 5.5); g.lineTo(ox + 3, y + 10); g.lineTo(ox - 4, y + 14.5); }
+        else { g.moveTo(ox + 4, y + 5.5); g.lineTo(ox - 3, y + 10); g.lineTo(ox + 4, y + 14.5); }
+        g.stroke();
+      }
+    }
+    g.restore();
+    // 3) 양끝 회전 드럼(원통) — 벨트 이동에 맞춰 살아 돌아간다
+    var ang = (now * speed / drumR) * dir;
+    [x + 12, x + w - 12].forEach(function (dx2) {
+      var dg = g.createRadialGradient(dx2 - 3, cy - 3, 1, dx2, cy, drumR);
+      dg.addColorStop(0, isLava ? '#efe2b0' : '#ffe8b8');
+      dg.addColorStop(0.55, frameMid);
+      dg.addColorStop(1, frameLo);
+      g.fillStyle = dg; g.beginPath(); g.arc(dx2, cy, drumR, 0, 6.283); g.fill();
+      g.lineWidth = 2.2; g.strokeStyle = frameLo; g.stroke();
+      // 회전 살(스포크) — 회전 방향이 belt와 같다
+      g.save(); g.translate(dx2, cy); g.rotate(ang);
+      g.strokeStyle = 'rgba(30,16,8,0.78)'; g.lineWidth = 2.0; g.lineCap = 'round';
+      for (var s2 = 0; s2 < 3; s2++) {
+        g.rotate(Math.PI / 3);
+        g.beginPath(); g.moveTo(-drumR + 3.2, 0); g.lineTo(drumR - 3.2, 0); g.stroke();
+      }
+      g.restore();
+      g.fillStyle = frameHi; g.beginPath(); g.arc(dx2, cy, 2.4, 0, 6.283); g.fill();
+      g.fillStyle = frameLo; g.beginPath(); g.arc(dx2, cy, 1.0, 0, 6.283); g.fill();
+    });
+    // 4) 방향 표시 못(양끝 상단) + 금속 레일 하이라이트
+    g.fillStyle = 'rgba(255,236,190,0.55)';
+    roundRectPath(g, x + 6, y + 1.4, w - 12, 2.4, 1.2); g.fill();
     g.restore();
   }
 
@@ -2538,7 +2681,11 @@
     var g = ctx;
     if (p.type === 'crumble') { drawCrumble(g, p, t); return; }
     if (p.type === 'mushroom') { drawMushroom(g, p, t); return; }
-    if (p.kind === 'raft' || p.type === 'raft') { drawSurfaceRaft(g, p, t, p.style === 'raftLava'); return; }   // v27: 수면·용암 뗏목
+    if (p.kind === 'raft' || p.type === 'raft') {
+      if (p.conveyor) drawConveyorRaft(g, p, t, p.style === 'raftLava');   // v28: 양방향 롤러(컨베이어) 뗏목
+      else drawSurfaceRaft(g, p, t, p.style === 'raftLava');               // v28: 화살표 없는 깨끗한 일반 뗏목
+      return;
+    }
     var style = p.style || (p.kind === 'ground' ? 'ground' : ((p.kind === 'log' || p.kind === 'lift') ? 'blue' : 'plank'));
     if (style === 'ground' || style === 'pillar') {
       var depth = style === 'pillar'
@@ -4199,7 +4346,7 @@
     State.hpShown = null;
     State.heartHealUntil = 0;
     State.acc = 0;
-    State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
+    State.keyHold = false; State.keyDir = 0; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
     State.soloOwner = -1; State.soloDown = false;
     State.eoiBubbles.length = 0;
     State.squash = [0, 0]; State.wasGround = [true, true];
@@ -4245,7 +4392,7 @@
     State.resultShown = false; State.gameOverShown = false; State.scoreSubmitted = false; State.gameOverRankMsg = '';
     if (elGoRank) elGoRank.textContent = '';
     State.hpShown = null; State.heartHealUntil = 0;
-    State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
+    State.keyHold = false; State.keyDir = 0; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
     State.soloOwner = -1; State.soloDown = false;
     State.eoiBubbles.length = 0;
     State.squash = [0, 0]; State.wasGround = [true, true];
@@ -4353,7 +4500,7 @@
     State.gameOverShown = true;
     State.gameOverReason = reason || 'fell';
     State.screen = 'gameover';
-    State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
+    State.keyHold = false; State.keyDir = 0; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
     var s = MJ.getStats(world);
     // v17: 무한 모드 게임 오버 — 최종 거리 점수 · 최고 기록 · 달성 난이도 · 바나나 · 생존 시간
     saveBestScore(s.score);
@@ -4396,7 +4543,7 @@
     State.hpShown = null; State.heartHealUntil = 0;
     State.mushAnim = {}; State.crumbleSoundAt = {};
     State.eoiBubbles.length = 0;
-    State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
+    State.keyHold = false; State.keyDir = 0; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
     State.soloOwner = -1; State.soloDown = false;
     updateRematchUI();
   }
@@ -5492,18 +5639,24 @@
         e.preventDefault(); break;
       case 'KeyR': if (!e.repeat) requestCheckpointReturn(); break;
       case 'KeyM': if (!e.repeat) toggleMute(); break;
-      case 'ArrowLeft': case 'ArrowRight': case 'KeyA': case 'KeyD':
-        e.preventDefault(); break; // 방향 이동 제거됨
+      case 'ArrowLeft': case 'KeyA':
+        State.keyDir = -1;   // v28: 롤러(컨베이어) 위에서 반대 방향으로 걷기 저항(일반 발판에서는 영향 없음)
+        e.preventDefault(); break;
+      case 'ArrowRight': case 'KeyD':
+        State.keyDir = 1;
+        e.preventDefault(); break;
     }
   });
   window.addEventListener('keyup', function (e) {
     switch (e.code) {
       case 'Space': case 'ArrowUp': case 'KeyW':
         State.keyHold = false; break;
+      case 'ArrowLeft': case 'KeyA': case 'ArrowRight': case 'KeyD':
+        State.keyDir = 0; break;
     }
   });
   window.addEventListener('blur', function () {
-    State.keyHold = false; State.pointerHold = false; State.pressLatch = false; State.pointerId = null;
+    State.keyHold = false; State.keyDir = 0; State.pointerHold = false; State.pressLatch = false; State.pointerId = null;
   });
 
   // v7: 게임 화면(캔버스) 아무 곳이나 누르면 즉시 점프, 누르고 있으면 홀드 추진.
@@ -5609,10 +5762,10 @@
       }
       if (!down) State.soloOwner = -1;
       State.soloDown = down;
-      if (State.soloOwner >= 0) inputs[State.soloOwner] = { hold: down };
+      if (State.soloOwner >= 0) inputs[State.soloOwner] = { hold: down, dir: State.keyDir };
     } else {
       // 누르는 순간(짧은 탭 포함)을 놓치지 않게 pressLatch를 1스텝만 합쳐서 전달
-      inputs[local] = { hold: down };
+      inputs[local] = { hold: down, dir: State.keyDir };
     }
     State.pressLatch = false;
     MJ.step(world, dt, inputs);

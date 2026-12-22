@@ -1,4 +1,28 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v28 — 게임 엔진 (버섯↔도깨비불 완전 분리 · 양방향 롤러(컨베이어) 뗏목 · 낙석 두 명 트리거)
+ *
+ *  v28 핵심 — 사용자 제보: "1. 맵이 겹쳐서 계속 바뀌는 현상 2. 버섯 통과 후 도깨비불 궤적코스라 죽을 수 밖에 없음
+ *   3. 영상에서 나왔던 화살표 그려진 발판은 롤러식으로 움직이는거였는데 그냥 땟목이네.." + "롤러 발판은 양방향으로
+ *   만들어 배치해줘" + "낙석은 두플레이어가 돌 근처로 갔을때 부터 흔들리기 시작할 수 있도록 변경!"
+ *   1) 버섯 바운스 궤적 ↔ 도깨비불(airFloater) 완전 분리:
+ *      - mushroomBounceBox(p): 버섯에서 튕겨 오르는 포물선(MUSHROOM_VY=1030 · 중력 2600 · 여러 수평 속도
+ *        ±440~±640 표본 · 착지 위치 표본)이 지나는 원숭이 몸통 영역을 하나의 상자로 계산한다.
+ *      - addFloater(): 이 상자와 겹치는 도깨비불은 아예 배치하지 않는다(배치 시 차단).
+ *      - sanitizeFloaters(lv): 생성 후 후처리 살균 — 모든 버섯의 바운스 상자와 겹치는 도깨비불을 자동 제거.
+ *        초반부 시드(buildPrefixTemplate)·무한 구간 단락(genFeature)·월드 복사(buildWorldLevel)마다 실행.
+ *   2) 양방향 롤러(컨베이어) 뗏목(conveyor: +1 오른쪽 >>> · -1 왼쪽 <<<):
+ *      - surfaceRaft(kind 'raft')에 conveyor 필드를 두고, 차례인 원숭이가 그 위에 서 있는 동안
+ *        CONVEYOR_SPEED(96px/s)로 화살표 방향으로 밀린다(step() 안에서 결정적 처리 → 호스트·게스트 동일).
+ *      - 반대 방향 입력(inputs[i].dir)으로 걷기 저항(CONVEYOR_WALK_SPEED 150px/s) 가능, 점프(460px/s)로 탈출 가능.
+ *      - 롤러 뗏목은 일반 뗏목보다 넓다(192~236px) — 밀려도 점프할 여유. 용암 위에서도 뗏목 윗면은 안전(무피격).
+ *      - raftCrossing(+1/-1 교대) · thinPillarRun(-1/+1) · skyRaftCombo(+1/-1) 단락에 양방향으로 배치한다.
+ *      - 일반 뗏목(conveyor 0)은 화살표 없는 깔끔한 통나무·내화 현무암 판으로 그린다(game.js).
+ *   3) 낙석(fallingRock) 트리거 변경: 한 명만 근처에 와도 흔들리던 것을 → 활성 원숭이 '두 명 모두' 트리거 범위
+ *      (가로 ROCK_TRIGGER_X 이내 + 세로 밴드) 안에 들어왔을 때부터 흔들리도록 변경(혼자만 오면 그대로 idle).
+ *   4) v24~v27 기능(6종 일러스트 배경·물 수영·추락선·불덩이·낙석 완화·밤송이/도깨비불 완화·뗏목·5스킨·
+ *      KST 월간 랭킹·온라인 2인 빠른 매칭)은 100% 유지.
+ *
+ *  (v27 이하 기록)
  *  🐒 몽키 점프 v27 — 게임 엔진 (수면·용암 뗏목 surfaceRaft · 2층 판자 구조물 · 밤송이/도깨비불 여유 완화)
  *
  *  v27 핵심 — 사용자 요청: "이 구조도 추가해줘. 그리고 밤송이랑 공중부유 방해물은 구도상 딜레이타임까지 하면
@@ -332,7 +356,7 @@
     /* ── v23: 낙석(fallingRock) · 용암/물 웅덩이(lavaPool/waterPool) · 불덩이(fireball) ── */
     ROCK_W: 58,                // v24: 44 → 58 (약 +32%) 낙석 충돌 박스 폭(각진 바위) — 그려지는 바위 본체와 일치
     ROCK_H: 48,                // v24: 36 → 48 (약 +33%) 낙석 충돌 박스 높이
-    ROCK_TRIGGER_X: 135,       // 원숭이가 이 가로 거리 안에 들면 흔들림 예고 시작
+    ROCK_TRIGGER_X: 135,       // v28: 활성 원숭이 '두 명 모두' 이 가로 거리 안에 들면 흔들림 예고 시작(한 명만 오면 idle)
     ROCK_WOBBLE_MIN: 0.65,     // 흔들림 예고 최소(초) — 돌마다 0.65~0.85 사이 결정적 값
     ROCK_WOBBLE_MAX: 0.85,
     ROCK_GRAV: 840,            // v24: 2150 → 840 (약 40% 느린 낙하 — 같은 높이 낙하 시간 약 1.6배)
@@ -396,6 +420,13 @@
     RAFT_MOVE_DX_MAX: 64,      // 느린 좌우 왕복형 뗏목 왕복 폭 최대(px)
     RAFT_MOVE_PERIOD_MIN: 5.0, // 느린 좌우 왕복형 뗏목 주기 최소(초) — 소형 무빙보다 느리다
     RAFT_MOVE_PERIOD_MAX: 6.6, // 느린 좌우 왕복형 뗏목 주기 최대(초)
+
+    /* ── v28: 롤러(컨베이어) 뗏목 — 화살표 방향으로 흐르는 양방향 벨트 ── */
+    CONVEYOR_SPEED: 96,        // v28: 서 있는(차례인) 원숭이를 화살표 방향으로 미는 속도(px/s, 95~120 범위) — 점프 460px/s 보다 훨씬 느리다
+    CONVEYOR_WALK_SPEED: 150,  // v28: 반대 방향 걷기 저항 속도(px/s) — 컨베이어보다 빨라 반대로 걸어 버틸 수 있다
+    CONVEYOR_W_MIN: 192,       // v28: 롤러 뗏목 폭 최소(px) — 밀려도 점프할 여유(일반 뗏목 104~138보다 넓다)
+    CONVEYOR_W_MAX: 236,       // v28: 롤러 뗏목 폭 최대(px)
+    FLOATER_MUSH_PAD: 8,       // v28: 도깨비불 궤적 박스 ↔ 버섯 바운스 상자 금지 여유(px)
 
     /* ── v23: 바나나 대폭 축소 확률(생성 결정적 rng) ── */
     BANANA_SPARSE_P1: 0.72,    // 고위험 디딤 발판 위 1개 확률
@@ -953,6 +984,7 @@
         id: i, x: t.x, y: t.y, w: t.w, h: t.h, kind: t.kind,
         move: t.move ? { dx: t.move.dx || 0, dy: t.move.dy || 0, period: t.move.period, phase: t.move.phase || 0 } : null,
         style: t.style || null, type: t.type || null,
+        conveyor: t.conveyor || 0,                     // v28: 롤러(컨베이어) 방향
         role: t.role || null,                          // v22: 단락 역할 (표지판 hint 없음)
         baseX: t.x, baseY: t.y, prevX: t.x, prevY: t.y, dx: 0, dy: 0
       };
@@ -984,6 +1016,7 @@
     for (i = 0; i < tsw.length; i++) { var ts = tsw[i]; lv.swimmers.push({ id: ts.id, poolId: ts.poolId, x0: ts.x0, x1: ts.x1, y: ts.y, speed: ts.speed, phase: ts.phase, bob: ts.bob, r: ts.r }); }
     for (i = 0; i < tfl.length; i++) { var tf = tfl[i]; lv.floaters.push({ id: tf.id, x: tf.x, y: tf.y, cx: tf.cx, cy: tf.cy, ax: tf.ax, ay: tf.ay, period: tf.period, phase: tf.phase, mode: tf.mode, r: tf.r }); }
     lv.nextPatrolId = tpat.length; lv.nextSwimmerId = tsw.length; lv.nextFloaterId = tfl.length;
+    sanitizeFloaters(lv);   // v28: 템플릿 복사 뒤에도 버섯↔도깨비불 충돌 0 보장
     var last = tpl.platforms[tpl.platforms.length - 1];
     var lastX = last.x + last.w, lastY = last.y;
     var lastCp = tpl.checkpoints[tpl.checkpoints.length - 1];
@@ -1020,6 +1053,7 @@
       id: lv.nextPlatId++,
       x: spec.x, y: spec.y, w: spec.w, h: spec.h, kind: spec.kind,
       move: spec.move || null, style: spec.style || null, type: spec.type || null,
+      conveyor: spec.conveyor ? (spec.conveyor > 0 ? 1 : -1) : 0,   // v28: 롤러(컨베이어) 방향 — +1 오른쪽 >>> · -1 왼쪽 <<<
       baseX: spec.x, baseY: spec.y, prevX: spec.x, prevY: spec.y, dx: 0, dy: 0,
       gen: true, tier: spec.tier, role: spec.role || null
     };
@@ -1210,9 +1244,83 @@
     return { x: s.x0 + span * tri, dir: u < 1 ? 1 : -1, y: (s.y || 0) + Math.sin((t || 0) * 1.6 + (s.bob || 0)) * 3, u: u };
   }
 
+  /* ----------------------------------------------------------------------
+   *  v28: 버섯 바운스 궤적 ↔ 도깨비불(airFloater) 완전 분리
+   *   - 버섯을 밟으면 MUSHROOM_VY(1030)로 솟구쳐 정점 약 204px 위까지 오른 뒤
+   *     수평 속도(최소 440, 최대 ~640)로 날아간다. 도깨비불은 발판 위 188~234px 구간에 놓이므로
+   *     버섯 뒤쪽 궤적과 정면으로 겹치면 피할 방법이 없다.
+   *   - mushroomBounceBox(p): 여러 수평 속도·출발 위치 표본의 포물선이 지나는 원숭이 몸통 영역을 상자로 계산.
+   *   - addFloater(): 이 상자와 겹치는 도깨비불은 배치 자체를 거부.
+   *   - sanitizeFloaters(lv): 생성 뒤 후처리 살균 — 초반부·무한 구간·월드 복사 뒤 남은 충돌을 자동 제거.
+   * -------------------------------------------------------------------- */
+  function floaterBoxOf(f) {
+    return { x0: f.x - f.ax - f.r, x1: f.x + f.ax + f.r, y0: f.y - f.ay - f.r, y1: f.y + f.ay + f.r };
+  }
+  function boxOverlap(a, b, pad) {
+    pad = pad || 0;
+    return (a.x0 - pad) < b.x1 && (a.x1 + pad) > b.x0 && (a.y0 - pad) < b.y1 && (a.y1 + pad) > b.y0;
+  }
+  function mushroomBounceBox(p) {
+    if (!p || !(p.type === 'mushroom' || p.kind === 'mushroom')) return null;
+    var hw = CFG.HALF_W, hh = CFG.HALF_H, dtB = 1 / 60;
+    var v0 = CFG.MUSHROOM_VX;
+    /* 수평 속도 표본: 앞으로(+)=보장 440 ~ 최대 640(홀드 상한·줄 탄성), 뒤로(-)는 드문 줄 반동 경우만 (440) */
+    var vxs = [v0, 500, 570, 640, -v0];
+    var starts = [p.baseX + p.w * 0.5, p.baseX + 6, p.baseX + p.w - 6];
+    var bb = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
+    for (var vi = 0; vi < vxs.length; vi++) {
+      for (var si = 0; si < starts.length; si++) {
+        var x = starts[si], y = p.baseY - hh, vx = vxs[vi], vy = -CFG.MUSHROOM_VY;
+        var topY = p.baseY - hh;
+        for (var s = 0; s < 200; s++) {
+          vy = Math.min(CFG.MAX_FALL, vy + CFG.GRAVITY * dtB);
+          x += vx * dtB; y += vy * dtB;
+          if (x - hw < bb.x0) bb.x0 = x - hw;
+          if (x + hw > bb.x1) bb.x1 = x + hw;
+          if (y - hh < bb.y0) bb.y0 = y - hh;
+          if (y + hh > bb.y1) bb.y1 = y + hh;
+          if (vy > 0 && y >= topY) break;   // 버섯 윗면 높이로 되돌아오면 착지 구간
+        }
+      }
+    }
+    return bb;
+  }
+  /* lv의 모든 버섯 바운스 상자와 겹치는 도깨비불을 제거한다(후처리 살균). 반환: 제거 개수 */
+  function sanitizeFloaters(lv) {
+    if (!lv || !lv.floaters || !lv.floaters.length) return 0;
+    var plats = lv.platforms || [];
+    var boxes = [];
+    for (var i = 0; i < plats.length; i++) {
+      var b = mushroomBounceBox(plats[i]);
+      if (b) boxes.push(b);
+    }
+    if (!boxes.length) return 0;
+    var pad = CFG.FLOATER_MUSH_PAD || 0;
+    var out = [], removed = 0;
+    for (var k = 0; k < lv.floaters.length; k++) {
+      var f = lv.floaters[k], fb = floaterBoxOf(f), hit = false;
+      for (var j = 0; j < boxes.length; j++) { if (boxOverlap(fb, boxes[j], pad)) { hit = true; break; } }
+      if (hit) { removed++; continue; }
+      out.push(f);
+    }
+    if (removed) lv.floaters = out;
+    return removed;
+  }
+  /* 도깨비불 후보(상자)가 어떤 버섯 바운스 상자와 겹치는가 */
+  function floaterHitsMushroom(lv, box, pad) {
+    var plats = (lv && lv.platforms) || [];
+    var pd = pad != null ? pad : (CFG.FLOATER_MUSH_PAD || 0);
+    for (var i = 0; i < plats.length; i++) {
+      var b = mushroomBounceBox(plats[i]);
+      if (b && boxOverlap(box, b, pd)) return true;
+    }
+    return false;
+  }
+
   /* 공중 부유 방해물 — 틈 위 공중을 8자(fig8)·사인파(sine)로 느긋하게 떠다닌다. 밝은 본체 중심 반경으로 공정 판정.
    *  v27 여유 완화: 주기 6.5~8.5초 · 진폭 축소(±22~36 / ±12~22, 짝수 눈금) · 피격 반경 10 ·
-   *  opts.gap { x0, x1 } 을 주면 틈 최소 폭(FLOATER_MIN_GAP_W)과 좌우 여백(FLOATER_SIDE_MARGIN)을 보장한다. */
+   *  opts.gap { x0, x1 } 을 주면 틈 최소 폭(FLOATER_MIN_GAP_W)과 좌우 여백(FLOATER_SIDE_MARGIN)을 보장한다.
+   *  v28: 버섯 바운스 궤적 상자와 겹치면 배치하지 않는다(버섯 통과 후 도깨비불에 부딪히는 불가능 코스 제거). */
   function addFloater(world, x, y, opts) {
     var lv = world && world.level;
     if (!lv) return null;
@@ -1235,6 +1343,8 @@
     }
     var bx0 = x - ax - r, bx1 = x + ax + r, by0 = y - ay - r, by1 = y + ay + r;
     if (by0 < 30) return null;
+    /* v28: 버섯 바운스 궤적과 겹치는 자리는 절대 배치 금지(버섯 통과 직후 도깨비불 = 피할 수 없는 죽음) */
+    if (floaterHitsMushroom(lv, { x0: bx0, x1: bx1, y0: by0, y1: by1 })) return null;
     /* 체크포인트 발판 금지: 궤적 상자가 체크포인트 발판 가로 범위와 겹치면 배치하지 않는다 */
     var cps = lv.checkpoints || [];
     for (var ci = 0; ci < cps.length; ci++) {
@@ -1600,7 +1710,7 @@
       if (!(fromMush ? canReachFromMushroom(fromReach, to) : canReachRect(fromReach, to))) continue;
       var p = addGenPlatform(world, {
         x: x, y: ny, w: w, h: h, kind: spec.kind, style: spec.style || null, type: spec.type || null,
-        move: spec.move || null, tier: spec.tier, role: spec.role || null
+        move: spec.move || null, conveyor: spec.conveyor || 0, tier: spec.tier, role: spec.role || null
       });
       secFillBananas(world, prev, p, spec);
       g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
@@ -2343,11 +2453,12 @@
     var n = 3 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0);
     for (var i = 0; i < n; i++) {
       var plankStep = (i % 2 === 1);
-      /* v27: 틈을 넓혀(156~200px) 공중 부유 방해물이 최소 틈 폭(FLOATER_MIN_GAP_W=148)과 좌우 여백을 지켜 들어갈 수 있게 */
+      /* v27: 틈을 넓혀 공중 부유 방해물이 최소 틈 폭(FLOATER_MIN_GAP_W=148)과 좌우 여백을 지켜 들어갈 수 있게
+       * v28: 최소 간격을 150px 이상으로 올려(가장 좁은 틈도 148px 이상) 도깨비불이 실제로 놓일 자리를 보장한다. */
       var p = secPlace(world, cur, {
         kind: plankStep ? 'stone' : 'ground', style: plankStep ? 'plank' : 'pillar',
         w: plankStep ? randInt(g, 106, 130) : randInt(g, 88, 116), h: plankStep ? 26 : 420,
-        gapMin: Math.round(lerpN(112, 138, sp.g)), gapMax: Math.round(lerpN(156, 200, sp.g)),
+        gapMin: Math.round(lerpN(150, 160, sp.g)), gapMax: Math.round(lerpN(176, 208, sp.g)),
         upMax: 36, dropMax: 40, yMin: 230, yMax: 540, tier: tier, role: 'ghostStep', bananas: 'sparse', arc: true, attempts: 90
       });
       if (!p) p = secFallback(world, cur, tier, plankStep ? 118 : 104, 'ghostStep', plankStep ? 'plank' : 'ground');
@@ -2474,18 +2585,22 @@
   function secPickPoolKind(g) { return g.rng() < 0.5 ? 'lava' : 'water'; }
   function secRaftStyle(kind) { return kind === 'lava' ? 'raftLava' : 'raftWater'; }
 
-  /* 수면/용암 뗏목 한 칸 — cur 뒤 절대 높이 yAbs 에 놓는다(웅덩이 표면은 나중에 secAddFloorPool 이 만든다). */
+  /* 수면/용암 뗏목 한 칸 — cur 뒤 절대 높이 yAbs 에 놓는다(웅덩이 표면은 나중에 secAddFloorPool 이 만든다).
+   *  v28: spec.conveyor(+1/-1) 를 주면 '롤러(컨베이어) 뗏목' — 더 넓은 고정 발판(192~236px)에 벨트 방향을 단다.
+   *   롤러 뗏목은 이동(move)과 겹치지 않는다(고정 벨트 — 예측 가능한 물리). */
   function secPlaceRaft(world, cur, tier, kind, yAbs, spec) {
     spec = spec || {};
     var g = world.level.gen;
+    var conv = spec.conveyor ? (spec.conveyor > 0 ? 1 : -1) : 0;
     var move = null;
-    if (spec.move) {
+    if (spec.move && !conv) {
       var dx = randInt(g, CFG.RAFT_MOVE_DX_MIN, CFG.RAFT_MOVE_DX_MAX);
       var period = Math.round((CFG.RAFT_MOVE_PERIOD_MIN + (CFG.RAFT_MOVE_PERIOD_MAX - CFG.RAFT_MOVE_PERIOD_MIN) * g.rng()) * 100) / 100;
       move = secMove(g, dx, 0, period);
     }
+    var rw = conv ? randInt(g, CFG.CONVEYOR_W_MIN, CFG.CONVEYOR_W_MAX) : randInt(g, CFG.RAFT_W_MIN, CFG.RAFT_W_MAX);
     return secPlace(world, cur, {
-      kind: 'raft', style: secRaftStyle(kind), w: randInt(g, CFG.RAFT_W_MIN, CFG.RAFT_W_MAX), h: CFG.RAFT_H,
+      kind: 'raft', style: secRaftStyle(kind), w: rw, h: CFG.RAFT_H, conveyor: conv,
       dy: Math.round(yAbs - cur.baseY),
       gapMin: spec.gapMin != null ? spec.gapMin : 92,
       gapMax: spec.gapMax != null ? spec.gapMax : 150,
@@ -2494,17 +2609,22 @@
     });
   }
 
-  /* 19) 수면 뗏목 건너기 — 넓은 물/용암 웅덩이 표면에 떠 있는 뗏목 징검다리(일부 느린 좌우 왕복) */
+  /* 19) 수면 뗏목 건너기 — 넓은 물/용암 웅덩이 표면에 떠 있는 뗏목 징검다리(일부 느린 좌우 왕복)
+   *  v28: 첫 뗏목은 화살표 없는 일반 뗏목(느린 왕복) · 이후는 양방향 롤러(>>>/+1, <<</-1)가 교대로 놓인다. */
   function buildRaftCrossing(world, prev, tier) {
     var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
     var startIdx = lv.platforms.length, cur = prev;
     var kind = secPickPoolKind(g);
+    /* v28: 정글 바이옴의 뗏목 단락은 물 웅덩이로 고정 — 초반부에 물·용암 뗏목이 모두 나오게 한다 */
+    var biomeRC = zoneThemeNameAtX(rightExtent(prev), world.startX == null ? CFG.START_X : world.startX, world.scoreMult || 1);
+    if (biomeRC === 'jungle') kind = 'water';
     var n = 3 + (tier >= 3 ? 1 : 0) + (tier >= 5 ? 1 : 0);
     var baseY = Math.round(clampN(prev.baseY, 240, 540));
     var yR = baseY + CFG.RAFT_DROP;
     for (var i = 0; i < n; i++) {
+      var cdir = (i === 0) ? 0 : ((i % 2 === 1) ? 1 : -1);   // v28: i=1 → +1(>>>) · i=2 → -1(<<<) · i=3 → +1 ...
       var p = secPlaceRaft(world, cur, tier, kind, yR, {
-        gapMin: 92, gapMax: Math.round(136 + 28 * sp.g), move: (i === 1), role: 'raftStep'
+        gapMin: 92, gapMax: Math.round(136 + 28 * sp.g), move: (i === 0), conveyor: cdir, role: 'raftStep'
       });
       if (!p) p = secFallback(world, cur, tier, 112, 'raftStep', 'plank');
       if (!p) return sectionRest(world, cur, tier, SECTION_NAME.raftCrossing + ' 휴식');
@@ -2524,6 +2644,7 @@
     var n = 2 + (tier >= 3 ? 1 : 0);   // 층당 판자 2~3장
     var upY = Math.round(clampN(prev.baseY - 76, 190, 500));
     var loY = Math.round(clampN(prev.baseY + 4, 220, 545));
+    if (loY - upY < 64) loY = Math.min(545, upY + 64);   // v28: 두 층 간격 최소 64px 보장(상단 클램프로 좁아지는 경우 방지)
     for (var i = 0; i < n; i++) {
       var p = secPlace(world, curUp, {
         kind: 'stone', style: 'plank', w: randInt(g, 110, 132), h: 26,
@@ -2581,8 +2702,9 @@
     var yR = baseY + CFG.RAFT_DROP;
     var nR = 2 + (tier >= 4 ? 1 : 0);
     for (var j = 0; j < nR; j++) {
+      var cdir2 = (j % 2 === 0) ? -1 : 1;   // v28: 첫 뗏목은 왼쪽 롤러(<<<), 다음은 오른쪽 롤러(>>>) — 양방향
       var rp = secPlaceRaft(world, cur, tier, kind, yR, {
-        gapMin: 96, gapMax: Math.round(140 + 28 * sp.g), move: (j === 0), role: 'raftStep'
+        gapMin: 96, gapMax: Math.round(140 + 28 * sp.g), move: false, conveyor: cdir2, role: 'raftStep'
       });
       if (!rp) rp = secFallback(world, cur, tier, 112, 'raftStep', 'plank');
       if (!rp) return sectionRest(world, cur, tier, SECTION_NAME.thinPillarRun + ' 휴식');
@@ -2636,8 +2758,9 @@
     var yR = baseY + CFG.RAFT_DROP;
     var nR = 2 + (tier >= 4 ? 1 : 0);
     for (var j = 0; j < nR; j++) {
+      var cdir3 = (j % 2 === 0) ? 1 : -1;   // v28: 첫 뗏목은 오른쪽 롤러(>>>), 다음은 왼쪽 롤러(<<<) — 양방향
       var rp = secPlaceRaft(world, cur, tier, kind, yR, {
-        gapMin: 94, gapMax: Math.round(138 + 28 * sp.g), move: (j === 1), role: 'raftStep'
+        gapMin: 94, gapMax: Math.round(138 + 28 * sp.g), move: false, conveyor: cdir3, role: 'raftStep'
       });
       if (!rp) rp = secFallback(world, cur, tier, 112, 'raftStep', 'plank');
       if (!rp) return sectionRest(world, cur, tier, SECTION_NAME.skyRaftCombo + ' 휴식');
@@ -2704,6 +2827,7 @@
     else if (type === 'skyRaftCombo') ok = buildSkyRaftCombo(world, prev, tier);
     else ok = buildWarmup(world, prev, tier);
     if (ok) maybeAddAmbientFloaters(world, prev, type, tier);
+    sanitizeFloaters(world.level);   // v28: 단락 생성 뒤 버섯 바운스 궤적과 겹치는 도깨비불 제거(무한 구간)
     return ok;
   }
 
@@ -2942,6 +3066,7 @@
       secAddCheckpoint(lv, g, plaza, '정상 광장');
     }
     if (lv.width < (tpl.width || CFG.PREFIX_WIDTH)) lv.width = tpl.width || CFG.PREFIX_WIDTH;
+    sanitizeFloaters(lv);   // v28: 버섯 바운스 궤적과 겹치는 도깨비불 후처리 제거(초반부)
     tpl.platforms = lv.platforms;
     tpl.platMap = lv.platMap;
     tpl.checkpoints = lv.checkpoints;
@@ -3608,14 +3733,21 @@
       var r = rocks[k];
       if (r.st === 'idle') {
         if (world.mode !== 'guest' && !(world.respawnProtect > 0 || world.hazardLatch)) {
+          /* v28: 낙석은 활성 원숭이 '두 명 모두' 트리거 범위 안에 들어왔을 때부터 흔들린다.
+           *  - 한 명만 돌 근처로 가면 흔들리지 않는다(기존 OR 트리거 제거).
+           *  - 추라선 아래로 완전히 떨어진 원숭이나 미참여(inactive) 원숭이는 제외 — 남은 활성 원숭이 전원이 범위 안이면 발동.
+           *  - 범위: 가로 |m.x - r.x| <= ROCK_TRIGGER_X + 세로 밴드(r.y0-20 .. r.y0+330) + 추라선 위. */
+          var act = 0, allNear = true;
           for (i = 0; i < 2; i++) {
             m = monkeys[i];
-            if (!m) continue;
-            if (Math.abs(m.x - r.x) <= CFG.ROCK_TRIGGER_X && m.y > r.y0 - 20 && m.y < r.y0 + 330 && m.y + m.halfH < dm) {
-              r.st = 'wobble'; r.wobbleAt = t;
-              ev.push({ type: 'rockWobble', id: r.id, x: r.x, y: r.y0 });
-              break;
-            }
+            if (!m || m.inactive || isFullyBelowFall(world, m)) continue;
+            act++;
+            var rNear = Math.abs(m.x - r.x) <= CFG.ROCK_TRIGGER_X && m.y > r.y0 - 20 && m.y < r.y0 + 330 && m.y + m.halfH < dm;
+            if (!rNear) { allNear = false; break; }
+          }
+          if (act > 0 && allNear) {
+            r.st = 'wobble'; r.wobbleAt = t;
+            ev.push({ type: 'rockWobble', id: r.id, x: r.x, y: r.y0 });
           }
         }
       } else if (r.st === 'wobble') {
@@ -3818,6 +3950,24 @@
       }
     }
 
+    // ── v28: 롤러(컨베이어) 뗏목 — 그 위에 서 있는 '차례인' 원숭이를 화살표 방향으로 민다 ──
+    //  · world.time·입력만의 결정적 처리 → 온라인 호스트·게스트 동일.
+    //  · 한 번에 차례인 원숭이만 밀린다(번갈아 뛰는 이 게임의 턴 규칙과 일치 — 다른 원숭이가 조작되는 동안 벨트에 끌려 떨어지지 않는다).
+    //  · 반대 방향 걷기 입력(inputs[i].dir = ∓1)으로 CONVEYOR_WALK_SPEED(150px/s) 저항 가능 — 벨트(96px/s)보다 빨라 버틸 수 있고,
+    //    점프(JUMP_VX 460px/s)로 탈출할 수도 있다.
+    //  · kinematic(온라인 원격 미러)은 건드리지 않는다 — 각 클라이언트가 자기 원숭이만 시뮬레이션한다.
+    for (i = 0; i < 2; i++) {
+      m = monkeys[i];
+      if (m.kinematic) continue;
+      if (!m.onGround || m.standingPlat < 0) continue;
+      var cvp = platById(world.level, m.standingPlat);
+      if (!cvp || !cvp.conveyor) continue;
+      if (world.turnOwner !== i) continue;
+      var cdirIn = 0;
+      if (inputs[i] && typeof inputs[i].dir === 'number') cdirIn = inputs[i].dir > 0 ? 1 : (inputs[i].dir < 0 ? -1 : 0);
+      m.x += (cvp.conveyor * CFG.CONVEYOR_SPEED + cdirIn * CFG.CONVEYOR_WALK_SPEED) * dt;
+    }
+
     // ── 1) 입력 상태 파악 + 홀드(추진) 종료 판정 ───────────────────
     //    손을 떼거나 최대 홀드 시간에 도달하면 그 스텝부터 추진이 즉시 끝나고
     //    일반 중력으로 포물선 낙하한다.
@@ -3991,6 +4141,8 @@
         vx += (sp.dx / dt) * 0.5;
         vy += (sp.dy / dt) * 0.5;
       }
+      // v28: 롤러(컨베이어) 뗏목에서 뛰면 벨트 방향 속도를 절반만큼 실어준다
+      if (sp && sp.conveyor) vx += sp.conveyor * CFG.CONVEYOR_SPEED * 0.5;
     }
 
     /* v24: 물속 탈출 점프 — 수직으로 힘차게 솟구치고 전진은 줄여, 수면 위 발판 모서리·기둥으로 오를 수 있게 */
@@ -4560,6 +4712,8 @@
         sm.x += sp0.dx; sm.y += sp0.dy;
         sm.vx += (sp0.dx / dt) * 0.5; sm.vy += (sp0.dy / dt) * 0.5;
       }
+      // v28: 롤러(컨베이어) 뗏목에서 뛰는 경우 벨트 방향 속도 절반을 미리 반영
+      if (sp0 && sp0.conveyor) sm.vx += sp0.conveyor * CFG.CONVEYOR_SPEED * 0.5;
     }
     var so = {
       idx: 1 - i, x: o0.x, y: o0.y, vx: o0.vx, vy: o0.vy,
@@ -5221,7 +5375,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v27',
+    VERSION: 'v28',
     scoreMultForMode: scoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,
@@ -5293,6 +5447,12 @@
     addPatrol: addPatrol,
     addSwimmersForPool: addSwimmersForPool,
     addFloater: addFloater,
+    /* v28: 버섯↔도깨비불 분리 · 롤러(컨베이어) 뗏목 (테스트/디버그용) */
+    mushroomBounceBox: mushroomBounceBox,
+    floaterBoxOf: floaterBoxOf,
+    boxOverlap: boxOverlap,
+    floaterHitsMushroom: floaterHitsMushroom,
+    sanitizeFloaters: sanitizeFloaters,
     patrolPosAt: patrolPosAt,
     swimmerPosAt: swimmerPosAt,
     floaterPosAt: floaterPosAt,
