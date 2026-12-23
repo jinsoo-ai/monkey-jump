@@ -6204,7 +6204,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v38',
+    VERSION: 'v39',
     /* v38: 후반 초소형 '반마리' 발판 · 신규 구도 5종 (테스트/디버그용) */
     MICRO_SECTIONS: MICRO_SECTIONS,
     isMicroSection: isMicroSection,

@@ -1,5 +1,11 @@
 /* =========================================================================
- *  🐒 몽키 점프 v38 — 게임 클라이언트 (후반 초소형 '반마리' 발판 · 신규 구도 5종)
+ *  🐒 몽키 점프 v39 — 게임 클라이언트 (전 스킨 털 색 마스크 정밀 검수·수정 · 루돌프 코 위치 수정)
+ *
+ *  v39 핵심 —
+ *   1) 전 스킨 34장(기본 11종×P1/P2 + 스페셜 12장) 털 마스크 재생성: 얼굴·눈동자·입 안·귀 안·배·의상 보호,
+ *      손·발가락·누락 머리카락 추가, 털에 인접한 잉크/AA 윤곽선 흡수 → 갈색 림 제거.
+ *   2) tintWithMask: 마스크 알파 연속 가중치(소프트 알파) 블렌드 + 잉크 어둠 보존(L<0.34 는 원래 밝기 이상으로 밝히지 않음).
+ *   3) 루돌프 커플 빨간 코: 모달 썸네일 캔버스에서 중심(64,64) 좌표계로 이동 후 그려 코 정중앙에 표시.
  *
  *  v38 핵심 —
  *   1) 후반(10,000점+ Lv.6 · 13,000점+ Lv.8) 초소형 정밀 발판(micro, 폭 36~48px = 원숭이 반마리~0.69배):
@@ -499,7 +505,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261224v38');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v39');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -590,7 +596,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v38', 'assets/monkey_p2.png?v=20261224v38'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v39', 'assets/monkey_p2.png?v=20261224v39'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -598,7 +604,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v38', 'assets/skin_' + sid + '_p2.png?v=20261224v38'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v39', 'assets/skin_' + sid + '_p2.png?v=20261224v39'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -608,19 +614,19 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v38', f: 'assets/' + spbase + '_f.png?v=20261224v38' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v39', f: 'assets/' + spbase + '_f.png?v=20261224v39' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
   })();
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261224v38',
-    maple: 'assets/bg_maple.jpg?v=20261224v38',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261224v38',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v38',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v38',
-    volcano: 'assets/bg_volcano.jpg?v=20261224v38'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v39',
+    maple: 'assets/bg_maple.jpg?v=20261224v39',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v39',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v39',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v39',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v39'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -729,26 +735,29 @@
   var FUR_MASK_SRC = {};    // sid -> [p1URL, p2URL]
   var FUR_MASK_IMGS = {};   // sid -> [img, img]
   var FUR_MASK_OK = {};     // sid -> [bool, bool]
-  /* 털 마스크 픽셀의 중위 명도·채도 기준값 (build_masks.py 실측 — 명암 비율 보존용) */
+  /* 털 마스크 픽셀의 중위 명도·채도 기준값 (build_v39.py 실측 — 명암 비율 보존용) */
+  /* v39: 전 스킨 34장 마스크 재검수(얼굴·귀 안·입 안·눈동자·의상 보호 / 손·발가락·머리카락 추가 / 윤곽선 림 흡수) 후 전부 재실측 */
   var FUR_REF = {
-    explorer_1: [0.502, 0.520], explorer_2: [0.461, 0.397],
-    pirate_1: [0.500, 0.524], pirate_2: [0.443, 0.423],
-    frog_1: [0.496, 0.531], frog_2: [0.496, 0.534],
-    chef_1: [0.498, 0.534], chef_2: [0.496, 0.535],
-    ninja_1: [0.500, 0.537], ninja_2: [0.402, 0.399],
-    wizard_1: [0.496, 0.536], wizard_2: [0.492, 0.535],
-    strawhat_1: [0.502, 0.532], strawhat_2: [0.461, 0.408],  /* v32: 3,000점 자리 교체(astro는 스페셜 스킨 예약) */
-    knight_1: [0.498, 0.528], knight_2: [0.496, 0.522],
-    santa_1: [0.498, 0.536], santa_2: [0.498, 0.532],
-    royal_1: [0.498, 0.533], royal_2: [0.449, 0.435],
+    explorer_1: [0.500, 0.518], explorer_2: [0.459, 0.396],
+    pirate_1: [0.498, 0.522], pirate_2: [0.441, 0.421],
+    frog_1: [0.494, 0.529], frog_2: [0.494, 0.532],
+    chef_1: [0.496, 0.534], chef_2: [0.494, 0.534],
+    ninja_1: [0.500, 0.537], ninja_2: [0.400, 0.399],
+    wizard_1: [0.494, 0.535], wizard_2: [0.492, 0.534],
+    strawhat_1: [0.500, 0.530], strawhat_2: [0.459, 0.407],  /* v32: 3,000점 자리 교체(astro는 스페셜 스킨 예약) */
+    knight_1: [0.494, 0.526], knight_2: [0.494, 0.520],
+    santa_1: [0.496, 0.535], santa_2: [0.496, 0.530],
+    royal_1: [0.498, 0.531], royal_2: [0.449, 0.432],
+    astro_1: [0.506, 0.543], astro_2: [0.512, 0.360],
     /* v37: 스페셜 커플 스킨 12장(sp_*_m/f_mask.png) 털 마스크 실측 기준값 */
     /* v38: seamless-hair 교체 5종(sp_dracula_m/f · sp_hanbok_f · sp_gentleman_f · sp_royal_f) 마스크 재실측 — 가발 전체 포함 */
-    sp_dracula_m: [0.388, 0.576], sp_dracula_f: [0.398, 0.606],
-    sp_hanbok_m: [0.496, 0.526], sp_hanbok_f: [0.429, 0.461],
-    sp_rudolph_m: [0.504, 0.538], sp_rudolph_f: [0.469, 0.414],
-    sp_gentleman_m: [0.498, 0.526], sp_gentleman_f: [0.361, 0.471],
-    sp_royal_m: [0.492, 0.526], sp_royal_f: [0.357, 0.461],
-    sp_astro_sp_m: [0.506, 0.512], sp_astro_sp_f: [0.480, 0.393]
+    /* v39: 스페셜 12장 재검수(귀 안·입 안·눈동자·의상 보호, 루돌프F 이마 털 복원, 한복 남 앞머리·이마 털 복원, 우주복 보호) 후 재실측 */
+    sp_dracula_m: [0.388, 0.570], sp_dracula_f: [0.398, 0.602],
+    sp_hanbok_m: [0.469, 0.522], sp_hanbok_f: [0.437, 0.439],
+    sp_rudolph_m: [0.502, 0.538], sp_rudolph_f: [0.469, 0.413],
+    sp_gentleman_m: [0.498, 0.526], sp_gentleman_f: [0.365, 0.455],
+    sp_royal_m: [0.488, 0.526], sp_royal_f: [0.357, 0.447],
+    sp_astro_sp_m: [0.506, 0.513], sp_astro_sp_f: [0.478, 0.390]
   };
   var FUR_TINT_CACHE = {};
   var FUR_TINT_ORDER = [];
@@ -776,7 +785,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261224v38', 'assets/skin_' + sid + '_p2_mask.png?v=20261224v38'];
+      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261224v39', 'assets/skin_' + sid + '_p2_mask.png?v=20261224v39'];
       FUR_MASK_IMGS[sid] = [null, null];
       FUR_MASK_OK[sid] = [false, false];
     }
@@ -786,7 +795,7 @@
   (function () {
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
-      SP_MASK_SRC[spid] = { m: 'assets/' + spb + '_m_mask.png?v=20261224v38', f: 'assets/' + spb + '_f_mask.png?v=20261224v38' };
+      SP_MASK_SRC[spid] = { m: 'assets/' + spb + '_m_mask.png?v=20261224v39', f: 'assets/' + spb + '_f_mask.png?v=20261224v39' };
       SP_MASK_IMGS[spid] = { m: null, f: null };
       SP_MASK_OK[spid] = { m: false, f: false };
     }
@@ -844,20 +853,26 @@
       var kL = tl < 0.7 ? 0.85 : 0.72;
       for (var p = 0, n = px.length; p < n; p += 4) {
         if (px[p + 3] === 0) continue;
-        if (mdata[p + 3] < 128) continue;
+        var mA = mdata[p + 3]; if (mA === 0) continue;
+        /* v39: 마스크 알파를 연속 가중치(0..1)로 선형 보간 — 부드러운 알파 마스크(윤곽선·AA 경계 일부)도 자연스럽게 섞인다 */
+        var mW = mA / 255;
         var r = px[p] / 255, g = px[p + 1] / 255, b = px[p + 2] / 255;
         var mx = Math.max(r, g, b), mn = Math.min(r, g, b), L = (mx + mn) / 2;
         var d = mx - mn, S = 0;
         if (d > 1e-6) {
           S = (L > 0 && L < 1) ? d / (1 - Math.abs(2 * L - 1)) : 0;
         }
-        var nL = tl + (L - refL) * kL; if (nL < 0.03) nL = 0.03; else if (nL > 0.98) nL = 0.98;
+        var nL = tl + (L - refL) * kL;
+        if (nL < 0.03) nL = 0.03; else if (nL > 0.98) nL = 0.98;
+        /* v39: 어두운 윤곽선(잉크)·짙은 그림자(L<0.34)는 원래 어둠보다 밝아지지 않게 묶는다 — 갈색 림이 밝은 색으로 튀지 않고 짙은 색조 윤곽으로 남는다 */
+        if (L < 0.34) { var inkMax = L * 1.03 + 0.015; if (nL > inkMax) nL = inkMax; }
         var nS = ts * ((S + 0.22) / (refS + 0.22)); if (nS < 0) nS = 0; else if (nS > 0.97) nS = 0.97;
         var q = nL < 0.5 ? nL * (1 + nS) : nL + nS - nL * nS;
         var pp = 2 * nL - q;
-        px[p] = Math.round(_hue2(pp, q, th + 1 / 3) * 255);
-        px[p + 1] = Math.round(_hue2(pp, q, th) * 255);
-        px[p + 2] = Math.round(_hue2(pp, q, th - 1 / 3) * 255);
+        var tr = _hue2(pp, q, th + 1 / 3) * 255, tg = _hue2(pp, q, th) * 255, tb = _hue2(pp, q, th - 1 / 3) * 255;
+        px[p] = Math.round(px[p] + (tr - px[p]) * mW);
+        px[p + 1] = Math.round(px[p + 1] + (tg - px[p + 1]) * mW);
+        px[p + 2] = Math.round(px[p + 2] + (tb - px[p + 2]) * mW);
       }
       cg.putImageData(idata, 0, 0);
       FUR_TINT_CACHE[key] = cv;
@@ -5399,8 +5414,14 @@
           cg.clearRect(0, 0, 128, 128);
           cg.imageSmoothingEnabled = true; try { cg.imageSmoothingQuality = 'high'; } catch (e) {}
           cg.drawImage(src, 0, 0, 128, 128);
-          /* v37: 루돌프 커플 썸네일에도 반짝이는 빨간 코 (글린트가 보이는 시점으로 고정) */
-          if (sid === 'sp_rudolph') drawRudolphNose(cg, cv === c2 ? 'f' : 'm', 128, 0.21, false);
+          /* v37: 루돌프 커플 썸네일에도 반짝이는 빨간 코 (글린트가 보이는 시점으로 고정)
+             v39: 썸네일은 drawImage 이후 원점이 좌상단(0,0)이라 코 좌표(스프라이트 중심 기준)가 카드 왼쪽 위로 튀었다 —
+                  스프라이트 중심(64,64)으로 옮긴 뒤 코를 그린다(리컬러된 최종 스프라이트 위 마지막 레이어). */
+          if (sid === 'sp_rudolph') {
+            cg.save(); cg.translate(64, 64);
+            drawRudolphNose(cg, cv === c2 ? 'f' : 'm', 128, 0.21, false);
+            cg.restore();
+          }
         }
         paint(c1, im1); paint(c2, im2);
         item.addEventListener('click', function () {
