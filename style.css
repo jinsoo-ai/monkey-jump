@@ -567,23 +567,43 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 .skin-state small { display: none; }
 .skin-lock { font-size: 10px; display: inline; line-height: 1; margin: 0 1px 0 0; }
 
-/* v30: 털 색깔 팔레트 바 — 스킨 그리드 바로 아래 */
+/* v30/v34: 털 색깔 팔레트 바 — 20색 가로 스크롤 레일(스냅·페드·잠금 배지) */
 .fur-picker {
-  margin-top: 7px; padding: 7px 10px 8px; border-radius: 14px;
+  margin-top: 7px; padding: 7px 10px 6px; border-radius: 14px;
   background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.10);
+  position: relative;
 }
 .fur-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
 .fur-head b { font-size: 11.5px; font-weight: 900; color: #fff3d0; letter-spacing: -0.2px; white-space: nowrap; }
 .fur-head span { font-size: 10.5px; font-weight: 800; color: #ffe08a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fur-palette { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: nowrap; }
+.fur-progress {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin: 0 0 4px; padding: 3px 10px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 900; color: #3a1a00; letter-spacing: -0.1px;
+  background: linear-gradient(180deg, #ffe58a, #ffc35a); border: 1px solid #fff1c4;
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.22);
+}
+.fur-palette {
+  position: relative;
+  display: flex; align-items: center; flex-wrap: nowrap; justify-content: flex-start; gap: 7px;
+  overflow-x: auto; overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity; scroll-padding: 0 18px;
+  padding: 5px 18px 7px; margin: 0 -10px;
+  scrollbar-width: none; -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
+.fur-palette::-webkit-scrollbar { display: none; }
 .fur-chip {
-  flex: 0 0 auto; height: 28px; padding: 0 9px; border-radius: 999px;
+  flex: 0 0 auto; scroll-snap-align: center; height: 28px; padding: 0 9px; border-radius: 999px;
   font-size: 10.5px; font-weight: 900; white-space: nowrap;
   background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.16); color: #e9fff1;
 }
 .fur-chip.active { background: linear-gradient(180deg, #ffe58a, #ffb347); border-color: #fff1c4; color: #3a1a00; box-shadow: 0 0 0 2px rgba(255,216,77,0.35); }
 .fur-swatch {
-  flex: 0 0 auto; width: 24px; height: 24px; padding: 0; border-radius: 50%;
+  position: relative; flex: 0 0 auto; scroll-snap-align: center; width: 30px; height: 30px; padding: 0; border-radius: 50%;
   border: 2px solid rgba(255,255,255,0.42);
   box-shadow: inset -2px -3px 4px rgba(0,0,0,0.25), inset 2px 2px 3px rgba(255,255,255,0.35);
   transition: transform .08s, box-shadow .12s, border-color .12s;
@@ -593,6 +613,52 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   border-color: #fff;
   box-shadow: 0 0 0 2px #1a2e22, 0 0 0 4px #ffd84d, inset -2px -3px 4px rgba(0,0,0,0.25), inset 2px 2px 3px rgba(255,255,255,0.35);
   transform: scale(1.06);
+}
+.fur-swatch.locked { filter: grayscale(0.5) brightness(0.68); border-color: rgba(255,255,255,0.22); }
+.fur-swatch.locked .fur-lock {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; line-height: 1; filter: none; text-shadow: 0 1px 2px rgba(0,0,0,0.75);
+}
+
+/* v34: 스킨 모달 탭(기본 | ✨ 스페셜) · 성별 선택 · 스페셜 6종 그리드 */
+.skin-tabs { display: flex; gap: 6px; margin: 0 0 8px; }
+.skin-tab {
+  flex: 1; height: 36px; border-radius: 12px; font-size: 12.5px; font-weight: 900; white-space: nowrap;
+  background: rgba(255,255,255,0.07); border: 1.5px solid rgba(255,255,255,0.14); color: #cfeeda;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.skin-tab.active {
+  background: linear-gradient(180deg, #ffe58a, #ffb347); border-color: #fff1c4; color: #3a1a00;
+  box-shadow: 0 0 0 2px rgba(255,216,77,0.28);
+}
+.gender-row { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.gender-label { font-size: 11px; font-weight: 900; color: #fff3d0; white-space: nowrap; }
+.gender-pill {
+  flex: 1; height: 32px; border-radius: 999px; font-size: 12px; font-weight: 900; white-space: nowrap;
+  background: rgba(255,255,255,0.07); border: 1.5px solid rgba(255,255,255,0.16); color: #e9fff1;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.gender-pill.active {
+  background: linear-gradient(180deg, #ffe58a, #ffb347); border-color: #fff1c4; color: #3a1a00;
+  box-shadow: 0 0 0 2px rgba(255,216,77,0.32);
+}
+.skin-grid.special-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: none;
+  grid-auto-flow: row;
+  grid-auto-columns: unset;
+  gap: 6px;
+}
+.skin-item.special-item .skin-thumb {
+  height: 58px;
+  background: radial-gradient(circle at 50% 35%, rgba(150, 120, 255, 0.30), rgba(16, 12, 36, 0.66));
+  border-color: rgba(200, 180, 255, 0.22);
+}
+.skin-item.special-item .skin-thumb canvas { height: 54px; width: 54px; }
+.skin-item.special-item .skin-thumb .sp2 { height: 48px; width: 48px; }
+.skin-item.special-item .skin-info b {
+  white-space: normal; line-height: 1.22; min-height: 24px;
+  display: flex; align-items: center; justify-content: center; font-size: 10px;
 }
 
 /* 시즌 랭킹 */
@@ -660,13 +726,21 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .skin-state { font-size: 8.5px; }
   .skin-lock { font-size: 8.5px; margin-right: 0; }
   /* v30: 좁은 모바일에서도 털 색 팔레트가 한 줄에 스크롤·잘림 없이 들어간다 */
-  .fur-picker { padding: 6px 8px 7px; border-radius: 12px; }
+  .fur-picker { padding: 6px 8px 5px; border-radius: 12px; }
   .fur-head { margin-bottom: 4px; }
   .fur-head b { font-size: 10.5px; }
   .fur-head span { font-size: 9.5px; }
-  .fur-palette { gap: 3px; }
-  .fur-chip { height: 26px; padding: 0 6px; font-size: 9px; }
-  .fur-swatch { width: 22px; height: 22px; }
+  .fur-progress { font-size: 9.5px; padding: 2px 8px; }
+  .fur-palette { gap: 6px; padding: 4px 16px 6px; margin: 0 -8px; }
+  .fur-chip { height: 26px; padding: 0 7px; font-size: 9px; }
+  .fur-swatch { width: 26px; height: 26px; }
+  .fur-swatch.locked .fur-lock { font-size: 9px; }
+  .skin-tab { height: 33px; font-size: 11.5px; }
+  .gender-pill { height: 30px; font-size: 11px; }
+  .skin-item.special-item .skin-thumb { height: 50px; }
+  .skin-item.special-item .skin-thumb canvas { height: 46px; width: 46px; }
+  .skin-item.special-item .skin-thumb .sp2 { height: 40px; width: 40px; }
+  .skin-item.special-item .skin-info b { font-size: 9px; min-height: 22px; }
 }
 @media (max-height: 700px) {
   .lb-preview-wrap { height: 140px; }
@@ -733,7 +807,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261223v33');
+    url('assets/bg_jungle.jpg?v=20261223v34');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -929,7 +1003,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261223v33');
+    url('assets/bg_jungle.jpg?v=20261223v34');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;

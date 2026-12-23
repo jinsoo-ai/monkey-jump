@@ -1,4 +1,14 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v34 — 게임 엔진 (털 색 20색 누적 바나나 해금 · 스페셜 커플 스킨 6종 성별(gd) 동기화 · 바나나 간격 140px · 황금 바나나 2%)
+ *
+ *  v34 핵심 — 사용자 요청: 털 색 20색 가로 스크롤 + 누적 바나나 1,000개마다 해금 / 스페셜 스킨 6종 남·여 성별 /
+ *   "바나나가 두개 연속으로 있지 않았으면 좋겠고" / "황금바나나도 너무 많아"
+ *   1) FUR_COLORS 20색(brown 무료 + 19색 unlockBananas 1000~19000) · furUnlocked/effectiveFurId/nextFurLocked.
+ *   2) SPECIAL_SKINS 6종(sp_dracula·sp_hanbok·sp_rudolph·sp_gentleman·sp_royal·sp_astro_sp) — isSpecial·price·unlockedForTest·variants(m/f).
+ *      createWorld({ g0, g1 }) · makeSnapshot().gd · applySnapshot 성별 동기화. soloGenders/onlineGenderFor.
+ *   3) BANANA_MIN_DIST 140 · addRowBananas 항상 1개 · dedupeBananas 가까운 바나나 제거 · GOLDEN_EVERY 45(약 2%).
+ *
+ *  (v31 이하 기록)
  *  🐒 몽키 점프 v31 — 게임 엔진 (바나나 겹침 정리 · 황금 바나나 & 로프 피버 · 바이옴 순서 개편)
  *
  *  v31 핵심 — 사용자 요청: "늘리는것이 아니라 겹쳐지지 않도록 정리해주고" / "안전장치 할수 있는 부분들 만들어주고,
@@ -461,8 +471,8 @@
     BANANA_JUMPARC_P: 0.75,    // 점프 아치 1개 확률
     BANANA_MUSHARC_P: 0.60,    // 버섯 궤적 위 1개 확률
     /* ── v31: 바나나 겹침 방지 · 황금 바나나 & 로프 피버 ── */
-    BANANA_MIN_DIST: 34,       // 바나나 중심 간 최소 간격(px) — 그려지는 폭(약 34px)과 일치
-    GOLDEN_EVERY: 8,           // 황금 바나나 주기 — id % 8 === 7 (8번째마다)
+    BANANA_MIN_DIST: 140,      // v34: 바나나 중심 간 최소 간격(px) — 두 개가 나란히/연속으로 붙지 않게 아주 넓게
+    GOLDEN_EVERY: 45,          // v34: 황금 바나나 주기 — id % 45 === 44 (약 2%, 아주 드문 잭팟)
     GOLDEN_HEAL_MULT: 3,       // 황금 바나나 하트 회복 3배(최대 하트 cap)
     FEVER_TIME: 5.0,           // 황금 바나나 피버 지속(초)
     GOLDEN_BONUS_SCORE: 50     // 황금 바나나 보너스 점수(+50)
@@ -1581,7 +1591,7 @@
   }
 
   /* --- 바나나 정렬 도우미 --------------------------------------------------- */
-  /* v31: 황금 바나나 판정 — id % 8 === 7(8번째마다). 휴식 발판 단독 바나나(src 'rest')는 제외해
+  /* v34: 황금 바나나 판정 — id % 45 === 44 (약 2%, 아주 드문 잭팟). 휴식 발판 단독 바나나(src 'rest')는 제외해
    *      보상이 더 값지게 느껴지도록 한다. id·src 만의 순수 함수라 호스트·게스트가 항상 일치한다. */
   function isGoldenBanana(bn) {
     if (!bn) return false;
@@ -1598,7 +1608,7 @@
     }
     return false;
   }
-  /* v31: 좌표를 먼저 반올림한 뒤 34px 가드로 검사 — 반올림 때문에 33.x 로 좁아지는 틈을 막는다 */
+  /* v34: 좌표를 먼저 반올림한 뒤 140px 가드로 검사 — 두 바나나가 연속/나란히 붙지 않는다 */
   function secAddBananaAt(world, x, y) {
     x = Math.round(x); y = Math.round(y);
     if (y < 24) y = 24;
@@ -1606,27 +1616,17 @@
     if (secBananaNear(world, x, y, CFG.BANANA_MIN_DIST)) return null;
     return addGenBanana(world, x, y);
   }
-  /* v31: 최종 겹침 안전 패스 — 중심 거리가 BANANA_MIN_DIST 미만인 쌍을 좌우로 결정적으로 밀어내고,
-   *      끝내 겹치면 뒤쪽 바나나를 제거한다. 초반부 템플릿 생성 직후 한 번 돌려 어떤 경우에도 겹침 0을 보장. */
+  /* v34: 최종 겹침 안전 패스 — BANANA_MIN_DIST(140px) 미만으로 가까운 바나나는 뒤쪽을 버려
+   *      어떤 경우에도 두 바나나가 연속으로 붙어 나오지 않는다. 초반부 템플릿 직후 한 번 돌린다. */
   function dedupeBananas(world) {
     var bs = (world && world.bananas) || [];
-    var md = CFG.BANANA_MIN_DIST, out = [];
+    var md = CFG.BANANA_MIN_DIST, md2 = md * md, out = [];
     for (var i = 0; i < bs.length; i++) {
-      var b = bs[i], ok = false;
-      for (var attempt = 0; attempt < 6 && !ok; attempt++) {
-        ok = true;
-        for (var j = 0; j < out.length; j++) {
-          var o = out[j];
-          var ddx = b.x - o.x, ddy = b.y - o.y;
-          var dd = Math.sqrt(ddx * ddx + ddy * ddy);
-          if (dd < md) {
-            ok = false;
-            var need = Math.ceil(md - dd) + 1;
-            var dir = ddx < 0 ? -1 : (ddx > 0 ? 1 : ((b.id % 2) ? 1 : -1));
-            b.x = Math.round(b.x + dir * need);
-            break;
-          }
-        }
+      var b = bs[i], ok = true;
+      for (var j = 0; j < out.length; j++) {
+        var o = out[j];
+        var ddx = b.x - o.x, ddy = b.y - o.y;
+        if (ddx * ddx + ddy * ddy < md2) { ok = false; break; }
       }
       if (ok) out.push(b);
     }
@@ -1637,18 +1637,15 @@
     }
     return bs.length - out.length;
   }
-  /* 발판 위 중앙 일렬 정렬(2~4개) — 넓이에 따라 2·3·4개를 같은 간격으로 */
+  /* v34: 발판 위 바나나는 항상 딱 1개 — 연속으로 붙은 2개 이상은 두지 않는다(간격 140px 가드와 함께) */
   function addRowBananas(world, p, count, srcName) {
-    var n = count != null ? count : (p.w >= 300 ? 4 : (p.w >= 180 ? 3 : 2));
     var mx = p.baseX + p.w / 2 + ((p.move && p.move.dx > 0) ? p.move.dx / 2 : 0);
     var my = p.baseY + ((p.move && p.move.dy < 0) ? p.move.dy / 2 : 0);
     var y = my - 54;
     if (y < 26) y = p.baseY - 34;
-    var sp = 36, src = srcName || 'row';
-    for (var i = 0; i < n; i++) {
-      var rb = secAddBananaAt(world, mx + (i - (n - 1) / 2) * sp, y);
-      if (rb) { rb.src = src; if (src === 'rest') rb.golden = false; }   // v31: 휴식 단독은 황금 제외
-    }
+    var src = srcName || 'row';
+    var rb = secAddBananaAt(world, mx, y);
+    if (rb) { rb.src = src; if (src === 'rest') { rb.golden = false; rb.src = src; } }   // 휴식 단독은 황금 제외
   }
   /* 무빙 발판 위 중앙 포인트 1개 (왕복 범위의 한가운데 위) */
   function addCenterBanana(world, p) {
@@ -3262,11 +3259,12 @@
   /* ---------------------------------------------------------------------
    *  월드 생성 / 리셋
    * ------------------------------------------------------------------- */
-  function createMonkey(i, name, skinId, furId) {
+  function createMonkey(i, name, skinId, furId, gender) {
     return {
       idx: i, name: name || ('P' + (i + 1)),
-      skinId: skinById(skinId).id,   // v18: 오리지널 캐릭터 스킨 id (기본 explorer)
+      skinId: skinById(skinId).id,   // v18: 오리지널 캐릭터 스킨 id (기본 explorer) · v34: 스페셜 스킨 포함
       furId: normFurId(furId),       // v30: 선택 털 색 id ('auto' = 스킨 고유 기본색)
+      gender: (gender === 'f' || gender === 'm') ? gender : (i === 1 ? 'f' : 'm'),   // v34: 스페셜 스킨 성별('m' 남 / 'f' 여)
       x: 0, y: 0, vx: 0, vy: 0,
       halfW: CFG.HALF_W, halfH: CFG.HALF_H,
       onGround: false, standingPlat: -1,
@@ -3324,7 +3322,7 @@
       scoreMult: scoreMultForMode(mode),
       runSerial: 0,
       slingGrace: 0,
-      monkeys: [createMonkey(0, opts.name0, opts.skin0, opts.fur0), createMonkey(1, opts.name1, opts.skin1, opts.fur1)],
+      monkeys: [createMonkey(0, opts.name0, opts.skin0, opts.fur0, opts.g0), createMonkey(1, opts.name1, opts.skin1, opts.fur1, opts.g1)],
       events: [],
       ai: createAI(),
       rope: { dist: 0, stretchPx: 0, ratio: 0, pct: 0, taut: false, tautT: 0, tension: 0, hanging: false },
@@ -3633,6 +3631,12 @@
     if (snap.fur && snap.fur.length === 2) {
       for (var fki = 0; fki < 2; fki++) {
         if (world.monkeys[fki].kinematic) world.monkeys[fki].furId = normFurId(snap.fur[fki]);
+      }
+    }
+    /* v34: 스페셜 스킨 성별 동기화('m'/'f' 외 값은 무시) */
+    if (snap.gd && snap.gd.length === 2) {
+      for (var gdi = 0; gdi < 2; gdi++) {
+        if (world.monkeys[gdi].kinematic && (snap.gd[gdi] === 'm' || snap.gd[gdi] === 'f')) world.monkeys[gdi].gender = snap.gd[gdi];
       }
     }
     // v15: 호스트 권위 생명력·게임오버·감소 속도 동기화
@@ -5348,6 +5352,7 @@
       rk: rockSnapshot(world),         // v23: 낙석 상태 [[id, 1=wobble|2=fall|3=gone, wobbleAt, wobbleDur, fallAt, recycleAt, respawnDelay], ...]
       sk: [skinById(world.monkeys[0].skinId).id, skinById(world.monkeys[1].skinId).id],   // v18: 플레이어별 장착 스킨 동기화
       fur: [normFurId(world.monkeys[0].furId), normFurId(world.monkeys[1].furId)],   // v30: 플레이어별 털 색 동기화
+      gd: [world.monkeys[0].gender === 'f' ? 'f' : 'm', world.monkeys[1].gender === 'f' ? 'f' : 'm'],   // v34: 스페셜 스킨 성별 동기화
       rs: world.runSerial || 0,       // v19: 판(런) 일련번호 — 재시작(새 판)과 부활을 구분, 늦게 온 옛 판 스냅샷 무시
       sm: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode),   // v19: 점수 배율 참고
       authoritative: true             // v13: 호스트 권위 스냅샷(같은 jumpCount에서도 lastJumper(구출 후 턴 포함)를 반영)
@@ -5430,8 +5435,60 @@
     { id: 'santa', name: '산타', emoji: '🎅', unlock: 4500, defaultFur: 'cream', tagline: '산타 모자와 목도리를 한 겨울 원숭이', desc: '4,500점 달성 시 해금 · P1 빨간 산타 / P2 파란 산타' },
     { id: 'royal', name: '황금 왕관', emoji: '👑', unlock: 5000, defaultFur: 'pink', tagline: '황금 왕관과 망토를 두른 정글의 왕', desc: '5,000점 달성 시 해금' }
   ];
+  /* ---------------------------------------------------------------------
+   *  v34: 스페셜 커플 스킨 6종 — 남·여 성별 전용 스프라이트(assets/sp_{id}_{m,f}.png)
+   *   · 출시 전 체험용으로 전부 해금(unlockedForTest: true). 나중에 유료(IAP)로 전환할 때는
+   *     unlockedForTest:false 로 바꾸고 owned/구매 검사만 붙이면 된다.
+   * ------------------------------------------------------------------- */
+  var SPECIAL_SKINS = [
+    { id: 'sp_dracula', spriteBase: 'sp_dracula', name: '드라큘라 커플', emoji: '🧛', tagline: '핏빛 루비 눈동자와 고딕 망토의 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+      variants: { m: { name: '드라큘라 백작', emoji: '🧛' }, f: { name: '드라큘라 백작부인', emoji: '🧛‍♀️' } } },
+    { id: 'sp_hanbok', spriteBase: 'sp_hanbok', name: '한복 커플', emoji: '🎎', tagline: '갓과 쪽빛 도포, 꽃비녀와 붉은 치마의 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+      variants: { m: { name: '한복 선비', emoji: '🎎' }, f: { name: '한복 아가씨', emoji: '🎎' } } },
+    { id: 'sp_rudolph', spriteBase: 'sp_rudolph', name: '루돌프 커플', emoji: '🦌', tagline: '황금 뿔과 초록 오로라 망토의 겨울 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+      variants: { m: { name: '루돌프 소년', emoji: '🦌' }, f: { name: '루돌프 소녀', emoji: '🦌' } } },
+    { id: 'sp_gentleman', spriteBase: 'sp_gentleman', name: '신사·숙녀 커플', emoji: '🎩', tagline: '실크 해트와 에메랄드 눈동자의 빅토리아 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+      variants: { m: { name: '신사', emoji: '🎩' }, f: { name: '숙녀', emoji: '👒' } } },
+    { id: 'sp_royal', spriteBase: 'sp_royal', name: '로열 백작·공작부인 커플', emoji: '💎', tagline: '깃털 모자와 사파이어 눈동자의 18세기 귀족 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+      variants: { m: { name: '로열 백작', emoji: '🎩' }, f: { name: '로열 공작부인', emoji: '👒' } } },
+    { id: 'sp_astro_sp', spriteBase: 'sp_astro_sp', name: '별빛 우주비행사 커플', emoji: '🪐', tagline: '은하빛 눈동자와 버블 헬멧의 우주 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+      variants: { m: { name: '별빛 우주비행사', emoji: '🚀' }, f: { name: '별빛 우주비행사 (로즈)', emoji: '🪐' } } }
+  ];
+  function specialSkinById(id) {
+    for (var spi = 0; spi < SPECIAL_SKINS.length; spi++) if (SPECIAL_SKINS[spi].id === id) return SPECIAL_SKINS[spi];
+    return null;
+  }
+  function isSpecialSkin(id) { return !!specialSkinById(id); }
+  function specialSkinUnlocked(id) {
+    var sp = specialSkinById(id);
+    if (!sp) return false;
+    return !!(sp.unlockedForTest || sp.owned);
+  }
+  function specialSpriteKey(id, gender) {
+    var sp = specialSkinById(id);
+    if (!sp) return null;
+    return (sp.spriteBase || sp.id) + '_' + (gender === 'f' ? 'f' : 'm');
+  }
+  /* 성별 선택값: 'm' 남자 | 'f' 여자 | 'couple' 남·여 커플(기본) */
+  function normGender(g) { return (g === 'm' || g === 'f' || g === 'couple') ? g : 'couple'; }
+  /* 1인 모드: 'couple' → P1 남·P2 여 / 'm' → 둘 다 남 / 'f' → 둘 다 여 */
+  function soloGenders(sel) {
+    sel = normGender(sel);
+    if (sel === 'm') return ['m', 'm'];
+    if (sel === 'f') return ['f', 'f'];
+    return ['m', 'f'];
+  }
+  /* 온라인 2인: 내가 고른 성별('couple' 이면 호스트 남·게스트 여) */
+  function onlineGenderFor(sel, localIndex) {
+    sel = normGender(sel);
+    if (sel === 'm') return 'm';
+    if (sel === 'f') return 'f';
+    return localIndex === 1 ? 'f' : 'm';
+  }
   function skinById(id) {
     for (var si = 0; si < SKINS.length; si++) if (SKINS[si].id === id) return SKINS[si];
+    var sp = specialSkinById(id);
+    if (sp) return sp;
     return SKINS[0];
   }
   function skinIndex(id) {
@@ -5439,6 +5496,7 @@
     return 0;
   }
   function skinUnlocked(id, bestScore) {
+    if (specialSkinById(id)) return specialSkinUnlocked(id);
     return (Number(bestScore) || 0) >= skinById(id).unlock;
   }
   function unlockedSkins(bestScore) {
@@ -5466,7 +5524,7 @@
   /* 스킨 해금까지의 진행률 (0..1). 이미 해금했으면 1 */
   function skinProgress(id, bestScore) {
     var sk = skinById(id);
-    if (sk.unlock <= 0) return 1;
+    if (sk.isSpecial || sk.unlock <= 0) return 1;
     var p = (Number(bestScore) || 0) / sk.unlock;
     return p < 0 ? 0 : (p > 1 ? 1 : p);
   }
@@ -5476,19 +5534,60 @@
    *   · 실제 픽셀 리컬러링(명암 보존 HSL)은 game.js tintSkinCanvas 가 털 마스크로 수행한다.
    *   · colors 의 hex 는 UI 스와치·리컬러 기준색. normFurId() 로 미지값은 'auto' 로 안전 폴백.
    * ------------------------------------------------------------------- */
+  /* v34: 털 색 20색 — brown(갈색)은 언제나 무료, 나머지는 누적 바나나 1,000개마다 어두운 계열부터 해금 */
+  var FUR_UNLOCK_TEST_MODE = false;   // true 면 잠금 무시(출시 전 팔레트 전체 미리보기용)
+  var FUR_UNLOCK_STEP = 1000;
   var FUR_COLORS = [
-    { id: 'auto',     name: '스킨 기본',     hex: null },
-    { id: 'brown',    name: '클래식 브라운', hex: '#c87838' },
-    { id: 'cocoa',    name: '다크 코코아',   hex: '#7d4b2e' },
-    { id: 'cream',    name: '밀크 크림',     hex: '#f8e6c8' },
-    { id: 'gold',     name: '골든 허니',     hex: '#f3b43a' },
-    { id: 'peach',    name: '피치 오렌지',   hex: '#ff9a66' },
-    { id: 'pink',     name: '딸기 핑크',     hex: '#ff8db4' },
-    { id: 'mint',     name: '민트 그린',     hex: '#7fdcab' },
-    { id: 'sky',      name: '스카이 블루',   hex: '#6fc3f2' },
-    { id: 'lavender', name: '라벤더 퍼플',   hex: '#b79af0' },
-    { id: 'charcoal', name: '차콜 블랙',     hex: '#3a3d47' }
+    { id: 'auto',     name: '스킨 기본',     hex: null,      unlockBananas: 0 },
+    { id: 'brown',    name: '클래식 브라운', hex: '#c87838', unlockBananas: 0 },
+    /* 어두운 계열 7 */
+    /* 어두운 계열 6 */
+    { id: 'charcoal', name: '차콜 블랙',     hex: '#33363f', unlockBananas: 1000 },
+    { id: 'espresso', name: '에스프레소',   hex: '#4a2f24', unlockBananas: 2000 },
+    { id: 'midnight', name: '미드나잇 네이비', hex: '#2c3550', unlockBananas: 3000 },
+    { id: 'forest',   name: '딥 포레스트',   hex: '#2f4a3a', unlockBananas: 4000 },
+    { id: 'cocoa',    name: '다크 코코아',   hex: '#6b4226', unlockBananas: 5000 },
+    { id: 'wine',     name: '와인 버건디',   hex: '#5e2433', unlockBananas: 6000 },
+    /* 진한 중간색 6 */
+    { id: 'chestnut', name: '체스트넛',     hex: '#8c5a2b', unlockBananas: 7000 },
+    { id: 'sapphire', name: '로열 블루',     hex: '#2f5d9e', unlockBananas: 8000 },
+    { id: 'ruby',     name: '루비 레드',     hex: '#b23a48', unlockBananas: 9000 },
+    { id: 'emerald',  name: '에메랄드',     hex: '#2f7d5b', unlockBananas: 10000 },
+    { id: 'gold',     name: '골든 허니',     hex: '#f3b43a', unlockBananas: 11000 },
+    { id: 'berry',    name: '베리 마젠타',   hex: '#c45a8e', unlockBananas: 12000 },
+    /* 파스텔·밝은 계열 7 */
+    { id: 'peach',    name: '피치 오렌지',   hex: '#ff9a66', unlockBananas: 13000 },
+    { id: 'pink',     name: '딸기 핑크',     hex: '#ff8db4', unlockBananas: 14000 },
+    { id: 'lavender', name: '라벤더 퍼플',   hex: '#b79af0', unlockBananas: 15000 },
+    { id: 'sky',      name: '스카이 블루',   hex: '#6fc3f2', unlockBananas: 16000 },
+    { id: 'mint',     name: '민트 그린',     hex: '#7fdcab', unlockBananas: 17000 },
+    { id: 'cream',    name: '밀크 크림',     hex: '#f8e6c8', unlockBananas: 18000 },
+    { id: 'pearl',    name: '펄 화이트',     hex: '#f2ede0', unlockBananas: 19000 }
   ];
+  function furUnlocked(id, totalBananas) {
+    var c = furById(id);
+    if (c.id === 'auto') return true;
+    if (FUR_UNLOCK_TEST_MODE) return true;
+    return (Number(totalBananas) || 0) >= (c.unlockBananas || 0);
+  }
+  /* 잠긴 색이면 'brown'(무료 기본색)으로 안전 폴백 */
+  function effectiveFurId(id, totalBananas) {
+    var nid = normFurId(id);
+    if (nid === 'auto') return 'auto';
+    if (furUnlocked(nid, totalBananas)) return nid;
+    return 'brown';
+  }
+  /* 다음에 해금할 색(모두 해금/체험모드면 null) */
+  function nextFurLocked(totalBananas) {
+    if (FUR_UNLOCK_TEST_MODE) return null;
+    var t = Number(totalBananas) || 0;
+    for (var fi3 = 0; fi3 < FUR_COLORS.length; fi3++) {
+      var fc = FUR_COLORS[fi3];
+      if (fc.id !== 'auto' && (fc.unlockBananas || 0) > t) return fc;
+    }
+    return null;
+  }
+  function furUnlockAfter(id) { return furById(id).unlockBananas || 0; }
   function normFurId(id) {
     if (typeof id !== 'string' || !id) return 'auto';
     for (var fi = 0; fi < FUR_COLORS.length; fi++) if (FUR_COLORS[fi].id === id) return id;
@@ -5503,10 +5602,14 @@
     return normFurId((skinById(skinId) || SKINS[0]).defaultFur || 'brown');
   }
   /* 스킨 + 선택 털 id → 실제 적용 색 엔트리 ('auto' 는 그 스킨의 고유 defaultFur 로 해석) */
-  function resolveFurColor(skinId, furId) {
+  function resolveFurColor(skinId, furId, totalBananas) {
     var fid = normFurId(furId);
-    if (fid === 'auto') fid = defaultFurForSkin(skinId);
-    if (fid === 'auto') fid = 'brown';
+    if (fid === 'auto') {
+      fid = defaultFurForSkin(skinId);
+      if (fid === 'auto') fid = 'brown';
+      return furById(fid);   /* 'auto' = 스킨 고유 기본색(잠금 대상 아님) */
+    }
+    if (totalBananas != null && !furUnlocked(fid, totalBananas)) fid = 'brown';
     return furById(fid);
   }
 
@@ -5606,8 +5709,23 @@
     nextLockedSkin: nextLockedSkin,
     newlyUnlockedSkins: newlyUnlockedSkins,
     skinProgress: skinProgress,
-    /* v30: 원숭이 털 색깔 팔레트·기본색 (순수 로직) */
+    /* v34: 스페셜 커플 스킨 6종 · 성별 (순수 로직) */
+    SPECIAL_SKINS: SPECIAL_SKINS,
+    specialSkinById: specialSkinById,
+    isSpecialSkin: isSpecialSkin,
+    specialSkinUnlocked: specialSkinUnlocked,
+    specialSpriteKey: specialSpriteKey,
+    normGender: normGender,
+    soloGenders: soloGenders,
+    onlineGenderFor: onlineGenderFor,
+    /* v30/v34: 원숭이 털 색깔 팔레트·기본색·누적 바나나 해금 (순수 로직) */
     FUR_COLORS: FUR_COLORS,
+    FUR_UNLOCK_STEP: FUR_UNLOCK_STEP,
+    FUR_UNLOCK_TEST_MODE: FUR_UNLOCK_TEST_MODE,
+    furUnlocked: furUnlocked,
+    effectiveFurId: effectiveFurId,
+    nextFurLocked: nextFurLocked,
+    furUnlockAfter: furUnlockAfter,
     normFurId: normFurId,
     furById: furById,
     defaultFurForSkin: defaultFurForSkin,
@@ -5619,7 +5737,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v33',
+    VERSION: 'v34',
     /* v31: 황금 바나나 & 로프 피버 · 바이옴 라벨 (테스트/디버그용) */
     isGoldenBanana: isGoldenBanana,
     dedupeBananas: dedupeBananas,
