@@ -657,8 +657,11 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 .skin-item.special-item .skin-thumb canvas { height: 54px; width: 54px; }
 .skin-item.special-item .skin-thumb .sp2 { height: 48px; width: 48px; }
 .skin-item.special-item .skin-info b {
-  white-space: normal; line-height: 1.22; min-height: 24px;
-  display: flex; align-items: center; justify-content: center; font-size: 10px;
+  /* v35: 6종 라벨 모두 한 줄 — 좁은 폭에서도 넘침 없이 맞도록 폰트를 살짝 줄인다 */
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.22; min-height: 24px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(8.1px, 2.25vw, 10px);
 }
 
 /* 시즌 랭킹 */
@@ -740,7 +743,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .skin-item.special-item .skin-thumb { height: 50px; }
   .skin-item.special-item .skin-thumb canvas { height: 46px; width: 46px; }
   .skin-item.special-item .skin-thumb .sp2 { height: 40px; width: 40px; }
-  .skin-item.special-item .skin-info b { font-size: 9px; min-height: 22px; }
+  .skin-item.special-item .skin-info b { font-size: clamp(8.1px, 2.25vw, 9px); min-height: 22px; white-space: nowrap; }
 }
 @media (max-height: 700px) {
   .lb-preview-wrap { height: 140px; }
@@ -807,7 +810,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261223v34');
+    url('assets/bg_jungle.jpg?v=20261223v35');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1003,7 +1006,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261223v34');
+    url('assets/bg_jungle.jpg?v=20261223v35');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;

@@ -1,4 +1,16 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v35 — 게임 엔진 (물 푹 빠짐·부력 리바운드 · 털 색 테스트 전체 해금 · 로열 백작 커플 라벨)
+ *
+ *  v35 핵심 — 사용자 요청: 물에 빠졌을 때 뗏목 가장자리에 겹쳐 보이지 않게 "푹 빠졌으면 좋겠어" /
+ *   "퐁당해서 꼬르륵거리는 걸루" / 점프·하강은 "팔을 벌려서 자연스럽게 내려오는 모습이었으면 좋겠어" /
+ *   "지금은 테스트니까 색상도 풀어주라"
+ *   1) 물 웅덩이 수영 깊이: WATER_FLOAT_DEPTH 18 · WATER_BUOY_K 38 · WATER_DRAG_Y 3.4 · WATER_SURF_DAMP 24 —
+ *      입수 시 가상 바닥(WATER_MAX_DEPTH 118px)까지 푹 잠겼다가 부드럽게 리바운드해 가슴·목 높이(발끝 수면 아래 약 38px)에서 잔잔히 떠오른다.
+ *      물은 그대로 무사망 — 탈출 점프 배율·물리 판정식은 변경 없음. (물속 클리핑·앞면 수면 레이어·퐁당/꼬르륵은 game.js)
+ *   2) 스페셜 스킨 카드 라벨: sp_royal name '로열 백작·공작부인 커플' → '로열 백작 커플'(한 줄). (리본·버스트·잔상은 game.js)
+ *   3) FUR_UNLOCK_TEST_MODE = true — 테스트 기간 20색 전체 해금(해금 단계 1000~19000·누적 기록 로직 유지, false 로 출시 복귀).
+ *
+ *  (v34 이하 기록)
  *  🐒 몽키 점프 v34 — 게임 엔진 (털 색 20색 누적 바나나 해금 · 스페셜 커플 스킨 6종 성별(gd) 동기화 · 바나나 간격 140px · 황금 바나나 2%)
  *
  *  v34 핵심 — 사용자 요청: 털 색 20색 가로 스크롤 + 누적 바나나 1,000개마다 해금 / 스페셜 스킨 6종 남·여 성별 /
@@ -410,10 +422,11 @@
     /* ── v24: 물 웅덩이 수영(부력·항력) · 공중 추락 사망선 ── */
     WATER_GRAVITY_MULT: 0.30,  // 물속 중력 배율(0.30×2600=780px/s²)
     WATER_DRAG_X: 3.4,         // 물속 수평 항력(1/s)
-    WATER_DRAG_Y: 4.6,         // 물속 수직 항력(1/s)
-    WATER_FLOAT_DEPTH: 10,     // 부력 평형 기준 깊이(수면 아래 발끝 px) — 평형 수심 ≈ 28px
-    WATER_BUOY_K: 44,          // 부력 스프링(1/s²) — 평형점보다 깊이 들어간 만큼 위로 미는 가속
+    WATER_DRAG_Y: 3.4,         // v35: 물속 수직 항력(1/s) — 4.6 → 3.4로 낮춰 입수 시 더 깊게 푹 잠긴다
+    WATER_FLOAT_DEPTH: 18,     // v35: 부력 평형 기준 깊이(수면 아래 발끝 px) — 10 → 18, 평형 수심 ≈ 38px(가슴·목 높이, 머리는 수면 위)
+    WATER_BUOY_K: 38,          // v35: 부력 스프링(1/s²) — 44 → 38, 부드러운 리바운드 후 잔잔히 안정
     WATER_BUOY_MAX: 6000,      // 부력 가속 상한(px/s²)
+    WATER_SURF_DAMP: 24,       // v35: 부력 평형 근처(위로 떠오를 때) 추가 감쇠(1/s) — 수면 밖으로 튀지 않고 잔잔히 가슴 높이로 복귀
     WATER_MAX_DEPTH: 118,      // 웅덩이 가상 바닥(발끝 최대 깊이) — 이보다 깊이 가라앉지 않는다
     WATER_JUMP_VY_MULT: 1.15,  // 물속 탈출 점프: 수직 점프력 배율(수면 위로 힘차게 솟구침)
     WATER_JUMP_VX_MULT: 0.50,  // 물속 탈출 점프: 전진 속도 배율(발판 모서리에 바로 부딪히지 않게 거의 수직에 가깝게)
@@ -4222,6 +4235,8 @@
           if (buoy > CFG.WATER_BUOY_MAX) buoy = CFG.WATER_BUOY_MAX;
           m.vy -= buoy * dt;
         }
+        /* v35: 평형 수심 근처에서 위로 떠오를 때 추가 감쇠 — 푹 잠겼다가 수면 밖으로 튀지 않고 가슴·목 높이로 잔잔히 복귀 */
+        if (m.vy < 0 && wDepth < CFG.WATER_FLOAT_DEPTH + 10) m.vy *= Math.exp(-CFG.WATER_SURF_DAMP * dt);
         m.vx *= Math.exp(-CFG.WATER_DRAG_X * dt);
         m.vy *= Math.exp(-CFG.WATER_DRAG_Y * dt);
       } else {
@@ -5449,7 +5464,7 @@
       variants: { m: { name: '루돌프 소년', emoji: '🦌' }, f: { name: '루돌프 소녀', emoji: '🦌' } } },
     { id: 'sp_gentleman', spriteBase: 'sp_gentleman', name: '신사·숙녀 커플', emoji: '🎩', tagline: '실크 해트와 에메랄드 눈동자의 빅토리아 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
       variants: { m: { name: '신사', emoji: '🎩' }, f: { name: '숙녀', emoji: '👒' } } },
-    { id: 'sp_royal', spriteBase: 'sp_royal', name: '로열 백작·공작부인 커플', emoji: '💎', tagline: '깃털 모자와 사파이어 눈동자의 18세기 귀족 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+    { id: 'sp_royal', spriteBase: 'sp_royal', name: '로열 백작 커플', emoji: '💎', tagline: '깃털 모자와 사파이어 눈동자의 18세기 귀족 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
       variants: { m: { name: '로열 백작', emoji: '🎩' }, f: { name: '로열 공작부인', emoji: '👒' } } },
     { id: 'sp_astro_sp', spriteBase: 'sp_astro_sp', name: '별빛 우주비행사 커플', emoji: '🪐', tagline: '은하빛 눈동자와 버블 헬멧의 우주 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
       variants: { m: { name: '별빛 우주비행사', emoji: '🚀' }, f: { name: '별빛 우주비행사 (로즈)', emoji: '🪐' } } }
@@ -5535,7 +5550,7 @@
    *   · colors 의 hex 는 UI 스와치·리컬러 기준색. normFurId() 로 미지값은 'auto' 로 안전 폴백.
    * ------------------------------------------------------------------- */
   /* v34: 털 색 20색 — brown(갈색)은 언제나 무료, 나머지는 누적 바나나 1,000개마다 어두운 계열부터 해금 */
-  var FUR_UNLOCK_TEST_MODE = false;   // true 면 잠금 무시(출시 전 팔레트 전체 미리보기용)
+  var FUR_UNLOCK_TEST_MODE = true;    // v35: 테스트 기간 전체 20색 해금(출시 시 false 한 줄이면 1,000개당 누적 해금 복귀)
   var FUR_UNLOCK_STEP = 1000;
   var FUR_COLORS = [
     { id: 'auto',     name: '스킨 기본',     hex: null,      unlockBananas: 0 },
@@ -5737,7 +5752,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v34',
+    VERSION: 'v35',
     /* v31: 황금 바나나 & 로프 피버 · 바이옴 라벨 (테스트/디버그용) */
     isGoldenBanana: isGoldenBanana,
     dedupeBananas: dedupeBananas,
