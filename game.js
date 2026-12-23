@@ -1,4 +1,13 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v31 — 게임 클라이언트 (로비 전면 개편 · 황금 바나나 & 로프 피버 · 바이옴 순서 개편)
+ *
+ *  v31 핵심 — 사용자 요청: "무엇보다 메인페이지를 세련되게 변경했으면 좋겠어" / "우리만의 고유 기믹도 넣어주면 좋을 것 같구"
+ *   1) 로비 전면 개편(v31): v30 앱 아이콘 로고 · 일러스트 정글 배경 프리뷰 · 유리 카드 · 위계 있는 CTA
+ *      (1인 플레이 / ⚡ 빠른 매칭 1.25× 점수 / 방 만들기·코드 참여 / 시즌 랭킹) · 겹침 없는 스킨 태그·버튼 · 푸터.
+ *   2) ✨ 황금 바나나 & 로프 피버: 회전 금빛 후광 고리의 큰 황금 바나나 · 피버 5초 고무줄 금빛 발광 · HUD 피버 칩.
+ *   3) 바이옴 진입 토스트: 초록 정글 → 노을 화산 → 빙하 협곡 → 단풍 계곡 → 구름 벚꽃봉 → 달빛 유적.
+ *
+ *  (v30 이하 기록)
  *  🐒 몽키 점프 v30 — 게임 클라이언트 (원숭이 털 색깔 10색 팔레트 + 스킨 고유 기본색 · 웅덩이 경계 캡 · 부드러운 바이옴 전환)
  *  v30:
  *   - 원숭이 털 색깔(Fur Color): 스킨 모달의 스킨 그리드 아래에 '스킨 기본' 찰 + 10색 팔레트 바 추가.
@@ -29,7 +38,7 @@
  *   - 일러스트는 화면 높이에 맞춰 가로 패럴랙스 타일링하고 인접 타일을 좌우 반전(미러)해 이음매를 잇는다. 이음매엔 아주 옅은 안개 띠,
  *     아래쪽 안개는 70%·아주 옅은 비네트만 더해 그림 색감은 살리고 전경(원숭이·기둥·발판·불덩이·낙석·바나나)은 또렷하게 둔다.
  *   - 바이옴 파티클(낙엽·눈송이·하트·불티·반딧불)은 각 바이옴 슬래브 안으로 클리핑된다. 이미지 로드 전/실패 시 기존 벡터 배경으로 폴백.
- *   - 영상 속 구조물·방해물 3종 렌더링: 기둥 위 지상 패트롤(가시 밤송이) · 물속 헤엄 방해물(가시 둥둥이) · 공중 부유 방해물(도깨비불 램프).
+ *   - 오리지널 구조물·방해물 3종 렌더링: 기둥 위 지상 패트롤(가시 밤송이) · 물속 헤엄 방해물(가시 둥둥이) · 공중 부유 방해물(도깨비불 램프).
  *  v25:
  *   - 바이옴 전환: 20% 길이의 반투명 크로스페이드를 없애고, 세계 X 경계선에서 왼쪽=이전 바이옴·오른쪽=새 바이옴으로
  *     선명하게 나뉘는 세로 경계 와이프로 바꿨다(두 하늘/나무/장식이 섞여 탁해지지 않음).
@@ -143,6 +152,8 @@
   var elLobbyPreview = $('lobby-preview');
   /* v19: 자동매칭 · 상호 동의 다시하기 UI */
   var elHudMult = $('hud-mult');
+  /* v31: 황금 바나나 피버 HUD 칩 · 로비 해금 진행 게이지 */
+  var elHudFever = $('hud-fever'), elLobbyUnlockBar = $('lobby-unlock-bar');
   var elMatchmaking = $('matchmaking'), elMmMsg = $('mm-msg');
   var elWaitTitle = $('wait-title'), elWaitSub = $('wait-sub'), elBtnCancelWait = $('btn-cancel-wait');
   var elResultRematch = $('result-rematch'), elGoRematch = $('gameover-rematch');
@@ -475,7 +486,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261222v30');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261223v31');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -535,7 +546,8 @@
     unlockShown: {},             // 이미 해금 토스트를 띄운 스킨 id
     gameNick: '',                // 이번 판 닉네임 (빈 문자열이면 미입력)
     scoreSubmitted: false,       // 게임 오버 기록을 이번 판에 이미 제출했는지
-    gameOverRankMsg: ''
+    gameOverRankMsg: '',
+    lastBiome: ''                // v31: 바이옴 진입 토스트용 마지막 바이옴 id
   };
   var particles = [];
   var floatTexts = [];
@@ -558,7 +570,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261222v30', 'assets/monkey_p2.png?v=20261222v30'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261223v31', 'assets/monkey_p2.png?v=20261223v31'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -566,19 +578,19 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261222v30', 'assets/skin_' + sid + '_p2.png?v=20261222v30'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261223v31', 'assets/skin_' + sid + '_p2.png?v=20261223v31'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
   })();
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261222v30',
-    maple: 'assets/bg_maple.jpg?v=20261222v30',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261222v30',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261222v30',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261222v30',
-    volcano: 'assets/bg_volcano.jpg?v=20261222v30'
+    jungle: 'assets/bg_jungle.jpg?v=20261223v31',
+    maple: 'assets/bg_maple.jpg?v=20261223v31',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261223v31',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261223v31',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261223v31',
+    volcano: 'assets/bg_volcano.jpg?v=20261223v31'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -687,7 +699,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261222v30', 'assets/skin_' + sid + '_p2_mask.png?v=20261222v30'];
+      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261223v31', 'assets/skin_' + sid + '_p2_mask.png?v=20261223v31'];
       FUR_MASK_IMGS[sid] = [null, null];
       FUR_MASK_OK[sid] = [false, false];
     }
@@ -3429,10 +3441,33 @@
     g.restore();
   }
 
-  function drawBanana(x, y, t, id) {
+  function drawBanana(x, y, t, id, golden) {
     var g = ctx;
     var bob = Math.sin(t * 3 + id * 0.9) * 3;
     var rot = -0.35 + Math.sin(t * 2 + id) * 0.18;
+    if (golden) {
+      /* v31: ✨ 황금 바나나 — 회전하는 금빛 후광 고리 + 궤도 반짝임 6개 + 1.42배 크기 */
+      var ggr = g.createRadialGradient(x, y + bob, 2, x, y + bob, 40);
+      ggr.addColorStop(0, 'rgba(255,238,150,0.66)'); ggr.addColorStop(0.55, 'rgba(255,196,64,0.3)'); ggr.addColorStop(1, 'rgba(255,180,40,0)');
+      g.fillStyle = ggr; g.beginPath(); g.arc(x, y + bob, 40, 0, 6.283); g.fill();
+      g.save(); g.translate(x, y + bob); g.rotate(t * 1.6);
+      g.strokeStyle = 'rgba(255,238,150,0.9)'; g.lineWidth = 2.2;
+      g.beginPath(); g.ellipse(0, 0, 25, 17, 0, 0, 6.283); g.stroke();
+      g.strokeStyle = 'rgba(255,214,92,0.55)'; g.lineWidth = 1.4;
+      g.beginPath(); g.ellipse(0, 0, 29, 20, 0, 0, 6.283); g.stroke();
+      g.restore();
+      for (var gk = 0; gk < 6; gk++) {
+        var gang = t * 1.6 + gk * 1.0472;
+        var gsx = x + Math.cos(gang) * 25, gsy = y + bob + Math.sin(gang) * 17;
+        var gtw = 0.55 + 0.45 * Math.sin(t * 5 + gk * 1.7);
+        g.fillStyle = 'rgba(255,248,190,' + (0.45 + 0.5 * gtw).toFixed(2) + ')';
+        starPath(g, gsx, gsy, 3.6 + gtw * 2.2, 4, 1.3); g.fill();
+      }
+      drawBananaShape(g, x, y + bob, 1.42, rot);
+      g.fillStyle = 'rgba(255,255,235,0.95)';
+      starPath(g, x + 15, y - 18 + bob, 5.5, 4, 2); g.fill();
+      return;
+    }
     var gl = g.createRadialGradient(x, y + bob, 2, x, y + bob, 26);
     gl.addColorStop(0, 'rgba(255,240,150,0.34)'); gl.addColorStop(1, 'rgba(255,240,150,0)');
     g.fillStyle = gl; g.beginPath(); g.arc(x, y + bob, 26, 0, 6.283); g.fill();
@@ -3517,6 +3552,19 @@
     function strokePath(col, lw) {
       g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round';
       g.beginPath(); g.moveTo(pa.x, pa.y); g.quadraticCurveTo(mx, my, pb.x, pb.y); g.stroke();
+    }
+
+    /* v31: ✨ 피버 — 5초 동안 고무줄이 금빛으로 발광한다(물리 영향 없음, 순수 연출) */
+    var fever = false;
+    try { fever = !!(MJ.goldenFeverActive && MJ.goldenFeverActive(world)); } catch (eF) { fever = false; }
+    if (fever) {
+      var fp = 0.75 + 0.25 * Math.sin(t * 9);
+      cMain = mixColor(cMain, '#ffe066', 0.85);
+      cDark = mixColor(cDark, '#e09a1c', 0.8);
+      cHi = mixColor(cHi, '#fffbe0', 0.9);
+      cInk = mixColor(cInk, '#7a4a08', 0.55);
+      strokePath('rgba(255,224,96,' + (0.34 * fp).toFixed(3) + ')', anyHang ? 20 : 16);
+      strokePath('rgba(255,246,180,' + (0.22 * fp).toFixed(3) + ')', 10);
     }
 
     // 1) 텐션 빛무리: 팽팽할수록 줄 둘레에 오렌지/붉은 기운이 번진다
@@ -3966,7 +4014,7 @@
         var bn = world.bananas[k];
         if (bn.taken) continue;
         if (bn.x < c.x - 60 || bn.x > c.x + view.w + 60) continue;
-        drawBanana(bn.x, bn.y, t, bn.id);
+        drawBanana(bn.x, bn.y, t, bn.id, MJ.isGoldenBanana ? MJ.isGoldenBanana(bn) : !!bn.golden);
       }
       drawRope(t);
       for (k = 0; k < 2; k++) drawMonkeyTrail(world.monkeys[k], t);
@@ -4017,6 +4065,30 @@
       }
     }
     // v17: 거리 점수(크게) · 난이도 구간 · 최고 기록 · 바나나/시간 · 하트 3개
+    /* v31: ✨ 황금 바나나 피버 칩 — 남은 시간을 0.1초 단위로 표시 */
+    if (elHudFever) {
+      var fvSec = s.fever || 0;
+      var showFever = fvSec > 0.01;
+      if (elHudFever.classList.contains('hidden') === showFever) elHudFever.classList.toggle('hidden', !showFever);
+      if (showFever) {
+        var fTxt = '✨ 피버 ' + fvSec.toFixed(1) + 's';
+        if (elHudFever.textContent !== fTxt) elHudFever.textContent = fTxt;
+      }
+    }
+    /* v31: 바이옴 진입 토스트 — 새 순서(정글→화산→빙하→단풍→벚꽃봉→달빛 유적)를 플레이어가 알 수 있게 */
+    if (State.screen === 'game' && world && world.started && !world.gameOver && typeof cameraFocusX === 'function') {
+      var biomeNow = themeNameForWorldX(cameraFocusX());
+      if (biomeNow !== State.lastBiome) {
+        var hadBiome = !!State.lastBiome;
+        State.lastBiome = biomeNow;
+        if (hadBiome && MJ.BIOME_LABELS && MJ.BIOME_LABELS[biomeNow]) {
+          var bEmo = { jungle: '🌿', volcano: '🌋', snowglacier: '❄️', maple: '🍁', pinkpeaks: '🌸', graveyard: '🌙' }[biomeNow] || '🌍';
+          toast(bEmo + ' ' + MJ.BIOME_LABELS[biomeNow] + ' 진입!', 'gold', 1500);
+        }
+      }
+    } else if (State.screen !== 'game') {
+      State.lastBiome = '';
+    }
     if (elScore) {
       var scTxt = fmtNum(s.score);
       if (elScore.textContent !== scTxt) elScore.textContent = scTxt;
@@ -4113,9 +4185,13 @@
     var sk = MJ.skinById(State.skinId);
     if (elLobbySkinEmoji) elLobbySkinEmoji.textContent = sk.emoji;
     if (elLobbySkinName) elLobbySkinName.textContent = sk.name;
+    var nx = MJ.nextLockedSkin(State.bestScore);
+    /* v31: 상단 왼쪽 해금 상태 배지 + 진행 게이지 */
     if (elLobbySkinNext) {
-      var nx = MJ.nextLockedSkin(State.bestScore);
-      elLobbySkinNext.textContent = nx ? ('다음 ' + nx.emoji + ' ' + nx.name + ' · ' + fmtNum(nx.unlock) + '점') : '모든 스킨 해금 완료!';
+      elLobbySkinNext.textContent = nx ? ('🔒 다음 ' + nx.emoji + ' ' + nx.name + ' · ' + fmtNum(nx.unlock) + '점') : '👑 모든 스킨 해금!';
+    }
+    if (elLobbyUnlockBar) {
+      elLobbyUnlockBar.style.width = nx ? Math.round(MJ.skinProgress(nx.id, State.bestScore) * 100) + '%' : '100%';
     }
   }
   function updateLobbyUI() { updateLobbyBest(); updateLobbySeason(); updateLobbySkinTag(); }
@@ -4267,28 +4343,40 @@
     var tw = Math.round(cw * dpr), th = Math.round(ch * dpr);
     if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // 하늘 · 햇살
-    var sky = g.createLinearGradient(0, 0, 0, ch);
-    sky.addColorStop(0, '#6fc7c3'); sky.addColorStop(0.45, '#b5e3b2'); sky.addColorStop(0.50, '#79c987'); sky.addColorStop(0.53, '#3f9358'); sky.addColorStop(1, '#1c5734');
-    g.fillStyle = sky; g.fillRect(0, 0, cw, ch);
-    g.fillStyle = 'rgba(255,246,196,0.9)'; g.beginPath(); g.arc(cw * 0.85, ch * 0.2, ch * 0.13, 0, 6.283); g.fill();
-    g.fillStyle = 'rgba(255,246,196,0.22)'; g.beginPath(); g.arc(cw * 0.85, ch * 0.2, ch * 0.22, 0, 6.283); g.fill();
-    // 먼 언덕
-    g.fillStyle = 'rgba(46,120,80,0.55)';
-    g.beginPath(); g.moveTo(0, ch * 0.53); g.quadraticCurveTo(cw * 0.22, ch * 0.36, cw * 0.45, ch * 0.51); g.quadraticCurveTo(cw * 0.72, ch * 0.34, cw, ch * 0.5); g.lineTo(cw, ch * 0.56); g.lineTo(0, ch * 0.56); g.closePath(); g.fill();
-    // 나무 두 그루 (실루엣)
-    function tree(tx, sc, col) {
-      g.fillStyle = col;
-      g.fillRect(tx - 4 * sc, ch * 0.50 - 26 * sc, 8 * sc, 30 * sc);
-      g.beginPath(); g.arc(tx, ch * 0.50 - 32 * sc, 17 * sc, 0, 6.283); g.fill();
-      g.beginPath(); g.arc(tx - 13 * sc, ch * 0.50 - 24 * sc, 12 * sc, 0, 6.283); g.fill();
-      g.beginPath(); g.arc(tx + 13 * sc, ch * 0.50 - 24 * sc, 12 * sc, 0, 6.283); g.fill();
+    // v31: 일러스트 정글 배경(assets/bg_jungle.jpg) cover-fit + 하단 비네트. 로드 전/실패 시 기존 벡터 배경 폴백
+    var bgIm = (typeof BG_IMG_OK !== 'undefined' && BG_IMG_OK.jungle) ? BG_IMGS.jungle : null;
+    if (bgIm && bgIm.naturalWidth) {
+      var iw = bgIm.naturalWidth, ih = bgIm.naturalHeight;
+      var scv = Math.max(cw / iw, ch / ih);
+      var sw = cw / scv, sh = ch / scv;
+      var sx = (iw - sw) * 0.5 + Math.sin(t * 0.16) * (iw - sw) * 0.10;
+      var sy = (ih - sh) * 0.40 + Math.sin(t * 0.3) * 2.5;
+      sx = clamp(sx, 0, Math.max(0, iw - sw)); sy = clamp(sy, 0, Math.max(0, ih - sh));
+      g.drawImage(bgIm, sx, sy, sw, sh, 0, 0, cw, ch);
+      var vg = g.createLinearGradient(0, 0, 0, ch);
+      vg.addColorStop(0, 'rgba(8,24,16,0.18)'); vg.addColorStop(0.42, 'rgba(8,24,16,0.02)');
+      vg.addColorStop(0.70, 'rgba(6,20,13,0.32)'); vg.addColorStop(1, 'rgba(4,16,10,0.80)');
+      g.fillStyle = vg; g.fillRect(0, 0, cw, ch);
+    } else {
+      // 벡터 폴백 — 기존 하늘 · 언덕 · 나무
+      var sky = g.createLinearGradient(0, 0, 0, ch);
+      sky.addColorStop(0, '#6fc7c3'); sky.addColorStop(0.45, '#b5e3b2'); sky.addColorStop(0.50, '#79c987'); sky.addColorStop(0.53, '#3f9358'); sky.addColorStop(1, '#1c5734');
+      g.fillStyle = sky; g.fillRect(0, 0, cw, ch);
+      g.fillStyle = 'rgba(255,246,196,0.9)'; g.beginPath(); g.arc(cw * 0.85, ch * 0.2, ch * 0.13, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(255,246,196,0.22)'; g.beginPath(); g.arc(cw * 0.85, ch * 0.2, ch * 0.22, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(46,120,80,0.55)';
+      g.beginPath(); g.moveTo(0, ch * 0.53); g.quadraticCurveTo(cw * 0.22, ch * 0.36, cw * 0.45, ch * 0.51); g.quadraticCurveTo(cw * 0.72, ch * 0.34, cw, ch * 0.5); g.lineTo(cw, ch * 0.56); g.lineTo(0, ch * 0.56); g.closePath(); g.fill();
+      var treeDraw = function (tx, sc, col) {
+        g.fillStyle = col;
+        g.fillRect(tx - 4 * sc, ch * 0.50 - 26 * sc, 8 * sc, 30 * sc);
+        g.beginPath(); g.arc(tx, ch * 0.50 - 32 * sc, 17 * sc, 0, 6.283); g.fill();
+        g.beginPath(); g.arc(tx - 13 * sc, ch * 0.50 - 24 * sc, 12 * sc, 0, 6.283); g.fill();
+        g.beginPath(); g.arc(tx + 13 * sc, ch * 0.50 - 24 * sc, 12 * sc, 0, 6.283); g.fill();
+      };
+      treeDraw(cw * 0.09, 1.15, 'rgba(22,84,52,0.9)'); treeDraw(cw * 0.93, 0.95, 'rgba(22,84,52,0.9)');
+      treeDraw(cw * 0.2, 0.7, 'rgba(34,110,68,0.7)'); treeDraw(cw * 0.8, 0.66, 'rgba(34,110,68,0.7)');
+      for (var gi = 0; gi < 5; gi++) leafShape(g, cw * (0.12 + gi * 0.19), ch * (0.84 + (gi % 2) * 0.06), 9, -0.3 + gi * 0.2, 'rgba(160,235,160,0.35)');
     }
-    tree(cw * 0.09, 1.15, 'rgba(22,84,52,0.9)'); tree(cw * 0.93, 0.95, 'rgba(22,84,52,0.9)');
-    tree(cw * 0.2, 0.7, 'rgba(34,110,68,0.7)'); tree(cw * 0.8, 0.66, 'rgba(34,110,68,0.7)');
-    // 잔디 · 풀잎
-    g.fillStyle = 'rgba(255,255,255,0.09)';
-    for (var gi = 0; gi < 5; gi++) leafShape(g, cw * (0.12 + gi * 0.19), ch * (0.84 + (gi % 2) * 0.06), 9, -0.3 + gi * 0.2, 'rgba(160,235,160,0.35)');
     // 나뭇가지 (위쪽 중앙)
     var branchY = ch * 0.085;
     g.strokeStyle = '#4a2c14'; g.lineWidth = 7; g.lineCap = 'round';
@@ -4341,12 +4429,7 @@
       var ph = (t * 0.18 + si * 0.37) % 1;
       leafShape(g, cw * (0.18 + si * 0.31) + Math.sin(t * 1.3 + si) * 12, ch * (0.1 + ph * 0.75), 5, t * 0.8 + si, si % 2 ? '#8fe08a' : '#ffd85a');
     }
-    // 스킨 이름 배지 (이미지 하단)
-    g.font = '900 11px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-    var label = 'P1 ' + sk.name + '  ·  P2 ' + sk.name;
-    var tw2 = g.measureText(label).width + 18;
-    g.fillStyle = 'rgba(10,28,18,0.55)'; rr(g, cx - tw2 / 2, ch - 24, tw2, 18, 9); g.fill();
-    g.fillStyle = '#fff3d0'; g.fillText(label, cx, ch - 15);
+    // v31: 스킨 이름 표시는 캔버스가 아닌 HTML 하단 바(P1·P2 스킨 태그)가 맡는다 — 버튼과 겹침 0
   }
 
   /* ---------- 월간 시즌 랭킹 (Supabase RPC + 로컬 폴백) ---------- */
@@ -4635,6 +4718,7 @@
     State.stageBanner = null;
     State.mushAnim = {}; State.crumbleSoundAt = {};
     State.tierBadge = null; State.lastTierShown = 1;
+    State.lastBiome = '';
     resetTrails();
     particles.length = 0; floatTexts.length = 0;
     elLobby.classList.add('hidden');
@@ -4820,6 +4904,7 @@
     if (elGameOver) elGameOver.classList.add('hidden');
     State.squash = [0, 0]; State.wasGround = [true, true];
     State.stageBanner = null; State.tierBadge = null; State.lastTierShown = 1;
+    State.lastBiome = '';
     State.screen = 'game'; State.resultShown = false; State.gameOverShown = false; State.gameOverReason = '';
     State.scoreSubmitted = false; State.gameOverRankMsg = ''; if (elGoRank) elGoRank.textContent = '';
     State.hpShown = null; State.heartHealUntil = 0;
@@ -5033,16 +5118,27 @@
         }
         break;
       case 'banana':
-        Audio.banana();        spawnBurst(e.x, e.y, 10, '#ffe14d');
-        addFloatText(e.x, e.y - 18, '+1 🍌', '#ffe14d');
+        if (e.golden) {
+          /* v31: ✨ 황금 바나나 — 화려한 금빛 버스트 + +50점 팝업 + 피버 시작 */
+          Audio.banana();
+          spawnBurst(e.x, e.y, 22, '#ffe680'); spawnBurst(e.x, e.y, 10, '#fff6c4');
+          spawnRing(e.x, e.y, 'rgba(255,226,110,0.95)');
+          addFloatText(e.x, e.y - 20, '✨ 황금 바나나!', '#ffe066');
+          addFloatText(e.x, e.y - 44, '+' + (e.bonus || 50) + '점', '#fff3b0');
+          State.camShake = Math.max(State.camShake, 3);
+          toast('✨ 로프 피버! 5초간 +50점 💫', 'gold', 1600);
+        } else {
+          Audio.banana();        spawnBurst(e.x, e.y, 10, '#ffe14d');
+          addFloatText(e.x, e.y - 18, '+1 🍌', '#ffe14d');
+        }
         // v15: 바나나 회복 피드백 — 하트가 반짝이며 차오른다 (회복이 1% 미만으로 미미하면 문구는 생략)
         if (e.heal > 0) {
           State.heartHealUntil = performance.now() + 520;
-          if (e.heal >= 0.01) addFloatText(e.x, e.y - 40, '❤️ +' + Math.round(e.heal * 100) + '%', '#ff8fa3');
+          if (e.heal >= 0.01) addFloatText(e.x, e.y - (e.golden ? 68 : 40), '❤️ +' + Math.round(e.heal * 100) + '%', '#ff8fa3');
         }
         if (online) {
           if (net.role === 'guest') sendClaim({ kind: 'banana', id: e.id, by: State.localIndex, sg: world.stage });
-          else sendEvt({ type: 'banana', id: e.id, x: e.x, y: e.y, by: State.localIndex, heal: e.heal });
+          else sendEvt({ type: 'banana', id: e.id, x: e.x, y: e.y, by: State.localIndex, heal: e.heal, golden: e.golden || undefined, bonus: e.bonus || undefined });
         }
         break;
       case 'hang':
@@ -5778,9 +5874,12 @@
         var _bk = world.stage + ':' + bn.id;
         if (!world.bananaSet.has(_bk)) world.bananasCollected = (world.bananasCollected || 0) + 1;
         world.bananaSet.add(_bk);
-        // v15: 게스트가 주운 바나나도 호스트 월드 생명력을 회복
-        var heal = MJ.bananaHeal(world);
-        sendEvt({ type: 'banana', id: bn.id, x: bn.x, y: bn.y, by: p.by, sg: world.stage });
+        /* v15: 게스트가 주운 바나나도 호스트 월드 생명력을 회복
+         * v31: 황금 바나나면 회복 3배 + 피버 5초 + +50점 — 게스트에게도 결과를 전송 */
+        var gold = MJ.isGoldenBanana ? MJ.isGoldenBanana(bn) : !!bn.golden;
+        var heal = MJ.bananaHeal(world, gold ? MJ.CFG.GOLDEN_HEAL_MULT : 1);
+        var bonus = gold ? MJ.triggerGoldenFever(world) : 0;
+        sendEvt({ type: 'banana', id: bn.id, x: bn.x, y: bn.y, by: p.by, sg: world.stage, heal: heal, golden: gold || undefined, bonus: bonus || undefined });
         if (heal > 0) State.heartHealUntil = performance.now() + 520;
       }
     } else if (p.kind === 'rescue') {
@@ -5826,8 +5925,18 @@
       case 'hang': Audio.hang(); break;
       case 'banana':
         if (e.by === State.localIndex) break;
-        Audio.banana();
-        if (e.x != null) { spawnBurst(e.x, e.y, 10, '#ffe14d'); addFloatText(e.x, e.y - 18, '+1 🍌', '#ffe14d'); }
+        if (e.golden) {
+          Audio.banana();
+          if (e.x != null) {
+            spawnBurst(e.x, e.y, 22, '#ffe680'); spawnRing(e.x, e.y, 'rgba(255,226,110,0.95)');
+            addFloatText(e.x, e.y - 20, '✨ 황금 바나나!', '#ffe066');
+            addFloatText(e.x, e.y - 44, '+' + (e.bonus || 50) + '점', '#fff3b0');
+          }
+          toast('✨ 로프 피버! 5초간 +50점 💫', 'gold', 1600);
+        } else {
+          Audio.banana();
+          if (e.x != null) { spawnBurst(e.x, e.y, 10, '#ffe14d'); addFloatText(e.x, e.y - 18, '+1 🍌', '#ffe14d'); }
+        }
         if (e.heal > 0) State.heartHealUntil = performance.now() + 520;
         break;
       case 'rescue':

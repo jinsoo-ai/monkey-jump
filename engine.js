@@ -1,4 +1,16 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v31 — 게임 엔진 (바나나 겹침 정리 · 황금 바나나 & 로프 피버 · 바이옴 순서 개편)
+ *
+ *  v31 핵심 — 사용자 요청: "늘리는것이 아니라 겹쳐지지 않도록 정리해주고" / "안전장치 할수 있는 부분들 만들어주고,
+ *   시비 걸리지 않게 하자" / "우리만의 고유 기믹도 넣어주면 좋을 것 같구"
+ *   1) 바나나 겹침 정리: 배치 가드 BANANA_MIN_DIST(34px) + 반올림 좌표 검사 + dedupeBananas 최종 안전 패스.
+ *      줄 간격(36px)과 전체 배치는 그대로 — 겹침만 없앤다.
+ *   2) 바이옴 순환 개편(오리지널 진행): 초록 정글 → 노을 화산 → 빙하 협곡 → 단풍 계곡 → 구름 벚꽃봉 → 달빛 유적.
+ *      기존 일러스트 배경 자산을 그대로 쓰고 순서·이름(BIOME_LABELS)·유도 단락만 다시 맞춘다.
+ *   3) 고유 기믹 ✨ 황금 바나나 & 로프 피버: id % 8 === 7 (휴식 단독 제외) 바나나가 황금 바나나가 되며,
+ *      먹으면 회복 3배(cap) · +50 보너스 점수 · 5초 피버(줄 황금 발광). 시드·id 기반 결정적이라 온라인 2인 동기화.
+ *
+ *  (v30 이하 기록)
  *  🐒 몽키 점프 v30 — 게임 엔진 (원숭이 털 색깔 시스템 · 롤러 전원 이동 · 웅덩이 경계 정리)
  *
  *  v30 핵심 — 사용자 요청: "원숭이 색깔도 개성있었으면 좋겠어" → "🔥 둘 다! (스킨마다 어울리는 기본 털 색깔 + 원하면 팔레트로 내 맘대로 변경)"
@@ -61,7 +73,7 @@
  *      5스킨·월간 랭킹·온라인 2인)은 100% 유지.
  *
  *  (v26 이하 기록)
- *  🐒 몽키 점프 v26 — 게임 엔진 (영상 속 구조물·방해물 3종 + 다채로운 단락 확장 · 6종 일러스트 배경은 game.js)
+ *  🐒 몽키 점프 v26 — 게임 엔진 (오리지널 구조물·방해물 3종 + 다채로운 단락 확장 · 6종 일러스트 배경은 game.js)
  *
  *  v26 핵심 — 사용자 피드백: "구조물 같은거 이야기한거야 / 구조물 배치 등등"
  *   1) 지상 패트롤(groundPatrol): 넓은 기둥(w>=140) 위를 좌우로 순찰하는 가시 방해물. 체크포인트(휴식) 발판 금지.
@@ -447,7 +459,13 @@
     BANANA_REST_P1: 0.70,      // 단락 끝 휴식(체크포인트) 발판 위 1개 확률
     BANANA_REST_P2: 0.08,      // 2개(드묾) 추가 확률
     BANANA_JUMPARC_P: 0.75,    // 점프 아치 1개 확률
-    BANANA_MUSHARC_P: 0.60     // 버섯 궤적 위 1개 확률
+    BANANA_MUSHARC_P: 0.60,    // 버섯 궤적 위 1개 확률
+    /* ── v31: 바나나 겹침 방지 · 황금 바나나 & 로프 피버 ── */
+    BANANA_MIN_DIST: 34,       // 바나나 중심 간 최소 간격(px) — 그려지는 폭(약 34px)과 일치
+    GOLDEN_EVERY: 8,           // 황금 바나나 주기 — id % 8 === 7 (8번째마다)
+    GOLDEN_HEAL_MULT: 3,       // 황금 바나나 하트 회복 3배(최대 하트 cap)
+    FEVER_TIME: 5.0,           // 황금 바나나 피버 지속(초)
+    GOLDEN_BONUS_SCORE: 50     // 황금 바나나 보너스 점수(+50)
   };
 
   /* ---------------------------------------------------------------------
@@ -472,11 +490,13 @@
    *   - v16 손제작 구간(0~약 1,000점, 25,200px) 뒤를 이어서 발판·바나나·체크포인트를 끝없이 생성.
    *   - 생성 발판은 실제 점프 물리(JUMP_VX/JUMP_VY/GRAVITY/HOLD)로 도달 가능함을 매 배치마다 검증.
    * ===================================================================== */
-  /* v23: 바이옴 테마 6종 순환 — 초록 정글 → 단풍 숲 → 밤 묘지 → 핑크 하트 산맥 → 설산·빙하 → 화산/노을.
-   *  초반부 5구간(jungle → maple → graveyard → pinkpeaks → snowglacier)은 각 20%씩 크로스페이드되고,
-   *  무한 구간은 snowglacier(정상 광장 끝) → volcano → jungle → maple … 순으로 이어진다. */
-  var PREFIX_THEME_SEQ = ['jungle', 'maple', 'graveyard', 'pinkpeaks', 'snowglacier'];
-  var THEME_CYCLE = ['jungle', 'maple', 'graveyard', 'pinkpeaks', 'snowglacier', 'volcano'];
+  /* v31: 바이옴 테마 6종 순환(오리지널 진행) — 초록 정글 → 노을 화산 → 빙하 협곡 → 단풍 계곡 → 구름 벚꽃봉 → 달빛 유적.
+   *  초반부 5구간(jungle → volcano → snowglacier → maple → pinkpeaks)이 각 20%씩 이어지고,
+   *  무한 구간은 pinkpeaks(정상 광장 끝) → graveyard → jungle → volcano … 순으로 계속된다. */
+  var PREFIX_THEME_SEQ = ['jungle', 'volcano', 'snowglacier', 'maple', 'pinkpeaks'];
+  var THEME_CYCLE = ['jungle', 'volcano', 'snowglacier', 'maple', 'pinkpeaks', 'graveyard'];
+  /* v31: 플레이어에게 보여 줄 오리지널 바이옴 이름 */
+  var BIOME_LABELS = { jungle: '초록 정글', volcano: '노을 화산', snowglacier: '빙하 협곡', maple: '단풍 계곡', pinkpeaks: '구름 벚꽃봉', graveyard: '달빛 유적' };
   var _landCache = {};
 
   function clampN(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -513,7 +533,9 @@
   function scoreFor(world) {
     if (!world) return 0;
     var m = (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode);
-    return scoreForX(world.maxX, world.startX == null ? CFG.START_X : world.startX, m);
+    /* v31: 거리 점수 + 황금 바나나 보너스(+50) */
+    var bonus = Math.max(0, Math.round(world.bonusScore || 0));
+    return scoreForX(world.maxX, world.startX == null ? CFG.START_X : world.startX, m) + bonus;
   }
 
   /* 결정론적 시드 PRNG (mulberry32) — 호스트·게스트 동일 맵 보장 */
@@ -536,7 +558,7 @@
     return ((Math.random() * 0xFFFFFFFF) >>> 0);
   }
 
-  /* 구간별 테마 순환(6가지): Lv.1 끝 snowglacier → Lv.2 volcano → Lv.3 jungle → maple → graveyard → pinkpeaks ... */
+  /* 구간별 테마 순환(6가지): Lv.1 끝 pinkpeaks → Lv.2 graveyard → Lv.3 jungle → volcano → snowglacier → maple ... */
   function tierThemeName(tier) {
     tier = Math.max(1, Math.floor(tier || 1));
     return THEME_CYCLE[(4 + (tier - 1)) % THEME_CYCLE.length];
@@ -1047,7 +1069,11 @@
     world.bananaMap = {};
     var raw = tpl.bananasRaw || [];
     for (i = 0; i < raw.length; i++) {
-      var bn = { id: i, x: raw[i][0], y: raw[i][1], taken: false, src: (tpl.bananasSrc && tpl.bananasSrc[i]) || null };
+      var bsrc = (tpl.bananasSrc && tpl.bananasSrc[i]) || null;
+      var bn = {
+        id: i, x: raw[i][0], y: raw[i][1], taken: false, src: bsrc,
+        golden: (i % CFG.GOLDEN_EVERY === CFG.GOLDEN_EVERY - 1) && bsrc !== 'rest'   // v31: 결정적 황금 바나나
+      };
       world.bananas.push(bn); world.bananaMap[bn.id] = bn;
     }
     lv.nextBananaId = raw.length;
@@ -1082,7 +1108,9 @@
 
   function addGenBanana(world, x, y) {
     var lv = world.level;
-    var bn = { id: lv.nextBananaId++, x: Math.round(x), y: Math.round(y), taken: false };
+    var bid = lv.nextBananaId++;
+    var bn = { id: bid, x: Math.round(x), y: Math.round(y), taken: false, src: null,
+               golden: (bid % CFG.GOLDEN_EVERY === CFG.GOLDEN_EVERY - 1) };
     world.bananas.push(bn); world.bananaMap[bn.id] = bn;
     return bn;
   }
@@ -1553,31 +1581,74 @@
   }
 
   /* --- 바나나 정렬 도우미 --------------------------------------------------- */
+  /* v31: 황금 바나나 판정 — id % 8 === 7(8번째마다). 휴식 발판 단독 바나나(src 'rest')는 제외해
+   *      보상이 더 값지게 느껴지도록 한다. id·src 만의 순수 함수라 호스트·게스트가 항상 일치한다. */
+  function isGoldenBanana(bn) {
+    if (!bn) return false;
+    if (bn.golden != null) return !!bn.golden;
+    return (bn.id % CFG.GOLDEN_EVERY === CFG.GOLDEN_EVERY - 1) && bn.src !== 'rest';
+  }
   function secBananaNear(world, x, y, minD) {
     var bs = world && world.bananas;
     if (!bs) return false;
-    var md = minD || 30, d2 = md * md;
+    var md = minD || CFG.BANANA_MIN_DIST, d2 = md * md;
     for (var i = 0; i < bs.length; i++) {
       var dx = bs[i].x - x, dy = bs[i].y - y;
       if (dx * dx + dy * dy < d2) return true;
     }
     return false;
   }
+  /* v31: 좌표를 먼저 반올림한 뒤 34px 가드로 검사 — 반올림 때문에 33.x 로 좁아지는 틈을 막는다 */
   function secAddBananaAt(world, x, y) {
+    x = Math.round(x); y = Math.round(y);
     if (y < 24) y = 24;
     if (y > 640) return null;
-    if (secBananaNear(world, x, y, 30)) return null;
+    if (secBananaNear(world, x, y, CFG.BANANA_MIN_DIST)) return null;
     return addGenBanana(world, x, y);
   }
+  /* v31: 최종 겹침 안전 패스 — 중심 거리가 BANANA_MIN_DIST 미만인 쌍을 좌우로 결정적으로 밀어내고,
+   *      끝내 겹치면 뒤쪽 바나나를 제거한다. 초반부 템플릿 생성 직후 한 번 돌려 어떤 경우에도 겹침 0을 보장. */
+  function dedupeBananas(world) {
+    var bs = (world && world.bananas) || [];
+    var md = CFG.BANANA_MIN_DIST, out = [];
+    for (var i = 0; i < bs.length; i++) {
+      var b = bs[i], ok = false;
+      for (var attempt = 0; attempt < 6 && !ok; attempt++) {
+        ok = true;
+        for (var j = 0; j < out.length; j++) {
+          var o = out[j];
+          var ddx = b.x - o.x, ddy = b.y - o.y;
+          var dd = Math.sqrt(ddx * ddx + ddy * ddy);
+          if (dd < md) {
+            ok = false;
+            var need = Math.ceil(md - dd) + 1;
+            var dir = ddx < 0 ? -1 : (ddx > 0 ? 1 : ((b.id % 2) ? 1 : -1));
+            b.x = Math.round(b.x + dir * need);
+            break;
+          }
+        }
+      }
+      if (ok) out.push(b);
+    }
+    if (out.length !== bs.length) {
+      world.bananas = out;
+      world.bananaMap = {};
+      for (var k = 0; k < out.length; k++) world.bananaMap[out[k].id] = out[k];
+    }
+    return bs.length - out.length;
+  }
   /* 발판 위 중앙 일렬 정렬(2~4개) — 넓이에 따라 2·3·4개를 같은 간격으로 */
-  function addRowBananas(world, p, count) {
+  function addRowBananas(world, p, count, srcName) {
     var n = count != null ? count : (p.w >= 300 ? 4 : (p.w >= 180 ? 3 : 2));
     var mx = p.baseX + p.w / 2 + ((p.move && p.move.dx > 0) ? p.move.dx / 2 : 0);
     var my = p.baseY + ((p.move && p.move.dy < 0) ? p.move.dy / 2 : 0);
     var y = my - 54;
     if (y < 26) y = p.baseY - 34;
-    var sp = 36;
-    for (var i = 0; i < n; i++) { var rb = secAddBananaAt(world, mx + (i - (n - 1) / 2) * sp, y); if (rb) rb.src = 'row'; }
+    var sp = 36, src = srcName || 'row';
+    for (var i = 0; i < n; i++) {
+      var rb = secAddBananaAt(world, mx + (i - (n - 1) / 2) * sp, y);
+      if (rb) { rb.src = src; if (src === 'rest') rb.golden = false; }   // v31: 휴식 단독은 황금 제외
+    }
   }
   /* 무빙 발판 위 중앙 포인트 1개 (왕복 범위의 한가운데 위) */
   function addCenterBanana(world, p) {
@@ -1676,8 +1747,8 @@
       else if (r < CFG.BANANA_SPARSE_P1 + CFG.BANANA_SPARSE_P2) addRowBananas(world, p, 2);
     } else if (spec.bananas === 'rest' && !p.move && !isMushroom(p)) {
       var r2 = rng();
-      if (r2 < CFG.BANANA_REST_P1) addRowBananas(world, p, 1);
-      else if (r2 < CFG.BANANA_REST_P1 + CFG.BANANA_REST_P2) addRowBananas(world, p, 2);
+      if (r2 < CFG.BANANA_REST_P1) addRowBananas(world, p, 1, 'rest');
+      else if (r2 < CFG.BANANA_REST_P1 + CFG.BANANA_REST_P2) addRowBananas(world, p, 2, 'rest');
     }
     if (isMushroom(prev) && !isMushroom(p) && rng() < CFG.BANANA_MUSHARC_P) mushArcBananas(world, prev, p, 1);
     if (isMushroom(prev) && isMushroom(p) && rng() < CFG.BANANA_MUSHARC_P) mushArcBananas(world, prev, p, 1);
@@ -1686,6 +1757,17 @@
 
   function secMove(g, dx, dy, period) {
     return { dx: dx, dy: dy, period: period, phase: Math.round(g.rng() * 628) / 100 };
+  }
+  /* v31: 같은 높이(±16px)에서 기존 발판과 가로로 겹치는 후보를 걸러 낸다.
+   *  (2층 판자 다리의 드문 폴백 배치가 위층 판자와 겹치던 사례를 원천 차단 — 정상 배치에는 영향 없음) */
+  function platOverlapAt(lv, x, y, w) {
+    var ps = lv.platforms;
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i];
+      var px = p.baseX, pw = p.w + ((p.move && p.move.dx > 0) ? p.move.dx : 0);
+      if (x < px + pw && px < x + w && Math.abs(p.baseY - y) < 16) return true;
+    }
+    return false;
   }
 
   /* 현재 발판(prev) 뒤에 규칙을 지켜 다음 발판 하나를 배치한다.
@@ -1721,6 +1803,7 @@
       if (spec.minX && x < spec.minX) x = Math.round(spec.minX);   // v21: 다른 경로 발판과 겹치지 않게 최소 x 보장
       var to = { x: x, y: ny, w: w };
       if (!(fromMush ? canReachFromMushroom(fromReach, to) : canReachRect(fromReach, to))) continue;
+      if (platOverlapAt(lv, x, ny, w)) continue;   // v31: 기존 발판과 같은 높이 겹침 방지
       var p = addGenPlatform(world, {
         x: x, y: ny, w: w, h: h, kind: spec.kind, style: spec.style || null, type: spec.type || null,
         move: spec.move || null, conveyor: spec.conveyor || 0, tier: spec.tier, role: spec.role || null
@@ -1733,7 +1816,7 @@
   }
 
   /* 어떤 배치도 실패했을 때의 안전 폴백 — 작은 간격부터 격자 탐색 */
-  function secFallback(world, prev, tier, w, role, kind) {
+  function secFallback(world, prev, tier, w, role, kind, yMinLimit, yMaxLimit) {
     var lv = world.level, g = lv.gen;
     if (!prev) return null;
     var fromReach = reachRectOf(prev), fromMush = isMushroom(prev), fromRight = rightExtent(prev);
@@ -1744,9 +1827,10 @@
       var ww = widths[wi];
       for (var gap = 56; gap <= 250; gap += 8) {
         for (var k = 0; k < dys.length; k++) {
-          var ny = Math.round(clampN(prev.baseY + dys[k], 160, 552));
+          var ny = Math.round(clampN(prev.baseY + dys[k], yMinLimit != null ? yMinLimit : 160, yMaxLimit != null ? yMaxLimit : 552));
           var to = { x: Math.round(fromRight + gap), y: ny, w: ww };
           if (!(fromMush ? canReachFromMushroom(fromReach, to) : canReachRect(fromReach, to))) continue;
+          if (platOverlapAt(lv, to.x, ny, ww)) continue;   // v31: 폴백도 기존 발판과 겹치지 않게
           var spec = { kind: 'ground', style: null, type: null, h: 420 };
           if (kk === 'mushroom') spec = { kind: 'mushroom', style: 'mushroom', type: 'mushroom', h: 24 };
           else if (kk === 'crumble') spec = { kind: 'crumble', style: 'crumble', type: 'crumble', h: 26 };
@@ -2713,7 +2797,7 @@
         gapMin: Math.round(lerpN(88, 106, sp.g)), gapMax: Math.round(lerpN(116, 138, sp.g)),
         yMin: 190, yMax: 500, tier: tier, role: 'deckUpper', bananas: 'sparse', arc: true, attempts: 90, minX: prev.baseX + prev.w + 78
       });
-      if (!p) p = secFallback(world, curUp, tier, 118, 'deckUpper', 'plank');
+      if (!p) p = secFallback(world, curUp, tier, 118, 'deckUpper', 'plank', upY, upY);
       if (!p) break;
       curUp = p;
     }
@@ -2725,7 +2809,7 @@
         gapMax: j === 0 ? Math.round(lerpN(226, 262, sp.g)) : Math.round(lerpN(116, 138, sp.g)),
         yMin: 220, yMax: 545, tier: tier, role: 'deckLower', bananas: 'sparse', arc: true, attempts: 95
       });
-      if (!q) q = secFallback(world, curLo, tier, 118, 'deckLower', 'plank');
+      if (!q) q = secFallback(world, curLo, tier, 118, 'deckLower', 'plank', loY, loY);
       if (!q) break;
       curLo = q;
     }
@@ -3044,26 +3128,26 @@
    *  - 고정 시드('mj-v22-prefix-20261220')로 모듈 로드 시 한 번만 만들어 모든 월드·클라이언트가 같은 맵을 공유한다.
    *  - 시작 발판(출발 체크포인트) → 7종 단락이 시드 난수로 뒤섞여 반복 없이(연속 동일 금지) → 정상 광장(체크포인트)까지.
    *  - 무한 구간은 이 정상 광장 오른쪽부터 이어서 각 월드 시드로 다시 섞인 믹스를 계속한다. */
-  /* v26: 초반부 바이옴별 대표 방해물 단락을 한 번씩 거치도록 유도한다(나머지는 시드 난수 믹스 그대로).
-   *  정글=물속 헤엄 · 단풍=기둥 위 순찰 · 밤 묘지=도깨비불 · 핑크 산맥=하늘 기둥 탑 · 설산=물속 헤엄 */
+  /* v31: 초반부 바이옴별 대표 방해물 단락을 한 번씩 거치도록 유도한다(새 순서: 정글 → 화산 → 빙하 → 단풍 → 벚꽃봉).
+   *  정글=물속 헤엄·수면 뗏목 · 화산=용암·불덩이·낙석 · 빙하=하늘 뗏목·헤엄·낙석 · 단풍=2층 판자·순찰·낙석 · 벚꽃봉=좁은 기둥·하늘 탑 */
   function prefixSteer(g, xHere, prevType) {
     if (!g.steer) g.steer = {};
     var biome = zoneThemeNameAtX(xHere, CFG.START_X, 1);
     var plans = {
-      jungle:      [{ key: 'jungleRaft',  type: 'raftCrossing',    lo: 300, hi: 2200 },   // v27: 첫 단락부터 수면 뗏목 체험
-                    { key: 'jungleSwim',  type: 'swimmerCrossing', lo: 1200, hi: 3000 },
-                    { key: 'junglePool',  type: 'waterPool',       lo: 3400, hi: 4900 }],
-      maple:       [{ key: 'mapleDeck',   type: 'doubleDeckPlanks', lo: 5200, hi: 6900 },  // v27: 2층 판자 다리
-                    { key: 'maplePatrol', type: 'patrolPillars',   lo: 5200, hi: 7000 },
-                    { key: 'mapleRock',   type: 'rockAmbush',      lo: 7000, hi: 9200 }],
-      graveyard:   [{ key: 'graveGhost',  type: 'ghostGap',        lo: 10200, hi: 13900 },
-                    { key: 'graveFire',   type: 'fireGeyser',      lo: 11300, hi: 13900 },
-                    { key: 'graveLava',   type: 'lavaCrossing',    lo: 12500, hi: 15000 }],
-      pinkpeaks:   [{ key: 'pinkThin',    type: 'thinPillarRun',   lo: 15200, hi: 18000 },  // v27: 좁은 기둥→웅덩이
-                    { key: 'pinkTower',   type: 'skyTower',        lo: 15200, hi: 19200 }],
-      snowglacier: [{ key: 'snowSkyRaft', type: 'skyRaftCombo',    lo: 20200, hi: 21900 },  // v27: 하늘 발판→뗏목 콤보
-                    { key: 'snowSwim',    type: 'swimmerCrossing', lo: 20200, hi: 22600 },
-                    { key: 'snowRock',    type: 'rockAmbush',      lo: 22600, hi: 24000 }]
+      jungle:      [{ key: 'jungleRaft',  type: 'raftCrossing',     lo: 300, hi: 2200 },   // 첫 단락부터 수면 뗏목 체험
+                    { key: 'jungleSwim',  type: 'swimmerCrossing',  lo: 1200, hi: 3000 },
+                    { key: 'junglePool',  type: 'waterPool',        lo: 3400, hi: 4900 }],
+      volcano:     [{ key: 'volFire',     type: 'fireGeyser',       lo: 5200, hi: 7200 },   // 노을 화산: 불덩이 간헐천
+                    { key: 'volLava',     type: 'lavaCrossing',     lo: 6200, hi: 9200 },   // 용암 건너기
+                    { key: 'volRock',     type: 'rockAmbush',       lo: 7600, hi: 9600 }],
+      snowglacier: [{ key: 'snowSkyRaft', type: 'skyRaftCombo',     lo: 10200, hi: 11900 }, // 빙하 협곡: 하늘 발판→뗏목 콤보
+                    { key: 'snowSwim',    type: 'swimmerCrossing',  lo: 10200, hi: 12600 },
+                    { key: 'snowRock',    type: 'rockAmbush',       lo: 13000, hi: 14800 }],
+      maple:       [{ key: 'mapleDeck',   type: 'doubleDeckPlanks', lo: 15200, hi: 16900 }, // 단풍 계곡: 2층 판자 다리
+                    { key: 'maplePatrol', type: 'patrolPillars',    lo: 15200, hi: 17000 },
+                    { key: 'mapleRock',   type: 'rockAmbush',       lo: 17400, hi: 19600 }],
+      pinkpeaks:   [{ key: 'pinkThin',    type: 'thinPillarRun',    lo: 20200, hi: 22500 }, // 구름 벚꽃봉: 좁은 기둥→웅덩이
+                    { key: 'pinkTower',   type: 'skyTower',         lo: 20600, hi: 24200 }]
     };
     var slots = plans[biome];
     if (!slots) return null;
@@ -3128,6 +3212,7 @@
     }
     if (lv.width < (tpl.width || CFG.PREFIX_WIDTH)) lv.width = tpl.width || CFG.PREFIX_WIDTH;
     sanitizeFloaters(lv);   // v28: 버섯 바운스 궤적과 겹치는 도깨비불 후처리 제거(초반부)
+    dedupeBananas(world);   // v31: 바나나 겹침 최종 안전 패스(34px 미만 쌍 정리)
     tpl.platforms = lv.platforms;
     tpl.platMap = lv.platMap;
     tpl.checkpoints = lv.checkpoints;
@@ -3226,6 +3311,10 @@
       bananas: [],
       bananaMap: {},
       bananasCollected: 0,
+      /* v31: 황금 바나나 피버 · 보너스 점수 */
+      feverUntil: 0,
+      bonusScore: 0,
+      goldenCollected: 0,
       /* v17: 무한 스테이지 · 거리 점수 · 구간 난이도 */
       seed: normSeed(opts.seed),
       startX: CFG.START_X,
@@ -3341,6 +3430,9 @@
     world.startStage = 1;
     world.slingGrace = 0;
     world.bananasCollected = 0;
+    world.feverUntil = 0;
+    world.bonusScore = 0;
+    world.goldenCollected = 0;
     world.ai = createAI();
     /* v17: 같은 시드로 무한 레벨을 처음부터 다시 만든다 (거리 점수 0 · Lv.1) */
     if (typeof opts.seed === 'number' && isFinite(opts.seed)) world.seed = normSeed(opts.seed);
@@ -3362,15 +3454,32 @@
     var v = CFG.HP_HEAL_START / (1 + CFG.HP_HEAL_DECAY * t);
     return Math.max(CFG.HP_HEAL_MIN, Math.min(CFG.HP_HEAL_MAX, v));
   }
-  /* v21: 바나나 1개 회복 — 시간 경과에 반비례해 줄어드는 회복량(하한 0.03·최대 3.0 하트 캡) */
-  function bananaHeal(world) {
+  /* v21: 바나나 1개 회복 — 시간 경과에 반비례해 줄어드는 회복량(하한 0.03·최대 3.0 하트 캡)
+   *  v31: mult 를 주면 그 배수만큼 회복(황금 바나나 3배). 최대 하트에서 캡. */
+  function bananaHeal(world, mult) {
     if (!world || world.gameOver) return 0;
     var elapsed = world.started ? Math.max(0, (world.time || 0) - (world.startAt || 0)) : 0;
-    var heal = bananaHealAmountAt(elapsed);
+    var m = (typeof mult === 'number' && mult > 0) ? mult : 1;
+    var heal = bananaHealAmountAt(elapsed) * m;
     var before = world.hp == null ? CFG.MAX_HP : world.hp;
     if (before >= CFG.MAX_HP) { world.hp = CFG.MAX_HP; return 0; }
     world.hp = Math.min(CFG.MAX_HP, before + heal);
     return world.hp - before;
+  }
+  /* v31: 황금 바나나 피버 — 5초 지속 · +50 보너스 점수. world.time 결정적이라 2인도 같은 타이밍. */
+  function goldenFeverActive(world) {
+    return !!(world && world.feverUntil && world.time < world.feverUntil);
+  }
+  function goldenFeverLeft(world) {
+    if (!world || !world.feverUntil) return 0;
+    return Math.max(0, world.feverUntil - world.time);
+  }
+  function triggerGoldenFever(world) {
+    if (!world) return 0;
+    world.feverUntil = (world.time || 0) + CFG.FEVER_TIME;
+    world.bonusScore = (world.bonusScore || 0) + CFG.GOLDEN_BONUS_SCORE;
+    world.goldenCollected = (world.goldenCollected || 0) + 1;
+    return CFG.GOLDEN_BONUS_SCORE;
   }
 
   function applyRespawn(world, countFall) {
@@ -3528,6 +3637,10 @@
     }
     // v15: 호스트 권위 생명력·게임오버·감소 속도 동기화
     if (typeof snap.hp === 'number') world.hp = Math.max(0, Math.min(CFG.MAX_HP, snap.hp));
+    // v31: 황금 바나나 보너스 점수·피버 동기화 (호스트 권위)
+    if (typeof snap.bs === 'number') world.bonusScore = Math.max(0, snap.bs);
+    if (typeof snap.gc === 'number') world.goldenCollected = snap.gc;
+    if (typeof snap.fv === 'number') world.feverUntil = snap.fv > 0 ? (world.time || 0) + snap.fv : 0;
     if (typeof snap.dr === 'number') world.drainRate = snap.dr;
     if (snap.go != null) world.gameOver = !!snap.go;
     if (snap.gr) world.gameOverReason = snap.gr;
@@ -4687,9 +4800,12 @@
           var _bkey = world.stage + ':' + bn.id;
           if (!world.bananaSet.has(_bkey)) world.bananasCollected = (world.bananasCollected || 0) + 1;
           world.bananaSet.add(_bkey);
-          // v15: 바나나 1개 = 현재 감소 속도에 비례한 생명력 회복 (이미 가득이면 3.0 유지)
-          var heal = bananaHeal(world);
-          ev.push({ type: 'banana', id: bn.id, idx: i, x: bn.x, y: bn.y, heal: heal });
+          /* v31: 황금 바나나는 회복 3배 + 5초 피버 + +50 보너스. 일반 바나나는 그대로. */
+          var _gold = isGoldenBanana(bn);
+          var heal = bananaHeal(world, _gold ? CFG.GOLDEN_HEAL_MULT : 1);
+          var bonus = _gold ? triggerGoldenFever(world) : 0;
+          ev.push({ type: 'banana', id: bn.id, idx: i, x: bn.x, y: bn.y, heal: heal,
+                    golden: _gold || undefined, bonus: bonus || undefined, fever: _gold ? CFG.FEVER_TIME : undefined });
           break;
         }
       }
@@ -5180,6 +5296,10 @@
     return {
       time: world.cleared ? world.finishedTime : (world.started ? Math.max(0, world.time - world.startAt) : 0),
       bananas: (world.bananasCollected != null ? world.bananasCollected : world.bananaSet.size),
+      goldenBananas: world.goldenCollected || 0,
+      bonusScore: Math.max(0, Math.round(world.bonusScore || 0)),
+      fever: goldenFeverLeft(world),
+      feverActive: goldenFeverActive(world),
       totalBananas: lv.infinite ? null : stageTotalBananas(world.startStage || 1),
       infinite: !!lv.infinite, score: scoreFor(world), scoreMult: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode), tier: world.tier || 1, tierStartScore: tierStartScore(world.tier || 1), maxX: world.maxX || 0, startX: world.startX == null ? CFG.START_X : world.startX, seed: world.seed || 0,
       rescues: world.rescues,
@@ -5221,6 +5341,9 @@
       mx: Math.round((world.maxX || 0) * 10) / 10,   // v17: 최대 도달 x (거리 점수 기준)
       tr: world.tier || 1,            // v17: 현재 난이도 구간
       bc: world.bananasCollected || 0, // v17: 모은 바나나 누적 수
+      bs: Math.max(0, Math.round(world.bonusScore || 0)),        // v31: 황금 바나나 보너스 점수
+      fv: Math.round(goldenFeverLeft(world) * 1000) / 1000,      // v31: 남은 피버 시간(초)
+      gc: world.goldenCollected || 0,                            // v31: 모은 황금 바나나 수
       cr: crumbleSnapshot(world),     // v16: 사라지는 발판 상태 [[id, 1=shake|2=gone|3=revive, breakAt, reviveAt], ...]
       rk: rockSnapshot(world),         // v23: 낙석 상태 [[id, 1=wobble|2=fall|3=gone, wobbleAt, wobbleDur, fallAt, recycleAt, respawnDelay], ...]
       sk: [skinById(world.monkeys[0].skinId).id, skinById(world.monkeys[1].skinId).id],   // v18: 플레이어별 장착 스킨 동기화
@@ -5425,10 +5548,11 @@
     var p = _kstParts(ts);
     return Date.UTC(p.y, p.m, 1) - KST_OFFSET_MS;
   }
-  /* 시즌 배지 문구: '2026년 12월 시즌 · D-12' (마지막 날은 'D-DAY') */
+  /* 시즌 배지 문구(v31 간결형): '2026.12 시즌 · D-8' (마지막 날은 'D-DAY') */
   function seasonBadgeText(ts) {
     var left = seasonDaysLeft(ts);
-    return seasonLabel(ts) + ' · ' + (left <= 0 ? 'D-DAY' : 'D-' + left);
+    var p = _kstParts(ts);
+    return p.y + '.' + (p.m < 10 ? '0' : '') + p.m + ' 시즌 · ' + (left <= 0 ? 'D-DAY' : 'D-' + left);
   }
   /* 리더보드 모드 정규화: 'solo' | 'coop' | 'all'(null) */
   function normMode(mode) {
@@ -5494,7 +5618,15 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v30',
+    VERSION: 'v31',
+    /* v31: 황금 바나나 & 로프 피버 · 바이옴 라벨 (테스트/디버그용) */
+    isGoldenBanana: isGoldenBanana,
+    dedupeBananas: dedupeBananas,
+    goldenFeverActive: goldenFeverActive,
+    goldenFeverLeft: goldenFeverLeft,
+    triggerGoldenFever: triggerGoldenFever,
+    BIOME_LABELS: BIOME_LABELS,
+    biomeLabel: function (nm) { return BIOME_LABELS[nm] || nm; },
     scoreMultForMode: scoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,

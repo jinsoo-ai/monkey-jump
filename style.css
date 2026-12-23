@@ -723,3 +723,196 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .btn.quick-btn { font-size: 14.5px; height: 46px; }
   .btn.quick-btn small { font-size: 10px; }
 }
+
+/* =========================================================
+   v31 — 세련된 유리질 로비(글래스모픽 딥 에메랄드) · 일러스트 정글 프리뷰
+   · 겹침 없는 스킨 태그/버튼 바 · 황금 바나나 피버 HUD · 모달 통일
+   ========================================================= */
+.overlay.lobby-v31 {
+  padding: 10px;
+  background-color: #07160f;
+  background-image:
+    linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
+    url('assets/bg_jungle.jpg?v=20261223v31');
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.lobby-card.v31 {
+  width: min(430px, 100%);
+  padding: 14px 14px 10px;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(22, 52, 36, 0.72), rgba(16, 40, 28, 0.78));
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 60px rgba(70, 200, 130, 0.10);
+}
+.lobby-card.v31 .lb-head { align-items: center; gap: 11px; margin-bottom: 9px; }
+.lb-logo {
+  width: 52px; height: 52px; flex: none; border-radius: 15px; overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(255, 220, 140, 0.22);
+  background: #15321f;
+}
+.lb-logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lobby-card.v31 h1 { font-size: 30px; letter-spacing: -0.9px; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.22); }
+.lobby-card.v31 .tagline { font-size: 11.5px; line-height: 1.42; word-break: keep-all; color: #cfeeda; }
+.lobby-card.v31 .lb-badges { gap: 6px; margin-bottom: 9px; }
+.lobby-card.v31 .season-badge {
+  padding: 5px 10px; font-size: 11.5px;
+  box-shadow: 0 2px 8px rgba(255, 170, 60, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.lobby-card.v31 .best-badge { padding: 5px 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); }
+
+/* 히어로 프리뷰 스테이지 — 일러스트 정글 배경 + 겹침 없는 하단 바 */
+.lobby-card.v31 .lb-preview-wrap {
+  height: 196px; border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #143a24;
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.28);
+  margin-bottom: 8px;
+}
+.lb-unlock {
+  position: absolute; left: 8px; top: 8px; z-index: 3;
+  display: inline-flex; flex-direction: column; gap: 4px;
+  max-width: calc(100% - 16px);
+  padding: 4px 9px 5px; border-radius: 12px;
+  background: rgba(8, 24, 16, 0.62); border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  color: #fff3d0; font-size: 10.5px; font-weight: 800; line-height: 1.2;
+  pointer-events: none;
+}
+.lb-unlock span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lb-unlock-track { display: block; width: 100%; height: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.lb-unlock-track b { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffe066, #ffa62e); transition: width .25s; }
+.lb-stage-bar {
+  position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  pointer-events: none;
+}
+.lobby-card.v31 .lb-skin-tag {
+  position: static; flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: 999px;
+  background: rgba(8, 24, 16, 0.66); border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff8e0; font-size: 12px; font-weight: 800; max-width: none;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lb-skin-tag .lb-skin-pair {
+  flex: none; font-size: 9.5px; font-weight: 900; color: #1a3a24;
+  background: linear-gradient(180deg, #ffe58a, #ffb347); padding: 1px 6px; border-radius: 999px; letter-spacing: 0.2px;
+}
+.lb-skin-tag b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lobby-card.v31 .skin-btn {
+  position: static; flex: none; height: 34px; padding: 0 12px; border-radius: 999px;
+  font-size: 12px; font-weight: 900;
+  background: linear-gradient(180deg, #ffe07a, #ff9f2e);
+  border: 1px solid #fff1c4; color: #3a1a00;
+  box-shadow: 0 3px 0 rgba(120, 60, 6, 0.55), 0 5px 12px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+}
+.lobby-card.v31 .skin-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(120, 60, 6, 0.55); }
+
+/* 닉네임 · CTA 위계 */
+.lobby-card.v31 .nick-field { margin-bottom: 8px; }
+.lobby-card.v31 .nick-field span { font-size: 11px; font-weight: 800; color: #a9d6bb; }
+.lobby-card.v31 .nick-field input {
+  height: 36px; border-radius: 11px; background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14); font-size: 13.5px;
+}
+.lobby-card.v31 .btn.v31-cta {
+  width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+  padding: 0 14px; height: 56px; border-radius: 16px; margin-bottom: 8px;
+}
+.v31-cta .cta-ico { flex: none; font-size: 24px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); }
+.v31-cta .cta-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.v31-cta .cta-text b { display: block; font-size: 16px; font-weight: 900; letter-spacing: -0.3px; line-height: 1.15; white-space: nowrap; }
+.v31-cta .cta-text small { display: block; font-size: 10.5px; font-weight: 700; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v31-cta .cta-arrow { flex: none; font-size: 13px; font-weight: 900; opacity: .62; }
+.v31-cta .cta-pill {
+  flex: none; padding: 4px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 900; white-space: nowrap;
+  background: rgba(58, 26, 0, 0.82); color: #ffe58a; border: 1px solid rgba(255, 228, 150, 0.45);
+}
+.lobby-card.v31 .btn.solo-cta {
+  background: linear-gradient(180deg, #4de289 0%, #1fb15c 55%, #149548 100%);
+  border: 1px solid rgba(180, 255, 208, 0.72); color: #04220f;
+  box-shadow: 0 4px 0 #0e6a33, 0 10px 22px rgba(26, 170, 90, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+.lobby-card.v31 .btn.solo-cta:active { transform: translateY(2px); box-shadow: 0 2px 0 #0e6a33; }
+.lobby-card.v31 .btn.quick-btn {
+  height: 54px; margin-bottom: 8px; border-radius: 16px; justify-content: flex-start;
+  background: linear-gradient(180deg, #ffe07a 0%, #ffb13c 55%, #ff9826 100%);
+  border: 1px solid rgba(255, 243, 200, 0.85); color: #3a1a00;
+  box-shadow: 0 4px 0 #b45a0d, 0 10px 20px rgba(255, 140, 40, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.lobby-card.v31 .btn.quick-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b45a0d; }
+
+.lobby-card.v31 .online-row { display: flex; gap: 6px; margin-bottom: 8px; }
+.lobby-card.v31 .online-row > .btn {
+  flex: 1 1 auto; height: 40px; padding: 0 8px; font-size: 12px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffe6b8; box-shadow: none;
+}
+.lobby-card.v31 .join-box { flex: 0 0 148px; gap: 4px; }
+.lobby-card.v31 .join-box input {
+  height: 40px; font-size: 12px; border-radius: 12px; letter-spacing: 1.5px; padding: 0 6px;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.lobby-card.v31 .join-box .btn {
+  height: 40px; padding: 0 10px; font-size: 11.5px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.lobby-card.v31 .ranking-btn {
+  width: 100%; height: 38px; margin-top: 0; border-radius: 999px; font-size: 12.5px; font-weight: 800;
+  background: linear-gradient(180deg, rgba(126, 104, 214, 0.55), rgba(72, 54, 140, 0.75));
+  border: 1px solid rgba(200, 180, 255, 0.35); color: #f1eaff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.lobby-card.v31 .msg { min-height: 14px; margin-top: 5px; font-size: 11px; }
+.lobby-card.v31 .controls-hint {
+  margin-top: 3px; padding: 6px 10px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 10px; line-height: 1.45; color: #a9d6bb; word-break: keep-all;
+}
+.lb-footer { margin-top: 6px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.1px; color: rgba(190, 224, 205, 0.55); }
+
+@media (max-width: 400px) {
+  .lobby-card.v31 { padding: 12px 12px 9px; border-radius: 24px; }
+  .lb-logo { width: 48px; height: 48px; border-radius: 14px; }
+  .lobby-card.v31 h1 { font-size: 27px; }
+  .lobby-card.v31 .lb-preview-wrap { height: 180px; }
+  .lobby-card.v31 .btn.v31-cta { height: 52px; padding: 0 12px; gap: 8px; }
+  .lobby-card.v31 .btn.quick-btn { height: 50px; }
+  .v31-cta .cta-text b { font-size: 15px; }
+  .v31-cta .cta-text small { font-size: 10px; }
+  .v31-cta .cta-pill { font-size: 9.5px; padding: 3px 7px; }
+  .lobby-card.v31 .online-row > .btn { font-size: 11.5px; }
+  .lobby-card.v31 .join-box { flex: 0 0 132px; }
+  .lobby-card.v31 .join-box input { font-size: 11.5px; letter-spacing: 1px; padding: 0 5px; }
+  .lobby-card.v31 .join-box .btn { font-size: 11px; padding: 0 8px; }
+  .lb-unlock { font-size: 10px; padding: 3px 8px 4px; }
+  .lobby-card.v31 .lb-skin-tag { font-size: 11.5px; padding: 4px 9px; }
+  .lobby-card.v31 .skin-btn { height: 32px; padding: 0 10px; font-size: 11.5px; }
+}
+@media (max-height: 700px) {
+  .lobby-card.v31 .lb-preview-wrap { height: 132px; }
+  .lb-footer { display: none; }
+}
+@media (min-width: 700px) {
+  .lobby-card.v31 { width: 460px; padding: 16px 18px 12px; }
+  .lobby-card.v31 .lb-preview-wrap { height: 210px; }
+}
+
+/* HUD 피버 칩 */
+.hud-chip.hud-fever { color: #ffe066; text-shadow: 0 0 8px rgba(255, 200, 60, 0.75), 0 1px 0 rgba(10, 24, 16, 0.85); font-weight: 900; }
+
+/* v31 모달 — 유리질 딥 에메랄드로 로비와 통일 */
+.overlay.modal { background: rgba(5, 14, 10, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.overlay.modal .modal-card {
+  background: linear-gradient(180deg, rgba(22, 54, 38, 0.94), rgba(12, 34, 22, 0.97));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.overlay.modal .modal-close { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16); }
