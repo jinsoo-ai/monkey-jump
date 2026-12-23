@@ -364,6 +364,11 @@
     START_X: 220,              // 거리 점수 기준점(출발 시 가장 앞선 원숭이 x) — 시작 점수 0
     SCORE_PX: 25,              // 1점 = 25px (1,000점 = 25,000px)
     TEST_START_MAX: 500000,    // v37: ?start=<점수> 테스트 시작 모드의 안전 상한(0..500000) — 랭킹·최고기록 미반영
+    /* ── v38: 후반(10,000점+) 초소형 '반마리' 정밀 발판 · 신규 구도 5종 ── */
+    MICRO_W_MIN: 36,           // v38: 초소형 정밀 발판 최소 폭(px) — 원숭이 스프라이트 70px(IMG_SPR)의 약 0.51배(반마리)
+    MICRO_W_MAX: 48,           // v38: 초소형 정밀 발판 최대 폭(px) — 스프라이트의 약 0.69배(~0.8배 이내)
+    MICRO_TIER_MIN: 6,         // v38: 초소형 발판·신규 구도는 Lv.6(9,000점~, 10,000점 포함) 이상에서만 등장
+    MICRO_TIER_PEAK: 8,        // v38: Lv.8(13,000점~)부터 신규 구도 비중이 더 커진다
     /* v19: 2인 협동(온라인 host/guest · 로컬 2인)은 거리 점수 1.25배 — 1인은 그대로 1.0배 */
     SOLO_SCORE_MULT: 1.0,
     COOP_SCORE_MULT: 1.25,
@@ -753,6 +758,29 @@
     }
     return true;
   }
+  /* v38: 초소형(반마리) 발판 전용 도달 판정 — 착지 중심이 발판 안쪽(가장자리 여유 6px · 폭의 18% 이내)에 오도록 확인.
+   *  실제 moveBody 착지 판정은 원숭이 반폭(HALF_W=14)이 발판에 0.5px 라도 걸치면 성립하므로 플레이보다 훨씬 보수적이다. */
+  function canReachRectMicro(from, to) {
+    var startCx = from.x + from.w - CFG.HALF_W;
+    var dy = Math.round(to.y - from.y);
+    if (dy < -200 || dy > 420) return false;
+    var mar = Math.min(6, Math.max(2, Math.floor(to.w * 0.18)));
+    var lo = to.x + mar, hi = to.x + to.w - mar;
+    if (hi < lo) { var mid = to.x + to.w / 2; lo = mid - 4; hi = mid + 4; }
+    var mults = [0.9, 1.0, 1.1];
+    for (var mi = 0; mi < mults.length; mi++) {
+      var m = mults[mi], ok = false;
+      for (var h = 0; h <= CFG.HOLD_TIME + 1e-6; h += 0.02) {
+        var hh = Math.min(CFG.HOLD_TIME, Math.round(h * 100) / 100);
+        var dx = ropeLandingDx(hh, m, dy);
+        if (dx == null) continue;
+        var lx = startCx + dx;
+        if (lx >= lo && lx <= hi) { ok = true; break; }
+      }
+      if (!ok) return false;
+    }
+    return true;
+  }
   /* 점프 버섯에서 튕겨 오른 뒤 표적 높이에 닿는 x */
   function bounceDx(dy) {
     var dt = CFG.STEP, vx = CFG.MUSHROOM_VX, vy = -CFG.MUSHROOM_VY, x = 0, y = 0;
@@ -786,6 +814,10 @@
   /* v27: 수면·용암 뗏목 발판인가? */
   function isRaftPlat(p) {
     return !!(p && (p.kind === 'raft' || p.type === 'raft'));
+  }
+  /* v38: 초소형(반마리) 정밀 발판인가? — 부활 스폰·패트롤 자리로는 쓰지 않는다 */
+  function isMicroPlat(p) {
+    return !!(p && p.style === 'micro');
   }
   /* v27: 원숭이 발밑에 뗏목이 받쳐 주고 있는가? — 뗏목 위에 서 있으면 용암 피격을 절대 내지 않는다 */
   function raftSupportAt(lv, m) {
@@ -900,7 +932,7 @@
     var best = null, bestScore = 1e15;
     for (var i = 0; i < lv.platforms.length; i++) {
       var p = lv.platforms[i];
-      if (!isSafeStatic(p)) continue;
+      if (!isSafeStatic(p) || isMicroPlat(p)) continue;
       if (p.y > deathY - 80) continue;
       if (p.w < minW) continue;
       var cx = p.x + p.w / 2;
@@ -983,7 +1015,7 @@
     var best = null, bestPlat = null, bestScore = 1e15;
     for (var i = 0; i < lv.platforms.length; i++) {
       var p = lv.platforms[i];
-      if (!isSafeStatic(p)) continue;
+      if (!isSafeStatic(p) || isMicroPlat(p)) continue;
       if (p.y > deathY - 80) continue;
       if (p.w < minW) continue;
       var pair = clearSpawnsOnPlat(lv, p);
@@ -1500,22 +1532,42 @@
    *  - 바나나는 발판 위 중앙 일렬(2~4개) · 무빙 발판 중앙 포인트(1개) · 점프 포물선 아치(3개) ·
    *    버섯 바운스 궤적 아치(4개+상승 전조) 로만 정렬 배치한다.
    * ===================================================================== */
-  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo'];
-  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4 };
+  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo', 'zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain'];
+  /* v38: 10,000점+(Lv.6+) · 13,000점+(Lv.8+) 전용 신규 구도 5종 — 초소형 '반마리' 발판이 주인공 */
+  var MICRO_SECTIONS = ['zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain'];
+  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4, zigzagClimb: 1.7, rollerMicroLaunch: 1.7, elevatorSteps: 1.7, skyDropShaft: 1.7, hazardMicroChain: 1.7 };
   var SECTION_NAME = {
     warmup: '기본 도약', mushroom: '버섯 바운스', smallMoving: '작은 무빙', crumble: '사라지는 발판',
     mushMoving: '버섯→무빙 콤보', crumbleMush: '크럼블→버섯 탈출', stairs: '고저차 계단 도약',
     waterPool: '물 웅덩이 건너기', lavaCrossing: '용암 건너기', fireGeyser: '불덩이 분출',
     rockAmbush: '낙석 회피', pillarRun: '기둥 러시', mixedHazard: '복합 위험 지형',
     patrolPillars: '기둥 위 순찰', swimmerCrossing: '물속 헤엄 방해물', ghostGap: '도깨비불 틈', skyTower: '하늘 기둥 탑', gauntlet: '종합 장애 코스',
-    raftCrossing: '수면 뗏목 건너기', doubleDeckPlanks: '2층 판자 다리', thinPillarRun: '좁은 기둥→웅덩이', skyRaftCombo: '하늘 발판→뗏목 콤보'
+    raftCrossing: '수면 뗏목 건너기', doubleDeckPlanks: '2층 판자 다리', thinPillarRun: '좁은 기둥→웅덩이', skyRaftCombo: '하늘 발판→뗏목 콤보',
+    zigzagClimb: '수직 지그재그 타워', rollerMicroLaunch: '롤러 → 반마리 도약', elevatorSteps: '엇박자 상하 미니 스텝', skyDropShaft: '하늘 낙하 샤프트', hazardMicroChain: '위험물 위 징검다리'
   };
+  function isMicroSection(type) { return MICRO_SECTIONS.indexOf(type) >= 0; }
   function sectionAvailable(type, tier) {
+    if (isMicroSection(type)) return (tier || 1) >= CFG.MICRO_TIER_MIN;   // v38: Lv.6(9,000점~ · 10,000점 포함) 전용
     if (type === 'mixedHazard' || type === 'gauntlet') return (tier || 1) >= 2;   // Lv.2+ 전용
     return true;
   }
-  function sectionWeight(type, g01, biome) {
+  function sectionWeight(type, g01, biome, tier) {
+    var t = Math.max(1, Math.floor(tier == null ? Math.round(1 + (g01 || 0) * 7) : tier));
     var w = SECTION_WEIGHT[type] || 1;
+    /* v38: 후반 시그니처 구도 5종 — Lv.6부터 크게 솟고 Lv.8(13,000점+)부터 더 무겁게. Lv.1~5는 0. */
+    if (isMicroSection(type)) {
+      if (t < CFG.MICRO_TIER_MIN) return 0;
+      var mul = (t >= CFG.MICRO_TIER_PEAK ? 6.7 : 4.1) + 0.3 * (g01 || 0);
+      w = w * mul;
+      if (biome) {
+        if (type === 'zigzagClimb' && (biome === 'snowglacier' || biome === 'graveyard')) w *= 1.12;
+        else if (type === 'rollerMicroLaunch' && (biome === 'jungle' || biome === 'maple')) w *= 1.12;
+        else if (type === 'elevatorSteps' && (biome === 'pinkpeaks' || biome === 'maple')) w *= 1.12;
+        else if (type === 'skyDropShaft' && (biome === 'snowglacier' || biome === 'pinkpeaks')) w *= 1.12;
+        else if (type === 'hazardMicroChain' && (biome === 'volcano' || biome === 'graveyard')) w *= 1.18;
+      }
+      return w;
+    }
     if (type === 'warmup') return Math.max(0.7, w - 0.7 * g01);
     if (type === 'mushMoving' || type === 'crumbleMush' || type === 'stairs') return w + 0.8 * g01;
     if (type === 'mixedHazard') return w + 1.4 * g01;
@@ -1536,6 +1588,7 @@
     return w;
   }
   function sectionFamily(t) {
+    if (isMicroSection(t)) return 'micro:' + t;   // v38: 신규 구도끼리는 서로 다른 계열(연속 중복 완화는 같은 타입 규칙으로)
     if (t === 'waterPool' || t === 'swimmerCrossing') return 'water';
     if (t === 'lavaCrossing' || t === 'fireGeyser') return 'lava';
     if (t === 'ghostGap') return 'ghost';
@@ -1553,7 +1606,7 @@
     var w = [], total = 0, i;
     for (i = 0; i < SECTION_TYPES.length; i++) {
       var ty = SECTION_TYPES[i];
-      var wt = (ty === prevType || !sectionAvailable(ty, t)) ? 0 : sectionWeight(ty, g01, biome);
+      var wt = (ty === prevType || !sectionAvailable(ty, t)) ? 0 : sectionWeight(ty, g01, biome, t);
       /* v26: 최근 4단락 안에 같은 단락·같은 계열이 반복되면 비중을 크게 낮춘다(물·용암 단락 연속 방지) */
       if (wt > 0 && recent.length) {
         for (var ri = 0; ri < recent.length; ri++) {
@@ -1818,7 +1871,13 @@
       var x = Math.round(fromRight + gap);
       if (spec.minX && x < spec.minX) x = Math.round(spec.minX);   // v21: 다른 경로 발판과 겹치지 않게 최소 x 보장
       var to = { x: x, y: ny, w: w };
-      if (!(fromMush ? canReachFromMushroom(fromReach, to) : canReachRect(fromReach, to))) continue;
+      var reachOk = fromMush ? canReachFromMushroom(fromReach, to) : (spec.micro ? canReachRectMicro(fromReach, to) : canReachRect(fromReach, to));
+      if (!reachOk) continue;
+      /* v38: 상하 무빙 미니 스텝은 가장 높은 위치(top)에서도 도달 가능해야 통과 */
+      if (spec.verifyTop) {
+        var topY = ny + Math.min(0, (spec.move && spec.move.dy) || 0);
+        if (!canReachRect(fromReach, { x: x, y: topY, w: w })) continue;
+      }
       if (platOverlapAt(lv, x, ny, w)) continue;   // v31: 기존 발판과 같은 높이 겹침 방지
       var p = addGenPlatform(world, {
         x: x, y: ny, w: w, h: h, kind: spec.kind, style: spec.style || null, type: spec.type || null,
@@ -1837,7 +1896,8 @@
     if (!prev) return null;
     var fromReach = reachRectOf(prev), fromMush = isMushroom(prev), fromRight = rightExtent(prev);
     var kk = kind || 'ground';
-    var widths = [w || 180, 190, 170, 150];
+    var isMicroFb = (kk === 'micro');
+    var widths = isMicroFb ? [44, 48, 40, 36] : [w || 180, 190, 170, 150];
     var dys = [0, -20, 20, -40, 40, -60, 60, -90, 90, -120, 120];
     for (var wi = 0; wi < widths.length; wi++) {
       var ww = widths[wi];
@@ -1845,12 +1905,13 @@
         for (var k = 0; k < dys.length; k++) {
           var ny = Math.round(clampN(prev.baseY + dys[k], yMinLimit != null ? yMinLimit : 160, yMaxLimit != null ? yMaxLimit : 552));
           var to = { x: Math.round(fromRight + gap), y: ny, w: ww };
-          if (!(fromMush ? canReachFromMushroom(fromReach, to) : canReachRect(fromReach, to))) continue;
+          if (!(fromMush ? canReachFromMushroom(fromReach, to) : (isMicroFb ? canReachRectMicro(fromReach, to) : canReachRect(fromReach, to)))) continue;
           if (platOverlapAt(lv, to.x, ny, ww)) continue;   // v31: 폴백도 기존 발판과 겹치지 않게
           var spec = { kind: 'ground', style: null, type: null, h: 420 };
           if (kk === 'mushroom') spec = { kind: 'mushroom', style: 'mushroom', type: 'mushroom', h: 24 };
           else if (kk === 'crumble') spec = { kind: 'crumble', style: 'crumble', type: 'crumble', h: 26 };
           else if (kk === 'plank') spec = { kind: 'stone', style: 'plank', type: null, h: 26 };
+          else if (kk === 'micro') spec = { kind: 'stone', style: 'micro', type: null, h: 26 };
           else if (kk === 'small' || kk === 'log') spec = { kind: 'log', style: 'blue', type: null, h: 26, move: secMove(g, 44, 0, 4.0) };
           var p = addGenPlatform(world, {
             x: to.x, y: ny, w: ww, h: spec.h, kind: spec.kind, style: spec.style, type: spec.type,
@@ -2276,6 +2337,8 @@
       }
       if (okSpan) startX0 = wallEdge;
     }
+    /* v38: ?start= 테스트 시작 발판 주변(오른쪽 60px)은 위험물 0 보장 — 웅덩이가 바로 털에 붙지 않게 */
+    if (lv.startSafeR && endX > lv.startSafeR && startX0 < lv.startSafeR) startX0 = lv.startSafeR;
     w = endX - startX0;
     if (w < 90) return null;
     return addPool(world, kind, startX0, w, sy);
@@ -2934,11 +2997,207 @@
     return okRest;
   }
 
+  /* =====================================================================
+   *  v38: 후반(10,000점+ · Lv.6+) 전용 신규 구도 5종 — '반마리' 초소형 발판(micro)
+   *   · 초소형 발판 폭 36~48px (원숭이 스프라이트 70px의 0.51~0.69배, 몸통 반폭 14px보다는 넉넉)
+   *   · 모든 배치는 canReachRectMicro 로 실제 점프 물리(0.9/1.0/1.1배) 도달을 매번 검증한다.
+   *   23) zigzagClimb       : 수직 지그재그 타워 — 가파른 오르내림 반복(초소형 펙 + 얇은 옆판자)
+   *   24) rollerMicroLaunch : 롤러(컨베이어)로 밀려가며 반마리 발판 연속 도약
+   *   25) elevatorSteps     : 엇박자 상·하 무빙 미니 스텝(세로 진동 lift)
+   *   26) skyDropShaft      : 하늘 펙을 타고 높이 올라갔다가 좁은 쿠션 착지판으로 대낙하
+   *   27) hazardMicroChain  : 용암/물·불덩이 위 초소형 징검다리
+   * ===================================================================== */
+  function secMicroSpec(g, w, role, extra) {
+    var spec = {
+      kind: 'stone', style: 'micro', w: (w != null ? w : randInt(g, CFG.MICRO_W_MIN, CFG.MICRO_W_MAX)), h: 26,
+      micro: true, role: role, bananas: 'none', arc: false
+    };
+    if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) spec[k] = extra[k];
+    return spec;
+  }
+
+  /* 23) 수직 지그재그 타워 — 오르내림이 번갈아 이어지며 위로 솟는 초소형 펙·얇은 옆판자 등반 */
+  function buildZigzagClimb(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, cur = prev;
+    var n = 5 + (tier >= 8 ? 1 : 0);
+    for (var i = 0; i < n; i++) {
+      var up = (i % 2 === 0);
+      var ledge = (i % 3 === 2);   // 3번째마다 얇은 옆 판자(숨 돌리기)
+      var mag = Math.round(lerpN(56, 84, sp.g) + randRange(g, 0, 10));
+      var dy = up ? -mag : Math.round(mag * 0.58);
+      var spec;
+      if (ledge) {
+        spec = {
+          kind: 'stone', style: 'plank', w: randInt(g, 62, 78), h: 26, dy: dy,
+          gapMin: Math.round(lerpN(82, 98, sp.g)), gapMax: Math.round(lerpN(112, 128, sp.g)), yMin: 165, yMax: 540,
+          tier: tier, role: 'zigzagLedge', bananas: 'none', arc: false, attempts: 100
+        };
+      } else {
+        spec = secMicroSpec(g, null, 'zigzagPeg', {
+          dy: dy, gapMin: Math.round(lerpN(84, 98, sp.g)), gapMax: Math.round(lerpN(110, 124, sp.g)),
+          yMin: 165, yMax: 540, tier: tier, attempts: 130
+        });
+      }
+      var p = secPlace(world, cur, spec);
+      if (!p) {
+        spec.dy = -Math.round(dy * 0.5);
+        spec.gapMin = Math.round(spec.gapMin - 8);
+        spec.gapMax = Math.round(spec.gapMax + 18);
+        spec.attempts = 120;
+        p = secPlace(world, cur, spec);
+      }
+      if (!p) p = secFallback(world, cur, tier, ledge ? 70 : 44, 'zigzagStep', ledge ? 'plank' : 'micro', 165, 540);
+      if (!p) break;
+      cur = p;
+    }
+    return sectionRest(world, cur, tier, SECTION_NAME.zigzagClimb + ' 휴식');
+  }
+
+  /* 24) 롤러 가속 → 반마리 발판 — 컨베이어 롤러 위에서 밀려가며 타이밍 점프 → 초소형 발판 연속 */
+  function buildRollerMicroLaunch(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, cur = prev;
+    var roller = secPlace(world, cur, {
+      kind: 'stone', style: 'roller', w: randInt(g, 136, 166), h: 26, conveyor: 1,
+      gapMin: 64, gapMax: 88, upMax: 14, dropMax: 18,
+      yMin: 250, yMax: 535, tier: tier, role: 'rollerLaunch', bananas: 'none', arc: false, attempts: 90
+    });
+    if (!roller) roller = secFallback(world, cur, tier, 148, 'rollerLaunch', 'plank');
+    if (!roller) return sectionRest(world, cur, tier, SECTION_NAME.rollerMicroLaunch + ' 휴식');
+    cur = roller;
+    var nM = 2 + (tier >= 8 ? 1 : 0);
+    for (var i = 0; i < nM; i++) {
+      var dy = (i === 0) ? randInt(g, -10, 10) : randInt(g, -22, 18);
+      var spec = secMicroSpec(g, null, 'rollerMicro', {
+        dy: dy, gapMin: Math.round(lerpN(92, 104, sp.g)), gapMax: Math.round(lerpN(120, 132, sp.g)),
+        yMin: 220, yMax: 542, tier: tier, attempts: 130
+      });
+      var p = secPlace(world, cur, spec);
+      if (!p) { spec.dy = 0; spec.gapMin = 76; spec.gapMax = 112; spec.attempts = 120; p = secPlace(world, cur, spec); }
+      if (!p) p = secFallback(world, cur, tier, 44, 'rollerMicro', 'micro', 220, 542);
+      if (!p) break;
+      cur = p;
+      /* v38: 높은 단계(Lv.8+)에선 롤러를 한 번 더 놓아 리듬을 바꾼다 */
+      if (i === 0 && tier >= 8) {
+        var r2 = secPlace(world, cur, {
+          kind: 'stone', style: 'roller', w: randInt(g, 120, 144), h: 26, conveyor: 1,
+          gapMin: 70, gapMax: 96, upMax: 12, dropMax: 14,
+          yMin: 230, yMax: 530, tier: tier, role: 'rollerLaunch2', bananas: 'none', arc: false, attempts: 90
+        });
+        if (r2) cur = r2;
+      }
+    }
+    return sectionRest(world, cur, tier, SECTION_NAME.rollerMicroLaunch + ' 휴식');
+  }
+
+  /* 25) 엇박자 상·하 무빙 미니 스텝 — 세로로만 오르내리는 좁은 리프트를 엇박자로 건넌다 */
+  function buildElevatorSteps(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, cur = prev;
+    var n = 3 + (tier >= 8 ? 1 : 0);
+    for (var i = 0; i < n; i++) {
+      var amp = randInt(g, 56, 80);
+      var period = Math.round((sp.smallPeriod + 0.25 + (i % 2) * 0.55 + g.rng() * 0.25) * 100) / 100;
+      var w = randInt(g, 60, 76);
+      var up = (i % 2 === 0);
+      var spec = {
+        kind: 'lift', style: 'blue', w: w, h: 26,
+        move: { dx: 0, dy: -amp, period: period, phase: Math.round((i * 0.9 + g.rng() * 0.5) * 100) / 100 },
+        dy: up ? -randInt(g, 8, 26) : randInt(g, 8, 22),
+        gapMin: Math.round(lerpN(104, 118, sp.g)), gapMax: Math.round(lerpN(134, 150, sp.g)),
+        yMin: 232, yMax: 520, tier: tier, role: 'elevStep', bananas: 'none', arc: false, attempts: 140,
+        verifyTop: true
+      };
+      var p = secPlace(world, cur, spec);
+      if (!p) {
+        spec.move.dy = -Math.round(amp * 0.65);
+        spec.dy = 0;
+        spec.gapMin = 96; spec.gapMax = 146; spec.attempts = 140;
+        p = secPlace(world, cur, spec);
+      }
+      if (!p) p = secFallback(world, cur, tier, 76, 'elevStep', 'small', 232, 520);
+      if (!p) break;
+      cur = p;
+    }
+    return sectionRest(world, cur, tier, SECTION_NAME.elevatorSteps + ' 휴식');
+  }
+
+  /* 26) 하늘 낙하 샤프트 — 초소형 하늘 펙을 타고 꼭대기까지 솟았다가 좁은 쿠션 착지판으로 대낙하 */
+  function buildSkyDropShaft(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, cur = prev;
+    var nP = 3 + (tier >= 8 ? 1 : 0);
+    for (var i = 0; i < nP; i++) {
+      var mag = Math.round(lerpN(58, 82, sp.g) + randRange(g, 0, 10));
+      var spec = secMicroSpec(g, null, 'skyPeg', {
+        dy: -mag, gapMin: Math.round(lerpN(84, 96, sp.g)), gapMax: Math.round(lerpN(108, 122, sp.g)),
+        yMin: 158, yMax: 520, tier: tier, attempts: 130
+      });
+      var p = secPlace(world, cur, spec);
+      if (!p) { spec.dy = -Math.round(mag * 0.6); spec.gapMin = 76; spec.gapMax = 116; spec.attempts = 120; p = secPlace(world, cur, spec); }
+      if (!p) p = secFallback(world, cur, tier, 44, 'skyPeg', 'micro', 158, 520);
+      if (!p) break;
+      cur = p;
+    }
+    /* 꼭대기에서 좁은 쿠션 착지판으로 대낙하 — 낙하 거리 최대 198px(실제 물리 도달 한계) */
+    var drop = Math.min(randInt(g, 150, 198), Math.max(120, 542 - cur.baseY));
+    var catchSpec = {
+      kind: 'stone', style: 'cushion', w: randInt(g, 86, 108), h: 26, dy: drop,
+      gapMin: 84, gapMax: Math.round(lerpN(100, 114, sp.g)),
+      yMin: 320, yMax: 544, tier: tier, role: 'shaftCatch', bananas: 'sparse', arc: false, attempts: 160
+    };
+    var cp = secPlace(world, cur, catchSpec);
+    if (!cp) { catchSpec.dy = Math.min(140, drop); catchSpec.gapMin = 76; catchSpec.gapMax = 108; catchSpec.attempts = 160; cp = secPlace(world, cur, catchSpec); }
+    if (!cp) cp = secFallback(world, cur, tier, 96, 'shaftCatch', 'plank', 320, 544);
+    if (!cp) return sectionRest(world, cur, tier, SECTION_NAME.skyDropShaft + ' 휴식');
+    return sectionRest(world, cp, tier, SECTION_NAME.skyDropShaft + ' 휴식');
+  }
+
+  /* 27) 위험물 위 정밀 징검다리 — 용암/물·불덩이 간헐천 바로 위를 초소형 발판으로 건넌다 */
+  function buildHazardMicroChain(world, prev, tier) {
+    var sp = sectionParams(tier), g = world.level.gen, lv = world.level;
+    var startIdx = lv.platforms.length, cur = prev;
+    var xHere = rightExtent(prev);
+    var biome = zoneThemeNameAtX(xHere, world.startX == null ? CFG.START_X : world.startX, world.scoreMult || 1);
+    var kind = (biome === 'volcano') ? 'lava' : (biome === 'snowglacier' ? 'water' : secPickPoolKind(g));
+    var n = 4 + (tier >= 8 ? 1 : 0);
+    for (var i = 0; i < n; i++) {
+      var dy = (i === 0) ? randInt(g, -8, 10) : randInt(g, -18, 16);
+      var spec = secMicroSpec(g, null, 'hazardMicro', {
+        dy: dy, gapMin: Math.round(lerpN(86, 96, sp.g)), gapMax: Math.round(lerpN(108, 118, sp.g)),
+        yMin: 250, yMax: 530, tier: tier, bananas: 'sparse', arc: true, attempts: 130
+      });
+      var p = secPlace(world, cur, spec);
+      if (!p) { spec.dy = 0; spec.gapMin = 76; spec.gapMax = 112; spec.attempts = 120; p = secPlace(world, cur, spec); }
+      if (!p) p = secFallback(world, cur, tier, 44, 'hazardMicro', 'micro', 250, 530);
+      if (!p) break;
+      cur = p;
+    }
+    var okRest = sectionRest(world, cur, tier, SECTION_NAME.hazardMicroChain + ' 휴식');
+    if (okRest && g.lastRest) {
+      var pool = secAddFloorPool(world, prev, g.lastRest, startIdx, kind);
+      if (pool) {
+        if (kind === 'lava') {
+          var gaps = secGaps(prev, lv.platforms.slice(startIdx), 90);
+          var want = 1 + (tier >= 8 ? 1 : 0);
+          var placed = 0, lastGi = -99;
+          for (var gi = 0; gi < gaps.length && placed < want; gi++) {
+            var gp = gaps[gi];
+            if (gp.w < 96 || gi - lastGi < 2) continue;
+            if (g.rng() < 0.2) continue;
+            if (addGeyser(world, gp.x, pool.y, { rng: g.rng })) { placed++; lastGi = gi; }
+          }
+        } else {
+          addSwimmersForPool(world, pool, pool.w > 760 ? 2 : 1, { rng: g.rng, tier: tier });
+        }
+      }
+    }
+    return okRest;
+  }
+
   /* v26: 밤 묘지·고난도 구간의 일반 단락에도 틈 위 공중 부유 방해물을 가끔(1마리) 추가한다 */
   function maybeAddAmbientFloaters(world, prev, type, tier) {
     if (!world || !world.level || !world.level.gen) return 0;
     /* v27: 뗏목·2층 판자·좁은 기둥·하늘 뗏목 콤보 단락에도 넣지 않는다(여유 있는 배치) */
     if (type === 'ghostGap' || type === 'swimmerCrossing' || type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'gauntlet' || type === 'raftCrossing' || type === 'doubleDeckPlanks' || type === 'thinPillarRun' || type === 'skyRaftCombo') return 0;
+    if (isMicroSection(type)) return 0;   // v38: 후반 시그니처 구도 5종은 전용 위험물 배치만 쓴다
     var g = world.level.gen, lv = world.level;
     if (!g.lastRest) return 0;
     var x = g.lastRest.baseX;
@@ -2986,6 +3245,11 @@
     else if (type === 'doubleDeckPlanks') ok = buildDoubleDeckPlanks(world, prev, tier);
     else if (type === 'thinPillarRun') ok = buildThinPillarRun(world, prev, tier);
     else if (type === 'skyRaftCombo') ok = buildSkyRaftCombo(world, prev, tier);
+    else if (type === 'zigzagClimb') ok = buildZigzagClimb(world, prev, tier);
+    else if (type === 'rollerMicroLaunch') ok = buildRollerMicroLaunch(world, prev, tier);
+    else if (type === 'elevatorSteps') ok = buildElevatorSteps(world, prev, tier);
+    else if (type === 'skyDropShaft') ok = buildSkyDropShaft(world, prev, tier);
+    else if (type === 'hazardMicroChain') ok = buildHazardMicroChain(world, prev, tier);
     else ok = buildWarmup(world, prev, tier);
     if (ok) maybeAddAmbientFloaters(world, prev, type, tier);
     sanitizeFloaters(world.level);   // v28: 단락 생성 뒤 버섯 바운스 궤적과 겹치는 도깨비불 제거(무한 구간)
@@ -3324,6 +3588,7 @@
     probe.x = px; probe.baseX = px; probe.prevX = px;
     var pright = rightExtent(probe);
     lv.width = pright;
+    lv.startSafeR = px + probe.w + 60;   // v38: 테스트 시작 안전 구역(이 앞에는 웅덩이·위험물 생성 금지)
     g.prevId = probe.id; g.nextX = probe.x + probe.w; g.frontierX = pright; g.steps = 1; g.lastRest = probe;
     secAddCheckpoint(lv, g, probe, '테스트 시작');
     world.checkpoint = lv.checkpoints.length - 1;
@@ -5939,7 +6204,12 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v37',
+    VERSION: 'v38',
+    /* v38: 후반 초소형 '반마리' 발판 · 신규 구도 5종 (테스트/디버그용) */
+    MICRO_SECTIONS: MICRO_SECTIONS,
+    isMicroSection: isMicroSection,
+    isMicroPlat: isMicroPlat,
+    canReachRectMicro: canReachRectMicro,
     /* v37: 테스트 시작 점수 모드 (?start=10000 등) — 테스트/디버그용 */
     normStartScore: normStartScore,
     buildTestStart: buildTestStart,
@@ -5998,6 +6268,7 @@
     rightExtent: rightExtent,
     reachRectOf: reachRectOf,
     buildSection: buildSection,
+    genFeature: genFeature,
     secPlace: secPlace,
     mushArcBananas: mushArcBananas,
     mushRiseBananas: mushRiseBananas,

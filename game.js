@@ -1,5 +1,12 @@
 /* =========================================================================
- *  🐒 몽키 점프 v37 — 게임 클라이언트 (테스트 시작 점수 ?start= + 스페셜 스킨 털 색 적용)
+ *  🐒 몽키 점프 v38 — 게임 클라이언트 (후반 초소형 '반마리' 발판 · 신규 구도 5종)
+ *
+ *  v38 핵심 —
+ *   1) 후반(10,000점+ Lv.6 · 13,000점+ Lv.8) 초소형 정밀 발판(micro, 폭 36~48px = 원숭이 반마리~0.69배):
+ *      흑요석·강철 미니 펙(micro) · 하늘빛 립·리벳·글린트로 일반 판자와 즉시 구분. Lv.1~5에는 등장하지 않는다.
+ *   2) 신규 구도 5종: zigzagClimb(수직 지그재그 타워) · rollerMicroLaunch(롤러→반마리 도약) ·
+ *      elevatorSteps(엇박자 상·하 무빙 미니 스텝) · skyDropShaft(하늘 펙 등반→좁은 쿠션 착지판 대낙하) ·
+ *      hazardMicroChain(용암/물·불덩이 위 초소형 징검다리). 모두 매 배치 점프 물리 도달 검증.
  *
  *  v37 핵심 — 
  *   1) 🧪 테스트 시작 점수 모드: URL 쿼리 `?start=10000` · `?start=13000` 처럼 0~500,000 점수를 주면
@@ -492,7 +499,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261223v37');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v38');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -583,7 +590,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261223v37', 'assets/monkey_p2.png?v=20261223v37'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v38', 'assets/monkey_p2.png?v=20261224v38'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -591,7 +598,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261223v37', 'assets/skin_' + sid + '_p2.png?v=20261223v37'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v38', 'assets/skin_' + sid + '_p2.png?v=20261224v38'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -601,19 +608,19 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261223v37', f: 'assets/' + spbase + '_f.png?v=20261223v37' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v38', f: 'assets/' + spbase + '_f.png?v=20261224v38' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
   })();
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261223v37',
-    maple: 'assets/bg_maple.jpg?v=20261223v37',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261223v37',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261223v37',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261223v37',
-    volcano: 'assets/bg_volcano.jpg?v=20261223v37'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v38',
+    maple: 'assets/bg_maple.jpg?v=20261224v38',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v38',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v38',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v38',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v38'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -735,11 +742,12 @@
     santa_1: [0.498, 0.536], santa_2: [0.498, 0.532],
     royal_1: [0.498, 0.533], royal_2: [0.449, 0.435],
     /* v37: 스페셜 커플 스킨 12장(sp_*_m/f_mask.png) 털 마스크 실측 기준값 */
-    sp_dracula_m: [0.498, 0.528], sp_dracula_f: [0.486, 0.598],
-    sp_hanbok_m: [0.496, 0.526], sp_hanbok_f: [0.461, 0.409],
+    /* v38: seamless-hair 교체 5종(sp_dracula_m/f · sp_hanbok_f · sp_gentleman_f · sp_royal_f) 마스크 재실측 — 가발 전체 포함 */
+    sp_dracula_m: [0.388, 0.576], sp_dracula_f: [0.398, 0.606],
+    sp_hanbok_m: [0.496, 0.526], sp_hanbok_f: [0.429, 0.461],
     sp_rudolph_m: [0.504, 0.538], sp_rudolph_f: [0.469, 0.414],
-    sp_gentleman_m: [0.498, 0.526], sp_gentleman_f: [0.457, 0.414],
-    sp_royal_m: [0.492, 0.526], sp_royal_f: [0.459, 0.414],
+    sp_gentleman_m: [0.498, 0.526], sp_gentleman_f: [0.361, 0.471],
+    sp_royal_m: [0.492, 0.526], sp_royal_f: [0.357, 0.461],
     sp_astro_sp_m: [0.506, 0.512], sp_astro_sp_f: [0.480, 0.393]
   };
   var FUR_TINT_CACHE = {};
@@ -768,7 +776,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261223v37', 'assets/skin_' + sid + '_p2_mask.png?v=20261223v37'];
+      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261224v38', 'assets/skin_' + sid + '_p2_mask.png?v=20261224v38'];
       FUR_MASK_IMGS[sid] = [null, null];
       FUR_MASK_OK[sid] = [false, false];
     }
@@ -778,7 +786,7 @@
   (function () {
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
-      SP_MASK_SRC[spid] = { m: 'assets/' + spb + '_m_mask.png?v=20261223v37', f: 'assets/' + spb + '_f_mask.png?v=20261223v37' };
+      SP_MASK_SRC[spid] = { m: 'assets/' + spb + '_m_mask.png?v=20261224v38', f: 'assets/' + spb + '_f_mask.png?v=20261224v38' };
       SP_MASK_IMGS[spid] = { m: null, f: null };
       SP_MASK_OK[spid] = { m: false, f: false };
     }
@@ -3051,6 +3059,80 @@
     }
   }
 
+  /* ======================================================================
+   *  v38: 후반(10,000점+) 초소형 '반마리' 정밀 발판(micro) — 흑요석·강철 미니 펙
+   *   · 일반 판자(나무)와 한눈에 구분되는 짙은 흑요석 몸체 + 강철 브래킷 + 리벳 + 하늘빛 상단 립
+   *   · 중앙의 작은 V 홈과 반짝이는 글린트로 '정밀 착지 지점'임을 즉시 알린다.
+   * ==================================================================== */
+  function drawMicroPlatform(g, p, t) {
+    var x = p.x, y = p.y, w = p.w, h = 14;
+    var now = world ? world.time : t;
+    // 아래 그림자
+    g.fillStyle = 'rgba(10,14,28,0.30)';
+    roundRectPath(g, x + 3, y + h + 1, w - 6, 7, 3.5); g.fill();
+    // 강철 브래킷(아래쪽 작은 받침 쐬기)
+    g.fillStyle = '#2b3348';
+    g.beginPath(); g.moveTo(x + 8, y + h); g.lineTo(x + w - 8, y + h); g.lineTo(x + w / 2, y + h + 9); g.closePath(); g.fill();
+    g.lineWidth = 1.6; g.strokeStyle = '#121826'; g.lineJoin = 'round'; g.stroke();
+    // 흑요석 몸통
+    var gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, '#8fa6c8'); gr.addColorStop(0.34, '#3d4968'); gr.addColorStop(0.78, '#1f2638'); gr.addColorStop(1, '#0e1320');
+    roundRectPath(g, x, y, w, h, 5); g.fillStyle = gr; g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = '#0c1120'; g.stroke();
+    // 상단 하늘빛 정밀 립(한눈에 일반 판자와 구분)
+    var lip = g.createLinearGradient(0, y, 0, y + 4);
+    lip.addColorStop(0, '#dff6ff'); lip.addColorStop(1, '#6fd0ff');
+    roundRectPath(g, x + 3.5, y + 1.4, w - 7, 3.4, 1.7); g.fillStyle = lip; g.fill();
+    // 양끝 강철 리벳
+    [x + 7.5, x + w - 7.5].forEach(function (rx) {
+      g.fillStyle = '#e8c26a'; g.beginPath(); g.arc(rx, y + h * 0.56, 2.4, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(255,248,220,0.85)'; g.beginPath(); g.arc(rx - 0.7, y + h * 0.56 - 0.7, 1.0, 0, 6.283); g.fill();
+      g.strokeStyle = 'rgba(12,17,32,0.75)'; g.lineWidth = 1.1; g.beginPath(); g.arc(rx, y + h * 0.56, 2.4, 0, 6.283); g.stroke();
+    });
+    // 중앙 정밀 홈(작은 V자 눈금)
+    g.strokeStyle = 'rgba(150,220,255,0.55)'; g.lineWidth = 1.6; g.lineCap = 'round';
+    var cx = x + w / 2;
+    g.beginPath(); g.moveTo(cx - 4, y + 6.4); g.lineTo(cx, y + 9.2); g.lineTo(cx + 4, y + 6.4); g.stroke();
+    // 반짝이는 글린트(주기)
+    var gl = 0.5 + 0.5 * Math.sin(now * 3.1 + p.id * 1.7);
+    if (gl > 0.35) {
+      g.save();
+      g.globalAlpha = (gl - 0.35) / 0.65 * 0.9;
+      g.strokeStyle = '#ffffff'; g.lineWidth = 1.3; g.lineCap = 'round';
+      var gy = y + 2.2, gr2 = 3 + gl * 2.4;
+      g.beginPath(); g.moveTo(cx - gr2, gy); g.lineTo(cx + gr2, gy); g.moveTo(cx, gy - gr2 * 0.7); g.lineTo(cx, gy + gr2 * 0.7); g.stroke();
+      g.restore();
+    }
+  }
+
+  /* v38: 하늘 낙하 샤프트 착지용 쿠션 발판(cushion) — 이끼/연잎 쿠션을 엌은 좁은 바위 받침 */
+  function drawCushion(g, p, t) {
+    var x = p.x, y = p.y, w = p.w, h = 16;
+    var now = world ? world.time : t;
+    var bob = Math.sin(now * 2.1 + p.id * 1.3) * 0.9;
+    g.save();
+    g.translate(0, bob);
+    g.fillStyle = 'rgba(10,20,12,0.26)';
+    roundRectPath(g, x + 4, y + h + 1, w - 8, 8, 4); g.fill();
+    // 바위 받침 쐬기
+    g.fillStyle = '#3a3f52';
+    g.beginPath(); g.moveTo(x + 9, y + h - 1); g.lineTo(x + w - 9, y + h - 1); g.lineTo(x + w / 2, y + h + 15); g.closePath(); g.fill();
+    g.lineWidth = 2; g.strokeStyle = '#141824'; g.lineJoin = 'round'; g.stroke();
+    // 연잎/이끼 쿠션
+    var cg = g.createLinearGradient(0, y - 2, 0, y + h);
+    cg.addColorStop(0, '#c9f2a6'); cg.addColorStop(0.45, '#6ecf73'); cg.addColorStop(1, '#2f8f52');
+    g.beginPath();
+    g.moveTo(x + 2, y + h * 0.85);
+    g.quadraticCurveTo(x + w * 0.5, y - 6, x + w - 2, y + h * 0.85);
+    g.quadraticCurveTo(x + w * 0.5, y + h + 3, x + 2, y + h * 0.85);
+    g.closePath(); g.fillStyle = cg; g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = '#1d4a2c'; g.lineJoin = 'round'; g.stroke();
+    // 밝은 잎맥 하이라이트
+    g.strokeStyle = 'rgba(240,255,220,0.7)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x + 8, y + 5.5); g.quadraticCurveTo(x + w * 0.5, y + 1.2, x + w - 8, y + 5.5); g.stroke();
+    g.restore();
+  }
+
   function drawPlatform(p, t, splitB) {
     var g = ctx;
     if (p.type === 'crumble') { drawCrumble(g, p, t); return; }
@@ -3061,6 +3143,9 @@
       return;
     }
     var style = p.style || (p.kind === 'ground' ? 'ground' : ((p.kind === 'log' || p.kind === 'lift') ? 'blue' : 'plank'));
+    if (style === 'micro') { drawMicroPlatform(g, p, t); return; }           // v38: 흑요석·강철 반마리 정밀 발판
+    if (style === 'cushion') { drawCushion(g, p, t); return; }              // v38: 하늘 낙하 샤프트 착지 쿠션
+    if (style === 'roller') { drawConveyorRaft(g, p, t, false); return; }   // v38: 공중 롤러(컨베이어) 받침
     if (style === 'ground' || style === 'pillar') {
       var depth = style === 'pillar'
         ? Math.max(760, p.h + 620)
