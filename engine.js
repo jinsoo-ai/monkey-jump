@@ -1,4 +1,23 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v40 — 게임 엔진 (1만 점 이후 Lv.6~8 전용 신규 인터랙티브 기믹 5종: 진자 그네 · 물리 시소 · 바람/상승 기류 · 박자 점멸 발판 · 짚라인 레일)
+ *
+ *  v40 핵심 — 사용자가 2026-12-24 06:50 선택 카드에서 '1만 점 이후 전용 진짜 신규 기믹 5종'을 전부 선택:
+ *   1) 진자 그네(pendulumSwing): 상단 앵커에 매달려 θ(t)=θmax·sin(ωt+φ) 로 왕복하는 발판(p.pend).
+ *      원숭이는 그네를 따라 움직이고 점프 시 접선 속도의 PEND_JUMP_CARRY(0.78)를 이어받는다. world.time 결정론.
+ *   2) 물리 시소(seesawBridge): 중앙 삼각 받침 위 긴 판자. 밟은 위치 dx 토크 합(1P/2P 모두) + 복원 스프링·감쇠,
+ *      최대 ±25° 클램프, 기울면 발이 살짝 미끄러지고 높은 쪽 끝에서 점프하면 추가 반발(SEESAW_END_BOOST).
+ *      각도·각속도는 호스트 권위 → 스냅샷 ss 로 게스트 동기화.
+ *   3) 바람/상승 기류(windZone): 반투명 흐름 리본·나뭇잎 스트릭·방향 화살표(lv.winds).
+ *      상승 기류(updraft)는 공중 원숭이를 최대 WIND_UP_RISE 로 부드럽게 띄우고, 측풍(crosswind)은 수평 속도를 민다. 위치·방향 고정(결정론).
+ *   4) 박자 점멸 발판(beatPlatform): A조/B조가 BEAT_PERIOD(2.3~2.6초)마다 번갈아 켜지고 꺼진다. 꺼지기 0.6초 전 점멸·흔들림 예고,
+ *      다시 켜지기 전 페이드인 예고. solid 여부는 world.time 결정론(p.beatSolid) → crGone() 이 충돌 해제.
+ *   5) 짚라인 레일(zipline): 두 지지대 기둥 사이를 기울어지게 잇는 케이블(lv.ziplines). 공중에서 가까이 가면 도르래에 매달려(m.zip)
+ *      점점 가속하며 미끄러져 내려가고, 중간 점프(추진력 유지) 또는 끝단 도달 시 포물선 발사. 탑승 상태는 스냅샷 zp · 원격 상태 z 로 동기화.
+ *   - 모두 Lv.6(9,000점~, 10,000점 포함) 이상에서만 생성. Lv.1~5 는 0%.
+ *   - ?start=10000: 첫 5개 단락이 5종을 하나씩 차례로 맛보는 시그니처 순서. ?start=13000: 2종 이상 결합 콤보 구간으로 시작.
+ *   - 털 색 마스크·tintWithMask·FUR_REF·BGM 은 절대 건드리지 않는다.
+ *
+ *  (v35 이하 기록)
  *  🐒 몽키 점프 v35 — 게임 엔진 (물 푹 빠짐·부력 리바운드 · 털 색 테스트 전체 해금 · 로열 백작 커플 라벨)
  *
  *  v35 핵심 — 사용자 요청: 물에 빠졌을 때 뗏목 가장자리에 겹쳐 보이지 않게 "푹 빠졌으면 좋겠어" /
@@ -364,6 +383,37 @@
     START_X: 220,              // 거리 점수 기준점(출발 시 가장 앞선 원숭이 x) — 시작 점수 0
     SCORE_PX: 25,              // 1점 = 25px (1,000점 = 25,000px)
     TEST_START_MAX: 500000,    // v37: ?start=<점수> 테스트 시작 모드의 안전 상한(0..500000) — 랭킹·최고기록 미반영
+    /* ── v40: 1만 점 이후(Lv.6~8) 신규 인터랙티브 기믹 5종 — 진자 그네 · 시소 · 바람 · 박자 발판 · 짚라인 ── */
+    GIMMICK_TIER_MIN: 6,       // v40: 신규 기믹 5종은 Lv.6(9,000점~, 10,000점 포함) 이상에서만
+    PEND_W: 116,               // 진자 그네 발판 폭(px)
+    PEND_H: 14,                // 진자 그네 발판 두께
+    PEND_JUMP_CARRY: 0.78,     // 그네에서 점프할 때 이어받는 접선 속도 비율
+    SEESAW_LEN: 190,           // 시소 판자 전체 길이(px) — 반길이 95
+    SEESAW_H: 14,              // 시소 판자 두께
+    SEESAW_MAX_ANG: 0.4363,    // 시소 최대 기울기 ±25°(rad)
+    SEESAW_TORQUE: 10.5,       // 밟은 위치 dx(반길이 정규화) → 각가속도 계수(rad/s²)
+    SEESAW_SPRING: 1.6,        // 복원 스프링(1/s²) — 아무도 없을 때 수평으로 돌아옴
+    SEESAW_DAMP: 3.0,          // 감쇠(1/s)
+    SEESAW_ANG_MAXV: 3.0,      // 각속도 안전 상한(rad/s)
+    SEESAW_SLIP: 105,          // 최대 기울기에서 미끄러지는 속도(px/s)
+    SEESAW_END_BOOST: 170,     // 높은 쪽 끝에서 점프할 때 추가 반발(최대 px/s)
+    WIND_UP_RISE: 320,         // 상승 기류 최대 상승 속도(px/s)
+    WIND_UP_ACCEL: 3800,       // 상승 기류 가속(중력 2600 보다 커서 실제로 떠오름)
+    WIND_CROSS_MAX: 600,       // 측풍으로 밀 수 있는 최대 수평 속도(px/s)
+    WIND_CROSS_ACCEL: 640,     // 측풍 가속(px/s²)
+    BEAT_PERIOD_MIN: 2.3,      // 박자 점멸 주기 최소(초) — 켜짐·꺼짐 각 1주기
+    BEAT_PERIOD_MAX: 2.6,      // 박자 점멸 주기 최대(초)
+    BEAT_WARN: 0.6,            // 꺼지기 전 점멸·흔들림 예고(초)
+    BEAT_FADE: 0.35,           // 다시 켜지기 전 페이드인 예고(초)
+    ZIP_GRAB_R: 40,            // 짚라인 케이블 잡기 판정 반경(px, 원숭이 중심→케이블)
+    ZIP_HANG: 44,              // 매달렸을 때 원숭이 중심이 케이블 아래로 내려오는 거리(px)
+    ZIP_GRAV: 950,             // 짚라인 경사 가속(px/s²) × sin(경사) — 아래로 갈수록 빨라진다
+    ZIP_DRAG: 0.55,            // 짚라인 공기 저항(1/s)
+    ZIP_MAX: 560,              // 짚라인 최대 활강 속도(px/s)
+    ZIP_END_POP: 250,          // 끝단 자동 발사 시 위쪽 탄성(px/s)
+    ZIP_MID_POP: 340,          // 중간 점프 발사 시 위쪽 탄성(px/s)
+    ZIP_COOLDOWN: 0.32,        // 발사 직후 재탑승 방지(초)
+
     /* ── v38: 후반(10,000점+) 초소형 '반마리' 정밀 발판 · 신규 구도 5종 ── */
     MICRO_W_MIN: 36,           // v38: 초소형 정밀 발판 최소 폭(px) — 원숭이 스프라이트 70px(IMG_SPR)의 약 0.51배(반마리)
     MICRO_W_MAX: 48,           // v38: 초소형 정밀 발판 최대 폭(px) — 스프라이트의 약 0.69배(~0.8배 이내)
@@ -809,7 +859,8 @@
   function randInt(g, a, b) { a = Math.ceil(a); b = Math.floor(b); if (b < a) b = a; return a + Math.floor(g.rng() * (b - a + 1)); }
   function isSafeStatic(p) {
     /* v27: 뗏목(raft)은 수면/용암 위에 뜬 일방통행 발판 — 부활 스폰·패트롤 기둥으로 쓰지 않는다 */
-    return !!(p && !p.move && p.type !== 'crumble' && p.type !== 'mushroom' && p.kind !== 'crumble' && p.kind !== 'mushroom' && p.kind !== 'raft' && p.type !== 'raft');
+    /* v40: 진자 그네(pend)·시소(seesaw)·박자 점멸 발판(beat)도 안전한 고정 발판이 아니다 */
+    return !!(p && !p.move && !p.pend && p.type !== 'seesaw' && p.type !== 'beat' && p.type !== 'crumble' && p.type !== 'mushroom' && p.kind !== 'crumble' && p.kind !== 'mushroom' && p.kind !== 'raft' && p.type !== 'raft' && p.kind !== 'seesaw' && p.kind !== 'beat');
   }
   /* v27: 수면·용암 뗏목 발판인가? */
   function isRaftPlat(p) {
@@ -863,6 +914,7 @@
         var p = plats[k];
         if (crGone(p)) continue;
         if (isRaftPlat(p)) continue;   // v27: 뗏목은 일방통행 — 옆면·아래 몸통이 원숭이를 밀어내지 않는다(물속 탈출 방해 금지)
+        if (p.type === 'seesaw') continue;   // v40: 시소 판자는 위에서만 딛는 일방통행 경사면
         var eh = platEffH(p);
         // 위에서 착지한 상태(발이 윗면)는 충돌 아님
         if (!(m.x + hw > p.x + 0.5 && m.x - hw < p.x + p.w - 0.5 && m.y + hh > p.y + 1.5 && m.y - hh < p.y + eh)) continue;
@@ -1069,6 +1121,7 @@
       zones: tpl.zones,
       platforms: [], platMap: {}, checkpoints: [],
       pools: [], geysers: [], rocks: [], patrols: [], swimmers: [], floaters: [],
+      winds: [], ziplines: [], nextWindId: 0, nextZipId: 0,   // v40: 바람 구역 · 짚라인 레일
       nextPoolId: 0, nextGeyserId: 0, nextRockId: 0, nextPatrolId: 0, nextSwimmerId: 0, nextFloaterId: 0,
       goal: null, width: tpl.width || CFG.PREFIX_WIDTH,
       nextPlatId: 0, nextBananaId: 0, gen: null
@@ -1157,11 +1210,19 @@
       baseX: spec.x, baseY: spec.y, prevX: spec.x, prevY: spec.y, dx: 0, dy: 0,
       gen: true, tier: spec.tier, role: spec.role || null
     };
+    /* v40: 신규 기믹 메타 — 진자 그네(pend) · 시소(seesaw) · 박자 점멸(beat) */
+    if (spec.pend) { p.pend = spec.pend; p.pvx = 0; p.pvy = 0; p.pTheta = 0; p.pOmega = 0; p.kind = 'pend'; p.style = 'pend'; p.type = null; }
+    if (spec.seesaw) { p.seesaw = spec.seesaw; p.type = 'seesaw'; p.kind = 'seesaw'; p.style = 'seesaw'; }
+    if (spec.beat) {
+      p.beat = spec.beat; p.type = 'beat'; p.kind = 'beat'; p.style = 'beat';
+      p.beatSolid = beatStateAt(p, 0).solid; p.beatState = beatStateAt(p, 0);
+    }
     if (p.kind === 'crumble') p.type = 'crumble';
     else if (p.kind === 'mushroom') p.type = 'mushroom';
     if (p.type === 'crumble') p.crumble = { s: 'solid', breakAt: 0, reviveAt: 0, shakeAt: -99 };
     lv.platforms.push(p); lv.platMap[p.id] = p;
     var right = p.baseX + p.w + (p.move && p.move.dx > 0 ? p.move.dx : 0);
+    if (p.pend) right = p.baseX + p.w + p.pend.len * Math.sin(p.pend.thetaMax);   // v40: 그네 오른쪽 끝 스윙 범위까지
     if (right > lv.width) lv.width = right;
     if (right > lv.gen.frontierX) lv.gen.frontierX = right;
     return p;
@@ -1532,10 +1593,13 @@
    *  - 바나나는 발판 위 중앙 일렬(2~4개) · 무빙 발판 중앙 포인트(1개) · 점프 포물선 아치(3개) ·
    *    버섯 바운스 궤적 아치(4개+상승 전조) 로만 정렬 배치한다.
    * ===================================================================== */
-  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo', 'zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain'];
+  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo', 'zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain', 'pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline', 'seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo'];
   /* v38: 10,000점+(Lv.6+) · 13,000점+(Lv.8+) 전용 신규 구도 5종 — 초소형 '반마리' 발판이 주인공 */
   var MICRO_SECTIONS = ['zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain'];
-  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4, zigzagClimb: 1.7, rollerMicroLaunch: 1.7, elevatorSteps: 1.7, skyDropShaft: 1.7, hazardMicroChain: 1.7 };
+  /* v40: 10,000점+(Lv.6+) 전용 신규 인터랙티브 기믹 5종 단일 구간 + 3종 콤보 구간(2종 이상 결합) */
+  var GIMMICK_SECTIONS = ['pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline'];
+  var GIMMICK_COMBO_SECTIONS = ['seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo'];
+  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4, zigzagClimb: 1.7, rollerMicroLaunch: 1.7, elevatorSteps: 1.7, skyDropShaft: 1.7, hazardMicroChain: 1.7, pendulumSwing: 1.7, seesawBridge: 1.7, windZone: 1.7, beatPlatform: 1.7, zipline: 1.7, seesawBeatCombo: 1.15, windZipCombo: 1.15, pendulumSeesawCombo: 1.15 };
   var SECTION_NAME = {
     warmup: '기본 도약', mushroom: '버섯 바운스', smallMoving: '작은 무빙', crumble: '사라지는 발판',
     mushMoving: '버섯→무빙 콤보', crumbleMush: '크럼블→버섯 탈출', stairs: '고저차 계단 도약',
@@ -1543,11 +1607,16 @@
     rockAmbush: '낙석 회피', pillarRun: '기둥 러시', mixedHazard: '복합 위험 지형',
     patrolPillars: '기둥 위 순찰', swimmerCrossing: '물속 헤엄 방해물', ghostGap: '도깨비불 틈', skyTower: '하늘 기둥 탑', gauntlet: '종합 장애 코스',
     raftCrossing: '수면 뗏목 건너기', doubleDeckPlanks: '2층 판자 다리', thinPillarRun: '좁은 기둥→웅덩이', skyRaftCombo: '하늘 발판→뗏목 콤보',
-    zigzagClimb: '수직 지그재그 타워', rollerMicroLaunch: '롤러 → 반마리 도약', elevatorSteps: '엇박자 상하 미니 스텝', skyDropShaft: '하늘 낙하 샤프트', hazardMicroChain: '위험물 위 징검다리'
+    zigzagClimb: '수직 지그재그 타워', rollerMicroLaunch: '롤러 → 반마리 도약', elevatorSteps: '엇박자 상하 미니 스텝', skyDropShaft: '하늘 낙하 샤프트', hazardMicroChain: '위험물 위 징검다리',
+    pendulumSwing: '진자 그네 발판', seesawBridge: '물리 시소 발판', windZone: '바람·상승 기류', beatPlatform: '박자 점멸 발판', zipline: '짚라인 레일',
+    seesawBeatCombo: '시소 → 박자 발판 콤보', windZipCombo: '상승 기류 → 짚라인 콤보', pendulumSeesawCombo: '그네 → 시소 콤보'
   };
   function isMicroSection(type) { return MICRO_SECTIONS.indexOf(type) >= 0; }
+  function isGimmickSection(type) { return GIMMICK_SECTIONS.indexOf(type) >= 0 || GIMMICK_COMBO_SECTIONS.indexOf(type) >= 0; }
+  function isGimmickCombo(type) { return GIMMICK_COMBO_SECTIONS.indexOf(type) >= 0; }
   function sectionAvailable(type, tier) {
     if (isMicroSection(type)) return (tier || 1) >= CFG.MICRO_TIER_MIN;   // v38: Lv.6(9,000점~ · 10,000점 포함) 전용
+    if (isGimmickSection(type)) return (tier || 1) >= CFG.GIMMICK_TIER_MIN;   // v40: Lv.6(9,000점~ · 10,000점 포함) 전용 — Lv.1~5 는 절대 미출현
     if (type === 'mixedHazard' || type === 'gauntlet') return (tier || 1) >= 2;   // Lv.2+ 전용
     return true;
   }
@@ -1557,7 +1626,7 @@
     /* v38: 후반 시그니처 구도 5종 — Lv.6부터 크게 솟고 Lv.8(13,000점+)부터 더 무겁게. Lv.1~5는 0. */
     if (isMicroSection(type)) {
       if (t < CFG.MICRO_TIER_MIN) return 0;
-      var mul = (t >= CFG.MICRO_TIER_PEAK ? 6.7 : 4.1) + 0.3 * (g01 || 0);
+      var mul = (t >= CFG.MICRO_TIER_PEAK ? 12.4 : 5.7) + 0.3 * (g01 || 0);
       w = w * mul;
       if (biome) {
         if (type === 'zigzagClimb' && (biome === 'snowglacier' || biome === 'graveyard')) w *= 1.12;
@@ -1565,6 +1634,20 @@
         else if (type === 'elevatorSteps' && (biome === 'pinkpeaks' || biome === 'maple')) w *= 1.12;
         else if (type === 'skyDropShaft' && (biome === 'snowglacier' || biome === 'pinkpeaks')) w *= 1.12;
         else if (type === 'hazardMicroChain' && (biome === 'volcano' || biome === 'graveyard')) w *= 1.18;
+      }
+      return w;
+    }
+    /* v40: 신규 인터랙티브 기믹 5종 + 콤보 — Lv.6부터 크게 승, Lv.8(13,000점+)부터 더 무겁게. Lv.1~5는 0. */
+    if (isGimmickSection(type)) {
+      if (t < CFG.GIMMICK_TIER_MIN) return 0;
+      var gm = (t >= CFG.MICRO_TIER_PEAK ? 3.9 : 2.4) + 0.25 * (g01 || 0);
+      w = w * gm;
+      if (biome) {
+        if (type === 'windZone' && (biome === 'pinkpeaks' || biome === 'snowglacier')) w *= 1.15;
+        else if (type === 'zipline' && (biome === 'jungle' || biome === 'maple')) w *= 1.15;
+        else if (type === 'pendulumSwing' && (biome === 'graveyard' || biome === 'maple')) w *= 1.12;
+        else if (type === 'beatPlatform' && (biome === 'graveyard' || biome === 'volcano')) w *= 1.12;
+        else if (type === 'seesawBridge' && (biome === 'volcano' || biome === 'snowglacier')) w *= 1.12;
       }
       return w;
     }
@@ -1589,6 +1672,7 @@
   }
   function sectionFamily(t) {
     if (isMicroSection(t)) return 'micro:' + t;   // v38: 신규 구도끼리는 서로 다른 계열(연속 중복 완화는 같은 타입 규칙으로)
+    if (isGimmickSection(t)) return 'gimmick:' + t;   // v40: 기믹 구간끼리도 서로 다른 계열
     if (t === 'waterPool' || t === 'swimmerCrossing') return 'water';
     if (t === 'lavaCrossing' || t === 'fireGeyser') return 'lava';
     if (t === 'ghostGap') return 'ghost';
@@ -1871,7 +1955,7 @@
       var x = Math.round(fromRight + gap);
       if (spec.minX && x < spec.minX) x = Math.round(spec.minX);   // v21: 다른 경로 발판과 겹치지 않게 최소 x 보장
       var to = { x: x, y: ny, w: w };
-      var reachOk = fromMush ? canReachFromMushroom(fromReach, to) : (spec.micro ? canReachRectMicro(fromReach, to) : canReachRect(fromReach, to));
+      var reachOk = fromMush ? canReachFromMushroom(fromReach, to) : (spec.verifyWall ? plainReachAll(fromReach, to) : (spec.micro ? canReachRectMicro(fromReach, to) : canReachRect(fromReach, to)));
       if (!reachOk) continue;
       /* v38: 상하 무빙 미니 스텝은 가장 높은 위치(top)에서도 도달 가능해야 통과 */
       if (spec.verifyTop) {
@@ -1881,7 +1965,8 @@
       if (platOverlapAt(lv, x, ny, w)) continue;   // v31: 기존 발판과 같은 높이 겹침 방지
       var p = addGenPlatform(world, {
         x: x, y: ny, w: w, h: h, kind: spec.kind, style: spec.style || null, type: spec.type || null,
-        move: spec.move || null, conveyor: spec.conveyor || 0, tier: spec.tier, role: spec.role || null
+        move: spec.move || null, conveyor: spec.conveyor || 0, tier: spec.tier, role: spec.role || null,
+        beat: spec.beat || null, pend: spec.pend || null, seesaw: spec.seesaw || null   // v40: 신규 기믹 메타
       });
       secFillBananas(world, prev, p, spec);
       g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
@@ -1913,9 +1998,10 @@
           else if (kk === 'plank') spec = { kind: 'stone', style: 'plank', type: null, h: 26 };
           else if (kk === 'micro') spec = { kind: 'stone', style: 'micro', type: null, h: 26 };
           else if (kk === 'small' || kk === 'log') spec = { kind: 'log', style: 'blue', type: null, h: 26, move: secMove(g, 44, 0, 4.0) };
+          else if (kk === 'beat') spec = { kind: 'beat', style: 'beat', type: 'beat', h: 20, beat: { period: CFG.BEAT_PERIOD_MIN + 0.1, group: 0, phase: 0 } };
           var p = addGenPlatform(world, {
             x: to.x, y: ny, w: ww, h: spec.h, kind: spec.kind, style: spec.style, type: spec.type,
-            move: spec.move || null, tier: tier, role: role || 'secFallback'
+            move: spec.move || null, tier: tier, role: role || 'secFallback', beat: spec.beat || null
           });
           secFillBananas(world, prev, p, { arc: false, bananas: isMushroom(p) ? 'none' : 'row' });
           g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
@@ -3192,12 +3278,472 @@
     return okRest;
   }
 
+  /* =====================================================================
+   *  v40: 1만 점 이후(Lv.6+) 신규 인터랙티브 기믹 5종 단일 구간 + 3종 콤보 구간
+   *   28) pendulumSwing   : 상단 앵커에 매달려 호를 그리는 진자 그네 발판 → 휴식
+   *   29) seesawBridge    : 삼각 받침 위 시소 판자(밟은 위치 토크로 기울고, 높은 끝 점프 반발) → 휴식
+   *   30) windZone        : 상승 기류로 높은 절벽을 오르고 측풍(순풍)으로 긴 틈을 건너는 바람 구간 → 휴식
+   *   31) beatPlatform    : A/B조가 2.3~2.6초마다 번갈아 켜지고 꺼지는 박자 발판 체인 → 휴식
+   *   32) zipline         : 높은 발판에서 점프해 케이블을 잡고 가속 활강 → 포괄선 발사 → 착지 → 휴식
+   *   33) seesawBeatCombo : 시소 → 박자 발판 콤보
+   *   34) windZipCombo    : 상승 기류 절벽 → 짚라인 활강 콤보
+   *   35) pendulumSeesawCombo : 진자 그네 → 시소 콤보
+   *   - 모든 배치는 실제 점프 물리·활강 물리로 도달을 검증한다(실패 거듭 엄선).
+   * ===================================================================== */
+  /* 점프 착지 x 범위(hold·배율 전수) — Lv.6+ 기믹 배치 검증용 */
+  function landingRange(from, dy) {
+    var startCx = from.x + from.w - CFG.HALF_W;
+    var lo = 1e9, hi = -1e9;
+    var mults = [0.9, 1.0, 1.1];
+    for (var mi = 0; mi < mults.length; mi++) {
+      for (var h = 0; h <= CFG.HOLD_TIME + 1e-6; h += 0.02) {
+        var hh = Math.min(CFG.HOLD_TIME, Math.round(h * 100) / 100);
+        var dx = ropeLandingDx(hh, mults[mi], dy);
+        if (dx == null) continue;
+        var lx = startCx + dx;
+        if (lx < lo) lo = lx;
+        if (lx > hi) hi = lx;
+      }
+    }
+    return { lo: lo, hi: hi };
+  }
+  /* 진자 그네 — 스윙하는 여러 각도 위치 중 하나에 일반 점프(세 배율 모두)로 착지 가능한가 */
+  function canReachPendulum(from, pend) {
+    var w = pend.w || CFG.PEND_W;
+    var thetas = [pend.thetaMax, -pend.thetaMax, pend.thetaMax * 0.5, -pend.thetaMax * 0.5, 0];
+    for (var i = 0; i < thetas.length; i++) {
+      var a = thetas[i];
+      var cx = pend.ax + pend.len * Math.sin(a), cy = pend.ay + pend.len * Math.cos(a);
+      if (canReachRect(from, { x: cx - w / 2, y: cy, w: w })) return true;
+    }
+    return false;
+  }
+  /* 바람을 고려한 점프 착지 시뮬 — target 왼쪽 벽에 막히지 않고 발판 위에 착지하는가.
+   *  v40: 파트너가 점프 출발점 46px 뒤에 서 있을 때의 고무줄 장력·최대 길이(ROPE_MAX)도 그대로 모델링한다
+   *  (실제 게임에서 점프하는 원숭이는 앞에 있는 lead — tautT>0.3 이면 장력이 SLING_LEAD_REACT(0.12)배로 약해진다). */
+  function windLandingOk(fromReach, target, winds, hold, mult) {
+    var startCx = fromReach.x + fromReach.w - CFG.HALF_W;
+    var dt = CFG.STEP, hw = CFG.HALF_W, hh = CFG.HALF_H;
+    var vx = CFG.JUMP_VX * mult, vy = -CFG.JUMP_VY * mult;
+    var steps = Math.max(1, Math.min(Math.round(CFG.HOLD_TIME / dt), Math.round((hold || 0) / dt)));
+    var x = startCx, y = fromReach.y - hh;
+    var px0 = startCx - 46, py0 = fromReach.y - hh;
+    var released = false;
+    for (var s = 0; s < 900; s++) {
+      if (s < steps) {
+        vy = Math.min(CFG.HOLD_MAX_VY, vy + CFG.HOLD_GRAVITY * dt);
+        vx = Math.min(CFG.HOLD_VX_HARD * mult, vx + CFG.HOLD_ACCEL_X * mult * dt);
+      } else {
+        if (!released) { released = true; vx *= CFG.RELEASE_VX_MULT; if (vy < 0) vy = Math.max(vy * CFG.RELEASE_VY_MULT, CFG.RELEASE_VY_MIN); }
+        vy = Math.min(CFG.MAX_FALL, vy + CFG.GRAVITY * dt);
+      }
+      if (winds && winds.length) {
+        for (var k = 0; k < winds.length; k++) {
+          var wz = winds[k];
+          if (x < wz.x || x > wz.x + wz.w || y < wz.y || y > wz.y + wz.h) continue;
+          if (wz.kind === 'up') {
+            if (vy > -CFG.WIND_UP_RISE) vy = Math.max(-CFG.WIND_UP_RISE, vy - CFG.WIND_UP_ACCEL * dt);
+          } else {
+            var dir = wz.dir < 0 ? -1 : 1;
+            if (dir > 0) { if (vx < CFG.WIND_CROSS_MAX) vx = Math.min(CFG.WIND_CROSS_MAX, vx + CFG.WIND_CROSS_ACCEL * dt); }
+            else { if (vx > -CFG.WIND_CROSS_MAX) vx = Math.max(-CFG.WIND_CROSS_MAX, vx - CFG.WIND_CROSS_ACCEL * dt); }
+          }
+        }
+      }
+      /* 고무줄(뒤의 파트너는 지면 고정) */
+      var rdx = x - px0, rdy = y - py0, rd = Math.hypot(rdx, rdy) || 1;
+      var rux = rdx / rd, ruy = rdy / rd;
+      var stretch = rd - CFG.ROPE_REST;
+      if (stretch > 0) {
+        var rv = (vx * rux + vy * ruy);   // 줄이 늘어나는 속도(파트너 고정 기준) — 엔진 applyRopeSpring 과 같은 부호
+        var rf = ropeSpringForce(stretch, CFG.ROPE_REST, false, rv);
+        var tt = ropeTautT(stretch / CFG.ROPE_REST);
+        if (tt > 0.3) rf *= CFG.SLING_LEAD_REACT;
+        vx -= rux * rf * dt; vy -= ruy * rf * dt;
+      }
+      if (rd > CFG.ROPE_MAX) {
+        var ex = rd - CFG.ROPE_MAX;
+        x -= rux * ex; y -= ruy * ex;
+        var rr = vx * rux + vy * ruy;
+        if (rr > 0) { vx -= rux * rr * CFG.SLING_BOUNCE; vy -= ruy * rr * CFG.SLING_BOUNCE; }
+      }
+      var nx = x + vx * dt, nyy = y + vy * dt;
+      /* target 왼쪽 벽에 막힘 — 엔진 moveBody 처럼 수평 이동을 먼저 처리하므로 '이전 y'의 발이 윗면보다 아래면 막힌다 */
+      if (x + hw <= target.x + 0.5 && nx + hw > target.x + 0.5 && y + hh > target.y + 1.5) return false;
+      x = nx; y = nyy;
+      if (vy >= 0 && y + hh >= target.y && y - hh <= target.y) {
+        if (x >= target.x + 2 && x <= target.x + target.w - 2) return true;
+        return false;
+      }
+      if (y > 800) break;
+    }
+    return false;
+  }
+  function windReachAny(fromReach, target, winds, multsOpt) {
+    var mults = multsOpt || [0.9, 1.0, 1.1];
+    for (var mi = 0; mi < mults.length; mi++) {
+      for (var h = 0; h <= CFG.HOLD_TIME + 1e-6; h += 0.02) {
+        var hh = Math.min(CFG.HOLD_TIME, Math.round(h * 100) / 100);
+        if (windLandingOk(fromReach, target, winds, hh, mults[mi])) return true;
+      }
+    }
+    return false;
+  }
+  /* 점프 배율 0.9/1.0/1.1(+뒤처짐 보정 1.15) 모두에서 바람 없이 닿지 않는가 — 바람 전용 구간 판정 */
+  function plainReachAny(fromReach, target) {
+    return windReachAny(fromReach, target, [], [0.9, 1.0, 1.1, 1.15]);
+  }
+  /* 점프 배율 0.9/1.0/1.1 모두에서 바람 없이, 벽에 막히지 않고 딛을 수 있는가 — 짚라인 출발 기둥(벽) 여유 검증 */
+  function plainReachAll(fromReach, target) {
+    var mults = [0.9, 1.0, 1.1];
+    for (var mi = 0; mi < mults.length; mi++) {
+      var ok = false;
+      for (var h = 0; h <= CFG.HOLD_TIME + 1e-6; h += 0.02) {
+        var hh = Math.min(CFG.HOLD_TIME, Math.round(h * 100) / 100);
+        if (windLandingOk(fromReach, target, [], hh, mults[mi])) { ok = true; break; }
+      }
+      if (!ok) return false;
+    }
+    return true;
+  }
+  /* 앞선(0.9)·동률(1.0)·뒤처진(1.1) 세 경우 모두 바람을 타고 닿을 수 있는가 — 공정한 바람 구간 판정 */
+  function windReachAll(fromReach, target, winds) {
+    var mults = [0.9, 1.0, 1.1];
+    for (var mi = 0; mi < mults.length; mi++) {
+      var ok = false;
+      for (var h = 0; h <= CFG.HOLD_TIME + 1e-6; h += 0.02) {
+        var hh = Math.min(CFG.HOLD_TIME, Math.round(h * 100) / 100);
+        if (windLandingOk(fromReach, target, winds, hh, mults[mi])) { ok = true; break; }
+      }
+      if (!ok) return false;
+    }
+    return true;
+  }
+  function addWind(world, kind, x, y, w, h, dir) {
+    var lv = world.level;
+    if (!lv.winds) lv.winds = [];
+    if (lv.nextWindId == null) lv.nextWindId = 0;
+    var z = { id: lv.nextWindId++, kind: kind === 'cross' ? 'cross' : 'up', x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), dir: dir < 0 ? -1 : 1 };
+    lv.winds.push(z);
+    return z;
+  }
+  function pendRightObj(p) {
+    var pd = p.pend;
+    var A = pd.len * Math.sin(pd.thetaMax);
+    var cyEdge = pd.ay + pd.len * Math.cos(pd.thetaMax);
+    return { baseX: pd.ax + A - p.w / 2, baseY: cyEdge, x: pd.ax + A - p.w / 2, y: cyEdge, w: p.w, kind: 'stone' };
+  }
+  /* 진자 그네 하나 배치 — prev 오른쪽 끝에서 왼쪽 스윙 극점 위치가 일반 점프 도달 가능하도록 앵커·길이 결정 */
+  function secPlacePendulum(world, prev, tier, opts) {
+    var g = world.level.gen, sp = sectionParams(tier);
+    var w = CFG.PEND_W, h = CFG.PEND_H;
+    var from = reachRectOf(prev), fromRight = rightExtent(prev);
+    opts = opts || {};
+    for (var at = 0; at < 60; at++) {
+      var len = randInt(g, 178, 206);
+      var thetaMax = Math.round((0.52 + g.rng() * 0.14) * 100) / 100;   // 30~38°
+      var period = Math.round((2.55 + g.rng() * 0.55) * 100) / 100;     // 2.55~3.1s
+      var omega = Math.round((Math.PI * 2 / period) * 1000) / 1000;
+      var phase = Math.round(g.rng() * 628) / 100;
+      var A = len * Math.sin(thetaMax);
+      var cyEdge = Math.round(clampN(prev.baseY + randRange(g, -22, 22), 230, 532));
+      var cy0 = cyEdge + len * (1 - Math.cos(thetaMax));
+      var ay = cy0 - len;
+      if (ay < 44) continue;   // 천장 앵커가 화면 밖으로 너무 올라가면 다시
+      var gap = randInt(g, Math.round(lerpN(92, 112, sp.g)), Math.round(lerpN(126, 150, sp.g)));
+      var xLeft = Math.round(fromRight + gap);
+      var ax = Math.round((xLeft + A + w / 2) * 10) / 10;
+      var pend = { ax: ax, ay: Math.round(ay * 10) / 10, len: len, thetaMax: thetaMax, omega: omega, phase: phase, w: w, cy0: Math.round(cy0) };
+      if (!canReachPendulum(from, pend)) continue;
+      if (platOverlapAt(world.level, Math.round(ax - w / 2), Math.round(cy0), w)) continue;
+      var p = addGenPlatform(world, {
+        x: Math.round(ax - w / 2), y: Math.round(cy0), w: w, h: h, kind: 'pend', style: 'pend', type: null,
+        pend: pend, tier: tier, role: opts.role || 'pendulum'
+      });
+      g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
+      return p;
+    }
+    return null;
+  }
+  /* 시소 하나 배치 — 받침 삼각형 위 판자(길이 SEESAW_LEN=190). 왼쪽 끝이 일반 점프로 닿는 자리 */
+  function secPlaceSeesaw(world, prev, tier, opts) {
+    var g = world.level.gen, sp = sectionParams(tier);
+    var halfLen = CFG.SEESAW_LEN / 2;
+    var from = reachRectOf(prev), fromRight = rightExtent(prev);
+    opts = opts || {};
+    for (var at = 0; at < 60; at++) {
+      var pivotY = Math.round(clampN(prev.baseY + randRange(g, -18, 22), 240, 518));
+      var gap = randInt(g, Math.round(lerpN(86, 102, sp.g)), Math.round(lerpN(118, 138, sp.g)));
+      var pivotX = Math.round(fromRight + gap + halfLen);
+      var leftRect = { x: pivotX - halfLen, y: pivotY, w: CFG.SEESAW_LEN };
+      if (!canReachRect(from, leftRect)) continue;
+      var bx = pivotX - halfLen;
+      if (platOverlapAt(world.level, bx, pivotY, CFG.SEESAW_LEN)) continue;
+      var p = addGenPlatform(world, {
+        x: bx, y: pivotY, w: CFG.SEESAW_LEN, h: CFG.SEESAW_H, kind: 'seesaw', style: 'seesaw', type: 'seesaw',
+        seesaw: { pivotX: pivotX, pivotY: pivotY, halfLen: halfLen, ang: 0, angVel: 0, maxAng: CFG.SEESAW_MAX_ANG },
+        tier: tier, role: opts.role || 'seesaw'
+      });
+      g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
+      return p;
+    }
+    return null;
+  }
+  /* 시소 오른쪽 끝의 '가상 발판' — 오른쪽이 최대로 내려앉은 보수적 높이(MAX_ANG)로 잡아 점프 도달을 검증 */
+  function seesawRightObj(p) {
+    var ss = p.seesaw;
+    var drop = ss.halfLen * Math.sin(CFG.SEESAW_MAX_ANG);
+    return { baseX: ss.pivotX + ss.halfLen - 64, baseY: ss.pivotY + drop, x: ss.pivotX + ss.halfLen - 64, y: ss.pivotY + drop, w: 64, kind: 'stone' };
+  }
+  /* 상승 기류 절벽 — 일반 점프 한계보다 높은 절벽을 상승 기류로 올라간다 */
+  function secPlaceWindCliff(world, prev, tier, opts) {
+    var g = world.level.gen, sp = sectionParams(tier);
+    var from = reachRectOf(prev), fromRight = rightExtent(prev);
+    opts = opts || {};
+    var CLIFF_PRESETS = [[220, 170], [230, 180]];
+    for (var at = 0; at < 200; at++) {
+      var w = randInt(g, 130, 170);
+      var pr = CLIFF_PRESETS[randInt(g, 0, CLIFF_PRESETS.length - 1)];
+      var gap = pr[0] + randInt(g, -2, 2);
+      var rise = pr[1] + randInt(g, -2, 2);
+      var ty = Math.round(prev.baseY - rise);
+      if (ty < 150 || ty > 372) continue;
+      var tx = Math.round(fromRight + gap);
+      var target = { x: tx, y: ty, w: w };
+      if (platOverlapAt(world.level, tx, ty, w)) continue;
+      var zx = fromRight - 34, zw = (tx - 6) - zx;
+      var zy = ty - 110, zh = (prev.baseY + 60) - zy;
+      var zone = { kind: 'up', x: zx, y: zy, w: zw, h: zh, dir: 1 };
+      if (plainReachAny(from, target)) continue;   // 바람 없이 닿으면 상승 기류가 아니다
+      if (!windReachAll(from, target, [zone])) continue;
+      var z = addWind(world, 'up', zx, zy, zw, zh, 1);
+      var p = addGenPlatform(world, { x: tx, y: ty, w: w, h: 26, kind: 'stone', style: 'plank', type: null, tier: tier, role: opts.role || 'windCliff' });
+      secFillBananas(world, prev, p, { bananas: 'sparse' });
+      g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
+      return { plat: p, wind: z };
+    }
+    return null;
+  }
+  /* 측풍(순풍) 긴 틈 — 바람 없이는 닿지 않는 긴 틈을 순풍에 밀려 건넌다 */
+  function secPlaceWindGap(world, prev, tier, opts) {
+    var g = world.level.gen, sp = sectionParams(tier);
+    var from = reachRectOf(prev), fromRight = rightExtent(prev);
+    opts = opts || {};
+    for (var at = 0; at < 140; at++) {
+      var w = randInt(g, 116, 146);
+      var dy = randInt(g, -26, 6);
+      var ty = Math.round(clampN(prev.baseY + dy, 230, 535));
+      var gap = randInt(g, 262, 306);
+      var tx = Math.round(fromRight + gap);
+      var target = { x: tx, y: ty, w: w };
+      if (platOverlapAt(world.level, tx, ty, w)) continue;
+      var zx = fromRight + 10, zy = Math.min(prev.baseY, ty) - 230, zw = (tx + 30) - zx, zh = 330;
+      var zone = { kind: 'cross', x: zx, y: zy, w: zw, h: zh, dir: 1 };
+      if (!windReachAll(from, target, [zone])) continue;
+      var z = addWind(world, 'cross', zx, zy, zw, zh, 1);
+      var p = addGenPlatform(world, { x: tx, y: ty, w: w, h: 26, kind: 'stone', style: 'plank', type: null, tier: tier, role: opts.role || 'windGap' });
+      secFillBananas(world, prev, p, { bananas: 'sparse' });
+      g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
+      return { plat: p, wind: z };
+    }
+    return null;
+  }
+  /* 짚라인 활강 시뮬 — launch 오른쪽 끝에서 점프해 케이블을 잡고 끝단 발사된 뒤 착지 높이(landY)에 닿는 x 범위 */
+  function zipRideSim(launch, x0, y0, x1, y1, landY) {
+    var dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+    var z = { x0: x0, y0: y0, x1: x1, y1: y1, len: len, ux: dx / len, uy: dy / len };
+    var out = { minX: 1e9, maxX: -1e9, landY: landY, count: 0, minSpeed: 1e9, maxSpeed: 0 };
+    var dt = CFG.STEP, hw = CFG.HALF_W, hh = CFG.HALF_H;
+    var holds = [0.08, 0.16, 0.24, 0.32, 0.40, 0.48];
+    var mults = [0.9, 1.0, 1.1];
+    for (var hi2 = 0; hi2 < holds.length; hi2++) {
+      for (var mi = 0; mi < mults.length; mi++) {
+        var hold = holds[hi2], mult = mults[mi];
+        var x = launch.baseX + launch.w - hw, y = launch.baseY - hh;
+        var vx = CFG.JUMP_VX * mult, vy = -CFG.JUMP_VY * mult;
+        var steps = Math.max(1, Math.min(Math.round(CFG.HOLD_TIME / dt), Math.round(hold / dt)));
+        var released = false, grabbed = false, zd = 0, zs0 = 0, s;
+        for (s = 0; s < 300; s++) {
+          if (s < steps) { vy = Math.min(CFG.HOLD_MAX_VY, vy + CFG.HOLD_GRAVITY * dt); vx = Math.min(CFG.HOLD_VX_HARD * mult, vx + CFG.HOLD_ACCEL_X * mult * dt); }
+          else {
+            if (!released) { released = true; vx *= CFG.RELEASE_VX_MULT; if (vy < 0) vy = Math.max(vy * CFG.RELEASE_VY_MULT, CFG.RELEASE_VY_MIN); }
+            vy = Math.min(CFG.MAX_FALL, vy + CFG.GRAVITY * dt);
+          }
+          x += vx * dt; y += vy * dt;
+          var t = (x - z.x0) * z.ux + (y - z.y0) * z.uy;
+          if (t >= -16 && t <= z.len + 8) {
+            var tc = clampN(t, 0, z.len);
+            var cx0 = z.x0 + z.ux * tc, cy0 = z.y0 + z.uy * tc;
+            if (Math.hypot(x - cx0, y - cy0) <= CFG.ZIP_GRAB_R) { grabbed = true; zd = tc; zs0 = clampN(vx * z.ux + vy * z.uy, 40, CFG.ZIP_MAX); break; }
+          }
+          if (y > launch.baseY + 420) break;
+        }
+        if (!grabbed) continue;
+        var spd = zs0;
+        for (s = 0; s < 400 && zd < z.len; s++) {
+          var acc = CFG.ZIP_GRAV * z.uy - CFG.ZIP_DRAG * spd;
+          spd = Math.min(CFG.ZIP_MAX, Math.max(0, spd + acc * dt));
+          zd += spd * dt;
+        }
+        var rx = z.x1, ry = z.y1 + CFG.ZIP_HANG;
+        var rvx = z.ux * spd * 0.94, rvy = z.uy * spd * 0.5 - CFG.ZIP_END_POP;
+        var ok = false;
+        for (s = 0; s < 400; s++) {
+          rvy = Math.min(CFG.MAX_FALL, rvy + CFG.GRAVITY * dt);
+          rx += rvx * dt; ry += rvy * dt;
+          if (rvy > 0 && ry + hh >= landY) { ok = true; break; }
+        }
+        if (!ok) continue;
+        if (rx < out.minX) out.minX = rx;
+        if (rx > out.maxX) out.maxX = rx;
+        out.count++;
+        if (spd < out.minSpeed) out.minSpeed = spd;
+        if (spd > out.maxSpeed) out.maxSpeed = spd;
+      }
+    }
+    return out.count >= 6 ? out : null;
+  }
+  /* 짚라인 레일 + 착지 발판 — launch 발판 오른쪽 위에서 케이블이 시작해 오른쪽 아래로 활강 */
+  function secPlaceZiplineRide(world, launch, tier, opts) {
+    var g = world.level.gen;
+    opts = opts || {};
+    var rw = rightExtent(launch);
+    for (var at = 0; at < 30; at++) {
+      var x0 = Math.round(rw + 4);
+      var y0 = Math.round(launch.baseY - randInt(g, 84, 108));
+      var landY = Math.round(clampN(launch.baseY + randInt(g, 230, 300), 330, 544));
+      var y1 = landY - 118;
+      var DX = randInt(g, 420, 540);
+      var x1 = x0 + DX;
+      if (y1 - y0 < 110) continue;
+      var sim = zipRideSim(launch, x0, y0, x1, y1, landY);
+      if (!sim) continue;
+      var lx = Math.round(x1 - 14);
+      var w = clampN(Math.round(sim.maxX - lx + 48), 168, 260);
+      if (sim.minX < lx + 10 || sim.maxX > lx + w - 12) continue;
+      if (landY < 300 || landY > 544) continue;
+      if (platOverlapAt(world.level, lx, landY, w)) continue;
+      var z = addZipline(world, x0, y0, x1, y1, { role: 'zipRail', postAX: Math.round(rw - 12), postAY: launch.baseY, postBX: x1, postBY: landY });
+      var land = addGenPlatform(world, { x: lx, y: landY, w: w, h: 26, kind: 'stone', style: 'plank', type: null, tier: tier, role: opts.landRole || 'zipLand' });
+      /* 케이블 중간 위 바나나 1개(활강하며 맛보는 보너스) */
+      var bmx = x0 + (x1 - x0) * 0.5, bmy = y0 + (y1 - y0) * 0.5 + CFG.ZIP_HANG - 8;
+      var bb = secAddBananaAt(world, bmx, bmy);
+      if (bb) bb.src = 'zip';
+      g.prevId = land.id; g.nextX = land.baseX + land.w; g.steps += 1;
+      return { land: land, zip: z };
+    }
+    return null;
+  }
+  function buildPendulumSwing(world, prev, tier) {
+    var curPrev = prev, lastPend = null;
+    var n = tier >= 8 ? 2 : 1;
+    for (var i = 0; i < n; i++) {
+      var p = secPlacePendulum(world, curPrev, tier, { role: 'pendulum' });
+      if (!p) break;
+      lastPend = p;
+      curPrev = pendRightObj(p);
+    }
+    if (!lastPend) return sectionRest(world, prev, tier, SECTION_NAME.pendulumSwing + ' 휴식');
+    return secFinishRest(world, curPrev, tier, SECTION_NAME.pendulumSwing + ' 휴식', {
+      gapMin: 78, gapMax: 112, upMax: 28, dropMax: 36, yMin: 190, yMax: 545, arc: false, attempts: 90
+    });
+  }
+  function buildSeesawBridge(world, prev, tier) {
+    var ss = secPlaceSeesaw(world, prev, tier, { role: 'seesaw' });
+    if (!ss) return sectionRest(world, prev, tier, SECTION_NAME.seesawBridge + ' 휴식');
+    return secFinishRest(world, seesawRightObj(ss), tier, SECTION_NAME.seesawBridge + ' 휴식', {
+      gapMin: 82, gapMax: 112, upMax: 26, dropMax: 36, yMin: 190, yMax: 545, arc: false, attempts: 90
+    });
+  }
+  function buildWindZone(world, prev, tier) {
+    var cur = prev, step = null;
+    step = secPlaceWindCliff(world, cur, tier, { role: 'windCliff' });
+    if (step) {
+      cur = step.plat;
+      var gap = secPlaceWindGap(world, cur, tier, { role: 'windGap' });
+      if (gap) cur = gap.plat;
+    } else {
+      /* 절벽을 못 놓으면 측풍 긴 틈 하나로 대신한다 */
+      var g2 = secPlaceWindGap(world, cur, tier, { role: 'windGap' });
+      if (g2) cur = g2.plat;
+    }
+    return sectionRest(world, cur, tier, SECTION_NAME.windZone + ' 휴식');
+  }
+  function buildBeatPlatform(world, prev, tier) {
+    var g = world.level.gen, cur = prev;
+    var period = Math.round((CFG.BEAT_PERIOD_MIN + g.rng() * (CFG.BEAT_PERIOD_MAX - CFG.BEAT_PERIOD_MIN)) * 100) / 100;
+    var off = Math.round(g.rng() * 200) / 100;
+    var n = 3 + (tier >= 8 ? 1 : 0);
+    for (var i = 0; i < n; i++) {
+      var grp = i % 2;
+      var spec = {
+        kind: 'beat', style: 'beat', type: 'beat', w: randInt(g, 96, 112), h: 20,
+        beat: { period: period, group: grp, phase: (off + grp) % 2 },
+        gapMin: 98, gapMax: 130, upMax: 22, dropMax: 30, yMin: 230, yMax: 540, tier: tier, role: 'beatStep', bananas: 'none', arc: false, attempts: 80
+      };
+      var p = secPlace(world, cur, spec);
+      if (!p) break;
+      cur = p;
+    }
+    return sectionRest(world, cur, tier, SECTION_NAME.beatPlatform + ' 휴식');
+  }
+  function buildZipline(world, prev, tier) {
+    var g = world.level.gen, cur = prev;
+    var launch = secPlace(world, cur, {
+      kind: 'ground', style: 'pillar', w: randInt(g, 92, 112), h: 420,
+      gapMin: 74, gapMax: 102, dy: -randInt(g, 22, 54), yMin: 230, yMax: 380, tier: tier, role: 'zipLaunch', bananas: 'sparse', arc: true, verifyWall: true, attempts: 80
+    });
+    if (!launch) launch = secFallback(world, cur, tier, 100, 'zipLaunch', 'ground', 210, 360);
+    if (!launch) return sectionRest(world, cur, tier, SECTION_NAME.zipline + ' 휴식');
+    var ride = secPlaceZiplineRide(world, launch, tier, { landRole: 'zipLand' });
+    if (!ride) return sectionRest(world, launch, tier, SECTION_NAME.zipline + ' 휴식');
+    return sectionRest(world, ride.land, tier, SECTION_NAME.zipline + ' 휴식');
+  }
+  function buildSeesawBeatCombo(world, prev, tier) {
+    var g = world.level.gen, cur = prev;
+    var ss = secPlaceSeesaw(world, cur, tier, { role: 'seesaw' });
+    if (!ss) return sectionRest(world, cur, tier, SECTION_NAME.seesawBeatCombo + ' 휴식');
+    var vcur = seesawRightObj(ss);
+    var period = Math.round((CFG.BEAT_PERIOD_MIN + g.rng() * (CFG.BEAT_PERIOD_MAX - CFG.BEAT_PERIOD_MIN)) * 100) / 100;
+    var off = Math.round(g.rng() * 200) / 100;
+    for (var i = 0; i < 3; i++) {
+      var grp = i % 2;
+      var spec = {
+        kind: 'beat', style: 'beat', type: 'beat', w: randInt(g, 96, 108), h: 20,
+        beat: { period: period, group: grp, phase: (off + grp) % 2 },
+        gapMin: 88, gapMax: 116, upMax: 20, dropMax: 30, yMin: 240, yMax: 540, tier: tier, role: 'beatStep', bananas: 'none', arc: false, attempts: 80
+      };
+      var p = secPlace(world, vcur, spec);
+      if (!p) break;
+      vcur = p;
+    }
+    return sectionRest(world, vcur, tier, SECTION_NAME.seesawBeatCombo + ' 휴식');
+  }
+  function buildWindZipCombo(world, prev, tier) {
+    var cur = prev;
+    var step = secPlaceWindCliff(world, cur, tier, { role: 'windCliff' });
+    if (!step) return sectionRest(world, cur, tier, SECTION_NAME.windZipCombo + ' 휴식');
+    var ride = secPlaceZiplineRide(world, step.plat, tier, { landRole: 'zipLand' });
+    if (!ride) return sectionRest(world, step.plat, tier, SECTION_NAME.windZipCombo + ' 휴식');
+    return sectionRest(world, ride.land, tier, SECTION_NAME.windZipCombo + ' 휴식');
+  }
+  function buildPendulumSeesawCombo(world, prev, tier) {
+    var cur = prev;
+    var p = secPlacePendulum(world, cur, tier, { role: 'pendulum' });
+    if (!p) return sectionRest(world, cur, tier, SECTION_NAME.pendulumSeesawCombo + ' 휴식');
+    var vcur = pendRightObj(p);
+    var ss = secPlaceSeesaw(world, vcur, tier, { role: 'seesaw' });
+    if (!ss) return secFinishRest(world, vcur, tier, SECTION_NAME.pendulumSeesawCombo + ' 휴식', { gapMin: 78, gapMax: 112, upMax: 28, dropMax: 36, yMin: 190, yMax: 545, arc: false, attempts: 90 });
+    return secFinishRest(world, seesawRightObj(ss), tier, SECTION_NAME.pendulumSeesawCombo + ' 휴식', { gapMin: 82, gapMax: 112, upMax: 26, dropMax: 36, yMin: 190, yMax: 545, arc: false, attempts: 90 });
+  }
+
   /* v26: 밤 묘지·고난도 구간의 일반 단락에도 틈 위 공중 부유 방해물을 가끔(1마리) 추가한다 */
   function maybeAddAmbientFloaters(world, prev, type, tier) {
     if (!world || !world.level || !world.level.gen) return 0;
     /* v27: 뗏목·2층 판자·좁은 기둥·하늘 뗏목 콤보 단락에도 넣지 않는다(여유 있는 배치) */
     if (type === 'ghostGap' || type === 'swimmerCrossing' || type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'gauntlet' || type === 'raftCrossing' || type === 'doubleDeckPlanks' || type === 'thinPillarRun' || type === 'skyRaftCombo') return 0;
     if (isMicroSection(type)) return 0;   // v38: 후반 시그니처 구도 5종은 전용 위험물 배치만 쓴다
+    if (isGimmickSection(type)) return 0;   // v40: 신규 인터랙티브 기믹 구간은 전용 구성만 쓴다(도깨비불이 그네·짚라인·바람을 방해하지 않게)
     var g = world.level.gen, lv = world.level;
     if (!g.lastRest) return 0;
     var x = g.lastRest.baseX;
@@ -3250,6 +3796,14 @@
     else if (type === 'elevatorSteps') ok = buildElevatorSteps(world, prev, tier);
     else if (type === 'skyDropShaft') ok = buildSkyDropShaft(world, prev, tier);
     else if (type === 'hazardMicroChain') ok = buildHazardMicroChain(world, prev, tier);
+    else if (type === 'pendulumSwing') ok = buildPendulumSwing(world, prev, tier);
+    else if (type === 'seesawBridge') ok = buildSeesawBridge(world, prev, tier);
+    else if (type === 'windZone') ok = buildWindZone(world, prev, tier);
+    else if (type === 'beatPlatform') ok = buildBeatPlatform(world, prev, tier);
+    else if (type === 'zipline') ok = buildZipline(world, prev, tier);
+    else if (type === 'seesawBeatCombo') ok = buildSeesawBeatCombo(world, prev, tier);
+    else if (type === 'windZipCombo') ok = buildWindZipCombo(world, prev, tier);
+    else if (type === 'pendulumSeesawCombo') ok = buildPendulumSeesawCombo(world, prev, tier);
     else ok = buildWarmup(world, prev, tier);
     if (ok) maybeAddAmbientFloaters(world, prev, type, tier);
     sanitizeFloaters(world.level);   // v28: 단락 생성 뒤 버섯 바운스 궤적과 겹치는 도깨비불 제거(무한 구간)
@@ -3266,6 +3820,15 @@
     var tier = tierForScore(scoreForX(xHere + 12, world.startX, world.scoreMult));
     var biome = zoneThemeNameAtX(xHere + 12, world.startX == null ? CFG.START_X : world.startX, world.scoreMult || 1);
     var type = pickSectionType(g, tier, g.prevSec || null, biome);
+    /* v40: 테스트 시작 시그니처 — 10,000점대는 신규 기믹 5종을 하나씩 차례로, 13,000점대는 2종 이상 결합 콤보로 시작 */
+    if (g.sigSeq && g.sigIdx < g.sigSeq.length && tier >= CFG.GIMMICK_TIER_MIN) {
+      type = g.sigSeq[g.sigIdx];
+      g.sigIdx += 1;
+      if (type === g.prevSec) {
+        /* 직전 단락과 같으면 한 번 더 건너뛰어 연속 동일을 피한다 */
+        if (g.sigIdx < g.sigSeq.length) { type = g.sigSeq[g.sigIdx]; g.sigIdx += 1; }
+      }
+    }
     var ok = buildSection(world, prev, type, tier);
     if (!ok) {
       // 극단적 폴백 — 안전한 넓은 흙 발판 + 체크포인트로 단락을 닫는다
@@ -3354,6 +3917,17 @@
       var flout = [];
       for (var fli = 0; fli < lv.floaters.length; fli++) if (lv.floaters[fli].x >= cutoff - 160) flout.push(lv.floaters[fli]);
       if (flout.length !== lv.floaters.length) lv.floaters = flout;
+    }
+    // v40: 지나온 바람 구역·짚라인 레일 정리
+    if (lv.winds && lv.winds.length) {
+      var wiout = [];
+      for (var wii = 0; wii < lv.winds.length; wii++) if (lv.winds[wii].x + lv.winds[wii].w >= cutoff) wiout.push(lv.winds[wii]);
+      if (wiout.length !== lv.winds.length) lv.winds = wiout;
+    }
+    if (lv.ziplines && lv.ziplines.length) {
+      var zlout = [];
+      for (var zli = 0; zli < lv.ziplines.length; zli++) if (lv.ziplines[zli].x1 >= cutoff - 200) zlout.push(lv.ziplines[zli]);
+      if (zlout.length !== lv.ziplines.length) lv.ziplines = zlout;
     }
     // 바나나·바나나셋도 같은 경계 뒤로 정리 (스냅샷·프레임 부담 방지)
     var bCut = cutoff - 260;
@@ -3448,8 +4022,8 @@
       id: 1, name: tpl.name, theme: tpl.theme, infinite: true,
       deathY: tpl.deathY || CFG.DEATH_Y, zones: tpl.zones,
       platforms: [], platMap: {}, checkpoints: [], goal: null,
-      pools: [], geysers: [], rocks: [], patrols: [], swimmers: [], floaters: [],
-      nextPoolId: 0, nextGeyserId: 0, nextRockId: 0, nextPatrolId: 0, nextSwimmerId: 0, nextFloaterId: 0,
+      pools: [], geysers: [], rocks: [], patrols: [], swimmers: [], floaters: [], winds: [], ziplines: [],
+      nextPoolId: 0, nextGeyserId: 0, nextRockId: 0, nextPatrolId: 0, nextSwimmerId: 0, nextFloaterId: 0, nextWindId: 0, nextZipId: 0,
       width: tpl.width || CFG.PREFIX_WIDTH, nextPlatId: 0, nextBananaId: 0, gen: null
     };
     var g = {
@@ -3571,6 +4145,7 @@
     /* 초반부 프리픽스(0~25,200px)와 그 위험물·바나나를 모두 비우고 테스트 시작 지점을 새 출발점으로 삼는다 */
     lv.platforms = []; lv.platMap = {}; lv.checkpoints = [];
     lv.pools = []; lv.geysers = []; lv.rocks = []; lv.patrols = []; lv.swimmers = []; lv.floaters = [];
+    lv.winds = []; lv.ziplines = []; lv.nextWindId = 0; lv.nextZipId = 0;   // v40: 바람·짚라인 초기화
     lv.goal = null; lv.width = 0;
     world.bananas = []; world.bananaMap = {}; world.bananaSet = new Set();
     world.bananasCollected = 0; world.bonusScore = 0; world.goldenCollected = 0; world.feverUntil = 0;
@@ -3578,6 +4153,15 @@
     g.prevId = -1; g.nextX = 0; g.frontierX = 0; g.steps = 0;
     g.prevSec = (STAGES[0] && STAGES[0].lastSection) || g.prevSec || null;
     g.steer = {}; g.recent = []; g.lastRest = null;
+    /* v40: 1만 점 이후 테스트 시작 — 시그니처 기믹 순서
+     *   · 10,000점대(?start=10000): 첫 5개 단락이 신규 기믹 5종을 하나씩 차례로 맛보는 순서
+     *   · 13,000점 이상(?start=13000): 2종 이상이 결합된 콤보 구간으로 시작 */
+    if (tier >= CFG.GIMMICK_TIER_MIN) {
+      g.sigSeq = (startScore >= 13000)
+        ? ['seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo'].slice()
+        : GIMMICK_SECTIONS.slice();
+      g.sigIdx = 0;
+    } else { g.sigSeq = null; g.sigIdx = 0; }
     /* 안전한 평평한 시작 발판 — 고정된 넓은 흙 기둥(움직임·크럼블·버섯 아님) · 주변에 위험물 0 */
     var startY = 430, startW = 420;
     var probe = addGenPlatform(world, { x: Math.round(targetX + 200), y: startY, w: startW, h: 420, kind: 'ground', style: null, type: null, tier: tier, role: 'testStart' });
@@ -3621,6 +4205,8 @@
       kinematic: false, respawnInvuln: 0, jumpFromWater: false,
       /* v24: 물 웅덩이 수영 상태 */
       inWater: false, waterId: -1, waterY: 0, waterDepth: 0,
+      /* v40: 짚라인 탑승 상태 { id, dist, speed } · 발사 직후 재탑승 쿨다운 · 발사 유예 */
+      zip: null, zipCooldown: 0, zipGrace: 0,
       /* 홀드 점프 상태 */
       propelling: false, holdTime: 0, lastHold: 0, prevHold: false, eoiCooldown: 0
     };
@@ -3754,6 +4340,7 @@
         m.boostMultApplied = 1;
         m.inWater = false; m.waterId = -1; m.waterY = 0; m.waterDepth = 0;   // v24: 물 상태 초기화
         m.trapExitGrace = 0;   // v36: 물속 매달림 탈출 유예 초기화
+        m.zip = null; m.zipCooldown = 0; m.zipGrace = 0;   // v40: 짚라인 탑승 상태 초기화
       }
     }
     world.fellLatch = false;
@@ -4042,6 +4629,34 @@
         if (world.monkeys[gdi].kinematic && (snap.gd[gdi] === 'm' || snap.gd[gdi] === 'f')) world.monkeys[gdi].gender = snap.gd[gdi];
       }
     }
+    /* v40: 시소 각도·각속도 동기화(호스트 권위) — 게스트는 받은 각도를 그대로 그린다 */
+    if (snap.ss && world.level && world.level.platforms) {
+      for (var ssi = 0; ssi < snap.ss.length; ssi++) {
+        var sse = snap.ss[ssi];
+        var ssp = platById(world.level, sse[0]);
+        if (ssp && ssp.type === 'seesaw' && ssp.seesaw) {
+          ssp.seesaw.ang = clampN(sse[1] || 0, -CFG.SEESAW_MAX_ANG, CFG.SEESAW_MAX_ANG);
+          ssp.seesaw.angVel = sse[2] || 0;
+        }
+      }
+    }
+    /* v40: 짚라인 탑승 상태 동기화 — 원격(kinematic) 원숭이의 케이블 탑승 모양·위치 보정 */
+    if (snap.zp) {
+      var zMap = {};
+      for (var zpi = 0; zpi < snap.zp.length; zpi++) zMap[snap.zp[zpi][0]] = snap.zp[zpi];
+      for (var zmj = 0; zmj < 2; zmj++) {
+        var zmm = world.monkeys[zmj];
+        if (!zmm || !zmm.kinematic) continue;
+        var ze = zMap[zmj];
+        if (ze) {
+          zmm.zip = { id: ze[1], dist: ze[2] || 0, speed: ze[3] || 0 };
+          var zz = ziplineById(world.level, ze[1]);
+          if (zz) { zmm.x = zz.x0 + zz.ux * zmm.zip.dist; zmm.y = zz.y0 + zz.uy * zmm.zip.dist + CFG.ZIP_HANG; }
+        } else if (zmm.zip) {
+          zmm.zip = null;
+        }
+      }
+    }
     // v15: 호스트 권위 생명력·게임오버·감소 속도 동기화
     if (typeof snap.hp === 'number') world.hp = Math.max(0, Math.min(CFG.MAX_HP, snap.hp));
     // v31: 황금 바나나 보너스 점수·피버 동기화 (호스트 권위)
@@ -4074,8 +4689,237 @@
   }
 
   /* ---------------------------------------------------------------------
-   *  움직이는 발판
+   *  움직이는 발판 + v40 신규 기믹 5종 물리 도우미
    * ------------------------------------------------------------------- */
+  /* ── v40 진자 그네(p.pend): θ(t)=θmax·sin(ωt+φ) — world.time 만의 결정론 ── */
+  function pendulumPoseAt(p, t) {
+    var pd = p && p.pend;
+    if (!pd) return null;
+    var ph = pd.omega * (t || 0) + (pd.phase || 0);
+    var a = pd.thetaMax * Math.sin(ph);
+    var w = pd.thetaMax * pd.omega * Math.cos(ph);
+    var sinA = Math.sin(a), cosA = Math.cos(a);
+    var cx = pd.ax + pd.len * sinA, cy = pd.ay + pd.len * cosA;
+    return { cx: cx, cy: cy, theta: a, omega: w, vx: pd.len * cosA * w, vy: -pd.len * sinA * w };
+  }
+  /* ── v40 박자 점멸 발판(p.beat): A조(0, 호박) / B조(1, 민트)가 period 마다 번갈아 켜짐·꺼짐 ── */
+  function beatStateAt(p, t) {
+    var b = (p && p.beat) || {};
+    var period = b.period || CFG.BEAT_PERIOD_MIN;
+    var tt = t || 0;
+    var u = ((tt / period) + (b.phase || 0)) % 2;
+    if (u < 0) u += 2;
+    var on = u < 1;
+    var warnStart = 1 - CFG.BEAT_WARN / period;
+    var fadeStart = 2 - CFG.BEAT_FADE / period;
+    var warn = on && u >= warnStart;
+    var fade = (!on) && u >= fadeStart;
+    var warnK = warn ? (u - warnStart) / (1 - warnStart) : 0;
+    var fadeK = fade ? (u - fadeStart) / (2 - fadeStart) : 0;
+    var flick = 0.5 + 0.5 * Math.sin(tt * 26 + (p && p.id ? p.id * 1.7 : 0));
+    return {
+      group: b.group ? 1 : 0, on: on, solid: on, warn: warn, fade: fade, warnK: warnK, fadeK: fadeK, u: u, period: period,
+      alpha: on ? (warn ? 0.45 + 0.55 * (1 - warnK * 0.55) * (0.55 + 0.45 * flick) : 1) : (fade ? 0.14 + 0.36 * fadeK : 0.14),
+      shake: warn ? Math.sin(tt * 44 + (p && p.id ? p.id : 0)) * (1.2 + 2.4 * warnK) : 0
+    };
+  }
+  /* ── v40 물리 시소(p.seesaw): 받침점 기준 기울기 각도·각속도 ── */
+  function seesawSpanX(p) {
+    var ss = p && p.seesaw;
+    if (!ss) return null;
+    var hl = ss.halfLen * Math.cos(ss.ang || 0);
+    return { x0: ss.pivotX - hl, x1: ss.pivotX + hl };
+  }
+  function seesawSurfaceY(p, x) {
+    var ss = p && p.seesaw;
+    if (!ss) return p ? p.y : 0;
+    return ss.pivotY + (x - ss.pivotX) * Math.tan(ss.ang || 0);
+  }
+  function updateSeesaws(world) {
+    var lv = world && world.level;
+    if (!lv || !lv.platforms) return;
+    var dt = world.lastDt || CFG.STEP;
+    var plats = lv.platforms;
+    var isGuest = world.mode === 'guest';
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      if (!p || p.type !== 'seesaw' || !p.seesaw) continue;
+      var ss = p.seesaw;
+      if (!isGuest) {
+        var torque = 0;
+        for (var mi = 0; mi < 2; mi++) {
+          var m = world.monkeys[mi];
+          if (!m || m.kinematic) continue;
+          if (!(m.onGround && m.standingPlat === p.id)) continue;
+          var s = (m.x - ss.pivotX) / Math.cos(ss.ang || 0);
+          s = clampN(s, -ss.halfLen, ss.halfLen) / ss.halfLen;
+          torque += s;
+        }
+        var acc = torque * CFG.SEESAW_TORQUE - CFG.SEESAW_SPRING * ss.ang - CFG.SEESAW_DAMP * ss.angVel;
+        ss.angVel = clampN(ss.angVel + acc * dt, -CFG.SEESAW_ANG_MAXV, CFG.SEESAW_ANG_MAXV);
+        ss.ang += ss.angVel * dt;
+        if (ss.ang > CFG.SEESAW_MAX_ANG) { ss.ang = CFG.SEESAW_MAX_ANG; if (ss.angVel > 0) ss.angVel *= -0.25; }
+        if (ss.ang < -CFG.SEESAW_MAX_ANG) { ss.ang = -CFG.SEESAW_MAX_ANG; if (ss.angVel < 0) ss.angVel *= -0.25; }
+      }
+      var tanA = Math.tan(ss.ang || 0);
+      for (var mj = 0; mj < 2; mj++) {
+        var mm = world.monkeys[mj];
+        if (!mm || mm.kinematic) continue;
+        if (!(mm.onGround && mm.standingPlat === p.id)) continue;
+        /* 기울면 낮은 쪽으로 살짝 미끄러짐 (과하지 않게 최대 SEESAW_SLIP · 판자 끝에서 멈춰 떨어지지 않는다) */
+        if (Math.abs(ss.ang) > 0.10) mm.x += Math.sin(ss.ang) * CFG.SEESAW_SLIP * (Math.abs(ss.ang) / CFG.SEESAW_MAX_ANG) * dt;
+        var span = seesawSpanX(p);
+        mm.x = clampN(mm.x, span.x0 + 6, span.x1 - 6);
+        mm.y = ss.pivotY + (mm.x - ss.pivotX) * tanA - mm.halfH;
+      }
+    }
+  }
+  /* ── v40 바람 구역(lv.winds): 공중 원숭이의 vy(상승 기류) · vx(측풍)를 민다 ── */
+  function windZoneAt(lv, x, y) {
+    var zs = (lv && lv.winds) || [];
+    for (var i = 0; i < zs.length; i++) {
+      var z = zs[i];
+      if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return z;
+    }
+    return null;
+  }
+  function applyWindToBody(lv, m, dt) {
+    var z = windZoneAt(lv, m.x, m.y);
+    if (!z) return null;
+    if (z.kind === 'up') {
+      if (m.vy > -CFG.WIND_UP_RISE) m.vy = Math.max(-CFG.WIND_UP_RISE, m.vy - CFG.WIND_UP_ACCEL * dt);
+    } else {
+      var dir = z.dir < 0 ? -1 : 1;
+      if (dir > 0) { if (m.vx < CFG.WIND_CROSS_MAX) m.vx = Math.min(CFG.WIND_CROSS_MAX, m.vx + CFG.WIND_CROSS_ACCEL * dt); }
+      else { if (m.vx > -CFG.WIND_CROSS_MAX) m.vx = Math.max(-CFG.WIND_CROSS_MAX, m.vx - CFG.WIND_CROSS_ACCEL * dt); }
+    }
+    return z;
+  }
+  /* ── v40 짚라인 레일(lv.ziplines): 케이블에 매달려 가속 활강 → 중간 점프/끝단 발사 ── */
+  function ziplineById(lv, id) {
+    var zs = (lv && lv.ziplines) || [];
+    for (var i = 0; i < zs.length; i++) if (zs[i].id === id) return zs[i];
+    return null;
+  }
+  function addZipline(world, x0, y0, x1, y1, opts) {
+    var lv = world && world.level;
+    if (!lv) return null;
+    if (!lv.ziplines) lv.ziplines = [];
+    if (lv.nextZipId == null) lv.nextZipId = 0;
+    var dx = x1 - x0, dy = y1 - y0;
+    var len = Math.hypot(dx, dy);
+    if (len < 120) return null;
+    opts = opts || {};
+    var z = {
+      id: lv.nextZipId++, x0: x0, y0: y0, x1: x1, y1: y1, len: len,
+      ux: dx / len, uy: dy / len, role: opts.role || 'zipRail',
+      postAX: opts.postAX != null ? opts.postAX : x0, postAY: opts.postAY != null ? opts.postAY : y0,
+      postBX: opts.postBX != null ? opts.postBX : x1, postBY: opts.postBY != null ? opts.postBY : y1
+    };
+    lv.ziplines.push(z);
+    return z;
+  }
+  function zipNearestOn(lv, x, y) {
+    var zs = (lv && lv.ziplines) || [];
+    var best = null;
+    for (var i = 0; i < zs.length; i++) {
+      var z = zs[i];
+      var t = (x - z.x0) * z.ux + (y - z.y0) * z.uy;
+      if (t < -16 || t > z.len + 8) continue;
+      var tc = clampN(t, 0, z.len);
+      var cxp = z.x0 + z.ux * tc, cyp = z.y0 + z.uy * tc;
+      var dx = x - cxp, dy = y - cyp;
+      var d2 = dx * dx + dy * dy;
+      if (d2 <= CFG.ZIP_GRAB_R * CFG.ZIP_GRAB_R && (!best || d2 < best.d2)) best = { z: z, dist: tc, d2: d2 };
+    }
+    return best;
+  }
+  function zipAttach(world, m, z, dist) {
+    var vt = (m.vx || 0) * z.ux + (m.vy || 0) * z.uy;
+    var v0 = clampN(vt, 40, CFG.ZIP_MAX);
+    m.zip = { id: z.id, dist: clampN(dist, 0, z.len - 1), speed: v0 };
+    m.vx = 0; m.vy = 0; m.onGround = false; m.standingPlat = -1;
+    if (m.propelling) {
+      m.propelling = false; m.lastHold = m.holdTime;
+      if (world.events) world.events.push({ type: 'holdEnd', idx: m.idx, hold: m.holdTime, x: m.x, y: m.y });
+    }
+    m.hanging = false; m.hangTime = 0; m.airTime = 0;
+    if (world.events) world.events.push({ type: 'zipGrab', idx: m.idx, id: z.id, x: m.x, y: m.y });
+  }
+  function zipRelease(world, m, midJump) {
+    var z = ziplineById(world.level, m.zip ? m.zip.id : -1);
+    var speed = (m.zip && m.zip.speed) || 0;
+    m.zip = null;
+    m.zipCooldown = CFG.ZIP_COOLDOWN;
+    m.zipGrace = midJump ? 0.5 : 0.85;   // v40: 발사 직후 탄성 줄이 추진력을 뺏지 않도록 잠시 자유 비행(포물선 발사 유지)
+    if (!z) return;
+    var b = computeBoost(world, m.idx);
+    if (midJump) {
+      /* 중간 점프 — 활강 추진력을 그대로 이어받아 포물선 발사(누르고 있으면 홀드 추진으로 이어짐) */
+      m.vx = z.ux * speed + 150;
+      m.vy = z.uy * speed * 0.5 - CFG.ZIP_MID_POP;
+      m.onGround = false; m.standingPlat = -1; m.airTime = 0; m.jumpSeq++;
+      m.boostMultApplied = b.mult; m.propelling = true; m.holdTime = 0; m.lastHold = 0; m.jumpFromWater = false;
+      world.lastJumper = m.idx; world.jumpCount += 1;
+      world.events.push({ type: 'jump', idx: m.idx, mult: b.mult, state: b.state, vx: m.vx, vy: m.vy, jc: world.jumpCount, zip: true });
+    } else {
+      m.vx = z.ux * speed * 0.94;
+      m.vy = z.uy * speed * 0.5 - CFG.ZIP_END_POP;
+      m.propelling = false; m.onGround = false; m.standingPlat = -1; m.airTime = 0;
+      world.events.push({ type: 'zipEnd', idx: m.idx, id: z.id, x: m.x, y: m.y, vx: m.vx, vy: m.vy });
+    }
+  }
+  function updateZipMonkey(world, m, dt) {
+    var z = ziplineById(world.level, m.zip.id);
+    if (!z) { m.zip = null; return; }
+    var acc = CFG.ZIP_GRAV * z.uy - CFG.ZIP_DRAG * m.zip.speed;
+    m.zip.speed = Math.min(CFG.ZIP_MAX, Math.max(0, m.zip.speed + acc * dt));
+    m.zip.dist += m.zip.speed * dt;
+    if (m.zip.dist >= z.len) {
+      m.zip.dist = z.len;
+      m.x = z.x0 + z.ux * z.len; m.y = z.y0 + z.uy * z.len + CFG.ZIP_HANG;
+      zipRelease(world, m, false);
+      return;
+    }
+    var t = m.zip.dist;
+    m.x = z.x0 + z.ux * t;
+    m.y = z.y0 + z.uy * t + CFG.ZIP_HANG;
+    m.vx = z.ux * m.zip.speed; m.vy = z.uy * m.zip.speed;
+    m.onGround = false; m.standingPlat = -1;
+    m.airTime += dt;
+  }
+  function updateZipGrabs(world, dt) {
+    var lv = world.level, zs = (lv && lv.ziplines) || [];
+    if (!zs.length) return;
+    for (var i = 0; i < 2; i++) {
+      var m = world.monkeys[i];
+      if (!m || m.kinematic || m.zip) continue;
+      if (m.zipCooldown > 0) continue;
+      if (m.onGround || m.hanging || m.inWater) continue;
+      var hit = zipNearestOn(lv, m.x, m.y);
+      if (hit) zipAttach(world, m, hit.z, hit.dist);
+    }
+  }
+  /* v40: 시소 기울기·짚라인 탑승 상태 스냅샷(호스트 권위 → 게스트 동기화) */
+  function seesawSnapshot(world) {
+    var out = [], plats = (world && world.level && world.level.platforms) || [];
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      if (p && p.type === 'seesaw' && p.seesaw) {
+        out.push([p.id, Math.round(p.seesaw.ang * 10000) / 10000, Math.round(p.seesaw.angVel * 1000) / 1000]);
+      }
+    }
+    return out;
+  }
+  function zipSnapshot(world) {
+    var out = [], ms = (world && world.monkeys) || [];
+    for (var i = 0; i < 2; i++) {
+      var m = ms[i];
+      if (m && m.zip) out.push([i, m.zip.id, Math.round(m.zip.dist), Math.round(m.zip.speed)]);
+    }
+    return out;
+  }
+
   function moveOffset(p, t) {
     if (!p.move) return null;
     var mv = p.move;
@@ -4084,7 +4928,15 @@
     return { x: p.baseX + (mv.dx || 0) * f, y: p.baseY + (mv.dy || 0) * f };
   }
   function platRectAt(p, t) {
-    if (!p.move) return { id: p.id, x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null };
+    if (p.pend) {
+      var pose = pendulumPoseAt(p, t);
+      return { id: p.id, x: pose.cx - p.w / 2, y: pose.cy, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: null, pend: p.pend, pvx: pose.vx, pvy: pose.vy, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: null, cr: null, beatSolid: true };
+    }
+    if (p.type === 'beat') {
+      var bs = beatStateAt(p, t);
+      return { id: p.id, x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: null, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: 'beat', cr: bs.solid ? null : 'gone', beatSolid: bs.solid };
+    }
+    if (!p.move) return { id: p.id, x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null, seesaw: p.seesaw || null };
     var off = moveOffset(p, t);
     return { id: p.id, x: off.x, y: off.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null };
   }
@@ -4094,6 +4946,33 @@
     var plats = world.level.platforms;
     for (var i = 0; i < plats.length; i++) {
       var p = plats[i];
+      if (p.pend) {
+        /* v40: 진자 그네 — world.time 결정론. 원숭이는 step()에서 p.dx/p.dy 로 따라 움직인다 */
+        var pose = pendulumPoseAt(p, t);
+        var npx = pose.cx - p.w / 2, npy = pose.cy;
+        p.prevX = p.x; p.prevY = p.y;
+        p.dx = npx - p.x; p.dy = npy - p.y;
+        p.x = npx; p.y = npy;
+        p.pvx = pose.vx; p.pvy = pose.vy; p.pTheta = pose.theta; p.pOmega = pose.omega;
+        continue;
+      }
+      if (p.type === 'beat' && p.beat) {
+        /* v40: 박자 점멸 발판 — 켜짐/꺼짐을 world.time 으로 결정. 꺼지는 순간 위 원숭이는 떨어진다 */
+        var bs = beatStateAt(p, t);
+        var was = p.beatSolid !== false;
+        p.beatState = bs;
+        p.beatSolid = bs.solid;
+        if (was && !bs.solid) {
+          for (var bi = 0; bi < 2; bi++) {
+            var bm = world.monkeys && world.monkeys[bi];
+            if (bm && bm.onGround && bm.standingPlat === p.id) { bm.onGround = false; bm.standingPlat = -1; }
+          }
+          if (world.events) world.events.push({ type: 'beatOff', id: p.id, x: p.x + p.w / 2, y: p.y });
+        } else if (!was && bs.solid && world.events) {
+          world.events.push({ type: 'beatOn', id: p.id, x: p.x + p.w / 2, y: p.y });
+        }
+        continue;
+      }
       if (!p.move) continue;
       var mv = p.move;
       var ph = (t / mv.period) * Math.PI * 2 + (mv.phase || 0);
@@ -4157,7 +5036,10 @@
   }
   /* 사라진(또는 재생 중인) 발판이면 충돌에서 제외 — 'gone'만 빠진다 */
   function crGone(p) {
-    return !!(p && p.type === 'crumble' && ((p.crumble && p.crumble.s === 'gone') || p.cr === 'gone'));
+    if (!p) return false;
+    if (p.type === 'crumble' || p.kind === 'crumble') return !!((p.crumble && p.crumble.s === 'gone') || p.cr === 'gone');
+    if (p.type === 'beat' || p.kind === 'beat') return (p.beatSolid === false) || p.cr === 'gone';   // v40: 박자 점멸 발판 꺼짐
+    return false;
   }
   function isMushroom(p) {
     return !!(p && (p.type === 'mushroom' || p.kind === 'mushroom'));
@@ -4208,7 +5090,7 @@
       var m = monkeys[i];
       if (!m) continue;
       var was = !!m.inWater;
-      var pool = waterPoolFor(world, m);
+      var pool = m.zip ? null : waterPoolFor(world, m);   // v40: 짚라인 탑승 중에는 물에 빠진 것이 아니다
       m.inWater = !!pool;
       m.waterId = pool ? pool.id : -1;
       m.waterY = pool ? pool.y : 0;
@@ -4470,7 +5352,7 @@
    *  턴 규칙
    * ------------------------------------------------------------------- */
   /* v36: 물에 빠진 원숭이는 스스로 점프할 수 없다(물속 매달림 = 구해줘) — 땅에 서 있고 매달리지 않은 원숭이만 점프 가능 */
-  function isEligible(m) { return !!m && !!m.onGround && !m.inWater && !m.hanging && !m.propelling; }
+  function isEligible(m) { return !!m && !!m.onGround && !m.inWater && !m.hanging && !m.propelling && !m.zip; }   // v40: 짚라인 탑승 중에는 일반 점프 대신 중간 점프(zipRelease)
   /* v36: 물속 매달림 상태(물에 빠져 구출을 기다리는 중) */
   function isWaterTrapped(m) { return !!(m && m.hanging && m.inWater); }
 
@@ -4531,6 +5413,7 @@
 
     updatePlatforms(world);
     updateCrumbles(world);   // v16: 사라지는 발판 타이머(흔들림 → 부서짐 → 재생)
+    updateSeesaws(world);    // v40: 물리 시소 기울기·각속도·미끄러짐
     world.turnOwner = computeTurn(world);
 
     // 구 연습 모드(AI 파트너): 'solo' 1인 플레이에서는 AI를 돌리지 않는다
@@ -4546,7 +5429,7 @@
       if (m.kinematic) continue;
       if (m.onGround && m.standingPlat >= 0) {
         var sp = platById(world.level, m.standingPlat);
-        if (sp && sp.move) { m.x += sp.dx; m.y += sp.dy; }
+        if (sp && (sp.move || sp.pend)) { m.x += sp.dx; m.y += sp.dy; }   // v40: 진자 그네 위에서도 함께 이동
       }
     }
 
@@ -4578,6 +5461,8 @@
       wantHold[i] = !!inp0.hold;
       if (m.respawnInvuln > 0) m.respawnInvuln -= dt;
       if (m.hangCooldown > 0) m.hangCooldown -= dt;
+      if (m.zipCooldown > 0) m.zipCooldown -= dt;
+      if (m.zipGrace > 0) m.zipGrace -= dt;
       if (m.eoiCooldown > 0) m.eoiCooldown -= dt;
       if (m.propelling) {
         if (!wantHold[i] || m.holdTime >= CFG.HOLD_TIME - 1e-9) {
@@ -4597,7 +5482,9 @@
       m.prevHold = w;
       if (m.propelling) continue; // 이미 추진 중이면 유지/종료만
       if (w && !was) {
-        if (isEligible(m) && computeTurn(world) === i) {
+        if (m.zip) {
+          zipRelease(world, m, true);   // v40: 짚라인 중간 점프 — 활강 추진력 그대로 포물선 발사
+        } else if (isEligible(m) && computeTurn(world) === i) {
           startJump(world, i, dt);
           if (!world.started && i === world.playerIdx) {
             world.started = true; world.startAt = world.time;
@@ -4611,11 +5498,15 @@
       }
     }
     world.turnOwner = computeTurn(world);
+    // v40: 짚라인 활강 중인 원숭이가 있으면 그 원숭이가 차례(누르면 중간 점프 발사) — 표시·1인 입력 우선
+    if (monkeys[0].zip) world.turnOwner = 0;
+    else if (monkeys[1].zip) world.turnOwner = 1;
 
     // 중력 (홀드 중에는 약화된 중력, 가로 속도는 등속 유지)
     for (i = 0; i < 2; i++) {
       m = monkeys[i];
       if (m.kinematic) continue;
+      if (m.zip) continue;   // v40: 짚라인 활강 중에는 중력을 따르지 않는다(이동 단계에서 케이블을 따라 이동)
       if (m.propelling) {
         m.holdTime += dt;
         m.vy = Math.min(CFG.HOLD_MAX_VY, m.vy + CFG.HOLD_GRAVITY * dt);
@@ -4654,14 +5545,26 @@
       }
     }
 
+    // v40: 바람 구역 — 공중(지면·매달림·물·짚라인 탑승 아님) 원숭이에게 상승 기류/측풍
+    if (world.level.winds && world.level.winds.length) {
+      for (i = 0; i < 2; i++) {
+        m = monkeys[i];
+        if (m.kinematic || m.zip || m.onGround || m.inWater || m.hanging) continue;
+        applyWindToBody(world.level, m, dt);
+      }
+    }
+
     // 줄 장력(고무줄 스프링)
     applyRopeSpring(world, dt);
 
     // 이동 · 충돌
     for (i = 0; i < 2; i++) {
       m = monkeys[i];
-      if (!m.kinematic) moveMonkey(world, m, dt);
+      if (m.kinematic) continue;
+      if (m.zip) { updateZipMonkey(world, m, dt); continue; }   // v40: 짚라인 활강
+      moveMonkey(world, m, dt);
     }
+    updateZipGrabs(world, dt);   // v40: 공중에서 케이블 근처를 지나가면 자동으로 잡는다
 
     // 줄 최대 길이 제한
     applyRopeCap(world);
@@ -4748,6 +5651,17 @@
       if (sp && sp.move) {
         vx += (sp.dx / dt) * 0.5;
         vy += (sp.dy / dt) * 0.5;
+      }
+      /* v40: 진자 그네 — 스윙 접선 속도의 PEND_JUMP_CARRY 를 이어받아 경쾌하게 날아오른다 */
+      if (sp && sp.pend) {
+        vx += (sp.pvx || 0) * CFG.PEND_JUMP_CARRY;
+        vy += (sp.pvy || 0) * CFG.PEND_JUMP_CARRY;
+      }
+      /* v40: 시소 — 높은 쪽 끝에서 뛰면 추가 반발 */
+      if (sp && sp.type === 'seesaw' && sp.seesaw) {
+        var ssj = sp.seesaw;
+        var riseJ = -Math.sin(ssj.ang || 0) * (m.x - ssj.pivotX);
+        if (riseJ > 0) vy -= Math.min(CFG.SEESAW_END_BOOST, riseJ * 4.2);
       }
       // v28: 롤러(컨베이어) 뗏목에서 뛰면 벨트 방향 속도를 절반만큼 실어준다
       if (sp && sp.conveyor) vx += sp.conveyor * CFG.CONVEYOR_SPEED * 0.5;
@@ -4864,6 +5778,7 @@
       /* v24: 물속 원숭이도 줄 스프링에 끌려가지 않는다(pool 안에서 파트너 쪽으로 계속 미끄러지지 않게) —
        *  대신 줄이 380px를 넘으면 applyRopeCap 위치 보정으로만 부드럽게 당겨진다 */
       if (m.onGround || m.inWater) continue;
+      if (m.zip || (m.zipGrace || 0) > 0) continue;   // v40: 짚라인 탑승·발사 직후 유예 중에는 줄 스프링에 끌려가지 않는다
       var isFollower = i !== leadIdx;
       // v17: 팽팽해지만 앞선 주자는 덜 당겨지고, 뒤처진 주자가 줄에 크게 끌려온다(공중 스윙)
       if (tautT > 0.3) {
@@ -4902,7 +5817,7 @@
        *   · 둘 다 onGround → 둘 다 0 (아무도 끌려가지 않는다 — 줄은 느슨하게 처진 채 유지)
        *   · 둘 다 공중 → 기존 슬링샷 분배(뒤처진 쪽 SLING_FOLLOW_CARRY) 유지 */
       /* v24: 물속(inWater) 원숭이도 지면 원숭이처럼 줄 위치 보정에서 고정 — 수영 중 파트너 쪽으로 끌려가지 않는다 */
-      var afix = a.onGround || a.inWater, bfix = b.onGround || b.inWater;
+      var afix = a.onGround || a.inWater || !!a.zip || (a.zipGrace || 0) > 0, bfix = b.onGround || b.inWater || !!b.zip || (b.zipGrace || 0) > 0;
       if (afix && bfix) { wa = 0; wb = 0; }
       else if (afix) { wa = 0; wb = 1; }
       else if (bfix) { wb = 0; wa = 1; }
@@ -4991,6 +5906,7 @@
         p = plats[k];
         if (crGone(p)) continue;
         if (isRaftPlat(p)) continue;   // v27: 뗏목은 일방통행 — 옆면이 원숭이를 막지 않는다
+        if (p.type === 'seesaw') continue;   // v40: 시소 판자는 위에서만 딛는 경사면 — 옆면 밀기 없음
         if (nx + hw > p.x && nx - hw < p.x + p.w && m.y + hh > p.y + 1.5 && (wjWater || m.y - hh < p.y + platEffH(p))) {
           if (m.vx > 0) nx = p.x - hw; else nx = p.x + p.w + hw;
           m.vx = 0;
@@ -5008,6 +5924,18 @@
     for (k = 0; k < plats.length; k++) {
       p = plats[k];
       if (crGone(p)) continue;
+      /* v40: 물리 시소 — 받침점 기준으로 기운 판자 윗면(x 위치별 높이)에만 착지(일방통행 경사면) */
+      if (p.type === 'seesaw' && p.seesaw) {
+        var ssP = p.seesaw;
+        var halfSP = ssP.halfLen * Math.cos(ssP.ang || 0) - 3;
+        if (m.x < ssP.pivotX - halfSP || m.x > ssP.pivotX + halfSP) continue;
+        var tanSP = Math.tan(ssP.ang || 0);
+        var syP = ssP.pivotY + (m.x - ssP.pivotX) * tanSP;
+        if (m.vy >= 0 && oldFeet <= syP + 2.5 + Math.abs(m.vx * dt) * Math.abs(tanSP) && ny + hh >= syP) {
+          ny = syP - hh; m.vy = 0; landedOn = p.id; break;
+        }
+        continue;
+      }
       if (!(m.x + hw > p.x + 0.5 && m.x - hw < p.x + p.w - 0.5)) continue;
       /* v27: 뗏목(surfaceRaft) — 위에서 내려와 닿을 때만 착지(일방통행). 아래에서 올라올 때 머리 충돌·옆면 밀기 없음 */
       if (isRaftPlat(p)) {
@@ -5103,6 +6031,8 @@
       var m = world.monkeys[i];
       if (m.kinematic) continue;
       var o = world.monkeys[1 - i];
+      /* v40: 짚라인에 매달린 원숭이는 매달림·구출·추락 판정을 건너뛴다(케이블이 안전하게 붙잡아 준다) */
+      if (m.zip) { m.standingPlat = -1; m.onGround = false; continue; }
 
       /* v36: 물에 빠진 원숭이는 스스로 점프할 수 없는 '물속 매달림(구해줘)' 상태가 된다.
        *  - 파트너가 물 밖(땅·공중)에 있으면 hanging=true로 붙잡혀 구출을 기다린다(공중 매달림과 같은 상태).
@@ -5147,6 +6077,7 @@
         for (var k = 0; k < plats.length; k++) {
           var p = plats[k];
           if (crGone(p)) continue;
+          if (p.type === 'seesaw') continue;   // v40: 시소 판자는 매달린 원숭이를 밀어내지 않는다
           if (m.x + m.halfW > p.x + 0.5 && m.x - m.halfW < p.x + p.w - 0.5 &&
               m.y + m.halfH > p.y && m.y - m.halfH < p.y + platEffH(p)) {
             if (m.y < p.y) {
@@ -5189,11 +6120,11 @@
       if (!m.hanging && m.hangCooldown <= 0) {
         var ddx = m.x - o.x, ddy = m.y - o.y;
         var dist = Math.hypot(ddx, ddy);
-        var partnerSafe = !o.hanging && o.y < dm - 20 && o.y < m.y - 40;
+        var partnerSafe = !o.hanging && !o.zip && o.y < dm - 20 && o.y < m.y - 40;
         var below = m.y > o.y + 60;
         var hangByDist = dist > CFG.HANG_LEN && !(world.slingGrace > 0);
         /* v24: 물속에서는 매달리지 않는다(수영·부력으로 안전하고 언제든 점프 탈출 가능) */
-        var catchNow = !m.onGround && !m.inWater && below && partnerSafe && (m.y > dm || hangByDist) && m.vy > -150;
+        var catchNow = !m.onGround && !m.inWater && !m.zip && (m.zipGrace || 0) <= 0 && below && partnerSafe && (m.y > dm || hangByDist) && m.vy > -150;
         if (catchNow) {
           m.hanging = true;
           m.hangTime = 0;
@@ -5364,6 +6295,16 @@
       }
       // v28: 롤러(컨베이어) 뗏목에서 뛰는 경우 벨트 방향 속도 절반을 미리 반영
       if (sp0 && sp0.conveyor) sm.vx += sp0.conveyor * CFG.CONVEYOR_SPEED * 0.5;
+      /* v40: 진자 그네 탑승 중 점프 — 그네 이동·접선 속도를 미리 반영 */
+      if (sp0 && sp0.pend) {
+        sm.x += sp0.dx; sm.y += sp0.dy;
+        sm.vx += (sp0.pvx || 0) * CFG.PEND_JUMP_CARRY; sm.vy += (sp0.pvy || 0) * CFG.PEND_JUMP_CARRY;
+      }
+      /* v40: 시소 높은 쪽 끝 점프 추가 반발 */
+      if (sp0 && sp0.type === 'seesaw' && sp0.seesaw) {
+        var riseS0 = -Math.sin(sp0.seesaw.ang || 0) * (sm.x - sp0.seesaw.pivotX);
+        if (riseS0 > 0) sm.vy -= Math.min(CFG.SEESAW_END_BOOST, riseS0 * 4.2);
+      }
     }
     var so = {
       idx: 1 - i, x: o0.x, y: o0.y, vx: o0.vx, vy: o0.vy,
@@ -5436,7 +6377,7 @@
         if (so.standingPlat >= 0) {
           var spk = simIndex[so.standingPlat];
           var pp = spk != null ? platsCache[spk] : null;
-          if (pp && pp.move) {
+          if (pp && (pp.move || pp.pend)) {
             var prev = platRectAt(platById(lvSim, so.standingPlat), sim.time - dt);
             so.x += pp.x - prev.x; so.y += pp.y - prev.y;
           }
@@ -5812,6 +6753,8 @@
       fv: Math.round(goldenFeverLeft(world) * 1000) / 1000,      // v31: 남은 피버 시간(초)
       gc: world.goldenCollected || 0,                            // v31: 모은 황금 바나나 수
       cr: crumbleSnapshot(world),     // v16: 사라지는 발판 상태 [[id, 1=shake|2=gone|3=revive, breakAt, reviveAt], ...]
+      ss: seesawSnapshot(world),       // v40: 시소 기울기·각속도 [[id, ang, angVel], ...] (호스트 권위)
+      zp: zipSnapshot(world),          // v40: 짚라인 탑승 상태 [[idx, zid, dist, speed], ...] (호스트 권위)
       rk: rockSnapshot(world),         // v23: 낙석 상태 [[id, 1=wobble|2=fall|3=gone, wobbleAt, wobbleDur, fallAt, recycleAt, respawnDelay], ...]
       sk: [skinById(world.monkeys[0].skinId).id, skinById(world.monkeys[1].skinId).id],   // v18: 플레이어별 장착 스킨 동기화
       fur: [normFurId(world.monkeys[0].furId), normFurId(world.monkeys[1].furId)],   // v30: 플레이어별 털 색 동기화
@@ -6204,7 +7147,36 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v39',
+    VERSION: 'v40',
+    /* v40: 1만 점 이후(Lv.6~8) 신규 인터랙티브 기믹 5종 (테스트/디버그용) */
+    GIMMICK_SECTIONS: GIMMICK_SECTIONS,
+    GIMMICK_COMBO_SECTIONS: GIMMICK_COMBO_SECTIONS,
+    isGimmickSection: isGimmickSection,
+    isGimmickCombo: isGimmickCombo,
+    pendulumPoseAt: pendulumPoseAt,
+    beatStateAt: beatStateAt,
+    seesawSpanX: seesawSpanX,
+    seesawSurfaceY: seesawSurfaceY,
+    updateSeesaws: updateSeesaws,
+    windZoneAt: windZoneAt,
+    applyWindToBody: applyWindToBody,
+    addWind: addWind,
+    addZipline: addZipline,
+    ziplineById: ziplineById,
+    zipNearestOn: zipNearestOn,
+    zipAttach: zipAttach,
+    zipRelease: zipRelease,
+    updateZipMonkey: updateZipMonkey,
+    seesawSnapshot: seesawSnapshot,
+    zipSnapshot: zipSnapshot,
+    landingRange: landingRange,
+    canReachPendulum: canReachPendulum,
+    windLandingOk: windLandingOk,
+    windReachAny: windReachAny,
+    windReachAll: windReachAll,
+    plainReachAny: plainReachAny,
+    plainReachAll: plainReachAll,
+    zipRideSim: zipRideSim,
     /* v38: 후반 초소형 '반마리' 발판 · 신규 구도 5종 (테스트/디버그용) */
     MICRO_SECTIONS: MICRO_SECTIONS,
     isMicroSection: isMicroSection,
