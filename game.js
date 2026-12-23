@@ -486,7 +486,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261223v32');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261223v33');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -570,7 +570,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261223v32', 'assets/monkey_p2.png?v=20261223v32'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261223v33', 'assets/monkey_p2.png?v=20261223v33'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -578,19 +578,19 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261223v32', 'assets/skin_' + sid + '_p2.png?v=20261223v32'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261223v33', 'assets/skin_' + sid + '_p2.png?v=20261223v33'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
   })();
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261223v32',
-    maple: 'assets/bg_maple.jpg?v=20261223v32',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261223v32',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261223v32',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261223v32',
-    volcano: 'assets/bg_volcano.jpg?v=20261223v32'
+    jungle: 'assets/bg_jungle.jpg?v=20261223v33',
+    maple: 'assets/bg_maple.jpg?v=20261223v33',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261223v33',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261223v33',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261223v33',
+    volcano: 'assets/bg_volcano.jpg?v=20261223v33'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -699,7 +699,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261223v32', 'assets/skin_' + sid + '_p2_mask.png?v=20261223v32'];
+      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261223v33', 'assets/skin_' + sid + '_p2_mask.png?v=20261223v33'];
       FUR_MASK_IMGS[sid] = [null, null];
       FUR_MASK_OK[sid] = [false, false];
     }
@@ -3758,22 +3758,81 @@
     }
   }
 
+  /* ----------------------------------------------------------------------
+   *  v33: 인게임 이름표
+   *   - 1인 모드(solo): 원숭이 위 P1·P2 글자를 완전히 없앤다(차례 표시 ▼ 는 그대로 유지).
+   *   - 온라인 2인(online): P1·P2 대신 호스트(원숭이 0)·게스트(원숭이 1)의 실제 닉네임을
+   *     같은 모양의 반투명 알약 이름표로 그린다 — 호스트·게스트 양쪽 화면에 같은 이름이 보인다.
+   *     빈 이름은 P1/P2 로 폴백, 긴 이름은 8글자(… 포함)로 줄이고, 두 원숭이가 가까우면
+   *     이름표끼리 겹치지 않도록 서로 반대쪽으로 살짝 벌린다.
+   * -------------------------------------------------------------------- */
+  var NAME_TAG_MAX_CHARS = 8;
+  var NAME_TAG_FONT = '900 15px ' + FONT;
+  var NAME_TAG_PILL_H = 24, NAME_TAG_PADX = 9, NAME_TAG_DOT = 7, NAME_TAG_DOT_GAP = 5;
+  function onlineNameOf(m) {
+    if (!m) return '';
+    var raw = (m.name != null ? String(m.name) : '').trim();
+    if (!raw) raw = m.idx === 0 ? 'P1' : 'P2';
+    var chars = raw.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]|./g) || [];
+    if (chars.length > NAME_TAG_MAX_CHARS) chars = chars.slice(0, NAME_TAG_MAX_CHARS - 1).concat('…');
+    return chars.join('');
+  }
+  function nameTagWidth(g, label) {
+    g.font = NAME_TAG_FONT;
+    return g.measureText(label).width + NAME_TAG_PADX * 2 + NAME_TAG_DOT + NAME_TAG_DOT_GAP;
+  }
   function drawNameTag(m, t) {
     var g = ctx;
-    var cx = Math.round(m.x), cy = Math.round(m.y - 60 + Math.sin(t * 4 + m.idx) * 2);
-    // 이름표만 그린다 (선/후발 물리 보정 수치 배지는 표시하지 않는다)
-    g.font = '800 11px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 3.5; g.strokeStyle = 'rgba(15,25,18,0.75)';
-    g.fillStyle = m.idx === 0 ? '#ffd0a0' : '#e3d8e8';
-    var nm = m.idx === 0 ? 'P1' : 'P2';
-    g.strokeText(nm, cx, cy); g.fillText(nm, cx, cy);
+    var bob = Math.sin(t * 4 + m.idx) * 2;
+    var online = State.mode === 'online';
+    if (online && world) {
+      var label = onlineNameOf(m);
+      var pillW = nameTagWidth(g, label), pillH = NAME_TAG_PILL_H;
+      // 두 원숭이가 나란히 서면 이름표가 겹칠 수 있으니 서로 반대쪽으로 옮겨 겹침을 막는다
+      var shift = 0;
+      var oth = world.monkeys[1 - m.idx];
+      if (oth) {
+        var dx = m.x - oth.x;
+        var minGap = (pillW + nameTagWidth(g, onlineNameOf(oth))) / 2 + 6;
+        var adx = Math.abs(dx);
+        if (adx < minGap) {
+          var dir = dx === 0 ? (m.idx === 0 ? -1 : 1) : (dx > 0 ? 1 : -1);
+          shift = dir * ((minGap - adx) / 2 + 1);
+        }
+      }
+      var px = Math.round(m.x + shift), py = Math.round(m.y - 66 + bob);
+      var dot = m.idx === 0 ? '#ffb347' : '#7fc8ff';
+      var edge = m.idx === 0 ? 'rgba(255,190,110,0.92)' : 'rgba(130,202,255,0.92)';
+      var txt = m.idx === 0 ? '#ffe4bd' : '#dcefff';
+      g.save();
+      // 반투명 둥근 알약 배경 + 플레이어 색 테두리 (밝은 하늘·배경에서도 또렷하게)
+      rr(g, px - pillW / 2, py - pillH / 2, pillW, pillH, pillH / 2);
+      g.fillStyle = 'rgba(13,22,16,0.70)'; g.fill();
+      g.lineWidth = 1.5; g.strokeStyle = edge; g.stroke();
+      // 플레이어 구분 점 (원숭이 0 = 호박색 · 원숭이 1 = 하늘색)
+      g.beginPath();
+      g.arc(px - pillW / 2 + NAME_TAG_PADX + NAME_TAG_DOT / 2, py, NAME_TAG_DOT / 2, 0, 6.283);
+      g.fillStyle = dot; g.fill();
+      // 굵은 닉네임 + 어두운 외곽선
+      g.font = NAME_TAG_FONT;
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,14,10,0.85)';
+      var tx = px - pillW / 2 + NAME_TAG_PADX + NAME_TAG_DOT + NAME_TAG_DOT_GAP;
+      g.strokeText(label, tx, py + 0.5);
+      g.fillStyle = txt; g.fillText(label, tx, py + 0.5);
+      g.restore();
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+    }
     if (m.hanging) {
       // v10: 매달렸을 때는 간단명료하게 "구해줘!!"
+      var hjx = Math.round(m.x);
+      var hjy = m.y - (online ? 96 : 82) + bob;   // 온라인은 이름표 알약 위로
       g.font = '900 17px ' + FONT;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 5; g.strokeStyle = 'rgba(10,18,12,0.82)';
       g.fillStyle = '#ffe14d';
-      g.strokeText('구해줘!!', cx, cy - 22);
-      g.fillText('구해줘!!', cx, cy - 22);
+      g.strokeText('구해줘!!', hjx, hjy);
+      g.fillText('구해줘!!', hjx, hjy);
     }
   }
 
@@ -5247,7 +5306,7 @@
         var v = world.monkeys[e.victim];
         spawnBurst(v.x, v.y - 10, 24, '#ff9ad2');
         addFloatText(v.x, v.y - 64, '🎉 구출!', '#ffd84d');
-        if (State.mode === 'solo') toast('🎉 ' + (e.by === 0 ? 'P1' : 'P2') + '가 ' + (e.victim === 0 ? 'P1' : 'P2') + '을 구출했어요!', 'pink', 1900);
+        if (State.mode === 'solo') toast('🎉 한 원숭이가 다른 원숭이를 구출했어요!', 'pink', 1900);
         else toast('🎉 ' + world.monkeys[e.by].name + ' 님이 ' + world.monkeys[e.victim].name + ' 님을 구출했어요!', 'pink', 1900);
         if (online) {
           if (net.role === 'guest') sendClaim({ kind: 'rescue', by: State.localIndex });

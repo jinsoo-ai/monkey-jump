@@ -5619,7 +5619,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v32',
+    VERSION: 'v33',
     /* v31: 황금 바나나 & 로프 피버 · 바이옴 라벨 (테스트/디버그용) */
     isGoldenBanana: isGoldenBanana,
     dedupeBananas: dedupeBananas,
