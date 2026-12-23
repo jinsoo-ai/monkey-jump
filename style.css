@@ -120,6 +120,18 @@ button { cursor: pointer; }
 }
 .hud-chip b { font-weight: 800; }
 .hud-ico { display: block; flex: none; overflow: visible; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.35)); }
+/* v37: 🧪 테스트 시작 모드 알약 (HUD 아래 · 아주 작고 눈에 덜 띄게) */
+.hud-test {
+  margin-top: 2px; padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(14, 24, 18, 0.42);
+  border: 1px solid rgba(255,255,255,0.14);
+  color: #d8f0e2; font-size: 10px; font-weight: 800; letter-spacing: -0.1px;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(10,24,16,0.8);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+@media (max-width: 400px) { .hud-test { font-size: 9.5px; padding: 2px 8px; } }
 
 /* ============ v15: 상단 하트 3개 생명력 게이지 ============ */
 .hearts {
@@ -810,7 +822,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261223v36');
+    url('assets/bg_jungle.jpg?v=20261223v37');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1006,7 +1018,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261223v36');
+    url('assets/bg_jungle.jpg?v=20261223v37');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;

@@ -1,13 +1,16 @@
 /* =========================================================================
- *  🐒 몽키 점프 v31 — 게임 클라이언트 (로비 전면 개편 · 황금 바나나 & 로프 피버 · 바이옴 순서 개편)
+ *  🐒 몽키 점프 v37 — 게임 클라이언트 (테스트 시작 점수 ?start= + 스페셜 스킨 털 색 적용)
  *
- *  v31 핵심 — 사용자 요청: "무엇보다 메인페이지를 세련되게 변경했으면 좋겠어" / "우리만의 고유 기믹도 넣어주면 좋을 것 같구"
- *   1) 로비 전면 개편(v31): v30 앱 아이콘 로고 · 일러스트 정글 배경 프리뷰 · 유리 카드 · 위계 있는 CTA
- *      (1인 플레이 / ⚡ 빠른 매칭 1.25× 점수 / 방 만들기·코드 참여 / 시즌 랭킹) · 겹침 없는 스킨 태그·버튼 · 푸터.
- *   2) ✨ 황금 바나나 & 로프 피버: 회전 금빛 후광 고리의 큰 황금 바나나 · 피버 5초 고무줄 금빛 발광 · HUD 피버 칩.
- *   3) 바이옴 진입 토스트: 초록 정글 → 노을 화산 → 빙하 협곡 → 단풍 계곡 → 구름 벚꽃봉 → 달빛 유적.
+ *  v37 핵심 — 
+ *   1) 🧪 테스트 시작 점수 모드: URL 쿼리 `?start=10000` · `?start=13000` 처럼 0~500,000 점수를 주면
+ *      그 점수의 난이도 구간(Lv.6·Lv.8 …)과 바이옴에서 실제 생성기로 레벨을 시작한다(안전한 평지 시작 발판).
+ *      테스트 모드(isTestStart)에서는 시즌 랭킹 submit_monkey_score RPC 와 최고 기록(localStorage)·누적 바나나를
+ *      절대 건드리지 않고, HUD 아래에 작은 `🧪 테스트 · N점 시작 (랭킹 미등록)` 알약을 보여 준다. start 없음/0 이면 v36과 100% 동일.
+ *   2) 스킨에 몽키 색상 적용 수정(#23283): 스페셜 커플 스킨 6종(12장)에도 전용 털 마스크(assets/sp_*_mask.png)를 추가해
+ *      기본 10종 + 밀짚모자 + 스페셜 6종 모두 20색 털 색을 실제 스프라이트(모달 미리보기·로비·인게임)에 적용한다.
+ *      스페셜 탭에서도 털 색 팔레트를 숨기지 않는다.
  *
- *  (v30 이하 기록)
+ *  (v31 이하 기록)
  *  🐒 몽키 점프 v30 — 게임 클라이언트 (원숭이 털 색깔 10색 팔레트 + 스킨 고유 기본색 · 웅덩이 경계 캡 · 부드러운 바이옴 전환)
  *  v30:
  *   - 원숭이 털 색깔(Fur Color): 스킨 모달의 스킨 그리드 아래에 '스킨 기본' 찰 + 10색 팔레트 바 추가.
@@ -154,6 +157,8 @@
   var elHudMult = $('hud-mult');
   /* v31: 황금 바나나 피버 HUD 칩 · 로비 해금 진행 게이지 */
   var elHudFever = $('hud-fever'), elLobbyUnlockBar = $('lobby-unlock-bar');
+  /* v37: 🧪 테스트 시작 모드 알약 (HUD 아래) */
+  var elHudTest = $('hud-test');
   var elMatchmaking = $('matchmaking'), elMmMsg = $('mm-msg');
   var elWaitTitle = $('wait-title'), elWaitSub = $('wait-sub'), elBtnCancelWait = $('btn-cancel-wait');
   var elResultRematch = $('result-rematch'), elGoRematch = $('gameover-rematch');
@@ -487,7 +492,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261223v36');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261223v37');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -552,7 +557,8 @@
     gameNick: '',                // 이번 판 닉네임 (빈 문자열이면 미입력)
     scoreSubmitted: false,       // 게임 오버 기록을 이번 판에 이미 제출했는지
     gameOverRankMsg: '',
-    lastBiome: ''                // v31: 바이옴 진입 토스트용 마지막 바이옴 id
+    lastBiome: '',                // v31: 바이옴 진입 토스트용 마지막 바이옴 id
+    testStart: 0                  // v37: ?start=<점수> 테스트 시작 모드 값(0 = 일반)
   };
   var particles = [];
   var floatTexts = [];
@@ -577,7 +583,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261223v36', 'assets/monkey_p2.png?v=20261223v36'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261223v37', 'assets/monkey_p2.png?v=20261223v37'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -585,7 +591,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261223v36', 'assets/skin_' + sid + '_p2.png?v=20261223v36'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261223v37', 'assets/skin_' + sid + '_p2.png?v=20261223v37'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -595,19 +601,19 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261223v36', f: 'assets/' + spbase + '_f.png?v=20261223v36' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261223v37', f: 'assets/' + spbase + '_f.png?v=20261223v37' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
   })();
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261223v36',
-    maple: 'assets/bg_maple.jpg?v=20261223v36',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261223v36',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261223v36',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261223v36',
-    volcano: 'assets/bg_volcano.jpg?v=20261223v36'
+    jungle: 'assets/bg_jungle.jpg?v=20261223v37',
+    maple: 'assets/bg_maple.jpg?v=20261223v37',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261223v37',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261223v37',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261223v37',
+    volcano: 'assets/bg_volcano.jpg?v=20261223v37'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -677,10 +683,10 @@
     if (SP_IMG_OK[sid][og] && SP_IMGS[sid][og]) return SP_IMGS[sid][og];
     return null;
   }
-  /* v34: 스킨 종류별 최종 스프라이트 — 스페셜은 성별(m/f), 기본은 P1/P2 + 털 색 */
+  /* v34: 스킨 종류별 최종 스프라이트 — 스페셜은 성별(m/f) + 털 색, 기본은 P1/P2 + 털 색 (v37: 스페셜도 리컬러) */
   function spriteForMonkeyAt(sid, idx, gender, furId, total) {
     sid = MJ.skinById(sid).id;
-    if (MJ.isSpecialSkin(sid)) return specialImgFor(sid, gender);
+    if (MJ.isSpecialSkin(sid)) return specialImgForFur(sid, gender, furId, total);
     return skinImgForFur(sid, idx, furId, total);
   }
   /* 해당 원숭이(0=P1, 1=P2)가 입은 스킨의 이미지 — 월드가 없으면(로비) 장착 중인 스킨 */
@@ -727,7 +733,14 @@
     strawhat_1: [0.502, 0.532], strawhat_2: [0.461, 0.408],  /* v32: 3,000점 자리 교체(astro는 스페셜 스킨 예약) */
     knight_1: [0.498, 0.528], knight_2: [0.496, 0.522],
     santa_1: [0.498, 0.536], santa_2: [0.498, 0.532],
-    royal_1: [0.498, 0.533], royal_2: [0.449, 0.435]
+    royal_1: [0.498, 0.533], royal_2: [0.449, 0.435],
+    /* v37: 스페셜 커플 스킨 12장(sp_*_m/f_mask.png) 털 마스크 실측 기준값 */
+    sp_dracula_m: [0.498, 0.528], sp_dracula_f: [0.486, 0.598],
+    sp_hanbok_m: [0.496, 0.526], sp_hanbok_f: [0.461, 0.409],
+    sp_rudolph_m: [0.504, 0.538], sp_rudolph_f: [0.469, 0.414],
+    sp_gentleman_m: [0.498, 0.526], sp_gentleman_f: [0.457, 0.414],
+    sp_royal_m: [0.492, 0.526], sp_royal_f: [0.459, 0.414],
+    sp_astro_sp_m: [0.506, 0.512], sp_astro_sp_f: [0.480, 0.393]
   };
   var FUR_TINT_CACHE = {};
   var FUR_TINT_ORDER = [];
@@ -755,9 +768,19 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261223v36', 'assets/skin_' + sid + '_p2_mask.png?v=20261223v36'];
+      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261223v37', 'assets/skin_' + sid + '_p2_mask.png?v=20261223v37'];
       FUR_MASK_IMGS[sid] = [null, null];
       FUR_MASK_OK[sid] = [false, false];
+    }
+  })();
+  /* v37: 스페셜 커플 스킨 6종 × 남/여 12장 전용 털 마스크 */
+  var SP_MASK_SRC = {}, SP_MASK_IMGS = {}, SP_MASK_OK = {};
+  (function () {
+    for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
+      var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
+      SP_MASK_SRC[spid] = { m: 'assets/' + spb + '_m_mask.png?v=20261223v37', f: 'assets/' + spb + '_f_mask.png?v=20261223v37' };
+      SP_MASK_IMGS[spid] = { m: null, f: null };
+      SP_MASK_OK[spid] = { m: false, f: false };
     }
   })();
   function loadFurMasks() {
@@ -777,18 +800,26 @@
         }
       })(MJ.SKINS[si].id);
     }
+    /* v37: 스페셜 12장 털 마스크도 로드 */
+    for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
+      (function (spid) {
+        ['m', 'f'].forEach(function (gd) {
+          var im2 = new Image();
+          im2.onload = function () {
+            SP_MASK_IMGS[spid][gd] = im2; SP_MASK_OK[spid][gd] = true;
+            if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderSkinGrid();
+          };
+          im2.onerror = function () { SP_MASK_OK[spid][gd] = false; };
+          im2.src = SP_MASK_SRC[spid][gd];
+          SP_MASK_IMGS[spid][gd] = im2;
+        });
+      })(MJ.SPECIAL_SKINS[sci].id);
+    }
   }
-  /* (스킨, P1/P2, 색) 캐시 캔버스를 반환. 마스크·스킨 이미지가 아직/실패면 null(호출부는 원본 폴백) */
-  function tintSkinCanvas(sid, idx, furId, total) {
-    sid = MJ.skinById(sid).id;
-    if (MJ.isSpecialSkin(sid)) return null;   // v34: 스페셜 스킨은 전용 털색(리컬러 없음)
-    if (!(SKIN_IMG_OK[sid] && SKIN_IMG_OK[sid][idx])) return null;
-    if (!(FUR_MASK_OK[sid] && FUR_MASK_OK[sid][idx])) return null;
-    var col = MJ.resolveFurColor(sid, furId, total);
-    var key = sid + '_' + idx + '_' + col.id;
+  /* v37: (캐시 키, 원본 이미지, 털 마스크 이미지, [refL, refS], 색 엔트리) → 명암 보존 HSL 리컬러 캐시 캔버스. 실패면 null */
+  function tintWithMask(key, src, mk, ref, col) {
     if (FUR_TINT_CACHE[key]) return FUR_TINT_CACHE[key];
     try {
-      var src = SKIN_IMGS[sid][idx], mk = FUR_MASK_IMGS[sid][idx];
       if (!src || !src.naturalWidth || !mk || !mk.naturalWidth) return null;
       if (!_maskScratch) { _maskScratch = document.createElement('canvas'); _maskScratch.width = 256; _maskScratch.height = 256; }
       var mg = _maskScratch.getContext('2d');
@@ -801,7 +832,6 @@
       var px = idata.data;
       var t = hexToHsl(col.hex);
       var th = t[0] / 360, ts = t[1], tl = t[2];
-      var ref = FUR_REF[sid + '_' + idx] || [0.5, 0.52];
       var refL = ref[0], refS = ref[1];
       var kL = tl < 0.7 ? 0.85 : 0.72;
       for (var p = 0, n = px.length; p < n; p += 4) {
@@ -828,10 +858,37 @@
       return cv;
     } catch (e) { return null; }
   }
+  /* (기본 스킨, P1/P2, 색) 캐시 캔버스를 반환. 마스크·스킨 이미지가 아직/실패면 null(호출부는 원본 폴백) */
+  function tintSkinCanvas(sid, idx, furId, total) {
+    sid = MJ.skinById(sid).id;
+    if (MJ.isSpecialSkin(sid)) return null;   // 기본 스킨 전용(스페셜은 tintSpecialCanvas)
+    if (!(SKIN_IMG_OK[sid] && SKIN_IMG_OK[sid][idx])) return null;
+    if (!(FUR_MASK_OK[sid] && FUR_MASK_OK[sid][idx])) return null;
+    var col = MJ.resolveFurColor(sid, furId, total);
+    return tintWithMask(sid + '_' + idx + '_' + col.id, SKIN_IMGS[sid][idx], FUR_MASK_IMGS[sid][idx], FUR_REF[sid + '_' + idx] || [0.5, 0.52], col);
+  }
+  /* v37: 스페셜 커플 스킨(남 m / 여 f) 털 색 리컬러 — 전용 마스크로 얼굴·의상·모자는 두고 털만 바꾼다 */
+  function tintSpecialCanvas(sid, gender, furId, total) {
+    sid = MJ.skinById(sid).id;
+    if (!MJ.isSpecialSkin(sid)) return null;
+    var gd = gender === 'f' ? 'f' : 'm';
+    if (!(SP_IMG_OK[sid] && SP_IMG_OK[sid][gd])) return null;
+    if (!(SP_MASK_OK[sid] && SP_MASK_OK[sid][gd])) return null;
+    var col = MJ.resolveFurColor(sid, furId, total);
+    return tintWithMask(sid + '_' + gd + '_' + col.id, SP_IMGS[sid][gd], SP_MASK_IMGS[sid][gd], FUR_REF[sid + '_' + gd] || [0.5, 0.52], col);
+  }
+  /* v37: 스페셜 스킨용 털 색 적용 스프라이트(로드 전/실패면 원본 specialImgFor 폴백) */
+  function specialImgForFur(sid, gender, furId, total) {
+    sid = MJ.skinById(sid).id;
+    if (!MJ.isSpecialSkin(sid)) return null;
+    var tinted = tintSpecialCanvas(sid, gender, furId == null ? 'auto' : furId, total);
+    if (tinted) return tinted;
+    return specialImgFor(sid, gender);
+  }
   /* 해당 원숭이(0=P1, 1=P2)가 입은 스킨 + 털 색의 스프라이트 — 털 색이 적용된 캐시 캔버스(못 만들면 원본 이미지) */
   function skinImgForFur(sid, idx, furId, total) {
     sid = MJ.skinById(sid).id;
-    if (MJ.isSpecialSkin(sid)) return specialImgFor(sid, idx === 1 ? 'f' : 'm');
+    if (MJ.isSpecialSkin(sid)) return specialImgForFur(sid, idx === 1 ? 'f' : 'm', furId, total);
     if (!(SKIN_IMG_OK[sid] && SKIN_IMG_OK[sid][idx])) return null;
     var tinted = tintSkinCanvas(sid, idx, furId == null ? 'auto' : furId, total);
     return tinted || SKIN_IMGS[sid][idx];
@@ -3988,6 +4045,60 @@
     g.restore();
   }
 
+  /* ======================================================================
+   *  v37: 루돌프 커플(sp_rudolph 남·여) — 반짝이는 빨간 코
+   *   · 스프라이트 로컬 좌표(원점 = 스프라이트 중심, 크기 sz)에 그려서 스프라이트의 회전·스쿼시·반전에 그대로 따라간다.
+   *   · 진홍빛 광택 원형 코 + 작은 흰 하이라이트 + sin(t×4.5) 맥동 루비 후광 + 1.5초마다 4각 별 글린트.
+   *   · 코 좌표는 스프라이트 실측(158.5, 130.5 / 256px) — 눈·입은 가리지 않는다.
+   * ==================================================================== */
+  var RUDOLPH_NOSE = { m: [0.6191, 0.5098], f: [0.6191, 0.5098] };
+  function drawRudolphNose(g, gd, sz, t, flip) {
+    var uv = RUDOLPH_NOSE[gd === 'f' ? 'f' : 'm'];
+    var nx = (uv[0] - 0.5) * sz, ny = (uv[1] - 0.5) * sz;
+    if (flip) nx = -nx;
+    var pulse = 0.5 + 0.5 * Math.sin(t * 4.5);
+    var r = sz * 0.040;
+    g.save();
+    g.translate(nx, ny);
+    /* 1) 맥동하는 루비빛 부드러운 후광 */
+    var glR = sz * (0.135 + 0.052 * pulse);
+    var gg = g.createRadialGradient(0, 0, r * 0.35, 0, 0, glR);
+    gg.addColorStop(0, 'rgba(255,74,98,' + (0.50 + 0.22 * pulse).toFixed(3) + ')');
+    gg.addColorStop(0.45, 'rgba(255,36,66,' + (0.22 + 0.11 * pulse).toFixed(3) + ')');
+    gg.addColorStop(1, 'rgba(255,30,60,0)');
+    g.fillStyle = gg;
+    g.beginPath(); g.arc(0, 0, glR, 0, 6.283); g.fill();
+    /* 2) 광택 있는 진홍빛 코 도트 */
+    var ng = g.createRadialGradient(-r * 0.35, -r * 0.42, r * 0.10, 0, 0, r);
+    ng.addColorStop(0, '#ff8f9a'); ng.addColorStop(0.35, '#ff2e46'); ng.addColorStop(0.8, '#e00e2a'); ng.addColorStop(1, '#98041a');
+    g.fillStyle = ng;
+    g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.fill();
+    g.lineWidth = Math.max(0.7, r * 0.17); g.strokeStyle = 'rgba(116,5,20,0.85)';
+    g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.stroke();
+    /* 3) 작은 흰색 반사 하이라이트 */
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.beginPath(); g.ellipse(-r * 0.34, -r * 0.40, r * 0.30, r * 0.21, -0.6, 0, 6.283); g.fill();
+    /* 4) 1.5초마다 반짝이는 4각 별 글린트(흰색·분홍) — 코 오른쪽 위 */
+    var cyc = 1.5, ph = (((t % cyc) + cyc) % cyc) / cyc;
+    var bl = ph < 0.30 ? Math.sin(Math.PI * (ph / 0.30)) : 0;
+    if (bl > 0.03) {
+      var sgn = flip ? -1 : 1;
+      var sr = r * (1.15 + 0.85 * bl);
+      g.save();
+      g.translate(sgn * r * 1.32, -r * 1.38);
+      g.globalAlpha = Math.min(1, 0.95 * bl);
+      g.fillStyle = '#fff3f7';
+      g.beginPath();
+      g.moveTo(0, -sr); g.quadraticCurveTo(sr * 0.14, -sr * 0.14, sr, 0); g.quadraticCurveTo(sr * 0.14, sr * 0.14, 0, sr);
+      g.quadraticCurveTo(-sr * 0.14, sr * 0.14, -sr, 0); g.quadraticCurveTo(-sr * 0.14, -sr * 0.14, 0, -sr);
+      g.fill();
+      g.fillStyle = 'rgba(255,206,222,0.95)';
+      g.beginPath(); g.arc(-sgn * r * 1.05, r * 1.05, Math.max(0.7, sr * 0.17), 0, 6.283); g.fill();
+      g.restore();
+    }
+    g.restore();
+  }
+
   /* v35: 물속 원숭이 — 수면 위(머리)는 또렷하게, 수면 아래 몸은 물속에 잠긴 듯 클리핑·청람색 틴트.
    *  drawScene에서 앞면 물 표면/뗏목보다 먼저 그려, 뗏목 가장자리에 겹쳐 보이지 않고 물속에 푹 잠겨 보인다. */
   function drawSubmergedMonkey(m, t) {
@@ -4201,6 +4312,11 @@
       g.translate(-pivotX, -pivotY);
       // 스프라이트 안 발바닥(IMG_FOOT_FRAC)이 m.y + IMG_ANCHOR_Y에 오도록 매핑
       g.drawImage(skIm, -0.5 * IMG_SPR, IMG_ANCHOR_Y - IMG_FOOT_FRAC * IMG_SPR, IMG_SPR, IMG_SPR);
+      /* v37: 루돌프 커플 — 반짝이는 빨간 코를 스프라이트와 같은 변환 위에(코 위치에) 그린다 */
+      if (skIdNow === 'sp_rudolph') {
+        g.translate(0, IMG_ANCHOR_Y - IMG_FOOT_FRAC * IMG_SPR + IMG_SPR * 0.5);
+        drawRudolphNose(g, gdNow, IMG_SPR, t, false);
+      }
       g.restore();
     } else {
       // 폴백: 이미지 로드 전/실패 시 기존 벡터 치비 스프라이트
@@ -4250,8 +4366,11 @@
    *     이름표끼리 겹치지 않도록 서로 반대쪽으로 살짝 벌린다.
    * -------------------------------------------------------------------- */
   var NAME_TAG_MAX_CHARS = 8;
-  var NAME_TAG_FONT = '900 15px ' + FONT;
-  var NAME_TAG_PILL_H = 24, NAME_TAG_PADX = 9, NAME_TAG_DOT = 7, NAME_TAG_DOT_GAP = 5;
+  /* v37: 2P 이름표를 가벼운 플로팅 텍스트로 — 두꺼운 어두운 알약 상자·테두리 제거 · 작은 글씨(~12px) */
+  var NAME_TAG_FONT = '800 12px ' + FONT;
+  var NAME_TAG_DOT = 4, NAME_TAG_DOT_GAP = 4, NAME_TAG_TEXT_ALPHA = 0.86;
+  /* v37: 이름표 화면 위치 저역통과(lerp) 상태 — 점프·바운스·겹침 보정으로 까닥이지 않게 */
+  var nameTagSmooth = [{ x: null, y: null, t: 0 }, { x: null, y: null, t: 0 }];
   function onlineNameOf(m) {
     if (!m) return '';
     var raw = (m.name != null ? String(m.name) : '').trim();
@@ -4262,7 +4381,7 @@
   }
   function nameTagWidth(g, label) {
     g.font = NAME_TAG_FONT;
-    return g.measureText(label).width + NAME_TAG_PADX * 2 + NAME_TAG_DOT + NAME_TAG_DOT_GAP;
+    return g.measureText(label).width + NAME_TAG_DOT + NAME_TAG_DOT_GAP;
   }
   function drawNameTag(m, t) {
     var g = ctx;
@@ -4270,39 +4389,47 @@
     var online = State.mode === 'online';
     if (online && world) {
       var label = onlineNameOf(m);
-      var pillW = nameTagWidth(g, label), pillH = NAME_TAG_PILL_H;
-      // 두 원숭이가 나란히 서면 이름표가 겹칠 수 있으니 서로 반대쪽으로 옮겨 겹침을 막는다
+      var tw = nameTagWidth(g, label);
+      /* v37: 고정 레인 순서 — 호스트(P1·원숭이 0)는 항상 왼쪽 레인(−), 게스트(P2·원숭이 1)는 항상 오른쪽 레인(+).
+       *  두 원숭이가 가까우면 연속 함수로 부드럽게 갈라지고, 교차해도 레인이 절대 뒤바뀌지 않는다(진동 없음) */
       var shift = 0;
       var oth = world.monkeys[1 - m.idx];
       if (oth) {
         var dx = m.x - oth.x;
-        var minGap = (pillW + nameTagWidth(g, onlineNameOf(oth))) / 2 + 6;
+        var minGap = (tw + nameTagWidth(g, onlineNameOf(oth))) / 2 + 8;
         var adx = Math.abs(dx);
-        if (adx < minGap) {
-          var dir = dx === 0 ? (m.idx === 0 ? -1 : 1) : (dx > 0 ? 1 : -1);
-          shift = dir * ((minGap - adx) / 2 + 1);
-        }
+        if (adx < minGap) shift = (m.idx === 0 ? -1 : 1) * ((minGap - adx) / 2);
       }
-      var px = Math.round(m.x + shift), py = Math.round(m.y - 66 + bob);
-      var dot = m.idx === 0 ? '#ffb347' : '#7fc8ff';
-      var edge = m.idx === 0 ? 'rgba(255,190,110,0.92)' : 'rgba(130,202,255,0.92)';
-      var txt = m.idx === 0 ? '#ffe4bd' : '#dcefff';
+      /* v37: 알약·테두리 없이 — 원숭이 위 조금 높게(뿔·모자·특수 VFX 자리 확보), 얹은 부드러운 글씨.
+       *  목표(y)에서 잦은 바운스(bob)를 없애고, 화면 좌표도 부드럽게 따라가게(lerp) 해 이름표가 잔잔하게 머문다. */
+      var tgx = m.x + shift, tgy = m.y - 74;
+      var ns = nameTagSmooth[m.idx];
+      var dt = Math.max(0, Math.min(0.1, t - (ns.t || t)));
+      ns.t = t;
+      if (ns.x == null || Math.abs(ns.x - tgx) > 260 || Math.abs(ns.y - tgy) > 220) {
+        ns.x = tgx; ns.y = tgy;                          // 첫 프레임·리스폰·재시작 순간이동은 바로 스냅
+      } else {
+        var kx = 1 - Math.exp(-dt / 0.16), ky = 1 - Math.exp(-dt / 0.20);
+        ns.x += (tgx - ns.x) * kx; ns.y += (tgy - ns.y) * ky;
+        if (ns.x < tgx - 42) ns.x = tgx - 42; else if (ns.x > tgx + 42) ns.x = tgx + 42;
+        if (ns.y < tgy - 16) ns.y = tgy - 16; else if (ns.y > tgy + 16) ns.y = tgy + 16;
+      }
+      var px = Math.round(ns.x), py = Math.round(ns.y);
+      var isHost = m.idx === 0;
+      var dotCol = isHost ? '#ffd18a' : '#a9dcff';                // 호스트=호박빛 점 · 게스트=하늘빛 점
+      var txtCol = isHost ? '#ffe9c4' : '#e4f3ff';                // 호스트=소프트 앰버크림 · 게스트=소프트 스카이화이트
       g.save();
-      // 반투명 둥근 알약 배경 + 플레이어 색 테두리 (밝은 하늘·배경에서도 또렷하게)
-      rr(g, px - pillW / 2, py - pillH / 2, pillW, pillH, pillH / 2);
-      g.fillStyle = 'rgba(13,22,16,0.70)'; g.fill();
-      g.lineWidth = 1.5; g.strokeStyle = edge; g.stroke();
-      // 플레이어 구분 점 (원숭이 0 = 호박색 · 원숭이 1 = 하늘색)
-      g.beginPath();
-      g.arc(px - pillW / 2 + NAME_TAG_PADX + NAME_TAG_DOT / 2, py, NAME_TAG_DOT / 2, 0, 6.283);
-      g.fillStyle = dot; g.fill();
-      // 굵은 닉네임 + 어두운 외곽선
+      g.globalAlpha = NAME_TAG_TEXT_ALPHA;
       g.font = NAME_TAG_FONT;
       g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,14,10,0.85)';
-      var tx = px - pillW / 2 + NAME_TAG_PADX + NAME_TAG_DOT + NAME_TAG_DOT_GAP;
+      var sx = px - tw / 2, tx = sx + NAME_TAG_DOT + NAME_TAG_DOT_GAP;
+      /* 작은 4px 점(반짝임 없이 담백하게) */
+      g.fillStyle = dotCol;
+      g.beginPath(); g.arc(sx + NAME_TAG_DOT / 2, py, NAME_TAG_DOT / 2, 0, 6.283); g.fill();
+      /* 얇고 부드러운 어두운 외곽선 — 어떤 바이옴에서도 읽히지만 무겁지 않게 */
+      g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,0.65)';
       g.strokeText(label, tx, py + 0.5);
-      g.fillStyle = txt; g.fillText(label, tx, py + 0.5);
+      g.fillStyle = txtCol; g.fillText(label, tx, py + 0.5);
       g.restore();
       g.textAlign = 'center'; g.textBaseline = 'middle';
     }
@@ -4797,7 +4924,24 @@
     heartClips = heartEls.map(function (h) { return h.querySelector('.heart-clip'); });
   }
   function fmtNum(n) { return String(Math.max(0, Math.floor(n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  /* v37: ?start=<점수> 테스트 시작 모드 — 안전 범위 0~500000, NaN·음수·비숫자는 무시(0 = 일반 모드) */
+  var TEST_START_MAX = 500000;
+  function parseTestStartScore(raw) {
+    if (raw == null) return 0;
+    var s = String(raw).trim();
+    if (!/^\d+$/.test(s)) return 0;
+    var n = parseInt(s, 10);
+    if (!isFinite(n) || n <= 0) return 0;
+    if (n > TEST_START_MAX) n = TEST_START_MAX;
+    return n;
+  }
+  /* 이번 세션이 테스트 시작 모드인가 — URL 에 ?start>0 이거나 현재 월드가 테스트 시작으로 시작됐는가.
+   *  테스트 세션에서는 랭킹 제출 · 최고 기록(localStorage) · 누적 바나나 저장을 절대 건드리지 않는다. */
+  function isTestStartSession() {
+    return (State.testStart || 0) > 0 || !!(world && world.testStartScore > 0);
+  }
   function saveBestScore(score) {
+    if (isTestStartSession()) return;   // v37: 테스트 시작 모드 — 실제 최고 기록·해금 토스트를 건드리지 않는다
     if (score > State.bestScore) {
       var prevBest = State.bestScore;
       State.bestScore = score;
@@ -4852,6 +4996,16 @@
       if (elScore.textContent !== scTxt) elScore.textContent = scTxt;
       if (elScore.getAttribute('data-score') !== String(s.score)) elScore.setAttribute('data-score', String(s.score));
       if (s.score > State.bestScore) saveBestScore(s.score);
+    }
+    /* v37: 🧪 테스트 시작 모드 알약 — HUD 아래 작은 안내(테스트가 아니면 숨김) */
+    if (elHudTest) {
+      var tsN = (world && world.testStartScore) ? world.testStartScore : 0;
+      var showTs = tsN > 0;
+      if (elHudTest.classList.contains('hidden') !== !showTs) elHudTest.classList.toggle('hidden', !showTs);
+      if (showTs) {
+        var tsTxt = '🧪 테스트 · ' + fmtNum(tsN) + '점 시작 (랭킹 미등록)';
+        if (elHudTest.textContent !== tsTxt) elHudTest.textContent = tsTxt;
+      }
     }
     if (elBest) {
       var bTxt = fmtNum(State.bestScore);
@@ -5041,7 +5195,7 @@
     if (nid === 'auto') {
       var sk = MJ.skinById(skinId);
       var df = MJ.furById(MJ.defaultFurForSkin(sk.id));
-      return (sk.isSpecial ? '스페셜 전용 · ' : '스킨 기본 · ') + df.name;
+      return '스킨 기본 · ' + df.name;
     }
     return MJ.furById(nid).name;
   }
@@ -5085,7 +5239,13 @@
     State.furId = fid;
     try { localStorage.setItem('mj_fur_v30', fid); } catch (e) {}
     Audio.click();
-    if (world && world.monkeys && world.monkeys[State.localIndex]) world.monkeys[State.localIndex].furId = fid;
+    if (world && world.monkeys) {
+      /* v37: 내가 조종하는 원숭이(들)에 즉시 적용 — 1인 모드는 P1·P2 둘 다 */
+      for (var mi = 0; mi < world.monkeys.length; mi++) {
+        if (State.mode === 'online' && mi !== State.localIndex) continue;
+        if (world.monkeys[mi]) world.monkeys[mi].furId = fid;
+      }
+    }
     renderFurPalette();
     renderSkinGrid();
     return true;
@@ -5146,7 +5306,7 @@
         var sid = item.getAttribute('data-skin');
         var c1 = item.querySelector('canvas.sp1'), c2 = item.querySelector('canvas.sp2');
         var im1, im2;
-        if (MJ.isSpecialSkin(sid)) { im1 = specialImgFor(sid, 'm'); im2 = specialImgFor(sid, 'f'); }
+        if (MJ.isSpecialSkin(sid)) { im1 = specialImgForFur(sid, 'm', State.furId, State.totalBananas); im2 = specialImgForFur(sid, 'f', State.furId, State.totalBananas); }
         else { im1 = skinImgForFur(sid, 0, State.furId, State.totalBananas); im2 = skinImgForFur(sid, 1, State.furId, State.totalBananas); }
         function paint(cv, src) {
           if (!cv || !src) return;
@@ -5154,6 +5314,8 @@
           cg.clearRect(0, 0, 128, 128);
           cg.imageSmoothingEnabled = true; try { cg.imageSmoothingQuality = 'high'; } catch (e) {}
           cg.drawImage(src, 0, 0, 128, 128);
+          /* v37: 루돌프 커플 썸네일에도 반짝이는 빨간 코 (글린트가 보이는 시점으로 고정) */
+          if (sid === 'sp_rudolph') drawRudolphNose(cg, cv === c2 ? 'f' : 'm', 128, 0.21, false);
         }
         paint(c1, im1); paint(c2, im2);
         item.addEventListener('click', function () {
@@ -5172,10 +5334,10 @@
     if (elSkinTabBasic) { elSkinTabBasic.classList.toggle('active', !sp); elSkinTabBasic.setAttribute('aria-selected', String(!sp)); }
     if (elSkinTabSpecial) { elSkinTabSpecial.classList.toggle('active', sp); elSkinTabSpecial.setAttribute('aria-selected', String(sp)); }
     if (elSkinGenderRow) elSkinGenderRow.classList.toggle('hidden', !sp);
-    if (elFurPicker) elFurPicker.classList.toggle('hidden', sp);
+    if (elFurPicker) elFurPicker.classList.remove('hidden');   // v37: 스페셜 스킨도 털 색 팔레트 사용 가능
     if (elSkinModalSub) {
       elSkinModalSub.innerHTML = sp
-        ? '출시 전 체험용 — 스페셜 커플 스킨 6종 전부 해금! <span id="skin-modal-best"></span>'
+        ? '출시 전 체험용 — 스페셜 커플 스킨 6종 전부 해금! 아래에서 털 색도 바꿔 보세요 <span id="skin-modal-best"></span>'
         : '오리지널 스킨 10종 · 최고 기록을 세워 해금하세요! <span id="skin-modal-best"></span>';
       elSkinModalBest = $('skin-modal-best');
     }
@@ -5236,7 +5398,7 @@
     var lgPrev = MJ.soloGenders(State.spGender);
     var im1, im2;
     if (sk.isSpecial) {
-      im1 = specialImgFor(sk.id, lgPrev[0]); im2 = specialImgFor(sk.id, lgPrev[1]);
+      im1 = specialImgForFur(sk.id, lgPrev[0], State.furId, State.totalBananas); im2 = specialImgForFur(sk.id, lgPrev[1], State.furId, State.totalBananas);
     } else {
       im1 = skinImgForFur(sk.id, 0, State.furId, State.totalBananas); im2 = skinImgForFur(sk.id, 1, State.furId, State.totalBananas);
     }
@@ -5290,7 +5452,7 @@
     g.beginPath(); g.arc(hx1, hy1, mSize * 0.026, 0, 6.2832); g.fill();
     g.beginPath(); g.arc(hx2, hy2, mSize * 0.026, 0, 6.2832); g.fill();
 
-    function drawPrevMonkey(im, emoji, mx, top, ang, hop, flip) {
+    function drawPrevMonkey(im, emoji, mx, top, ang, hop, flip, noseGd, noseT) {
       g.save();
       g.translate(mx, top + mSize * 0.5);
       g.rotate(ang);
@@ -5302,6 +5464,8 @@
         g.imageSmoothingEnabled = true; try { g.imageSmoothingQuality = 'high'; } catch (e) {}
         if (flip) g.scale(-1, 1);
         g.drawImage(im, -mSize * 0.5, -mSize * 0.5, mSize, mSize);
+        /* v37: 루돌프 커플 — 반짝이는 빨간 코(둘째 원숭이는 반전된 스프라이트에 맞춰 코 위치도 반전) */
+        if (noseGd) drawRudolphNose(g, noseGd, mSize, noseT || t, flip);
       } else {
         g.font = Math.round(mSize * 0.55) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillText(emoji || '🐵', 0, 0);
@@ -5313,8 +5477,8 @@
       drawSpecialVfx(g, sk.id, lgPrev[0], p1x, p1Top + mSize * 0.50, mSize, t, h1 > 0.12 ? Math.min(1, h1 + 0.25) : 0, -1, 0, -h1 * 600);
       drawSpecialVfx(g, sk.id, lgPrev[1], p2x, p2Top + mSize * 0.50, mSize, t + 2.3, h2 > 0.12 ? Math.min(1, h2 + 0.25) : 0, 1, 0, -h2 * 600);
     }
-    drawPrevMonkey(im1, '🐵', p1x, p1Top, tilt1, h1, false);
-    drawPrevMonkey(im2, '🙈', p2x, p2Top, tilt2, h2, true);
+    drawPrevMonkey(im1, '🐵', p1x, p1Top, tilt1, h1, false, sk.id === 'sp_rudolph' ? lgPrev[0] : null, t);
+    drawPrevMonkey(im2, '🙈', p2x, p2Top, tilt2, h2, true, sk.id === 'sp_rudolph' ? lgPrev[1] : null, t + 2.3);
 
     /* 햇살 속 반짝이 · 떠다니는 잎 */
     for (var si = 0; si < 5; si++) {
@@ -5450,6 +5614,13 @@
   /* 게임 오버 시 현재 시즌 랭킹에 자동 등록 (동일 닉네임·모드·시즌은 최고 점수만 갱신) */
   function submitGameOverScore() {
     if (State.scoreSubmitted || !world) return;
+    /* v37: 테스트 시작 모드 — 시즌 랭킹 submit_monkey_score RPC · 로컬 랭킹 기록 모두 건너뛴다 */
+    if (isTestStartSession()) {
+      State.scoreSubmitted = true;
+      State.gameOverRankMsg = '🧪 테스트 시작 모드 — 랭킹에는 등록하지 않아요';
+      if (elGoRank) elGoRank.textContent = State.gameOverRankMsg;
+      return;
+    }
     var mode = State.mode === 'solo' ? 'solo' : 'coop';
     var nick = State.mode === 'solo' ? String(State.gameNick || '').trim() : String(net.nick || '').trim();
     if (!nick) { if (elGoRank) elGoRank.textContent = '닉네임을 입력하면 시즌 랭킹에 기록돼요!'; return; }
@@ -5640,7 +5811,7 @@
     try { localStorage.setItem('mj_skin_v18', State.skinId); } catch (e) {}
     // v18: 선택한 스킨을 P1(황금)·P2(코코아) 모두에게 적용 · v34: 스페셜 스킨 성별(커플 → P1 남·P2 여)
     var sg0 = MJ.soloGenders(State.spGender);
-    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2', seed: ((Math.random() * 0xFFFFFFFF) >>> 0), skin0: State.skinId, skin1: State.skinId, fur0: State.furId, fur1: State.furId, g0: sg0[0], g1: sg0[1] });
+    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2', seed: ((Math.random() * 0xFFFFFFFF) >>> 0), skin0: State.skinId, skin1: State.skinId, fur0: State.furId, fur1: State.furId, g0: sg0[0], g1: sg0[1], startScore: State.testStart || 0 });
     enterGame();
     // v11: 게임 시작 시 상단 가이드 토스트 없음 — 도움말은 ? 버튼을 눌렀을 때만
   }
@@ -6024,7 +6195,7 @@
         break;
       case 'banana':
         /* v34: 주운 바나나를 누적 집계(1인은 둘 다, 온라인은 각자 자기 바나나만 로컬 이벤트) — 털 색 20색 해금 진행 */
-        addTotalBananas(1);
+        if (!isTestStartSession()) addTotalBananas(1);   // v37: 테스트 시작 모드에서는 누적 바나나 저장 안 함
         if (e.golden) {
           /* v31: ✨ 황금 바나나 — 화려한 금빛 버스트 + +50점 팝업 + 피버 시작 */
           Audio.banana();
@@ -7283,6 +7454,11 @@
         lobbyMsg('초대 코드 ' + room + ' — 닉네임을 입력하고 [참가]를 누르세요!');
         elJoinCode.scrollIntoView({ block: 'center' });
       }
+      /* v37: ?start=10000 · ?start=13000 … 테스트 시작 점수 모드 */
+      State.testStart = parseTestStartScore(q.get('start'));
+      if (State.testStart > 0 && !/^[A-Z0-9]{4}$/.test(room)) {
+        lobbyMsg('🧪 테스트 모드: ' + fmtNum(State.testStart) + '점부터 시작 (랭킹·최고기록 미반영)');
+      }
     } catch (e) {}
     window.addEventListener('pointerdown', function once() { Audio.init(); window.removeEventListener('pointerdown', once); }, { once: true });
     window.addEventListener('keydown', function once() { Audio.init(); window.removeEventListener('keydown', once); }, { once: true });
@@ -7339,8 +7515,14 @@
     renderFurPalette: renderFurPalette,
     tintSkinCanvas: tintSkinCanvas,
     get furMasksOk() { var o = {}; for (var k in FUR_MASK_OK) o[k] = FUR_MASK_OK[k].slice(); return o; },
+    /* v37: 스페셜 스킨 털 색 리컬러 검수용 훅 */
+    tintSpecialCanvas: tintSpecialCanvas,
+    specialImgForFur: specialImgForFur,
+    get spMasksOk() { var o = {}; for (var k in SP_MASK_OK) o[k] = { m: !!SP_MASK_OK[k].m, f: !!SP_MASK_OK[k].f }; return o; },
     get furTintKeys() { return FUR_TINT_ORDER.slice(); },
     get rank() { return RANK; },
+    /* v37: 2P 이름표 저역통과(lerp) 상태 검수용 */
+    get nameTagPos() { return nameTagSmooth.map(function (n) { return { x: n.x, y: n.y }; }); },
     get lobbyPreview() { return elLobbyPreview ? { w: elLobbyPreview.width, h: elLobbyPreview.height } : null; },
     equipSkin: equipSkin,
     openSkinModal: openSkinModal,

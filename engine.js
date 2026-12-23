@@ -363,6 +363,7 @@
     /* ── v17: 무한 스테이지 · 거리 점수 · 구간별 난이도 ── */
     START_X: 220,              // 거리 점수 기준점(출발 시 가장 앞선 원숭이 x) — 시작 점수 0
     SCORE_PX: 25,              // 1점 = 25px (1,000점 = 25,000px)
+    TEST_START_MAX: 500000,    // v37: ?start=<점수> 테스트 시작 모드의 안전 상한(0..500000) — 랭킹·최고기록 미반영
     /* v19: 2인 협동(온라인 host/guest · 로컬 2인)은 거리 점수 1.25배 — 1인은 그대로 1.0배 */
     SOLO_SCORE_MULT: 1.0,
     COOP_SCORE_MULT: 1.25,
@@ -3277,6 +3278,68 @@
   /* ---------------------------------------------------------------------
    *  월드 생성 / 리셋
    * ------------------------------------------------------------------- */
+  /* =====================================================================
+   *  v37: 테스트 시작 점수 모드 (?start=10000 · ?start=13000 …) — 랭킹·최고기록을 건드리지 않는 체험용
+   *   · startScore > 0 이면 그 점수의 난이도 구간(tierForScore)과 바이옴(zoneThemeNameAtX)에서
+   *     레벨 생성을 시작한다 — 일반 게임의 실제 단락 생성기(genFeature)와 구간 파라미터를 그대로 쓴다.
+   *   · 초반부 프리픽스를 비우고, 안전한 평지 시작 발판(고정 흙 · 위험물 없음)을 첫 발판으로 삼는다.
+   *   · 시작 발판 위 앞선 원숭이의 x 가 목표 점수 위치(targetX)와 정확히 일치해 HUD 점수 = startScore.
+   *   · startScore 가 0/없음이면 이 함수들을 부르지 않는다 → v36과 100% 동일.
+   * ===================================================================== */
+  function normStartScore(v) {
+    if (v == null || v === '') return 0;
+    if (typeof v === 'string' && !/^\s*\d+\s*$/.test(v)) return 0;   // 음수·NaN·문자열 쓰레기는 무시
+    var n = Number(v);
+    if (!isFinite(n) || n <= 0) return 0;
+    n = Math.floor(n);
+    if (n > CFG.TEST_START_MAX) n = CFG.TEST_START_MAX;           // 안전 상한 500,000
+    return n;
+  }
+
+  function buildTestStart(world, startScore) {
+    startScore = normStartScore(startScore);
+    if (!world || !(startScore > 0)) return false;
+    var lv = world.level, g = lv && lv.gen;
+    if (!lv || !g) return false;
+    var mult = (typeof world.scoreMult === 'number' && world.scoreMult > 0 && isFinite(world.scoreMult)) ? world.scoreMult : 1;
+    var targetX = Math.round(xForScore(startScore, CFG.START_X, mult));   // 이 x 에서 scoreForX === startScore
+    var tier = tierForScore(startScore);
+    /* 초반부 프리픽스(0~25,200px)와 그 위험물·바나나를 모두 비우고 테스트 시작 지점을 새 출발점으로 삼는다 */
+    lv.platforms = []; lv.platMap = {}; lv.checkpoints = [];
+    lv.pools = []; lv.geysers = []; lv.rocks = []; lv.patrols = []; lv.swimmers = []; lv.floaters = [];
+    lv.goal = null; lv.width = 0;
+    world.bananas = []; world.bananaMap = {}; world.bananaSet = new Set();
+    world.bananasCollected = 0; world.bonusScore = 0; world.goldenCollected = 0; world.feverUntil = 0;
+    /* 생성기 상태: 시드 난수 스트림은 초반부 프리픽스와 무관하게 그대로(무한 구간 스트림) 이어 쓴다 */
+    g.prevId = -1; g.nextX = 0; g.frontierX = 0; g.steps = 0;
+    g.prevSec = (STAGES[0] && STAGES[0].lastSection) || g.prevSec || null;
+    g.steer = {}; g.recent = []; g.lastRest = null;
+    /* 안전한 평평한 시작 발판 — 고정된 넓은 흙 기둥(움직임·크럼블·버섯 아님) · 주변에 위험물 0 */
+    var startY = 430, startW = 420;
+    var probe = addGenPlatform(world, { x: Math.round(targetX + 200), y: startY, w: startW, h: 420, kind: 'ground', style: null, type: null, tier: tier, role: 'testStart' });
+    /* 앞선 원숭이(P1 오른쪽) 스폰 x 가 targetX + 8 이 되도록 발판 x 를 맞춘다 → 점수 = startScore */
+    var spProbe = spawnsOnPlat(probe);
+    var leadOff = spProbe[1].x - probe.x;
+    var px = Math.round(targetX + 8 - leadOff);
+    probe.x = px; probe.baseX = px; probe.prevX = px;
+    var pright = rightExtent(probe);
+    lv.width = pright;
+    g.prevId = probe.id; g.nextX = probe.x + probe.w; g.frontierX = pright; g.steps = 1; g.lastRest = probe;
+    secAddCheckpoint(lv, g, probe, '테스트 시작');
+    world.checkpoint = lv.checkpoints.length - 1;
+    /* 시작 발판 언저리에 위험물이 남지 않도록 한 번 더 보장(위에서 초기화했으므로 보통 빈 목록) */
+    var zl = px - 140, zr = px + probe.w + 140;
+    lv.pools = lv.pools.filter(function (o) { return o.x + o.w < zl || o.x > zr; });
+    lv.geysers = lv.geysers.filter(function (o) { return o.x < zl || o.x > zr; });
+    lv.rocks = lv.rocks.filter(function (o) { return o.x < zl || o.x > zr; });
+    lv.patrols = lv.patrols.filter(function (o) { return o.x1 < zl || o.x0 > zr; });
+    lv.swimmers = lv.swimmers.filter(function (o) { return o.x1 < zl || o.x0 > zr; });
+    lv.floaters = lv.floaters.filter(function (o) { return o.x < zl || o.x > zr; });
+    world.tier = tier; world.tierShown = tier;
+    world.maxX = targetX;   // createWorld/resetRun 이 resetPositions 뒤 실제 스폰 x 로 다시 맞춘다
+    return true;
+  }
+
   function createMonkey(i, name, skinId, furId, gender) {
     return {
       idx: i, name: name || ('P' + (i + 1)),
@@ -3338,6 +3401,8 @@
       tier: 1, tierShown: 1,
       /* v19: 모드별 점수 배율(1인 1.0× · 2인 협동 1.25×) · 판(런) 일련번호(재시작 구분용) */
       scoreMult: scoreMultForMode(mode),
+      /* v37: ?start=<점수> 테스트 시작 모드 — 0이면 일반 시작(v36과 100% 동일) */
+      testStartScore: 0,
       runSerial: 0,
       slingGrace: 0,
       monkeys: [createMonkey(0, opts.name0, opts.skin0, opts.fur0, opts.g0), createMonkey(1, opts.name1, opts.skin1, opts.fur1, opts.g1)],
@@ -3371,9 +3436,20 @@
     /* v17: v16 손제작 구간(0~약 1,000점)을 복제한 월드별 무한 레벨을 만들고 앞쪽을 미리 생성한다 */
     buildWorldLevel(world, world.seed);
     world.checkpoint = 0;
+    /* v37: 테스트 시작 점수(?start=) — 그 점수의 난이도 구간·바이옴에서 레벨 생성을 시작한다 */
+    var startScore = normStartScore(opts.startScore);
+    world.testStartScore = startScore;
+    if (startScore > 0) buildTestStart(world, startScore);
     updatePlatforms(world);
-    resetPositions(world, 0);
+    resetPositions(world, world.checkpoint);
+    if (startScore > 0) {
+      world.maxX = Math.max(world.monkeys[0].x, world.monkeys[1].x);
+      world.tier = tierForScore(scoreForX(world.maxX, world.startX, world.scoreMult));
+      world.tierShown = world.tier;
+    }
     ensureGenerated(world, world.maxX + CFG.GEN_AHEAD);
+    /* v37: 최종 좌표(2인 1.25× 포함) 바나나 간격 140px 최종 안전 패스 */
+    dedupeBananas(world);
     return world;
   }
 
@@ -3455,9 +3531,18 @@
     /* v17: 같은 시드로 무한 레벨을 처음부터 다시 만든다 (거리 점수 0 · Lv.1) */
     if (typeof opts.seed === 'number' && isFinite(opts.seed)) world.seed = normSeed(opts.seed);
     buildWorldLevel(world, world.seed);
+    /* v37: 테스트 시작 모드(world.testStartScore > 0)면 다시 도전도 같은 시작 점수에서 */
+    var startScore = normStartScore(world.testStartScore);
+    if (startScore > 0) buildTestStart(world, startScore);
     world.events.push({ type: 'reset', stage: 1 });
-    resetPositions(world, 0);
+    resetPositions(world, world.checkpoint);
+    if (startScore > 0) {
+      world.maxX = Math.max(world.monkeys[0].x, world.monkeys[1].x);
+      world.tier = tierForScore(scoreForX(world.maxX, world.startX, world.scoreMult));
+      world.tierShown = world.tier;
+    }
     ensureGenerated(world, world.maxX + CFG.GEN_AHEAD);
+    dedupeBananas(world);   // v37: 다시 도전 후에도 최종 좌표 바나나 간격 140px 보장
   }
 
   /* v15: 드레인 감소 속도(초당) — 플레이 경과 시간 t(초)에 따라 가속 (v21: 계수 0.005 → 5분 2.5배 · 10분 4.0배) */
@@ -3612,10 +3697,22 @@
 
     if (snap.b) {
       var set = new Set(snap.b);
+      /* v37: 2인 온라인 고스트 바나나 방지 — 게스트가 방금 직접 주운 바나나(호스트 클레임 처리 전)가
+       *  옛 스냅샷에 덮여 되살아나지 않도록, 같은 판(재시작 아님) 동안은 게스트의 수집 키를 합집합으로 유지한다. */
+      var keepRun = !(world.mode === 'guest' && typeof snap.rs === 'number' && snap.rs !== prevRun) && !reseeded;
+      if (world.mode === 'guest' && keepRun && world.bananaSet && world.bananaSet.size) {
+        var kpx = world.stage + ':';
+        world.bananaSet.forEach(function (k) { if (k.indexOf(kpx) === 0) set.add(k); });
+      }
       world.bananaSet = set;
       for (var i = 0; i < world.bananas.length; i++) world.bananas[i].taken = set.has(world.stage + ':' + world.bananas[i].id);
+      if (world.mode === 'guest') {
+        var localN = 0, lpx = world.stage + ':';
+        set.forEach(function (k) { if (k.indexOf(lpx) === 0) localN++; });
+        world.bananasCollected = keepRun ? Math.max(typeof snap.bc === 'number' ? snap.bc : 0, localN) : (typeof snap.bc === 'number' ? snap.bc : world.bananasCollected);
+      }
     }
-    if (typeof snap.bc === 'number') world.bananasCollected = snap.bc;
+    if (typeof snap.bc === 'number' && world.mode !== 'guest') world.bananasCollected = snap.bc;
     world.cleared = !!snap.c;
     if (snap.c) world.finishedTime = snap.ft;
     // v16: 사라지는 발판 상태 동기화 (호스트 권위 · world.time 기반 결정론 타이머 · v17: 안정 id → platMap 조회)
@@ -3750,12 +3847,22 @@
    *   - 'gone' 상태에서는 충돌이 해제되고, 'revive' 상태에서는 반투명으로 다시 재생되며 충돌이 살아난다.
    *   - makeSnapshot()의 cr 필드로 호스트→게스트 상태가 그대로 동기화된다.
    * ------------------------------------------------------------------- */
+  /* v37: 사라지는 발판 유지(흔들→부서짐까지) 시간 — 초반(Lv.1~2)은 여유 있게, Lv.7~8 은 기존 빠른 속도
+   *   · Lv.1 ×1.70(약 1.62초) → Lv.2 ×1.56(+56%) → Lv.6 ×1.11 → Lv.7 ×1.04 → Lv.8 ×1.0(0.95초)
+   *   · 2인 온라인(host/guest/practice · 점수 1.25×)은 네트워크 지연을 고려해 1.3× 추가 완충 */
+  function crumbleDelayFor(world) {
+    var tier = Math.max(1, Math.floor((world && world.tier) || 1));
+    var g = clampN((tier - 1) / 7, 0, 1);
+    var slow = 1 + 0.70 * Math.pow(1 - g, 1.5);
+    var coop = (world && (world.mode === 'host' || world.mode === 'guest' || world.mode === 'practice' || (world.scoreMult && world.scoreMult > 1))) ? 1.3 : 1;
+    return CFG.CRUMBLE_DELAY * slow * coop;
+  }
   function touchCrumble(world, p, m) {
     if (!p || p.type !== 'crumble' || !p.crumble) return;
     var c = p.crumble;
     if (c.s === 'gone') return;
     c.s = 'shake';
-    c.breakAt = world.time + CFG.CRUMBLE_DELAY;
+    c.breakAt = world.time + crumbleDelayFor(world);
     c.shakeAt = world.time;
     world.events.push({ type: 'crumbleShake', id: p.id, idx: m ? m.idx : -1, x: p.x + p.w / 2, y: p.y, x0: p.x, w: p.w });
   }
@@ -5396,7 +5503,7 @@
       fever: goldenFeverLeft(world),
       feverActive: goldenFeverActive(world),
       totalBananas: lv.infinite ? null : stageTotalBananas(world.startStage || 1),
-      infinite: !!lv.infinite, score: scoreFor(world), scoreMult: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode), tier: world.tier || 1, tierStartScore: tierStartScore(world.tier || 1), maxX: world.maxX || 0, startX: world.startX == null ? CFG.START_X : world.startX, seed: world.seed || 0,
+      infinite: !!lv.infinite, score: scoreFor(world), scoreMult: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode), tier: world.tier || 1, tierStartScore: tierStartScore(world.tier || 1), maxX: world.maxX || 0, startX: world.startX == null ? CFG.START_X : world.startX, seed: world.seed || 0, testStart: world.testStartScore || 0,
       rescues: world.rescues,
       falls: world.falls,
       checkpoint: world.checkpoint,
@@ -5792,6 +5899,7 @@
     tautLaunchKick: tautLaunchKick,
     ropeSpringForce: ropeSpringForce,
     touchCrumble: touchCrumble,
+    crumbleDelayFor: crumbleDelayFor,
     updateCrumbles: updateCrumbles,
     crumbleSnapshot: crumbleSnapshot,
     /* v18: 스킨 · 월간 시즌 (순수 로직) */
@@ -5831,7 +5939,11 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v36',
+    VERSION: 'v37',
+    /* v37: 테스트 시작 점수 모드 (?start=10000 등) — 테스트/디버그용 */
+    normStartScore: normStartScore,
+    buildTestStart: buildTestStart,
+    TEST_START_MAX: CFG.TEST_START_MAX,
     /* v31: 황금 바나나 & 로프 피버 · 바이옴 라벨 (테스트/디버그용) */
     isGoldenBanana: isGoldenBanana,
     dedupeBananas: dedupeBananas,
