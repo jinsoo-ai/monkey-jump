@@ -5417,6 +5417,7 @@
    *   - 시즌은 KST(UTC+9) 기준 한 달 단위 'YYYY-MM'. 매월 1일 00:00 KST에 자동으로 새 시즌이 시작된다.
    * ------------------------------------------------------------------- */
   /* v30: 스킨별 고유 기본 털 색깔(defaultFur) — 의상과 대비가 좋고 개성이 뚜렷한 10색 */
+  /* v32: 우주비행사(astro)는 스페셜(유료) 스킨으로 예약 — 무료 점수 해금 10종 사다리에서는 빠지고 3,000점 자리를 '밀짚모자'(strawhat)가 대신한다. (skin_astro_* 자산은 assets/에 그대로 보존) */
   var SKINS = [
     { id: 'explorer', name: '탐험가', emoji: '🧭', unlock: 0, defaultFur: 'brown', tagline: '고글과 스카프를 멘 정글 탐험가', desc: 'P1 황금 카라멜 + 빨간 스카프 · P2 코코아 + 파란 스카프' },
     { id: 'pirate', name: '해적 캡틴', emoji: '🏴‍☠️', unlock: 500, defaultFur: 'cocoa', tagline: '해적 모자와 안대를 쓴 카리브해의 원숭이 선장', desc: '500점 달성 시 해금' },
@@ -5424,7 +5425,7 @@
     { id: 'chef', name: '요리사', emoji: '👨‍🍳', unlock: 1200, defaultFur: 'peach', tagline: '하얀 셰프 모자와 앞치마를 두른 주방 원숭이', desc: '1,200점 달성 시 해금 · P1 빨간 넥타이 / P2 하늘 넥타이' },
     { id: 'ninja', name: '닌자', emoji: '🥷', unlock: 1500, defaultFur: 'charcoal', tagline: '머리띠와 복면을 쓴 그림자 원숭이', desc: '1,500점 달성 시 해금' },
     { id: 'wizard', name: '마법사', emoji: '🧙', unlock: 2200, defaultFur: 'lavender', tagline: '별빛 마법 모자와 망토를 두른 원숭이 마법사', desc: '2,200점 달성 시 해금 · P1 보라 별빛 / P2 파랑 별빛' },
-    { id: 'astro', name: '우주비행사', emoji: '🚀', unlock: 3000, defaultFur: 'sky', tagline: '투명 우주 헬멧과 별빛 슈트를 입은 우주 원숭이', desc: '3,000점 달성 시 해금' },
+    { id: 'strawhat', name: '밀짚모자', emoji: '👒', unlock: 3000, defaultFur: 'gold', tagline: '밀짚모자와 목 스카프를 멘 햇살 가득한 정글 원숭이', desc: '3,000점 달성 시 해금 · P1 빨간 리본 / P2 파란 리본' },
     { id: 'knight', name: '기사', emoji: '🛡️', unlock: 3800, defaultFur: 'cream', tagline: '은빛 투구와 망토를 걸친 충성스러운 원숭이 기사', desc: '3,800점 달성 시 해금 · P1 붉은 깃털 / P2 푸른 깃털' },
     { id: 'santa', name: '산타', emoji: '🎅', unlock: 4500, defaultFur: 'cream', tagline: '산타 모자와 목도리를 한 겨울 원숭이', desc: '4,500점 달성 시 해금 · P1 빨간 산타 / P2 파란 산타' },
     { id: 'royal', name: '황금 왕관', emoji: '👑', unlock: 5000, defaultFur: 'pink', tagline: '황금 왕관과 망토를 두른 정글의 왕', desc: '5,000점 달성 시 해금' }
@@ -5548,11 +5549,11 @@
     var p = _kstParts(ts);
     return Date.UTC(p.y, p.m, 1) - KST_OFFSET_MS;
   }
-  /* 시즌 배지 문구(v31 간결형): '2026.12 시즌 · D-8' (마지막 날은 'D-DAY') */
+  /* 시즌 배지 문구(v32 초간결형): '2026.12 · D-8' (마지막 날은 'D-DAY') */
   function seasonBadgeText(ts) {
     var left = seasonDaysLeft(ts);
     var p = _kstParts(ts);
-    return p.y + '.' + (p.m < 10 ? '0' : '') + p.m + ' 시즌 · ' + (left <= 0 ? 'D-DAY' : 'D-' + left);
+    return p.y + '.' + (p.m < 10 ? '0' : '') + p.m + ' · ' + (left <= 0 ? 'D-DAY' : 'D-' + left);
   }
   /* 리더보드 모드 정규화: 'solo' | 'coop' | 'all'(null) */
   function normMode(mode) {
@@ -5618,7 +5619,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v31',
+    VERSION: 'v32',
     /* v31: 황금 바나나 & 로프 피버 · 바이옴 라벨 (테스트/디버그용) */
     isGoldenBanana: isGoldenBanana,
     dedupeBananas: dedupeBananas,

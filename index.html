@@ -10,21 +10,21 @@
 <meta property="og:site_name" content="몽키 점프">
 <meta property="og:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta property="og:description" content="누르는 순간 바로 점프! 오리지널 스킨 10종을 점수로 해금하고, 무한 스테이지에서 거리 점수를 쌓아 월간 시즌 랭킹에 도전! 고무줄 탄성으로 떨어진 친구를 구해주세요.">
-<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261223v31">
+<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261223v32">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://jinsoo-ai.github.io/monkey-jump/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
-<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261223v31">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261223v31">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261223v31">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223v31">
-<link rel="manifest" href="manifest.webmanifest?v=20261223v31">
-<link rel="preload" href="eoi.mp3?v=20261223v31" as="audio">
-<link rel="preload" href="assets/bg_jungle.jpg?v=20261223v31" as="image">
-<link rel="stylesheet" href="style.css?v=20261223v31">
+<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261223v32">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261223v32">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261223v32">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223v32">
+<link rel="manifest" href="manifest.webmanifest?v=20261223v32">
+<link rel="preload" href="eoi.mp3?v=20261223v32" as="audio">
+<link rel="preload" href="assets/bg_jungle.jpg?v=20261223v32" as="image">
+<link rel="stylesheet" href="style.css?v=20261223v32">
 </head>
 <body>
 <div id="app">
@@ -123,68 +123,79 @@
 
   <!-- v7: 점프 버튼 제거 — 게임 화면(캔버스) 아무 곳이나 누르면 점프/홀드 (상단 아이콘 제외) -->
 
-  <!-- ================= 로비 (v31 전면 개편: 앱 로고 · 일러스트 프리뷰 · 유리 카드 · 위계 CTA) ================= -->
-  <div id="lobby" class="overlay lobby-v18 lobby-v31">
-    <div class="lobby-card v18 v31">
-      <header class="lb-head">
-        <div class="lb-logo"><img src="assets/icon-192.png?v=20261223v31" alt="몽키 점프 앱 로고" width="52" height="52"></div>
+  <!-- ================= 로비 (v32 풀스크린 앱 커버 타이틀: 전체 화면 정글 배경 위에 떠 있는 로고·타이틀·원숭이·하단 도크) ================= -->
+  <div id="lobby" class="overlay lobby-v18 lobby-v31 lobby-v32">
+    <div class="lb32-fx" aria-hidden="true">
+      <i class="lb32-beam beam1"></i><i class="lb32-beam beam2"></i>
+      <i class="lb32-mote m1"></i><i class="lb32-mote m2"></i><i class="lb32-mote m3"></i><i class="lb32-mote m4"></i>
+      <i class="lb32-mote m5"></i><i class="lb32-mote m6"></i><i class="lb32-mote m7"></i><i class="lb32-mote m8"></i>
+    </div>
+    <div class="lobby-card v18 v31 v32">
+      <div class="lb32-top">
+        <div class="lb-badges">
+          <span id="season-badge" class="season-badge">🏆 2026.12 · D-8</span>
+          <span class="best-badge">🥇 최고 <b id="lobby-best">0</b></span>
+        </div>
+        <div class="lb32-top-actions">
+          <button id="btn-ranking" class="lb32-pill-btn" aria-label="시즌 랭킹">🏆 랭킹</button>
+          <button id="btn-skins" class="lb32-pill-btn lb32-skin-pill" aria-label="스킨·털색 선택">🎨 스킨</button>
+        </div>
+      </div>
+
+      <header class="lb-head lb32-title">
+        <div class="lb-logo"><img src="assets/icon-192.png?v=20261223v32" alt="몽키 점프 앱 로고" width="48" height="48"></div>
         <div class="lb-title-wrap">
-          <h1>몽키 점프</h1>
-          <p class="tagline">오리지널 원숭이 정글 어드벤처 · <b>누르면 바로 점프</b>, <b>홀드하면 더 멀리</b></p>
+          <h1 data-text="몽키 점프">몽키 점프</h1>
+          <p class="tagline">누르면 바로 점프 · 1인·2인 협동</p>
         </div>
       </header>
 
-      <div class="lb-badges">
-        <span id="season-badge" class="season-badge">🏆 2026.12 시즌 · D-8</span>
-        <span class="best-badge">🥇 최고 <b id="lobby-best">0</b>점</span>
-      </div>
-
       <div class="lb-preview-wrap">
         <canvas id="lobby-preview" aria-label="선택한 스킨 미리보기"></canvas>
+      </div>
+
+      <div class="lb32-meta">
+        <div class="lb-skin-tag">
+          <span class="lb-skin-pair">P1·P2</span>
+          <span id="lobby-skin-emoji">🧭</span>
+          <b id="lobby-skin-name">탐험가</b>
+        </div>
         <div class="lb-unlock">
           <span id="lobby-skin-next">👑 모든 스킨 해금!</span>
           <i class="lb-unlock-track"><b id="lobby-unlock-bar" style="width:100%"></b></i>
         </div>
-        <div class="lb-stage-bar">
-          <div class="lb-skin-tag">
-            <span class="lb-skin-pair">P1·P2</span>
-            <span id="lobby-skin-emoji">🧭</span>
-            <b id="lobby-skin-name">탐험가</b>
+      </div>
+
+      <div class="lb32-dock">
+        <label class="field nick-field">
+          <span>닉네임</span>
+          <input id="nickname" type="text" maxlength="10" placeholder="예: 몽키왕" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </label>
+
+        <button id="btn-practice" class="btn primary big v31-cta solo-cta">
+          <span class="cta-ico">🐒</span>
+          <span class="cta-text"><b>1인 플레이</b><small>혼자 두 마리 조작</small></span>
+          <span class="cta-arrow">▶</span>
+        </button>
+
+        <!-- v19: 자동매칭 — 2인 협동의 기본 진입 버튼 -->
+        <button id="btn-quick" class="btn quick-btn v31-cta">
+          <span class="cta-ico">⚡</span>
+          <span class="cta-text"><b>빠른 매칭</b><small>자동으로 상대 찾기</small></span>
+          <span class="cta-pill">1.25×</span>
+        </button>
+
+        <div class="online-row">
+          <button id="btn-create" class="btn accent">🤝 방 만들기</button>
+          <div class="join-box">
+            <input id="join-code" type="text" maxlength="4" placeholder="코드 입력" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="방 코드">
+            <button id="btn-join" class="btn">참여</button>
           </div>
-          <button id="btn-skins" class="btn skin-btn" aria-label="스킨·털색 선택">🎨 스킨·털색</button>
         </div>
+
+        <div id="lobby-msg" class="msg"></div>
+        <div class="lb-footer">© 2026 몽키 점프</div>
       </div>
-
-      <label class="field nick-field">
-        <span>닉네임</span>
-        <input id="nickname" type="text" maxlength="10" placeholder="예: 몽키왕" autocomplete="off" autocapitalize="off" spellcheck="false">
-      </label>
-
-      <button id="btn-practice" class="btn primary big v31-cta solo-cta">
-        <span class="cta-ico">🐒</span>
-        <span class="cta-text"><b>1인 플레이</b><small>혼자서 두 마리 번갈아 조작</small></span>
-        <span class="cta-arrow">▶</span>
-      </button>
-
-      <!-- v19: 자동매칭 — 2인 협동의 기본 진입 버튼 -->
-      <button id="btn-quick" class="btn quick-btn v31-cta">
-        <span class="cta-ico">⚡</span>
-        <span class="cta-text"><b>빠른 매칭</b><small>자동으로 상대 찾기</small></span>
-        <span class="cta-pill">1.25× 점수</span>
-      </button>
-
-      <div class="online-row">
-        <button id="btn-create" class="btn accent">🤝 친구와 방 만들기</button>
-        <div class="join-box">
-          <input id="join-code" type="text" maxlength="4" placeholder="코드 입력" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="방 코드">
-          <button id="btn-join" class="btn">참여</button>
-        </div>
-      </div>
-
-      <button id="btn-ranking" class="btn ranking-btn">🏆 시즌 랭킹</button>
-      <div id="lobby-msg" class="msg"></div>
-      <div class="controls-hint">화면 어디든 누르면 점프 · 길게 누르면 사선 상승! 🪢 매달린 친구는 위 친구 점프로 구출 · ✨ 황금 바나나는 +50점 피버!</div>
-      <div class="lb-footer">© 2026 몽키 점프 · Original Indie Co-op Game</div>
     </div>
   </div>
 
@@ -301,7 +312,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261223v31" defer></script>
-<script src="game.js?v=20261223v31" defer></script>
+<script src="engine.js?v=20261223v32" defer></script>
+<script src="game.js?v=20261223v32" defer></script>
 </body>
 </html>

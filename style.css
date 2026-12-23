@@ -733,7 +733,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261223v31');
+    url('assets/bg_jungle.jpg?v=20261223v32');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -916,3 +916,248 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   box-shadow: 0 26px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .overlay.modal .modal-close { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16); }
+
+/* =========================================================
+   v32 — 풀스크린 앱 커버 타이틀 화면
+   · 보드판/카드 박스 없이 100vw×100dvh 전체를 채우는 햇살 정글 배경
+   · 위에 떠 있는 상단 필 · 골든 타이틀 락업 · 열린 무대의 두 원숭이 · 하단 유리 도크
+   ========================================================= */
+.overlay.lobby-v32 {
+  padding: 0;
+  overflow: hidden;
+  background-color: #123a22;
+  background-image:
+    linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
+    linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
+    url('assets/bg_jungle.jpg?v=20261223v32');
+  background-size: cover, cover, cover;
+  background-position: center top, center bottom, 50% 46%;
+  background-repeat: no-repeat;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.lb32-fx { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.lb32-beam {
+  position: absolute; top: -20%; left: 50%; width: 46%; height: 96%;
+  background: linear-gradient(180deg, rgba(255, 249, 208, 0.34), rgba(255, 249, 208, 0.10) 42%, rgba(255, 249, 208, 0) 80%);
+  transform-origin: 50% 0%; filter: blur(10px); opacity: 0.5;
+  animation: lb32Beam 7.5s ease-in-out infinite alternate;
+}
+.lb32-beam.beam1 { transform: translateX(-120%) rotate(15deg); }
+.lb32-beam.beam2 { transform: translateX(-6%) rotate(-10deg); width: 34%; opacity: 0.4; animation-duration: 9.5s; animation-delay: -3.2s; }
+@keyframes lb32Beam { from { opacity: 0.26; } to { opacity: 0.64; } }
+.lb32-mote {
+  position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 253, 226, 0.95), rgba(255, 233, 150, 0.42) 52%, rgba(255, 233, 150, 0) 72%);
+  opacity: 0; animation: lb32Mote 10s linear infinite;
+}
+.lb32-mote.m1 { left: 8%;  bottom: -6%; width: 6px; height: 6px; animation-delay: -1.2s; animation-duration: 11s; }
+.lb32-mote.m2 { left: 20%; bottom: -6%; width: 8px; height: 8px; animation-delay: -5.4s; animation-duration: 13s; }
+.lb32-mote.m3 { left: 34%; bottom: -6%; width: 5px; height: 5px; animation-delay: -8.1s; animation-duration: 9.5s; }
+.lb32-mote.m4 { left: 47%; bottom: -6%; width: 7px; height: 7px; animation-delay: -2.8s; animation-duration: 12s; }
+.lb32-mote.m5 { left: 60%; bottom: -6%; width: 5px; height: 5px; animation-delay: -6.6s; animation-duration: 10.5s; }
+.lb32-mote.m6 { left: 72%; bottom: -6%; width: 8px; height: 8px; animation-delay: -3.9s; animation-duration: 12.5s; }
+.lb32-mote.m7 { left: 84%; bottom: -6%; width: 6px; height: 6px; animation-delay: -9.2s; animation-duration: 9.8s; }
+.lb32-mote.m8 { left: 93%; bottom: -6%; width: 5px; height: 5px; animation-delay: -0.4s; animation-duration: 11.5s; }
+@keyframes lb32Mote {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  10% { opacity: 0.85; }
+  70% { opacity: 0.5; }
+  100% { transform: translate(22px, -108vh) scale(1.1); opacity: 0; }
+}
+
+/* 카드 박스 해제 — 전체 화면을 세로로 나누는 투명 컬럼 */
+.lobby-card.v32 {
+  position: relative; z-index: 1;
+  width: min(440px, 100%); height: 100%; max-height: 100%;
+  margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) 14px max(8px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column;
+  border: none; border-radius: 0;
+  background: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-shadow: none;
+  text-align: center;
+  overflow: hidden;
+}
+
+/* 상단 바 — 떠 있는 컴팩트 필 */
+.lobby-card.v32 .lb32-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+.lobby-card.v32 .lb-badges { display: flex; align-items: center; justify-content: flex-start; gap: 5px; margin: 0; min-width: 0; flex-wrap: nowrap; }
+.lobby-card.v32 .season-badge {
+  padding: 4px 9px; font-size: 11px; border-radius: 999px;
+  box-shadow: 0 2px 0 rgba(120, 60, 6, 0.45), 0 3px 8px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.lobby-card.v32 .best-badge {
+  padding: 4px 9px; border-radius: 999px;
+  background: rgba(8, 28, 17, 0.48); border: 1px solid rgba(255, 255, 255, 0.30);
+  color: #f4fff8; font-size: 11px; font-weight: 800;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+}
+.lobby-card.v32 .best-badge b { color: #ffe15a; font-size: 12px; }
+.lb32-top-actions { flex: none; display: flex; align-items: center; gap: 5px; }
+.lb32-pill-btn {
+  height: 30px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(8, 28, 17, 0.46); color: #fff8e4;
+  font-size: 11.5px; font-weight: 900; letter-spacing: -0.1px; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.lb32-pill-btn:active { transform: scale(0.95); }
+.lb32-skin-pill {
+  border-color: rgba(255, 226, 150, 0.62);
+  background: linear-gradient(180deg, rgba(255, 200, 92, 0.36), rgba(190, 110, 30, 0.44));
+  color: #fff6dc;
+}
+
+/* 골든 타이틀 락업 — 하늘 위에 직접 떠 있는 로고·제목·한 줄 부제 */
+.lobby-card.v32 .lb-head { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 7px 0 0; text-align: left; }
+.lobby-card.v32 .lb-logo {
+  width: 48px; height: 48px; flex: none; border-radius: 14px; overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 0 5px 12px rgba(8, 28, 16, 0.45), 0 0 0 3px rgba(255, 214, 110, 0.35);
+  background: #15321f;
+}
+.lobby-card.v32 .lb-logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lobby-card.v32 .lb-title-wrap { flex: none; min-width: 0; }
+.lobby-card.v32 h1 {
+  position: relative;
+  margin: 0; font-size: 40px; line-height: 1.02; font-weight: 900; letter-spacing: -1.4px;
+  color: #3a1d07; -webkit-text-stroke: 8px #3a1d07;
+  text-shadow: 0 5px 0 #2a1406;
+  filter: drop-shadow(0 6px 7px rgba(8, 26, 14, 0.42));
+}
+/* 굵은 갈색 외곽선(h1) 위에 금빛 그라데이션 글자(::after)를 얹는다 */
+.lobby-card.v32 h1::after {
+  content: attr(data-text);
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+  background: linear-gradient(180deg, #fffbe0 6%, #ffe463 40%, #ffb32c 76%, #f18c10 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 0; text-shadow: none;
+}
+.lobby-card.v32 .tagline {
+  margin: 3px 0 0; font-size: 12.5px; font-weight: 800; line-height: 1.2;
+  color: #fffdf2; white-space: nowrap; word-break: keep-all;
+  text-shadow:
+    1.5px 0 0 #3a2408, -1.5px 0 0 #3a2408, 0 1.5px 0 #3a2408, 0 -1.5px 0 #3a2408,
+    1.2px 1.2px 0 #3a2408, -1.2px -1.2px 0 #3a2408, 1.2px -1.2px 0 #3a2408, -1.2px 1.2px 0 #3a2408,
+    0 3px 6px rgba(8, 26, 14, 0.5);
+}
+
+/* 열린 무대 — 프레임·박스 없이 캔버스가 배경 위에 바로 그려진다 */
+.lobby-card.v32 .lb-preview-wrap {
+  position: relative; flex: 1 1 auto; width: 100%; height: auto; min-height: 110px;
+  margin: 0; border: none; border-radius: 0; background: transparent;
+  box-shadow: none; overflow: visible;
+}
+.lobby-card.v32 #lobby-preview { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* 무대 아래 — 슬림한 스킨 필 + 작은 해금 상태 칩 */
+.lb32-meta { flex: none; display: flex; flex-direction: column; align-items: center; gap: 5px; margin: 0 0 8px; }
+.lobby-card.v32 .lb-skin-tag {
+  position: static; flex: none; max-width: none;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 12px 4px 6px; border-radius: 999px;
+  background: rgba(8, 28, 17, 0.52); border: 1px solid rgba(255, 255, 255, 0.30);
+  color: #fff8e0; font-size: 12.5px; font-weight: 800;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  white-space: nowrap; overflow: visible; text-overflow: clip;
+}
+.lobby-card.v32 .lb-skin-tag .lb-skin-pair {
+  flex: none; font-size: 9.5px; font-weight: 900; color: #1a3a24;
+  background: linear-gradient(180deg, #ffe58a, #ffb347); padding: 1px 6px; border-radius: 999px; letter-spacing: 0.2px;
+}
+.lobby-card.v32 .lb-unlock {
+  position: static; left: auto; top: auto;
+  display: inline-flex; flex-direction: row; align-items: center; gap: 6px;
+  max-width: min(270px, 88%); padding: 3px 10px 3px 9px; border-radius: 999px;
+  background: rgba(8, 28, 17, 0.42); border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  color: #fff3d0; font-size: 10px; font-weight: 800; line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.lobby-card.v32 .lb-unlock span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lobby-card.v32 .lb-unlock-track { display: block; flex: none; width: 46px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+.lobby-card.v32 .lb-unlock-track b { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffe066, #ffa62e); }
+
+/* 하단 플로팅 액션 도크 — 무거운 패널 박스 없이 */
+.lobby-card.v32 .lb32-dock { flex: none; width: 100%; display: flex; flex-direction: column; gap: 7px; }
+.lobby-card.v32 .nick-field {
+  display: flex; align-items: center; gap: 8px;
+  height: 40px; margin: 0; padding: 0 14px; border-radius: 999px;
+  background: rgba(8, 28, 17, 0.46); border: 1px solid rgba(255, 255, 255, 0.30);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  text-align: left;
+}
+.lobby-card.v32 .nick-field span { flex: none; margin: 0; font-size: 11px; font-weight: 800; color: #ffe7a6; letter-spacing: 0.2px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+.lobby-card.v32 .nick-field input {
+  flex: 1 1 auto; min-width: 0; height: 30px; padding: 0; border: none; border-radius: 0;
+  background: transparent; color: #fff; font-size: 14.5px; font-weight: 800; letter-spacing: 0; text-align: left;
+}
+.lobby-card.v32 .nick-field input:focus { border: none; background: transparent; }
+
+.lobby-card.v32 .btn.v31-cta { height: 54px; margin: 0; padding: 0 14px; gap: 10px; border-radius: 16px; }
+.lobby-card.v32 .btn.quick-btn { height: 52px; margin: 0; }
+.lobby-card.v32 .online-row { display: flex; flex-direction: row; gap: 6px; margin: 0; }
+.lobby-card.v32 .online-row > .btn {
+  flex: 1 1 auto; height: 40px; padding: 0 8px; font-size: 12.5px; border-radius: 12px;
+  background: rgba(8, 28, 17, 0.46); border: 1px solid rgba(255, 255, 255, 0.30);
+  color: #fff6df; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 9px rgba(0, 0, 0, 0.16);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.lobby-card.v32 .online-row > #btn-create {
+  background: linear-gradient(180deg, rgba(255, 196, 96, 0.40), rgba(186, 108, 28, 0.48));
+  border-color: rgba(255, 226, 160, 0.58); color: #fff9e6;
+}
+.lobby-card.v32 .join-box { flex: 0 0 150px; gap: 4px; }
+.lobby-card.v32 .join-box input {
+  height: 40px; padding: 0 6px; font-size: 12px; font-weight: 800; letter-spacing: 1.5px;
+  border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.30);
+  background: rgba(8, 28, 17, 0.46); color: #fff;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.lobby-card.v32 .join-box input::placeholder { color: rgba(244, 255, 248, 0.62); letter-spacing: 0.5px; font-weight: 700; }
+.lobby-card.v32 .join-box .btn {
+  height: 40px; padding: 0 12px; font-size: 12px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.36); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.lobby-card.v32 .msg {
+  min-height: 13px; margin: 0; font-size: 11px; line-height: 1.2; font-weight: 800;
+  color: #ffe6aa; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); text-align: center;
+}
+.lobby-card.v32 .lb-footer {
+  margin: 0; font-size: 9.5px; font-weight: 700; letter-spacing: 0.1px;
+  color: rgba(255, 250, 235, 0.74); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); text-align: center;
+}
+
+@media (max-width: 380px) {
+  .lobby-card.v32 { padding-left: 10px; padding-right: 10px; }
+  .lobby-card.v32 .lb-logo { width: 42px; height: 42px; border-radius: 12px; }
+  .lobby-card.v32 h1 { font-size: 36px; }
+  .lobby-card.v32 .tagline { font-size: 11.5px; }
+  .lobby-card.v32 .season-badge, .lobby-card.v32 .best-badge { font-size: 10px; padding: 3px 7px; }
+  .lobby-card.v32 .best-badge b { font-size: 11px; }
+  .lb32-pill-btn { height: 28px; padding: 0 8px; font-size: 10.5px; }
+  .lobby-card.v32 .btn.v31-cta { height: 50px; padding: 0 12px; gap: 8px; }
+  .lobby-card.v32 .btn.quick-btn { height: 48px; }
+  .lobby-card.v32 .join-box { flex: 0 0 136px; }
+  .lobby-card.v32 .online-row > .btn { font-size: 11.5px; }
+  .lobby-card.v32 .join-box input { font-size: 11.5px; letter-spacing: 1px; }
+  .lobby-card.v32 .join-box .btn { font-size: 11.5px; padding: 0 9px; }
+}
+@media (max-height: 700px) {
+  .lobby-card.v32 .lb32-title { margin-top: 4px; }
+  .lobby-card.v32 .lb-preview-wrap { min-height: 90px; }
+  .lb32-meta { margin-bottom: 6px; gap: 4px; }
+  .lobby-card.v32 .lb32-dock { gap: 6px; }
+}
+@media (min-width: 700px) {
+  .lobby-card.v32 { width: min(440px, 100%); }
+  .lobby-card.v32 h1 { font-size: 42px; }
+  .lobby-card.v32 .lb-preview-wrap { height: auto; }
+}
