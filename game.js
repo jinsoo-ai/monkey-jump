@@ -487,7 +487,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261223v35');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261223v36');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -577,7 +577,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261223v35', 'assets/monkey_p2.png?v=20261223v35'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261223v36', 'assets/monkey_p2.png?v=20261223v36'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -585,7 +585,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261223v35', 'assets/skin_' + sid + '_p2.png?v=20261223v35'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261223v36', 'assets/skin_' + sid + '_p2.png?v=20261223v36'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -595,19 +595,19 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261223v35', f: 'assets/' + spbase + '_f.png?v=20261223v35' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261223v36', f: 'assets/' + spbase + '_f.png?v=20261223v36' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
   })();
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261223v35',
-    maple: 'assets/bg_maple.jpg?v=20261223v35',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261223v35',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261223v35',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261223v35',
-    volcano: 'assets/bg_volcano.jpg?v=20261223v35'
+    jungle: 'assets/bg_jungle.jpg?v=20261223v36',
+    maple: 'assets/bg_maple.jpg?v=20261223v36',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261223v36',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261223v36',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261223v36',
+    volcano: 'assets/bg_volcano.jpg?v=20261223v36'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -755,7 +755,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261223v35', 'assets/skin_' + sid + '_p2_mask.png?v=20261223v35'];
+      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261223v36', 'assets/skin_' + sid + '_p2_mask.png?v=20261223v36'];
       FUR_MASK_IMGS[sid] = [null, null];
       FUR_MASK_OK[sid] = [false, false];
     }
@@ -1145,19 +1145,36 @@
     if (!pal) return false;
     var theme = sid.indexOf('sp_') === 0 ? sid.slice(3) : sid;
     var isJump = kind !== 'land';
-    spawnFxRing(x, y, 'rgba(' + pal.glow + ',0.95)', isJump ? 46 : 58, 0.50, isJump ? 3.8 : 4.6, 0);
-    spawnFxRing(x, y, 'rgba(' + pal.a + ',0.9)', isJump ? 30 : 38, 0.36, 2.8, 0.05);
-    spawnFxRing(x, y, 'rgba(' + pal.b + ',0.72)', isJump ? 64 : 80, 0.62, 2.2, 0.10);
+    /* v36: 착지 버스트는 v35의 약 절반(반지름·투명도 50%, 입자 20→10)으로 줄이고 원숭이 뒤 레이어에 그린다 —
+     *      얼굴·의상을 가리지 않으면서도 반짝임은 남긴다. 점프 버스트는 ~25%만 부드럽게. */
+    if (isJump) {
+      spawnFxRing(x, y, 'rgba(' + pal.glow + ',0.70)', 38, 0.42, 2.9, 0, true);
+      spawnFxRing(x, y, 'rgba(' + pal.a + ',0.66)', 24, 0.30, 2.1, 0.05, true);
+      spawnFxRing(x, y, 'rgba(' + pal.b + ',0.50)', 52, 0.50, 1.7, 0.10, true);
+    } else {
+      spawnFxRing(x, y, 'rgba(' + pal.glow + ',0.48)', 29, 0.34, 2.3, 0, true);
+      spawnFxRing(x, y, 'rgba(' + pal.a + ',0.45)', 19, 0.26, 1.5, 0.04, true);
+      spawnFxRing(x, y, 'rgba(' + pal.b + ',0.36)', 40, 0.42, 1.2, 0.08, true);
+    }
     var ks = SP_BURST_K[theme] || [0, 1];
-    var n = isJump ? 16 : 20;
+    var n = isJump ? 12 : 10;
     for (var i = 0; i < n; i++) {
       var a = (i / n) * 6.283 + idx * 0.7 + (Math.random() - 0.5) * 0.35;
-      var spd = (isJump ? 170 : 120) + Math.random() * (isJump ? 270 : 230);
-      var vx = Math.cos(a) * spd, vy = Math.sin(a) * spd * 0.78 - (isJump ? 70 : 20);
-      var lf = 0.58 + Math.random() * 0.42;
+      var spd, vx, vy, lf, sz, gv, oy;
+      if (isJump) {
+        spd = 140 + Math.random() * 230;
+        vx = Math.cos(a) * spd; vy = Math.sin(a) * spd * 0.72 - 60;
+        lf = 0.46 + Math.random() * 0.34; sz = 5.5 + Math.random() * 3.5; gv = 80; oy = y + Math.sin(a) * 6;
+      } else {
+        /* 착지: 발밑에서 바깥·아래쪽으로만 작게 퍼지는 입자 — 얼굴 위로 솟지 않는다 */
+        spd = 70 + Math.random() * 120;
+        var ca = Math.cos(a);
+        vx = ca * spd; vy = Math.abs(Math.sin(a)) * spd * 0.45 + 12;
+        lf = 0.30 + Math.random() * 0.26; sz = 3.8 + Math.random() * 2.6; gv = 120; oy = y - 1 - Math.random() * 2;
+      }
       particles.push({
-        x: x + Math.cos(a) * 10, y: y + Math.sin(a) * 7, vx: vx, vy: vy,
-        life: lf, max: lf, color: '#fff', size: 7 + Math.random() * 5, g: isJump ? 90 : 150,
+        x: x + Math.cos(a) * (isJump ? 9 : 6), y: oy, vx: vx, vy: vy,
+        life: lf, max: lf, color: '#fff', size: sz, g: gv, back: true,
         shape: 'spvfx', spSid: sid, spF: gd === 'f', spK: ks[i % ks.length], rot: Math.random() * 6.28, spin: (Math.random() < 0.5 ? -1 : 1) * (1.8 + Math.random() * 2.2)
       });
     }
@@ -1170,9 +1187,9 @@
     ripples.push({ x: x, y: y, color: color || 'rgba(228,249,255,0.95)', r0: 6, r1: maxR || 46, life: lf, max: lf, delay: delay || 0, width: width || 2.6 });
   }
   /* v35: 스페셜 스킨 전용 원형 확산 링(점프·착지 시그니처 버스트) */
-  function spawnFxRing(x, y, color, maxR, life, width, delay) {
+  function spawnFxRing(x, y, color, maxR, life, width, delay, back) {
     var lf = life || 0.46;
-    fxRings.push({ x: x, y: y, color: color || 'rgba(255,255,255,0.9)', r0: 10, r1: maxR || 44, life: lf, max: lf, delay: delay || 0, width: width || 3.6 });
+    fxRings.push({ x: x, y: y, color: color || 'rgba(255,255,255,0.9)', r0: 8, r1: maxR || 44, life: lf, max: lf, delay: delay || 0, width: width || 3.6, back: !!back });
   }
   function updateParticles(dt) {
     for (var i = particles.length - 1; i >= 0; i--) {
@@ -3611,19 +3628,27 @@
     var dx = pb.x - pa.x, dy = pb.y - pa.y;
     var d = Math.hypot(dx, dy) || 1;
     var anyHang = a.hanging || b.hanging;
+    /* v36: 한 명이 물속 매달림(구해줘)이면 줄은 축 늘어진(limp) 상태 — 텐션 없이 아래로 처진다 */
+    var waterTrap = (a.hanging && a.inWater) || (b.hanging && b.inWater);
     var rest = anyHang ? CFG.HANG_REST : CFG.ROPE_REST;
-    var stretch = Math.max(0, d - rest);
+    var stretch = waterTrap ? 0 : Math.max(0, d - rest);
     var ratio = stretch / rest;
     // v7: 시각 텐션 0..1 — 엔진의 tension(오렌지빛 시작 0.10 → 최대 0.65 비율)을 그대로 시각화
     var tautT;
-    if (anyHang) tautT = clamp(ratio / 0.7, 0, 1);
+    if (waterTrap) tautT = 0;
+    else if (anyHang) tautT = clamp(ratio / 0.7, 0, 1);
     else if (world.rope && typeof world.rope.tension === 'number') tautT = world.rope.tension;
     else tautT = clamp((ratio - CFG.ROPE_VIS_START) / (CFG.ROPE_TAUT_FULL - CFG.ROPE_VIS_START), 0, 1);
 
     var strained = stretch > 0;
     var nx = -dy / d, ny = dx / d;
     var mx, my;
-    if (!strained) {
+    if (waterTrap) {
+      /* v36: 축 늘어진 줄 — 두 손 사이를 잇는 곡선이 아래로 깊게 처지고 잔잔히 흔들린다 */
+      var wsag = Math.min(86, d * 0.42 + 12);
+      mx = (pa.x + pb.x) / 2 + Math.sin(t * 2.2) * 4;
+      my = (pa.y + pb.y) / 2 + wsag + Math.sin(t * 2.7) * 3;
+    } else if (!strained) {
       // 평소: 줄이 자연스럽게 U자로 처지고 천천히 출렁인다
       var sag = Math.min(20, (rest - d) * 0.14 + 5);   // v9: 처짐이 발판 아래로 파고들지 않게 부드럽게 제한
       mx = (pa.x + pb.x) / 2 + Math.sin(t * 2.1) * 3;
@@ -3948,15 +3973,16 @@
       }
       g.stroke();
     }
-    /* 3) v35: 주변 오라 입자 — 2겹 궤도(안쪽 5 + 바깥 5)로 크고 또렷하게 공전하며 박쥐·꽃잎·기어·깃털·행성이 돈다 */
-    for (var i = 0; i < 10; i++) {
-      var outer = i >= 5;
-      var ph = t * (outer ? 1.35 : 2.05) * (outer ? -1 : 1) + i * 1.31 + (outer ? 0.7 : 0);
-      var orbR = outer ? 0.60 : 0.44;
+    /* 3) v36: 주변 오라 입자 — 2겹 궤도(안쪽 3 + 바깥 5)로 공전. v35보다 약 30% 옅고 작게(얼굴을 가리지 않게)
+     *      궤도 반지름은 살짝 넓혀 몸 바깥을 돈다. 박쥐·꽃잎·기어·깃털·행성 테마는 그대로. */
+    for (var i = 0; i < 8; i++) {
+      var outer = i >= 3;
+      var ph = t * (outer ? 1.30 : 2.00) * (outer ? -1 : 1) + i * 1.31 + (outer ? 0.7 : 0);
+      var orbR = outer ? 0.62 : 0.47;
       var px2 = cx + Math.sin(ph) * sz * orbR;
       var py2 = cy - sz * 0.02 + Math.cos(ph * 1.25 + i) * sz * (orbR * 0.9 - 0.04);
-      g.globalAlpha = Math.max(0.45, 0.78 + 0.22 * Math.sin(ph * 1.7 + i));
-      spVfxShape(g, sid, isF, i, px2, py2, sz * (outer ? 0.115 : 0.135), t, 1);
+      g.globalAlpha = Math.max(0.34, 0.56 + 0.18 * Math.sin(ph * 1.7 + i));
+      spVfxShape(g, sid, isF, i, px2, py2, sz * (outer ? 0.092 : 0.108), t, 1);
     }
     g.globalAlpha = 1;
     g.restore();
@@ -4026,8 +4052,8 @@
   }
 
   function drawMonkey(m, t, phase) {
-    // v35: 물속 원숭이는 drawScene에서 수면 앞면 레이어·발판보다 먼저(phase 'back') 그린다.
-    var inWater = !!m.inWater && !m.hanging;
+    // v35/v36: 물속 원숭이(물속 매달림 포함)는 drawScene에서 수면 앞면 레이어·발판·뗏목보다 먼저(phase 'back') 그린다.
+    var inWater = !!m.inWater;
     if (inWater) {
       if (phase === 'back') drawSubmergedMonkey(m, t);
       return;
@@ -4067,9 +4093,16 @@
       var dirR = clamp((m.vx || 0) / 700, -1, 1);
       rot = 0.06 + dirR * 0.08 + Math.sin(t * 46) * 0.016;
     } else if (isHang) {
-      // 매달림: 손을 피벗으로 좌우 스윙 + 살짝 늘어난 자세
-      rot = Math.sin(t * 3.4 + m.idx * 1.3) * 0.16;
-      sqx = 0.985; sqy = 1.05;
+      if (inWater) {
+        // v36: 물속 매달림 — 수면에 잔잔히 둥둥 뜬 채 파트너를 기다리는 몸짓
+        bob = Math.sin(t * 4.2 + m.idx * 1.7) * 2.2;
+        rot = Math.sin(t * 2.6 + m.idx * 1.3) * 0.07;
+        sqx = 0.985; sqy = 1.04;
+      } else {
+        // 매달림: 손을 피벗으로 좌우 스윙 + 살짝 늘어난 자세
+        rot = Math.sin(t * 3.4 + m.idx * 1.3) * 0.16;
+        sqx = 0.985; sqy = 1.05;
+      }
     } else if (inWater) {
       // v24/v35: 물속 — 잔잔한 상하 바운스 + 부드러운 물속 흔들림
       bob = Math.sin(t * 4.2 + m.idx * 1.7) * 2.4;
@@ -4196,8 +4229,8 @@
       g.restore();
     }
 
-    // 매달림 땀방울 (부드러운 물방울)
-    if (m.hanging) {
+    // 매달림 땀방울 (부드러운 물방울) — v36: 물속 매달림은 물속이라 땀방울을 띄우지 않는다
+    if (m.hanging && !m.inWater) {
       var dw1 = Math.sin(t * 6 + m.idx) * 3, dw2 = Math.cos(t * 5 + m.idx) * 3;
       g.fillStyle = 'rgba(170,230,255,0.92)';
       g.beginPath(); g.ellipse(m.x - 26, m.y - 24 + dw1, 3.2, 4.4, 0.3, 0, 6.283); g.fill();
@@ -4274,9 +4307,10 @@
       g.textAlign = 'center'; g.textBaseline = 'middle';
     }
     if (m.hanging) {
-      // v10: 매달렸을 때는 간단명료하게 "구해줘!!"
+      // v10: 매달렸을 때는 간단명료하게 "구해줘!!" — v36: 물속 매달림도 공중 매달림과 똑같은 작은 배지 (수면 바로 위)
       var hjx = Math.round(m.x);
       var hjy = m.y - (online ? 96 : 82) + bob;   // 온라인은 이름표 알약 위로
+      if (m.inWater && m.waterY) hjy = Math.min(hjy, m.waterY - 30);   // 물속 매달림: 수면 위로 너무 멀어지지 않게
       g.font = '900 17px ' + FONT;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 5; g.strokeStyle = 'rgba(10,18,12,0.82)';
@@ -4508,12 +4542,13 @@
     g.globalAlpha = 1;
   }
 
-  function drawParticles() {
+  function drawParticles(backPass) {
     var g = ctx;
     var ptNow = world ? world.time : 0;
-    /* v35: 스페셜 스킨 점프·착지 시그니처 확산 링 */
+    /* v35/v36: 스페셜 스킨 점프·착지 시그니처 확산 링 — back 태그는 원숭이 뒤 레이어에서 그린다 */
     for (var fi = 0; fi < fxRings.length; fi++) {
       var fr = fxRings[fi];
+      if (!!fr.back !== !!backPass) continue;
       if (fr.delay > 0) continue;
       var fu = 1 - fr.life / fr.max;
       var frr = fr.r0 + (fr.r1 - fr.r0) * (1 - Math.pow(1 - fu, 2));
@@ -4525,6 +4560,7 @@
     }
     for (var i = 0; i < particles.length; i++) {
       var p = particles[i];
+      if (!!p.back !== !!backPass) continue;
       var a = clamp(p.life / p.max, 0, 1);
       if (p.shape === 'spvfx') {
         g.save();
@@ -4626,7 +4662,8 @@
     /* B) 물속 원숭이: 목선 물결 고리 + 꼬르륵 상승 기포(수면에서 톡) + 잔잔한 물속 흔들림 */
     for (var mi = 0; mi < 2; mi++) {
       var m = world.monkeys[mi];
-      if (!m || !m.inWater || m.hanging) continue;
+      if (!m || !m.inWater) continue;   // v36: 물속 매달림(구해줘)도 구출될 때까지 기포·꼬르륵을 계속 보여 준다
+      var trapped = !!m.hanging;
       var wy = (m.waterY != null && m.waterY > 0) ? m.waterY : (m.y + m.halfH - 40);
       g.save();
       /* 목선 고리(물이 목까지 차오른 느낌의 잔물결) */
@@ -4637,6 +4674,15 @@
       g.beginPath(); g.ellipse(m.x, wy + 2, rw, 6.6, 0, 0, 6.283); g.stroke();
       g.strokeStyle = 'rgba(188,234,255,0.55)'; g.lineWidth = 1.8;
       g.beginPath(); g.ellipse(m.x, wy + 3, rw + 15, 8.8, 0, 0, 6.283); g.stroke();
+      /* v36: 물속 매달림 — 구출을 기다리는 동안 수면 둘레로 잔잔한 물결 고리가 계속 퍼진다 */
+      if (trapped) {
+        for (var tr = 0; tr < 2; tr++) {
+          var tph = ((now * 0.78 + tr * 0.5 + m.idx * 0.23) % 1);
+          var trx = rw + 6 + tph * 30, try2 = (rw + 6 + tph * 30) * 0.30;
+          g.strokeStyle = 'rgba(238,251,255,' + (0.52 * (1 - tph)).toFixed(3) + ')'; g.lineWidth = 2.0;
+          g.beginPath(); g.ellipse(m.x, wy + 2, trx, try2, 0, 0, 6.283); g.stroke();
+        }
+      }
       /* 꼬르륵 기포 — 몸속(가슴 부근)에서 수면까지 천천히 올라와 톡 터진다 */
       var startY = Math.max(wy + 20, Math.min(wy + 104, m.y + 8));
       for (var bk = 0; bk < 6; bk++) {
@@ -4659,7 +4705,15 @@
       /* 꼬르륵 — 수면 위로 살짝 떠오르며 사라지는 작은 글씨 */
       var gp = (now * 0.46 + m.idx * 0.43) % 1;
       /* 입수 직후 '퐁당!' 순간과 깊게 잠긴 순간에는 글씨를 띄우지 않고, 가슴 높이로 떠오른 뒤에만 '꼬르륵' */
-      if (gp < 0.5 && m.waterDepth > 22 && m.waterDepth < 68) {
+      if (trapped) {
+        /* v36: 물속 매달림 — 구출될 때까지 '꼬르륵'이 수면 위에서 잔잔히 둥둥 떠다니며 계속 보인다 */
+        var gxp = m.x + (m.idx === 0 ? -38 : 38) + Math.sin(now * 2.6 + m.idx) * 3.5;
+        var gyp = wy - 12 + Math.sin(now * 3.4 + m.idx * 0.7) * 2.6;
+        g.font = '900 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.lineWidth = 3.4; g.strokeStyle = 'rgba(8,48,80,0.82)'; g.lineJoin = 'round';
+        g.strokeText('꼬르륵', gxp, gyp);
+        g.fillStyle = 'rgba(240,253,255,0.97)'; g.fillText('꼬르륵', gxp, gyp);
+      } else if (gp < 0.5 && m.waterDepth > 22 && m.waterDepth < 68) {
         var ga = Math.sin(Math.PI * (gp / 0.5));
         var gx2 = m.x + (m.idx === 0 ? -34 : 34) + Math.sin(now * 3 + m.idx) * 3;
         var gy2 = wy - 10 - gp * 10;
@@ -4721,8 +4775,9 @@
       }
       drawRope(t);
       for (k = 0; k < 2; k++) drawMonkeyTrail(world.monkeys[k], t);
+      drawParticles(true);    // v36: 스페셜 착지·이륙 버스트(원숭이 뒤 레이어) — 얼굴을 가리지 않는다
       for (k = 0; k < 2; k++) drawMonkey(world.monkeys[k], t, 'front');
-      drawParticles();
+      drawParticles(false);
       for (k = 0; k < 2; k++) { drawNameTag(world.monkeys[k], t); drawTurnMarker(world.monkeys[k], t); }
       drawEoiBubbles(t);
       drawFloatTexts();
@@ -6168,6 +6223,15 @@
       case 'authRespawn':
         respawnFx();
         break;
+      case 'waterReset':
+        /* v36: 둘 다 물에 빠짐 — 물은 무사망, 하트 소모 없이 체크포인트로 안전 리셋 */
+        Audio.hazardSplash();
+        resetTrails();
+        State.squash = [0, 0]; State.wasGround = [true, true];
+        updateCamera(0, true);
+        toast('💦 둘 다 물에 빠졌어요! 체크포인트에서 다시 시작', 'gold', 1900);
+        if (online && net.role === 'host') sendSnapshotNow();
+        break;
       case 'respawn':
         respawnFx();
         break;
@@ -7260,6 +7324,9 @@
     get spSrc() { return SP_IMG_SRC; },
     /* v35: 검수용 훅 — 수면 물결/글씨/특수 리본 팔레트 */
     get rippleCount() { return ripples.length; },
+    /* v36: 검수용 훅 — 스페셜 버스트 링·파티클(뒤 레이어 back 태그 확인) */
+    get fxRings() { return fxRings; },
+    get particles() { return particles; },
     get floatTexts() { return floatTexts.map(function (f) { return f.text; }); },
     get spTrailPalette() { return SP_TRAIL_PAL; },
     spTrailPal: spTrailPal,

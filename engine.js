@@ -428,8 +428,13 @@
     WATER_BUOY_MAX: 6000,      // 부력 가속 상한(px/s²)
     WATER_SURF_DAMP: 24,       // v35: 부력 평형 근처(위로 떠오를 때) 추가 감쇠(1/s) — 수면 밖으로 튀지 않고 잔잔히 가슴 높이로 복귀
     WATER_MAX_DEPTH: 118,      // 웅덩이 가상 바닥(발끝 최대 깊이) — 이보다 깊이 가라앉지 않는다
-    WATER_JUMP_VY_MULT: 1.15,  // 물속 탈출 점프: 수직 점프력 배율(수면 위로 힘차게 솟구침)
-    WATER_JUMP_VX_MULT: 0.50,  // 물속 탈출 점프: 전진 속도 배율(발판 모서리에 바로 부딪히지 않게 거의 수직에 가깝게)
+    WATER_JUMP_VY_MULT: 1.15,  // (v24~v35 물속 탈출 점프 — v36부터 물속 자기 점프 불가로 미사용, 호환용)
+    WATER_JUMP_VX_MULT: 0.50,
+    /* ── v36: 물 빠짐 = 물속 매달림(구해줘) ── */
+    WATER_TRAP_SNAP: 760,      // 파트너가 점프해 줄을 당길 때 물속 원숭이가 물 밖으로 튀어 오르는 상승 속도(px/s)
+    WATER_TRAP_FWD_SHARE: 0.62,// 그때 앞쪽으로 받는 전진 속도 비율(파트너 점프 vx 대비)
+    WATER_TRAP_EXIT_GRACE: 0.22, // 물 밖으로 튀어 오른 직후 물 저항을 풀어 주는 시간(초) — 수면을 뚫고 나오기 쉽게
+    WATER_BOTH_RESET_TIME: 0.55, // 둘 다 물에 빠져 구출자가 없을 때 체크포인트로 안전 리셋까지 기다리는 시간(초, 하트 소모 없음)
     FALL_Y: 1060,              // v24: 공중 추락 사망선(월드 y) 기본값 — 화면 하단 바깥. 게임은 뷰포트 하단+여유로 더 내린다
     FALL_MARGIN: 90,           // 뷰포트 하단보다 이만큼 더 아래까지 떨어지면 사망
     FALL_CLAMP_EXTRA: 240,     // 사망선 아래 좌표 안전 클램프 여유(무한 낙하 방지)
@@ -3407,10 +3412,12 @@
         m.propelling = false; m.holdTime = 0; m.lastHold = 0; m.prevHold = false; m.eoiCooldown = 0;
         m.boostMultApplied = 1;
         m.inWater = false; m.waterId = -1; m.waterY = 0; m.waterDepth = 0;   // v24: 물 상태 초기화
+        m.trapExitGrace = 0;   // v36: 물속 매달림 탈출 유예 초기화
       }
     }
     world.fellLatch = false;
     world.hazardLatch = false;   // v23: 위험 지형 피격 레치 초기화
+    world.bothWaterTime = 0;     // v36: 둘 다 물 빠짐 타이머 초기화
     restoreAllHazards(world);    // v23: 낙석을 모두 원래 자리로 되돌린다(부활 직후 재피격 방지)
     world.slingGrace = 0;
     world.lastJumper = 1; // P1(호스트/플레이어)부터 시작
@@ -3493,6 +3500,22 @@
     return CFG.GOLDEN_BONUS_SCORE;
   }
 
+  /* v36: 둘 다 물에 빠졌을 때의 안전 리셋 — 하트 소모·falls 증가 없이 현재 체크포인트로 돌아간다. */
+  function applyWaterReset(world) {
+    if (!world || world.gameOver) return false;
+    world.bothWaterTime = 0;
+    world.epoch += 1;
+    world.waterResets = (world.waterResets || 0) + 1;
+    world.slingGrace = 0;
+    world.fellLatch = false;
+    restoreAllCrumbles(world);
+    resetPositions(world, world.checkpoint);
+    world.respawnCooldown = 0.6;
+    world.respawnProtect = CFG.RESPAWN_PROTECT;
+    world.events.push({ type: 'waterReset', hp: world.hp });
+    return true;
+  }
+
   function applyRespawn(world, countFall) {
     if (!world || world.gameOver) return;
     if (countFall !== false) world.falls += 1;
@@ -3553,9 +3576,11 @@
     }
 
     var epochChanged = false;
+    var waterResetEvt = false;
     if (snap.ep !== world.epoch) {
       epochChanged = true;
       world.epoch = snap.ep;
+      if (typeof snap.wr === 'number' && snap.wr > (world.waterResets || 0)) waterResetEvt = true;
       world.checkpoint = typeof snap.cp === 'number' ? snap.cp : 0;
       world.jumpCount = typeof snap.jc === 'number' ? snap.jc : world.jumpCount;
       world.lastJumper = snap.tj != null ? snap.tj : 1;
@@ -3570,11 +3595,14 @@
       if (typeof snap.tr === 'number') world.tier = snap.tr;
       if (typeof snap.rs === 'number' && snap.rs !== prevRun) {
         world.events.push({ type: 'rematchStart', seed: snap.sd, ep: snap.ep, rs: snap.rs });   // v19: 재시작(부활 아님)
+      } else if (waterResetEvt) {
+        world.events.push({ type: 'waterReset' });   // v36: 둘 다 물 빠짐 안전 리셋(하트 소모 없음)
       } else {
         world.events.push({ type: 'authRespawn' });
       }
     }
     if (typeof snap.rs === 'number') world.runSerial = snap.rs;
+    if (typeof snap.wr === 'number') world.waterResets = snap.wr;
     world.checkpoint = typeof snap.cp === 'number' ? snap.cp : world.checkpoint;
     world.rescues = snap.r;
     world.falls = snap.f;
@@ -4069,8 +4097,10 @@
   /* ---------------------------------------------------------------------
    *  턴 규칙
    * ------------------------------------------------------------------- */
-  /* v24: 물속(inWater)에서도 점프(터치 차지/이륙) 가능 — 물 밖 발판으로 직접 뛰어오르고 매달린 파트너를 구출한다 */
-  function isEligible(m) { return !!m && (m.onGround || !!m.inWater) && !m.hanging && !m.propelling; }
+  /* v36: 물에 빠진 원숭이는 스스로 점프할 수 없다(물속 매달림 = 구해줘) — 땅에 서 있고 매달리지 않은 원숭이만 점프 가능 */
+  function isEligible(m) { return !!m && !!m.onGround && !m.inWater && !m.hanging && !m.propelling; }
+  /* v36: 물속 매달림 상태(물에 빠져 구출을 기다리는 중) */
+  function isWaterTrapped(m) { return !!(m && m.hanging && m.inWater); }
 
   function computeTurn(world) {
     var a = world.monkeys[0], b = world.monkeys[1];
@@ -4226,19 +4256,26 @@
           var wjvx = CFG.JUMP_VX * bm * CFG.WATER_JUMP_VX_MULT;
           if (m.vx < wjvx) m.vx = wjvx;
         }
-      } else if (m.inWater && !m.hanging) {
-        /* v24: 물속 — 낮은 중력 + 부력(수면 아래 평형 수심으로 되밀기) + 강한 항력. 절대 사망하지 않는다 */
-        m.vy = Math.min(CFG.MAX_FALL, m.vy + CFG.GRAVITY * CFG.WATER_GRAVITY_MULT * dt);
+      } else if (m.inWater) {
+        /* v24/v35: 물속 — 낮은 중력 + 부력(수면 아래 평형 수심으로 되밀기) + 강한 항력. 절대 사망하지 않는다
+         * v36: 물속 매달림(구해줘)도 같은 물리로 수면에 떠서 구출을 기다린다(줄 스프링은 applyRopeSpring에서 제외). */
+        var trapExiting = (m.trapExitGrace || 0) > 0;
+        if (trapExiting) m.trapExitGrace = Math.max(0, m.trapExitGrace - dt);
+        m.vy = Math.min(CFG.MAX_FALL, m.vy + CFG.GRAVITY * (trapExiting ? 1 : CFG.WATER_GRAVITY_MULT) * dt);
         var wDepth = (m.y + m.halfH) - (m.waterY || 0);
-        if (wDepth > CFG.WATER_FLOAT_DEPTH) {
+        if (!trapExiting && wDepth > CFG.WATER_FLOAT_DEPTH) {
           var buoy = CFG.WATER_BUOY_K * (wDepth - CFG.WATER_FLOAT_DEPTH);
           if (buoy > CFG.WATER_BUOY_MAX) buoy = CFG.WATER_BUOY_MAX;
           m.vy -= buoy * dt;
         }
-        /* v35: 평형 수심 근처에서 위로 떠오를 때 추가 감쇠 — 푹 잠겼다가 수면 밖으로 튀지 않고 가슴·목 높이로 잔잔히 복귀 */
-        if (m.vy < 0 && wDepth < CFG.WATER_FLOAT_DEPTH + 10) m.vy *= Math.exp(-CFG.WATER_SURF_DAMP * dt);
-        m.vx *= Math.exp(-CFG.WATER_DRAG_X * dt);
-        m.vy *= Math.exp(-CFG.WATER_DRAG_Y * dt);
+        if (!trapExiting) {
+          /* v35: 평형 수심 근처에서 위로 떠오를 때 추가 감쇠 — 푹 잠겼다가 수면 밖으로 튀지 않고 가슴·목 높이로 잔잔히 복귀 */
+          if (m.vy < 0 && wDepth < CFG.WATER_FLOAT_DEPTH + 10) m.vy *= Math.exp(-CFG.WATER_SURF_DAMP * dt);
+          m.vx *= Math.exp(-CFG.WATER_DRAG_X * dt);
+          m.vy *= Math.exp(-CFG.WATER_DRAG_Y * dt);
+        } else {
+          m.vx *= Math.exp(-CFG.WATER_DRAG_X * 0.25 * dt);
+        }
       } else {
         var gm = m.hanging ? CFG.GRAVITY * CFG.HANG_GRAVITY_MULT : CFG.GRAVITY;
         m.vy = Math.min(CFG.MAX_FALL, m.vy + gm * dt);
@@ -4370,9 +4407,13 @@
     // v7: 단, 파트너가 앵커보다 위(발판 위에 떠 내려앉을 상황)라면 튕겨 올리지 않고 그대로 떨어뜨려 착지시킨다
     if (o.hanging && !o.kinematic && o.y > m.y - 10) {
       // v17: 매달린 친구를 고무줄 슬링샷처럼 앞·위로 크게 튕겨 보낸다 (구출 호가 더 길고 높아진다)
-      if (o.vy > -CFG.HANG_SNAP) o.vy = -CFG.HANG_SNAP;
-      o.vx += vx * CFG.HANG_FORWARD_SHARE;
+      /* v36: 물속 매달림은 더 힘차게 위로 튀어나오고 앞으로도 더 실어 보낸다(물 저항을 뚫고 물 밖으로) */
+      var oTrap = !!o.inWater;
+      var snapV = oTrap ? CFG.WATER_TRAP_SNAP : CFG.HANG_SNAP;
+      if (o.vy > -snapV) o.vy = -snapV;
+      o.vx += vx * (oTrap ? CFG.WATER_TRAP_FWD_SHARE : CFG.HANG_FORWARD_SHARE);
       if (o.vx > CFG.SLING_MAX_V) o.vx = CFG.SLING_MAX_V;
+      if (oTrap) o.trapExitGrace = CFG.WATER_TRAP_EXIT_GRACE;
       world.events.push({ type: 'hangSnap', idx: o.idx, x: o.x, y: o.y });
     }
 
@@ -4440,6 +4481,8 @@
         if (!m.hanging) continue;
         // v21: 지면에 닿은 원숭이는 매달림 상태라도 움직이지 않는다
         if (m.onGround) continue;
+        /* v36: 물속 매달림(구해줘)은 줄이 늘어져 있으므로 스프링에 끌려나오지 않는다 — 수면에 떠서 구출을 기다린다 */
+        if (m.inWater) continue;
         m.vx += ax * dt; m.vy += ay * dt;
         continue;
       }
@@ -4476,8 +4519,11 @@
     if (anyHang) {
       // v18/v21: 단방향 구출 — 매달린 원숭이 중 '공중인 쪽'만 앵커 쪽으로 끌려오고,
       //          구출자(앵커)·지면에 닿은 원숭이는 위치 보정 0
+      // v36: 물속 매달림은 줄이 최대 길이를 넘을 때만 물 위로 살짝 끌려온다(수면 아래에서 수평으로 따라옴)
       wa = (a.hanging && !a.onGround && !a.kinematic) ? 1 : 0;
       wb = (b.hanging && !b.onGround && !b.kinematic) ? 1 : 0;
+      if (a.hanging && a.inWater) { wa = 1; }
+      if (b.hanging && b.inWater) { wb = 1; }
     } else {
       /* v21: 지면에 선 원숭이 고정 —
        *   · 한쪽만 onGround → 그쪽 0, 공중인 쪽이 초과분 전부(1)를 가져간다
@@ -4524,18 +4570,23 @@
     var a = world.monkeys[0], b = world.monkeys[1];
     var dx = b.x - a.x, dy = b.y - a.y;
     var dist = Math.hypot(dx, dy);
-    var rest = (a.hanging || b.hanging) ? CFG.HANG_REST : CFG.ROPE_REST;
+    var anyHang = !!(a.hanging || b.hanging);
+    var waterTrap = isWaterTrapped(a) || isWaterTrapped(b);
+    var rest = anyHang ? CFG.HANG_REST : CFG.ROPE_REST;
     var stretchPx = Math.max(0, dist - rest);
     var ratio = stretchPx / rest;
     var wasTaut = !!world.rope.taut;
     world.rope.dist = dist;
+    /* v36: 물속 매달림(느슨하게 축 늘어진 줄) 동안에는 텐션·경고색을 0으로 — 팽팽한 줄 연출이 붙지 않는다 */
+    if (waterTrap) { stretchPx = 0; ratio = 0; }
     world.rope.stretchPx = stretchPx;
     world.rope.ratio = ratio;
     world.rope.pct = Math.min(100, Math.round(ratio * 100));
     world.rope.tautT = ropeTautT(ratio);
     world.rope.tension = ropeTensionVis(ratio);   // v7: 시각 텐션 0..1 (붉은/오렌지빛·진동·글로우)
     world.rope.taut = (ratio > CFG.ROPE_TAUT_START);
-    world.rope.hanging = !!(a.hanging || b.hanging);
+    world.rope.hanging = anyHang;
+    world.rope.waterTrap = waterTrap;
     // v9: 줄이 느슨하다가 팽팽해지는 순간 'twang' 이벤트 (탄성음·연출용 — 물리에는 영향 없음)
     if (world.rope.taut && !wasTaut && !world.rope.hanging) {
       world.events.push({ type: 'twang', tension: world.rope.tautT, pct: world.rope.pct, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -4681,9 +4732,25 @@
       if (m.kinematic) continue;
       var o = world.monkeys[1 - i];
 
-      /* v24: 물 웅덩이에 들어간 원숭이는 매달림을 풀고 수영한다 — 물속에서도 직접 점프로 탈출할 수 있게 */
+      /* v36: 물에 빠진 원숭이는 스스로 점프할 수 없는 '물속 매달림(구해줘)' 상태가 된다.
+       *  - 파트너가 물 밖(땅·공중)에 있으면 hanging=true로 붙잡혀 구출을 기다린다(공중 매달림과 같은 상태).
+       *  - 물리·부력은 step의 물 분기가 처리하고, 줄 스프링·진자·벽 밀치기는 여기서 건너뛴다. */
+      if (m.inWater && !m.hanging) {
+        m.hanging = true; m.hangTime = 0; m.wasHanging = true; m.onGround = false; m.standingPlat = -1; m.trapExitGrace = 0;
+        if (m.propelling) {
+          m.propelling = false; m.lastHold = m.holdTime; kinkOnRelease(m);
+          ev.push({ type: 'holdEnd', idx: i, hold: m.lastHold, x: m.x, y: m.y });
+        }
+        ev.push({ type: 'hang', idx: i, water: true });
+      }
+
+      /* v36: 물속 매달림 — 수면에 잔잔히 떠서 파트너의 구출 점프를 기다린다(자력 탈출 불가).
+       *  파트너가 점프하면 startJump가 위로 튀겨 주고, 물 밖으로 나가면 기존 매달림·구출 흐름을 그대로 탄다. */
       if (m.hanging && m.inWater) {
-        m.hanging = false; m.hangTime = 0; m.hangCooldown = CFG.HANG_COOLDOWN;
+        m.hangTime += dt;
+        m.standingPlat = -1;
+        m.onGround = false;
+        continue;
       }
 
       if (m.hanging) {
@@ -4794,6 +4861,15 @@
         m.rescuedAt = world.time;
         ev.push({ type: 'rescue', by: 1 - i, victim: i });
       }
+    }
+    /* v36: 둘 다 물에 빠져 구출자가 없으면(둘 다 물속 매달림) 잠시 뒤 체크포인트로 안전하게 돌아간다.
+     *  물은 무사망 — 하트도 깎지 않는다. 온라인은 호스트가 결정하고 스냅샷 epoch로 게스트에 전파된다. */
+    var wa0 = world.monkeys[0], wb0 = world.monkeys[1];
+    if (wa0 && wb0 && wa0.inWater && wb0.inWater && world.mode !== 'guest') {
+      world.bothWaterTime = (world.bothWaterTime || 0) + dt;
+      if (world.bothWaterTime >= CFG.WATER_BOTH_RESET_TIME) applyWaterReset(world);
+    } else {
+      world.bothWaterTime = 0;
     }
   }
 
@@ -5369,6 +5445,7 @@
       fur: [normFurId(world.monkeys[0].furId), normFurId(world.monkeys[1].furId)],   // v30: 플레이어별 털 색 동기화
       gd: [world.monkeys[0].gender === 'f' ? 'f' : 'm', world.monkeys[1].gender === 'f' ? 'f' : 'm'],   // v34: 스페셜 스킨 성별 동기화
       rs: world.runSerial || 0,       // v19: 판(런) 일련번호 — 재시작(새 판)과 부활을 구분, 늦게 온 옛 판 스냅샷 무시
+      wr: world.waterResets || 0,     // v36: 물 빠짐 안전 리셋 횟수 — 부활(authRespawn)과 구분
       sm: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode),   // v19: 점수 배율 참고
       authoritative: true             // v13: 호스트 권위 스냅샷(같은 jumpCount에서도 lastJumper(구출 후 턴 포함)를 반영)
     };
@@ -5690,6 +5767,8 @@
     resetRun: resetRun,
     resetPositions: resetPositions,
     applyRespawn: applyRespawn,
+    applyWaterReset: applyWaterReset,
+    isWaterTrapped: isWaterTrapped,
     applySnapshot: applySnapshot,
     makeSnapshot: makeSnapshot,
     updatePlatforms: updatePlatforms,
@@ -5752,7 +5831,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v35',
+    VERSION: 'v36',
     /* v31: 황금 바나나 & 로프 피버 · 바이옴 라벨 (테스트/디버그용) */
     isGoldenBanana: isGoldenBanana,
     dedupeBananas: dedupeBananas,
