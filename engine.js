@@ -736,23 +736,24 @@
     TWIN_PILLAR_OFF_MAX: 30,        // 오른쪽 기둥 높낮이 오프셋 최대(±px) — 살짝 극적인 높이차, 점프로 도달 가능
     TWIN_LAVA_DROP: 118,            // 용암 표면 = 기둥 윗면 + 118px
     TWIN_GEY_WARN: 0.40,            // v49: 불덩이 전조(초) — 0.55 → 0.40 (더 짧고 급하게)
-    TWIN_GEY_VY: 540,               // v49: 불덩이 상승 초기 속도(px/s) — 520 → 540 (살짝 더 빠르게)
-    TWIN_GEY_GRAV: 780,             // 불덩이 중력(px/s²) — 체공 약 1.38초 · 정점 187px(기둥 윗면 위 약 69px)
-    TWIN_GEY_P_MIN: 1.75,           // v49: 간헐천 주기 최소(초) — 2.75 → 1.75 (일반 간헐천 3.1~4.1초보다 약 40% 짧다)
-    TWIN_GEY_P_MAX: 2.05,           // v49: 간헐천 주기 최대(초) — 3.2 → 2.05 (기둥 위 안전 창 약 0.84~1.14초)
+    TWIN_GEY_VY: 820,               // v50: 불덩이 상승 초기 속도(px/s) — 540 → 820 (정점이 기둥 위로 한참 높이 솟는다)
+    TWIN_GEY_GRAV: 1080,            // v50: 불덩이 중력(px/s²) — 780 → 1080 (체공 1.52초 · 정점 = 820²/(2·1080) = 311px(용암 기준) = 기둥 윗면 위 193px · v49 69px)
+    TWIN_GEY_P_MIN: 2.00,           // v50: 간헐천 주기 최소(초) — 1.75 → 2.00 (전조 0.40 + 체공 1.52 뒤 dip 창 확보)
+    TWIN_GEY_P_MAX: 2.25,           // v50: 간헐천 주기 최대(초) — 2.05 → 2.25 (기둥 아래 dip 창 약 0.40~0.65초)
+    TWIN_GEY_COL_R: 12,             // v50: 중앙 간헐천 화염 기둥 판정 반지름(px) — 코어(FIRE_RADIUS 17) 아래 용암 표면까지 이어지는 기둥(12px ≈ 17×0.72)
     TWIN_ROCK_CLEAR_MIN: 205,       // 낙석 아랫면 ~ 기둥 윗면 여유 최소(px) — 점프 정점으로도 닿지 않는다
     TWIN_ROCK_CLEAR_MAX: 230,       // 여유 최대(px)
     TWIN_ROCK_WOBBLE_MIN: 0.9,      // 낙석 흔들림 예고 최소(초) — 오른쪽 기둥 위 낙석
     TWIN_ROCK_WOBBLE_MAX: 1.05,     // 최대(초)
-    TWIN_ROCK_WOBBLE_L_MIN: 1.95,   // v49: 왼쪽 기둥 위 낙석 — 접근 무빙 발판 이륙(점프) 순간 트리거 후 두 원숭이가 교대로 건널 시간을 주는 예고(초)
-    TWIN_ROCK_WOBBLE_L_MAX: 2.15,   // 최대(초) — 이륙 후 충돌까지 약 2.65~2.9초(낙하 0.7초 포함)
+    TWIN_ROCK_WOBBLE_L_MIN: 3.0,    // v50: 왼쪽 기둥 위 낙석 — 화염 기둥(체공 1.52s·주기 2.0~2.25s·dip 0.48~0.73s)로 두 번의 L→R 도약 창을 기다릴 시간 확보 (v49 1.95 → 3.0)
+    TWIN_ROCK_WOBBLE_L_MAX: 3.3,    // 최대(초) — 이륙 후 충돌까지 약 3.7~4.0초(낙하 0.7초 포함)
     TWIN_MOVER_W_MIN: 48,           // v49: 접근·탈출 무빙 발판 폭 최소(px) — 96 → 48 (절반 크기)
     TWIN_MOVER_W_MAX: 56,           // v49: 최대(px) — 104 → 56 (절반 크기)
     TWIN_MOVER_GAP_MIN: 78,         // 무빙 발판 간격 최소(px)
     TWIN_MOVER_GAP_MAX: 98,         // 최대(px)
     TWIN_MOVER_DX_MIN: 96,          // v49: 무빙 발판 좌우 왕복 거리 최소(px) — 46~62 → 96~128 (길게 왔다갔다)
     TWIN_MOVER_DX_MAX: 128,         // v49: 최대(px)
-    TWIN_ROCK_TRIG_FRAC: 0.55,      // v49: 낙석 트리거 = 왼쪽(<<) 기둥의 오른쪽 끄트머리 시작 위치(기둥 폭 비율)
+    TWIN_ROCK_TRIG_FRAC: 0.86,      // v50: 낙석 트리거 = 왼쪽(<<) 기둥의 오른쪽 끄트머리 시작 위치(기둥 폭 비율) — 0.55 → 0.86 (끄트머리에 와야 흔들린다)
     TWIN_ROCK_TRIG_PAD: 14,         // v49: 트리거 구역 오른쪽 여유(기둥 오른쪽 끝 + 14px)
     TWIN_REST_W: 288,               // 착지 휴식 절벽 폭(px)
 
@@ -760,12 +761,20 @@
     SYNC_UNLOCK_SCORE: 3200,        // 첫 등장 점수(2,000~3,499 학습 밴드 · windZone 2,400 다음 · seesawBridge 3,500 앞)
     SYNC_W_MIN: 56,                 // 작고 콤팩트한 발판 폭 최소(px)
     SYNC_W_MAX: 70,                 // 최대(px)
-    SYNC_DX_MIN: 46,                // 세트 전체가 함께 움직이는 가로 이동량 최소(px)
-    SYNC_DX_MAX: 60,                // 최대(px) — dx·dy 모두 0이 아니고 모든 발판이 같은 방향·같은 위상
-    SYNC_DY_MIN: 30,                // 세트 전체가 함께 움직이는 세로 이동량 최소(px, 위로)
-    SYNC_DY_MAX: 42,                // 최대(px)
-    SYNC_PERIOD_MIN: 3.3,           // 공유 왕복 주기 최소(초)
-    SYNC_PERIOD_MAX: 3.9,           // 최대(초)
+    /* v50: 난이도(tier)별 좌우 동기화 스윕 — dy = 0(순수 수평) · 단차는 발판 높이로 유지 */
+    SYNC_DX_LO_MIN: 150,            // tier 3~4 (인트로) 가로 이동량 최소(px) — v49 46~60의 약 3.2배
+    SYNC_DX_LO_MAX: 175,            // 최대(px)
+    SYNC_PERIOD_LO_MIN: 3.7,        // 인트로 공유 왕복 주기(초)
+    SYNC_PERIOD_LO_MAX: 4.1,
+    SYNC_DX_MID_MIN: 205,           // tier 5~6 (미드) — v49의 약 4.5배
+    SYNC_DX_MID_MAX: 235,
+    SYNC_PERIOD_MID_MIN: 3.3,       // 미드 주기(초)
+    SYNC_PERIOD_MID_MAX: 3.7,
+    SYNC_DX_HI_MIN: 255,            // tier 7~8 (하이) — v49의 약 5.5배
+    SYNC_DX_HI_MAX: 290,
+    SYNC_PERIOD_HI_MIN: 2.9,        // 하이 주기(초) — 빠르고 큰 왕복
+    SYNC_PERIOD_HI_MAX: 3.3,
+    SYNC_DY: 0,                     // v50: 세로 흔들림 없음 — 순수 좌우 스윕
     SYNC_GAP_MIN: 74,               // 발판 사이 간격 최소(px)
     SYNC_GAP_MAX: 94,               // 최대(px)
     SYNC_REST_GAP_MIN: 64,          // 마지막 발판(오른쪽 끝) → 휴식 절벽 간격 최소(px)
@@ -3633,12 +3642,13 @@
     return sectionRest(world, cur, tier, SECTION_NAME.rollerMicroLaunch + ' 휴식');
   }
 
-  /* 25) 엇박자 상·하 무빙 미니 스텝 — 세로로만 오르내리는 좁은 리프트를 엇박자로 건넌다 */
+  /* 25) 엇박자 상·하 무빙 미니 스텝 — 세로로만 오르내리는 좁은 리프트를 엇박자로 건넌다
+   *  v50(#25607): "그 구간이 엄청나게 짧은거거든" — 리프트 3(+1@8) → 5(+1@7, +1@8)개 · 상하 진폭 56~80 → 78~118px */
   function buildElevatorSteps(world, prev, tier) {
     var sp = sectionParams(tier), g = world.level.gen, cur = prev;
-    var n = 3 + (tier >= 8 ? 1 : 0);
+    var n = 5 + (tier >= 7 ? 1 : 0) + (tier >= 8 ? 1 : 0);   // v50: 5개 (tier 7: 6개 · tier 8: 7개)
     for (var i = 0; i < n; i++) {
-      var amp = randInt(g, 56, 80);
+      var amp = randInt(g, 78, 118);   // v50: 56~80 → 78~118px (더 크고 극적인 상하 리듬)
       var period = Math.round((sp.smallPeriod + 0.25 + (i % 2) * 0.55 + g.rng() * 0.25) * 100) / 100;
       var w = randInt(g, 60, 76);
       var up = (i % 2 === 0);
@@ -3652,7 +3662,7 @@
       };
       var p = secPlace(world, cur, spec);
       if (!p) {
-        spec.move.dy = -Math.round(amp * 0.65);
+        spec.move.dy = -Math.max(78, Math.round(amp * 0.75));   // v50: 폴백도 진폭 78px 이상 유지
         spec.dy = 0;
         spec.gapMin = 96; spec.gapMax = 146; spec.attempts = 140;
         p = secPlace(world, cur, spec);
@@ -5233,7 +5243,7 @@
     var geyPeriod = Math.round((CFG.TWIN_GEY_P_MIN + (CFG.TWIN_GEY_P_MAX - CFG.TWIN_GEY_P_MIN) * g.rng()) * 100) / 100;
     var geyPhase = Math.round(g.rng() * geyPeriod * 100) / 100;
     var gey = addGeyser(world, geyX, lavaY, { period: geyPeriod, phase: geyPhase, warn: CFG.TWIN_GEY_WARN, vy: CFG.TWIN_GEY_VY, grav: CFG.TWIN_GEY_GRAV, rng: g.rng });
-    if (gey) { gey.twinGeyser = true; gey.gapX0 = leftX + wL; gey.gapX1 = rightX; gey.gapPx = gapBetween; }
+    if (gey) { gey.twinGeyser = true; gey.twinColumn = true; gey.gapX0 = leftX + wL; gey.gapX1 = rightX; gey.gapPx = gapBetween; }   // v50: twinColumn — 코어 아래 용암까지 화염 기둥 판정
 
     /* 8) 기둥 위 낙석 — 한 구간에 1개(왼쪽/오른쪽 시드 선택) · v49: ?twin=1 첫 체험은 오른쪽 기둥 위 낙석으로 고정
      *    · 왼쪽 기둥 위 낙석 = 왼쪽 접근 무빙 발판에서 점프해 이륙하는 순간 트리거
@@ -5255,7 +5265,8 @@
       if (rk) {
         rk.twinRock = true; rk.twinSide = rockSides[i]; rk.twinPillarId = pil.id; rk.twinPillarY = pil.baseY;
         /* v49: 한 사람 기준 트리거 — ① 왼쪽(<<) 기둥 위 낙석: 왼쪽 접근 무빙 발판에서 점프해 이륙하는 순간
-         *                          ② 오른쪽(>>) 기둥 위 낙석: 왼쪽(<<) 기둥의 오른쪽 끄트머리에 올라서는 순간 */
+         *                          ② 오른쪽(>>) 기둥 위 낙석: 왼쪽(<<) 기둥의 오른쪽 끄트머리에 올라서는 순간
+         * v50: ②의 트리거 시작을 0.55w → 0.86w로 좁힘 — 기둥 안쪽(0~84%)에 서 있으면 idle, 오른쪽 끄트머리(86%~끝+14px)에 와야 wobble */
         if (rockSides[i] === 'L') {
           rk.twinTrigMode = 'jump';
           rk.twinTrigJumpPlatId = lastApproach.id;
@@ -5279,34 +5290,60 @@
   }
 
   /* =====================================================================
-   *  v49: 🔗 동기화 이동 단차 (syncMoveSteps)
+   *  v49: 🔗 동기화 이동 단차 (syncMoveSteps) — v50: 난이도별 대형 좌우 스윕으로 확대
    *   사용자 요청(#25397 1번): "조그만 발판이 상하 좌우로 같은방향으로 움직이고 단차가 있는 발판을 밟고 나아가는 구간"
+   *   v50 지시(#25582 · #25597): "동기화 단차는 움직이는 범위가 넓어야 재밌어 지금의 10배는 움직이는 범위 넓혀봐 / 난이도 올라갈때마다 넓어지려나"
+   *                              "지금 사선으로 움직이는데 좌우로 움직이면 좋을것 같아"
    *   · 작고 콤팩트한 발판 3~4개(폭 56~70px)가 계단/파도 모양 단차를 이룬다(예: 0 → -48 → -96 → -50)
-   *   · 모든 발판이 똑같은 move {dx, dy, period, phase}를 공유 — 한 몸처럼 같은 방향(오른쪽+위)으로
-   *     같이 미끄러졌다가 다시 왼쪽+아래로 같이 돌아온다(엇박자 elevatorSteps와 반대 — 완전 동기화)
+   *   · 모든 발판이 똑같은 move {dx, dy:0, period, phase}를 공유 — 한 몸처럼 같은 방향(오른쪽↔왼쪽)으로
+   *     크게 미끄러졌다가 같이 돌아온다(엇박자 elevatorSteps와 반대 — 완전 동기화 · v50 은 순수 좌우)
+   *   · 스윕 폭은 tier 에 따라 커진다: tier 3~4 150~175px / 5~6 205~235px / 7~8 255~290px (v49 46~60px)
    *   · 아래에는 안전한 물웅덩이(사망 없음) · 끝에는 휴식 절벽(체크포인트)
    *   · world.time 만의 결정 함수라 온라인 2P 호스트·게스트가 100% 같은 위상으로 움직인다
    * ===================================================================== */
+  /* v50: 난이도(tier)별 동기화 스윕 범위 — tier 3~4 인트로 / 5~6 미드 / 7~8 하이 */
+  function syncSweepForTier(tier) {
+    var t = Math.max(1, Math.floor(tier || 1));
+    if (t >= 7) return { band: 2, dxMin: CFG.SYNC_DX_HI_MIN, dxMax: CFG.SYNC_DX_HI_MAX, periodMin: CFG.SYNC_PERIOD_HI_MIN, periodMax: CFG.SYNC_PERIOD_HI_MAX };
+    if (t >= 5) return { band: 1, dxMin: CFG.SYNC_DX_MID_MIN, dxMax: CFG.SYNC_DX_MID_MAX, periodMin: CFG.SYNC_PERIOD_MID_MIN, periodMax: CFG.SYNC_PERIOD_MID_MAX };
+    return { band: 0, dxMin: CFG.SYNC_DX_LO_MIN, dxMax: CFG.SYNC_DX_LO_MAX, periodMin: CFG.SYNC_PERIOD_LO_MIN, periodMax: CFG.SYNC_PERIOD_LO_MAX };
+  }
   function syncStepOffsets(n, pick) {
     var pats = (n >= 4)
       ? [[0, -48, -96, -50], [0, -42, +18, -38], [0, -44, -88, -44], [0, +30, -18, -50], [0, -40, +12, -34]]
       : [[0, -46, -96], [0, -44, +10], [0, +32, -22], [0, -40, -84]];
     return pats[pick % pats.length];
   }
+  /* v50: 동기화 발판 배치용 겹침 검사 — 같은 세트(syncStep)는 한 몸으로 같이 움직여 상대 간격이 고정이므로
+   *      서로는 검사하지 않고, 다른 발판의 스윕 영웅 [baseX, baseX+w+dx] 와 이 발판의 스윕 [x, x+dx+w] 만 겹치는지 본다.
+   *      (platOverlapAt 은 움직이는 발판의 스윕 전체 폭을 씀 → dx 150~290px 로 커지면 같은 세트끼리도 겹침으로 오판한다) */
+  function syncPlatOverlap(lv, x, y, w, dx) {
+    var ps = lv.platforms, rx = x + (dx || 0);
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i];
+      if (p.role === 'syncStep') continue;
+      var px = p.baseX, pw = p.w + ((p.move && p.move.dx > 0) ? p.move.dx : 0);
+      if (x < px + pw && px < rx + w && Math.abs(p.baseY - y) < 16) return true;
+    }
+    return false;
+  }
   function buildSyncMoveSteps(world, prev, tier) {
     var g = world.level.gen, lv = world.level, online2p = isOnline2P(world);
     var baseY = Math.round(clampN(prev.baseY, 340, 466));
     var n = (tier >= 6) ? 4 : 3;
     var offs = syncStepOffsets(n, Math.floor(g.rng() * 1000));
-    /* 모든 발판이 공유하는 하나의 move — 같은 dx·dy·period·phase */
+    /* 모든 발판이 공유하는 하나의 move — 같은 dx·dy(0)·period·phase (v50: tier 별 스윕 폭) */
+    var sw = syncSweepForTier(tier);
     var move = {
-      dx: randInt(g, CFG.SYNC_DX_MIN, CFG.SYNC_DX_MAX),
-      dy: -randInt(g, CFG.SYNC_DY_MIN, CFG.SYNC_DY_MAX),
-      period: Math.round((CFG.SYNC_PERIOD_MIN + (CFG.SYNC_PERIOD_MAX - CFG.SYNC_PERIOD_MIN) * g.rng()) * 100) / 100,
+      dx: randInt(g, sw.dxMin, sw.dxMax),
+      dy: CFG.SYNC_DY,                 // v50: dy = 0 — 순수 좌우(수평) 스윕
+      period: Math.round((sw.periodMin + (sw.periodMax - sw.periodMin) * g.rng()) * 100) / 100,
       phase: Math.round(g.rng() * 628) / 100
     };
     var steps = [], i;
-    /* 1) 첫 발판 — prev 휴식 절벽에서 왼쪽·아래 극점(f=0)과 오른쪽·위 극점(f=1) 모두 점프로 닿아야 한다 */
+    /* 1) 첫 발판 — prev 휴식 절벽에서 왼쪽 극점(f=0, 가장 가까운 복귀 지점)에 점프로 닿아야 한다.
+     *    v50: 스윕이 150~290px 로 커져 오른쪽 극점(f=1)은 탈 수 없는 거리 → f=1 체크 제거.
+     *    대신 발판은 오른쪽으로만 움직이므로 prev 절벽을 절대 침범하지 않는다(f=0 간격 74~94px). */
     var x0 = null, w0 = 0;
     for (var at0 = 0; at0 < 90 && x0 == null; at0++) {
       var g0 = randInt(g, CFG.SYNC_GAP_MIN, CFG.SYNC_GAP_MAX);
@@ -5314,8 +5351,7 @@
       var tw0 = randInt(g, CFG.SYNC_W_MIN, CFG.SYNC_W_MAX);
       var ty0 = baseY + offs[0];
       if (!canReachRect(reachRectOf(prev), { x: tx0, y: ty0, w: tw0 })) continue;
-      if (!canReachRect(reachRectOf(prev), { x: tx0 + move.dx, y: ty0 + move.dy, w: tw0 })) continue;
-      if (platOverlapAt(lv, tx0, ty0, tw0)) continue;
+      if (syncPlatOverlap(lv, tx0, ty0, tw0, move.dx)) continue;
       x0 = tx0; w0 = tw0;
     }
     if (x0 == null) return sectionRest(world, prev, tier, SECTION_NAME.syncMoveSteps + ' 휴식');
@@ -5333,7 +5369,7 @@
         var ty = baseY + offs[i];
         if (ty < 190) continue;
         if (!canReachRect({ x: px, y: py, w: pw }, { x: tx, y: ty, w: tw })) continue;
-        if (platOverlapAt(lv, tx, ty, tw)) continue;
+        if (syncPlatOverlap(lv, tx, ty, tw, move.dx)) continue;
         xi = tx; wi = tw;
       }
       if (xi == null) break;
@@ -5506,6 +5542,11 @@
     if (type == null && g.syncSeq && g.syncIdx < g.syncSeq.length) {
       type = g.syncSeq[g.syncIdx];
       g.syncIdx += 1;
+    }
+    /* v50: ?elev=1 테스트 — 엇박자 상하 미니 스텝을 첫 단락으로 강제 */
+    if (type == null && g.elevSeq && g.elevIdx < g.elevSeq.length) {
+      type = g.elevSeq[g.elevIdx];
+      g.elevIdx += 1;
     }
     /* v46: 학습 커브 — 새로 열린 종류를 하나씩 먼저 맛보게 한다 */
     if (type == null) type = learningIntroPick(g, scoreHere, g.prevSec || null);
@@ -5884,9 +5925,11 @@
     g.catSeq = null; g.catIdx = 0;   // v47: ?catapult=1 — 투석기 용암 협곡 바로 체험
     g.twinSeq = null; g.twinIdx = 0;   // v48: ?twin=1 — 쌍둥이 기둥 용암 협곡 바로 체험
     g.syncSeq = null; g.syncIdx = 0;   // v49: ?sync=1 — 동기화 이동 단차 바로 체험
+    g.elevSeq = null; g.elevIdx = 0;   // v50: ?elev=1 — 엇박자 상하 미니 스텝 바로 체험
     if (world.catDemo) { g.catSeq = ['catapultLavaPit']; g.catIdx = 0; g.sigSeq = null; g.sigIdx = 0; }
     if (world.twinDemo) { g.twinSeq = ['twinPillarGauntlet']; g.twinIdx = 0; g.sigSeq = null; g.sigIdx = 0; }
     if (world.syncDemo) { g.syncSeq = ['syncMoveSteps']; g.syncIdx = 0; g.sigSeq = null; g.sigIdx = 0; }
+    if (world.elevDemo) { g.elevSeq = ['elevatorSteps']; g.elevIdx = 0; g.sigSeq = null; g.sigIdx = 0; }
     /* v40: 1만 점 이후 테스트 시작 — 시그니처 기믹 순서
      *   · 10,000점대(?start=10000): 첫 5개 단락이 신규 기믹 5종을 하나씩 차례로 맛보는 순서
      *   · 13,000점 이상(?start=13000): 2종 이상이 결합된 콤보 구간으로 시작 */
@@ -5911,6 +5954,8 @@
     if (world.twinDemo) { g.twinSeq = ['twinPillarGauntlet']; g.twinIdx = 0; g.sigSeq = null; g.sigIdx = 0; }
     /* v49: ?sync=1 — 동기화 이동 단차를 첫 단락으로 강제 */
     if (world.syncDemo) { g.syncSeq = ['syncMoveSteps']; g.syncIdx = 0; g.sigSeq = null; g.sigIdx = 0; }
+    /* v50: ?elev=1 — tier>=6 시그니처보다 우선해 엇박자 상하 미니 스텝을 첫 단락으로 강제 */
+    if (world.elevDemo) { g.elevSeq = ['elevatorSteps']; g.elevIdx = 0; g.sigSeq = null; g.sigIdx = 0; }
     /* v46: ?color=1 / ?color=blue 테스트 — 원소 단서 구간 → 색 선택 스위치 게이트 순서를 강제 */
     if (world.colorDemo) {
       var cAns = (world.colorDemo === 'blue') ? 'blue' : 'red';
@@ -6023,6 +6068,7 @@
       twinDemo: !!opts.twinDemo,   // v48: ?twin=1 — 쌍둥이 기둥 용암 협곡 바로 체험(테스트 세션)
       twinRockSide: (opts.twinRockSide === 'L' || opts.twinRockSide === 'R') ? opts.twinRockSide : null,   // v49: ?twin=1&rock=L|R — 낙석 기동 테스트(기본 R)
       syncDemo: !!opts.syncDemo,   // v49: ?sync=1 — 동기화 이동 단차 바로 체험(테스트 세션)
+      elevDemo: !!opts.elevDemo,   // v50: ?elev=1 — 엇박자 상하 미니 스텝 바로 체험(테스트 세션)
       runSerial: 0,
       slingGrace: 0,
       monkeys: [createMonkey(0, opts.name0, opts.skin0, opts.fur0, opts.g0), createMonkey(1, opts.name1, opts.skin1, opts.fur1, opts.g1)],
@@ -7022,7 +7068,18 @@
           var cx = clampN(gy.x, m.x - m.halfW, m.x + m.halfW);
           var cy = clampN(fs.y, m.y - m.halfH, m.y + m.halfH);
           var fdx = gy.x - cx, fdy = fs.y - cy;
-          if (fdx * fdx + fdy * fdy <= CFG.FIRE_RADIUS * CFG.FIRE_RADIUS) {
+          var fireHit = fdx * fdx + fdy * fdy <= CFG.FIRE_RADIUS * CFG.FIRE_RADIUS;
+          /* v50: 쌍둥이 기둥 중앙 간헐천(twinColumn) — 솟아 있는 동안 코어 아래로 용암 표면까지 이어지는 화염 기둥 전체가 판정.
+           *      정점에서도 점프로 넘거나(over) 아래로 통과할(under) 수 없다 — 시각 연출 불기둥과 같은 폭(TWIN_GEY_COL_R 12px).
+           *      기둥 가장자리에서 서 있어도 간격의 절반(≥55px)-반폭(14px)=41px > 12px 이라 항상 안전. */
+          if (!fireHit && gy.twinColumn && fs.y < gy.y) {
+            var colR = CFG.TWIN_GEY_COL_R;
+            var nyC = m.y < fs.y ? fs.y : (m.y > gy.y ? gy.y : m.y);
+            var cyC = clampN(nyC, m.y - m.halfH, m.y + m.halfH);
+            var cdx = gy.x - cx, cdy = nyC - cyC;
+            if (cdx * cdx + cdy * cdy <= colR * colR) fireHit = true;
+          }
+          if (fireHit) {
             hazardKill(world, i, 'fireball', gy.x, fs.y);
             break;
           }
@@ -9158,7 +9215,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v49',
+    VERSION: 'v50',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,
@@ -9339,6 +9396,8 @@
     /* v27: 수면·용암 뗏목(surfaceRaft) (테스트/디버그용) */
     isRaftPlat: isRaftPlat,
     raftSupportAt: raftSupportAt,
+    /* v50: 동기화 이동 단차 난이도별 스윕 범위 (테스트/디버그용) */
+    syncSweepForTier: syncSweepForTier,
     secPlaceRaft: secPlaceRaft
   };
 

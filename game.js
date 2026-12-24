@@ -1,5 +1,10 @@
 /* =========================================================================
- *  🐒 몽키 점프 v49 — 게임 클라이언트 (🔗 동기화 이동 단차 · 🌋 쌍둥이 기둥 정밀 튜닝 · ?sync=1 · ?twin=1 · ?v=20261224v49)
+ *  🐒 몽키 점프 v50 — 게임 클라이언트 (🌋 쌍둥이 기둥 오른쪽 돌 트리거 0.86w 축소 · ?twin=1 · ?v=20261224v50)
+ *
+ *  v50 핵심 —
+ *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
+ *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261224v50.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -27,7 +32,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v49.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v50.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -246,7 +251,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261224v49',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261224v50',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -697,7 +702,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261224v49');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v50');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -769,7 +774,8 @@
     catDemo: false,               // v47: ?catapult=1 / ?start=catapult — 🌋 투석기 협동 발사 + 불규칙 용암 우회로 체험(테스트 세션 · 6,200점 · 랭킹/최고기록 차단)
     twinDemo: false,              // v48: ?twin=1 / ?start=twin — 🌋 쌍둥이 기둥 용암 협곡 체험(테스트 세션 · 6,900점 · 노을 화산 · 랭킹/최고기록 차단)
     twinRockSide: null,           // v49: ?twin=1&rock=L|R — 낙석을 왼쪽/오른쪽 기둥 위로 강제(기본 R · 기동 검수용)
-    syncDemo: false               // v49: ?sync=1 / ?start=sync — 🔗 동기화 이동 단차 체험(테스트 세션 · 3,100점 · 랭킹/최고기록 차단)
+    syncDemo: false,              // v49: ?sync=1 / ?start=sync — 🔗 동기화 이동 단차 체험(테스트 세션 · 3,100점 · 랭킹/최고기록 차단)
+    elevDemo: false               // v50: ?elev=1 / ?start=elev — 엇박자 상하 미니 스텝 체험(테스트 세션 · 6,200점 · 랭킹/최고기록 차단)
   };
   var particles = [];
   var floatTexts = [];
@@ -794,7 +800,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v49', 'assets/monkey_p2.png?v=20261224v49'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v50', 'assets/monkey_p2.png?v=20261224v50'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -802,7 +808,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v49', 'assets/skin_' + sid + '_p2.png?v=20261224v49'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v50', 'assets/skin_' + sid + '_p2.png?v=20261224v50'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -812,7 +818,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v49', f: 'assets/' + spbase + '_f.png?v=20261224v49' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v50', f: 'assets/' + spbase + '_f.png?v=20261224v50' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -846,7 +852,7 @@
                 if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderSkinGrid();
               };
               imN.onerror = function () { NATIVE_IMG_OK[sidN][gdN][colN] = false; };
-              imN.src = reg.prefix + '_' + gdN + '_' + colN + '.png?v=20261224v49';
+              imN.src = reg.prefix + '_' + gdN + '_' + colN + '.png?v=20261224v50';
               NATIVE_IMGS[sidN][gdN][colN] = imN;
             })(reg.colors[ci]);
           }
@@ -862,12 +868,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261224v49',
-    maple: 'assets/bg_maple.jpg?v=20261224v49',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261224v49',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v49',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v49',
-    volcano: 'assets/bg_volcano.jpg?v=20261224v49'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v50',
+    maple: 'assets/bg_maple.jpg?v=20261224v50',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v50',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v50',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v50',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v50'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1018,8 +1024,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v49', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v49' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v49', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v49' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v50', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v50' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v50', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v50' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1031,8 +1037,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v49', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v49' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v49', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v49' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v50', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v50' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v50', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v50' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -4735,6 +4741,65 @@
     g.restore();
   }
 
+  /* v50: 쌍둥이 기둥 중앙 간헐천(twinColumn) — 불덩이 코어 아래부터 용암 표면까지 이어지는 화염 기둥.
+   *  판정(engine TWIN_GEY_COL_R=12px)과 추이한 폭: 주황 몸통 반폭 ≈ 10~13px(미세 흔들임) · 노랑 6~8 · 흰 심지 3~4.
+   *  위(코어)는 drawFireball 이 덮어 하나의 불기둥으로 이어진다. */
+  function drawFireColumn(g, x, yTop, yLava, t, vy, seed) {
+    if (!(yLava > yTop + 6)) return;
+    var s = seed || 0, R = CFG.FIRE_RADIUS;
+    var h = yLava - yTop;
+    var baseW = R * 0.70;                            // ≈ 11.9px — 기둥 판정 반경(12px)과 같은 폭
+    var N = 12;
+    function edge(u, k) {                            // u: 0=코어 위 → 1=용암 표면, k: 폭 배율
+      var breathe = 0.86 + 0.14 * Math.sin(t * 9.0 + u * 7.0 + s * 1.3);
+      var w = baseW * k * breathe * (0.78 + 0.22 * u);
+      var sway = Math.sin(t * 11.5 - u * 6.5 + s * 1.7) * (1.3 + 1.1 * u);
+      return { x: x + sway, y: yTop + h * u, w: w };
+    }
+    function plume(k, fill, stroke) {
+      var L = [], Rt = [], i;
+      for (i = 0; i <= N; i++) { var e = edge(i / N, k); L.push(e.x - e.w); Rt.push(e.x + e.w); }
+      g.beginPath();
+      g.moveTo(L[0], yTop);
+      for (i = 1; i <= N; i++) g.lineTo(L[i], yTop + h * (i / N));
+      for (i = N; i >= 0; i--) g.lineTo(Rt[i], yTop + h * (i / N));
+      g.closePath();
+      g.fillStyle = fill; g.fill();
+      if (stroke) { g.lineWidth = stroke.w; g.strokeStyle = stroke.c; g.lineJoin = 'round'; g.stroke(); }
+    }
+    g.save();
+    /* 1) 바깥 주황 글로우 — 판정 밖 부드러운 불빛 */
+    var glow = g.createLinearGradient(x, yTop, x, yLava);
+    glow.addColorStop(0, 'rgba(255,190,80,0.42)');
+    glow.addColorStop(0.5, 'rgba(255,140,50,0.34)');
+    glow.addColorStop(1, 'rgba(255,120,40,0.52)');
+    g.fillStyle = glow;
+    g.beginPath();
+    g.moveTo(x - baseW * 2.0, yLava); g.lineTo(x - baseW * 1.25, yTop); g.lineTo(x + baseW * 1.25, yTop); g.lineTo(x + baseW * 2.0, yLava);
+    g.closePath(); g.fill();
+    /* 2) 주황 불기둥 몸통 — 판정 폭(12px)과 일치 */
+    var body = g.createLinearGradient(x, yTop, x, yLava);
+    body.addColorStop(0, '#ffb238'); body.addColorStop(0.45, '#ff7a22'); body.addColorStop(1, '#ef4f1e');
+    plume(1.0, body, { w: 1.6, c: 'rgba(143,42,8,0.85)' });
+    /* 3) 노란 속불 */
+    var mid = g.createLinearGradient(x, yTop, x, yLava);
+    mid.addColorStop(0, '#ffd94a'); mid.addColorStop(0.6, '#ffc93c'); mid.addColorStop(1, '#ffb02e');
+    plume(0.62, mid, null);
+    /* 4) 흰노랑 뜨거운 심지 (용암에서 코어로 솟는 줄기) */
+    plume(0.30, '#fff2b0', null);
+    /* 5) 용암 표면 분출 물결 + 기둥을 타고 오르는 불티 */
+    g.strokeStyle = 'rgba(255,214,110,0.85)';
+    g.lineWidth = 3; g.beginPath(); g.ellipse(x, yLava - 1, 26 + 8 * Math.sin(t * 13 + s), 6, 0, 0, 6.283); g.stroke();
+    for (var p = 0; p < 6; p++) {
+      var ph = ((t * 1.9 + p * 0.17 + s * 0.23) % 1);
+      var py = yLava - ph * h;
+      var px = x + Math.sin(t * 9.0 + p * 1.9 + s + ph * 5.0) * (baseW * 0.62);
+      g.fillStyle = 'rgba(255,' + (225 - p * 10) + ',120,' + (0.9 * (1 - ph * 0.7)).toFixed(2) + ')';
+      g.beginPath(); g.arc(px, py, 1.6 + 1.4 * (1 - ph), 0, 6.283); g.fill();
+    }
+    g.restore();
+  }
+
   function drawGeysers(lv, t, c) {
     var gs = lv.geysers || [];
     if (!gs.length) return;
@@ -4759,6 +4824,7 @@
           g.beginPath(); g.arc(bx, by, 2 + bu * 5.5, 0, 6.283); g.fill(); g.stroke();
         }
       } else if (fs.phase === 'fly') {
+        if (ge.twinColumn) drawFireColumn(g, ge.x, fs.y, ge.y, tm, fs.vy, ge.id);   // v50: 중앙 간헐천 — 용암 표면에서 불덩이까지 이어지는 화염 기둥
         drawFireball(g, ge.x, fs.y, tm, fs.vy, ge.id);
         if (fs.k > 0.55) {
           g.strokeStyle = 'rgba(255,190,90,' + (0.5 * (1 - (fs.k - 0.55) / 0.45)).toFixed(2) + ')';
@@ -7411,7 +7477,7 @@
     try { localStorage.setItem('mj_skin_v18', State.skinId); } catch (e) {}
     // v18: 선택한 스킨을 P1(황금)·P2(코코아) 모두에게 적용 · v34: 스페셜 스킨 성별(커플 → P1 남·P2 여)
     var sg0 = MJ.soloGenders(State.spGender);
-    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2', seed: ((Math.random() * 0xFFFFFFFF) >>> 0), skin0: State.skinId, skin1: State.skinId, fur0: State.furId, fur1: State.furId, g0: sg0[0], g1: sg0[1], startScore: State.testStart || 0, coopDemo: !!State.coopDemo, colorDemo: State.colorDemo || null, catDemo: !!State.catDemo, twinDemo: !!State.twinDemo, twinRockSide: State.twinRockSide || null, syncDemo: !!State.syncDemo });
+    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2', seed: ((Math.random() * 0xFFFFFFFF) >>> 0), skin0: State.skinId, skin1: State.skinId, fur0: State.furId, fur1: State.furId, g0: sg0[0], g1: sg0[1], startScore: State.testStart || 0, coopDemo: !!State.coopDemo, colorDemo: State.colorDemo || null, catDemo: !!State.catDemo, twinDemo: !!State.twinDemo, twinRockSide: State.twinRockSide || null, syncDemo: !!State.syncDemo, elevDemo: !!State.elevDemo });
     enterGame();
     // v11: 게임 시작 시 상단 가이드 토스트 없음 — 도움말은 ? 버튼을 눌렀을 때만
   }
@@ -9286,10 +9352,17 @@
       var syncQ = (q.get('sync') || '').trim().toLowerCase();
       if (syncQ === '1' || syncQ === 'true' || syncQ === 'on' || startQ === 'sync') State.syncDemo = true;
       if (State.syncDemo && !(State.testStart > 0)) State.testStart = 3100;
+      /* v50: ?elev=1 · ?start=elev — 엇박자 상하 미니 스텝 바로 체험.
+       *      테스트 세션(6,200점 · elevatorSteps 해금점 · 랭킹/최고기록 차단). */
+      var elevQ = (q.get('elev') || '').trim().toLowerCase();
+      if (elevQ === '1' || elevQ === 'true' || elevQ === 'on' || startQ === 'elev') State.elevDemo = true;
+      if (State.elevDemo && !(State.testStart > 0)) State.testStart = 6200;
       if (State.coopDemo) {
         lobbyMsg('🤝 협동·구출 4종 체험: 번지 → 닻 → 압력 패드 → 물길 구조 (테스트 모드 · 랭킹/최고기록 미반영)');
       } else if (State.syncDemo) {
         lobbyMsg('🔗 동기화 이동 단차 체험: 같은 방향으로 같이 움직이는 단차 발판 3~4개를 건너 안전한 물웅덩이 위를 통과 (테스트 모드 · 랭킹 미반영)');
+      } else if (State.elevDemo) {
+        lobbyMsg('⬆️⬇️ 엇박자 상하 미니 스텝 체험: 각자 다른 박자로 오르내리는 세로 리프트 5~7개를 건넌다 (테스트 모드 · 랭킹 미반영)');
       } else if (State.twinDemo) {
         lobbyMsg('🌋 쌍둥이 기둥 용암 협곡 체험: 기둥 전후 무빙 발판 → 두 좁은 기둥 사이 불덩이 + 기둥 위 낙석 (테스트 모드 · 랭킹 미반영)');
       } else if (State.catDemo) {
@@ -9305,7 +9378,7 @@
     State.lastTime = performance.now();
     requestAnimationFrame(loop);
     /* v43: ?coop=1 / v46: ?color=1·?start=color / v47: ?catapult=1·?start=catapult / v48: ?twin=1 / v49: ?sync=1 이면 첫 터치 없이도 바로 체험을 시작한다(짧게 지연해 화면 준비 후) */
-    if (State.coopDemo || State.colorDemo || State.catDemo || State.twinDemo || State.syncDemo) setTimeout(function () { if (!world && State.screen === 'lobby') { try { startSolo(); } catch (e) {} } }, 420);
+    if (State.coopDemo || State.colorDemo || State.catDemo || State.twinDemo || State.syncDemo || State.elevDemo) setTimeout(function () { if (!world && State.screen === 'lobby') { try { startSolo(); } catch (e) {} } }, 420);
   }
 
   // 디버그/테스트 훅 (헤드리스 검증용)
