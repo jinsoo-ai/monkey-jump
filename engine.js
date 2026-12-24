@@ -725,7 +725,30 @@
     CAT_GEY_VY: 540,                // 디딤돌 간헐천 분사 초기 상승 속도(px/s)
     CAT_GEY_GRAV: 760,              // 디딤돌 간헐천 중력(px/s²) — 체공 약 1.42초
     CAT_GEY_P_MIN: 2.55,            // 간헐천 주기 최소(초) — 불규칙 혼합
-    CAT_GEY_P_MAX: 3.35             // 간헐천 주기 최대(초)
+    CAT_GEY_P_MAX: 3.35,            // 간헐천 주기 최대(초)
+
+    /* ── v48: 🌋 쌍둥이 기둥 용암 협곡(twinPillarGauntlet) ── */
+    TWIN_UNLOCK_SCORE: 7200,        // 첫 등장 점수(5,500~7,499 학습 밴드 · 7,200점~)
+    TWIN_PILLAR_W_MIN: 76,          // 좁은 기둥 폭 최소(px)
+    TWIN_PILLAR_W_MAX: 94,          // 좁은 기둥 폭 최대(px)
+    TWIN_PILLAR_GAP_MIN: 110,       // 두 기둥 사이 간격 최소(px) — ≥100이라 기둥 위 원숭이가 불기둥에 닿지 않는다
+    TWIN_PILLAR_GAP_MAX: 132,       // 간격 최대(px)
+    TWIN_PILLAR_OFF_MAX: 30,        // 오른쪽 기둥 높낮이 오프셋 최대(±px) — 살짝 극적인 높이차, 점프로 도달 가능
+    TWIN_LAVA_DROP: 118,            // 용암 표면 = 기둥 윗면 + 118px
+    TWIN_GEY_WARN: 0.55,            // 불덩이 전조(초) — 기포·붉은 빛
+    TWIN_GEY_VY: 520,               // 불덩이 상승 초기 속도(px/s)
+    TWIN_GEY_GRAV: 780,             // 불덩이 중력(px/s²) — 체공 약 1.33초 · 정점 173px
+    TWIN_GEY_P_MIN: 2.75,           // 간헐천 주기 최소(초)
+    TWIN_GEY_P_MAX: 3.2,            // 간헐천 주기 최대(초) — 안전 창 약 0.87~1.32초
+    TWIN_ROCK_CLEAR_MIN: 205,       // 낙석 아랫면 ~ 기둥 윗면 여유 최소(px) — 점프 정점으로도 닿지 않는다
+    TWIN_ROCK_CLEAR_MAX: 230,       // 여유 최대(px)
+    TWIN_ROCK_WOBBLE_MIN: 0.9,      // 낙석 흔들림 예고 최소(초)
+    TWIN_ROCK_WOBBLE_MAX: 1.05,     // 최대(초)
+    TWIN_MOVER_W_MIN: 96,           // 접근·탈출 무빙 발판 폭 최소(px)
+    TWIN_MOVER_W_MAX: 104,          // 최대(px)
+    TWIN_MOVER_GAP_MIN: 78,         // 무빙 발판 간격 최소(px)
+    TWIN_MOVER_GAP_MAX: 98,         // 최대(px)
+    TWIN_REST_W: 288                // 착지 휴식 절벽 폭(px)
   };
 
   /* ---------------------------------------------------------------------
@@ -817,7 +840,7 @@
     seesawBridge: 3500, pendulumSwing: 3900, colorSwitchGate: 4500,
     /* 5,500~7,499: beatPlatform · micro(점진) · coop 4종 하나씩 · v47 투석기 용암 협곡(6,080) */
     beatPlatform: 5500, zigzagClimb: 5700, coopBungeeDrop: 5950, catapultLavaPit: 6080, elevatorSteps: 6200,
-    coopAnchorSling: 6450, rollerMicroLaunch: 6700, coopSeesawPuzzle: 6950, coopWaterRescue: 7200,
+    coopAnchorSling: 6450, rollerMicroLaunch: 6700, coopSeesawPuzzle: 6950, coopWaterRescue: 7200, twinPillarGauntlet: 7200,
     /* 7,500~9,999: 2종 콤보 + 남은 micro */
     seesawBeatCombo: 7500, windZipCombo: 7800, pendulumSeesawCombo: 8100, skyDropShaft: 8200, hazardMicroChain: 8700
   };
@@ -826,7 +849,7 @@
     ['zipline', 2000], ['windZone', 2400],
     ['seesawBridge', 3500], ['pendulumSwing', 3900], ['colorSwitchGate', 4500],
     ['beatPlatform', 5500], ['zigzagClimb', 5700], ['coopBungeeDrop', 5950], ['catapultLavaPit', 6080], ['elevatorSteps', 6200],
-    ['coopAnchorSling', 6450], ['rollerMicroLaunch', 6700], ['coopSeesawPuzzle', 6950], ['coopWaterRescue', 7200],
+    ['coopAnchorSling', 6450], ['rollerMicroLaunch', 6700], ['coopSeesawPuzzle', 6950], ['coopWaterRescue', 7200], ['twinPillarGauntlet', 7200],
     ['seesawBeatCombo', 7500], ['windZipCombo', 7800], ['pendulumSeesawCombo', 8100], ['skyDropShaft', 8200], ['hazardMicroChain', 8700]
   ];
   /* 원소 단서 — 불/용암 = 빨강, 물 = 파랑. 공중·중립 구간은 기억을 덮어쓰지 않는다 */
@@ -1873,7 +1896,9 @@
    *  - 바나나는 발판 위 중앙 일렬(2~4개) · 무빙 발판 중앙 포인트(1개) · 점프 포물선 아치(3개) ·
    *    버섯 바운스 궤적 아치(4개+상승 전조) 로만 정렬 배치한다.
    * ===================================================================== */
-  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo', 'zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain', 'pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline', 'colorSwitchGate', 'seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo', 'coopBungeeDrop', 'coopAnchorSling', 'coopSeesawPuzzle', 'coopWaterRescue', 'catapultLavaPit'];
+  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo', 'zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain', 'pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline', 'colorSwitchGate', 'seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo', 'coopBungeeDrop', 'coopAnchorSling', 'coopSeesawPuzzle', 'coopWaterRescue', 'catapultLavaPit', 'twinPillarGauntlet'];
+  /* v48: 🌋 쌍둥이 기둥 용암 협곡 — 7,200점~ 학습 밴드 · 10,000+ 풀믹스(화산·유적 바이옴 가중) */
+  var TWIN_SECTIONS = ['twinPillarGauntlet'];
   /* v43: 협동·구출 전용 구간 4종 — Lv.6(9,000점~, 10,000점 포함) 이상 전용 · Lv.1~5 미출현 */
   var COOP_SECTIONS = ['coopBungeeDrop', 'coopAnchorSling', 'coopSeesawPuzzle', 'coopWaterRescue'];
   /* v47: 투석기 협동 발사 + 불규칙 용암 우회로 — 5,500~7,499 학습 밴드(6,080점~) · 10,000+ 풀믹스(화산 바이옴 가중) */
@@ -1883,7 +1908,7 @@
   /* v40: 10,000점+(Lv.6+) 전용 신규 인터랙티브 기믹 5종 단일 구간 + 3종 콤보 구간(2종 이상 결합) */
   var GIMMICK_SECTIONS = ['pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline'];
   var GIMMICK_COMBO_SECTIONS = ['seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo'];
-  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4, zigzagClimb: 1.7, rollerMicroLaunch: 1.7, elevatorSteps: 1.7, skyDropShaft: 1.7, hazardMicroChain: 1.7, pendulumSwing: 1.7, seesawBridge: 1.7, windZone: 1.7, beatPlatform: 1.7, zipline: 1.7, colorSwitchGate: 1.7, seesawBeatCombo: 1.15, windZipCombo: 1.15, pendulumSeesawCombo: 1.15, coopBungeeDrop: 1.7, coopAnchorSling: 1.7, coopSeesawPuzzle: 1.7, coopWaterRescue: 1.7, catapultLavaPit: 1.7 };
+  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4, zigzagClimb: 1.7, rollerMicroLaunch: 1.7, elevatorSteps: 1.7, skyDropShaft: 1.7, hazardMicroChain: 1.7, pendulumSwing: 1.7, seesawBridge: 1.7, windZone: 1.7, beatPlatform: 1.7, zipline: 1.7, colorSwitchGate: 1.7, seesawBeatCombo: 1.15, windZipCombo: 1.15, pendulumSeesawCombo: 1.15, coopBungeeDrop: 1.7, coopAnchorSling: 1.7, coopSeesawPuzzle: 1.7, coopWaterRescue: 1.7, catapultLavaPit: 1.7, twinPillarGauntlet: 1.7 };
   var SECTION_NAME = {
     warmup: '기본 도약', mushroom: '버섯 바운스', smallMoving: '작은 무빙', crumble: '사라지는 발판',
     mushMoving: '버섯→무빙 콤보', crumbleMush: '크럼블→버섯 탈출', stairs: '고저차 계단 도약',
@@ -1896,18 +1921,21 @@
     colorSwitchGate: '빨강·파랑 선택 스위치',
     seesawBeatCombo: '시소 → 박자 발판 콤보', windZipCombo: '상승 기류 → 짚라인 콤보', pendulumSeesawCombo: '그네 → 시소 콤보',
     coopBungeeDrop: '번지 드롭 & 구출 도약', coopAnchorSling: '닻 & 번지 슬링샷', coopSeesawPuzzle: '압력 패드 승강 다리', coopWaterRescue: '물길 보물 구조 루트',
-    catapultLavaPit: '투석기 용암 협곡'
+    catapultLavaPit: '투석기 용암 협곡',
+    twinPillarGauntlet: '쌍둥이 기둥 용암 협곡'
   };
   function isMicroSection(type) { return MICRO_SECTIONS.indexOf(type) >= 0; }
   function isGimmickSection(type) { return GIMMICK_SECTIONS.indexOf(type) >= 0 || GIMMICK_COMBO_SECTIONS.indexOf(type) >= 0; }
   function isGimmickCombo(type) { return GIMMICK_COMBO_SECTIONS.indexOf(type) >= 0; }
   function isCoopSection(type) { return COOP_SECTIONS.indexOf(type) >= 0; }   // v43
   function isCatapultSection(type) { return CATAPULT_SECTIONS.indexOf(type) >= 0; }   // v47
+  function isTwinSection(type) { return TWIN_SECTIONS.indexOf(type) >= 0; }   // v48: 쌍둥이 기둥 용암 협곡
   function sectionFamily(t) {
     if (isMicroSection(t)) return 'micro:' + t;   // v38: 신규 구도끼리는 서로 다른 계열(연속 중복 완화는 같은 타입 규칙으로)
     if (isGimmickSection(t)) return 'gimmick:' + t;   // v40: 기믹 구간끼리도 서로 다른 계열
     if (isCoopSection(t)) return 'coop:' + t;   // v43: 협동 4종도 서로 다른 계열
     if (isCatapultSection(t)) return 'catapult';   // v47: 투석기 용암 협곡
+    if (isTwinSection(t)) return 'twin';   // v48: 쌍둥이 기둥 용암 협곡
     if (t === 'colorSwitchGate') return 'colorSwitch';   // v46: 색 선택 스위치
     if (t === 'waterPool' || t === 'swimmerCrossing') return 'water';
     if (t === 'lavaCrossing' || t === 'fireGeyser') return 'lava';
@@ -1922,7 +1950,7 @@
   /* v42: 섞임 완화용 상위 그룹 — 신규 기믹 5종(단일/콤보)과 초소형 구도는 모두 '특수(special)', 나머지는 '일반(regular)' */
   /* v46: 색 선택 스위치(colorSwitchGate)도 특수 그룹에 넣어 연달아 몰리지 않게 */
   function sectionGroupOf(t) {
-    if (isGimmickSection(t) || isMicroSection(t) || isCatapultSection(t) || t === 'colorSwitchGate') return 'special';
+    if (isGimmickSection(t) || isMicroSection(t) || isCatapultSection(t) || isTwinSection(t) || t === 'colorSwitchGate') return 'special';
     return 'regular';
   }
   function isColorSwitchGateSection(t) { return t === 'colorSwitchGate'; }
@@ -1998,6 +2026,16 @@
       if (biome) {
         if (biome === 'volcano') w *= 1.40;
         else if (biome === 'snowglacier' || biome === 'maple') w *= 1.08;
+      }
+      return w;
+    }
+    /* v48: 🌋 쌍둥이 기둥 용암 협곡 — 7,200점~ 학습 밴드 · 10,000+ 풀믹스(노을 화산·달빛 유적 가중) */
+    if (isTwinSection(type)) {
+      var twMul = (late ? ((t >= CFG.MICRO_TIER_PEAK ? 2.15 : 1.45) + 0.10 * (g01 || 0)) : (1.45 + 0.10 * (g01 || 0))) * rampMul;
+      w = w * twMul;
+      if (biome) {
+        if (biome === 'volcano') w *= 1.40;
+        else if (biome === 'graveyard') w *= 1.30;
       }
       return w;
     }
@@ -5046,6 +5084,148 @@
     return true;
   }
 
+  /* =====================================================================
+   *  v48: 🌋 쌍둥이 기둥 용암 협곡 (twinPillarGauntlet)
+   *   사용자 요청(#25397): "좁은 기둥 둘 사이로 용암이 있고 기둥 전 후로 움직이는 발판들이 나와
+   *   그럼 용암에서는 불이 튀어오르고, 좌측이나 우측 기둥위에는 돌이 떨어질 예정이야"
+   *   · prev 휴식 → [접근 무빙 발판 1~2개] → 왼쪽 좁은 기둥(76~94px) → 불덩이 간헐천이 솟는 용암 틈(≥110px)
+   *     → 오른쪽 좁은 기둥(살짝 높낮이차) → [탈출 무빙 발판 1~2개] → 착지 휴식 절벽(체크포인트)
+   *   · 용암 구덩이는 접근·탈출 무빙 발판 아래까지 이어지는 하나의 연속 구덩이
+   *   · 불덩이 간헐천은 두 기둥 사이 한가운데에서 위로 솟는다 — 기둥 위에 서 있으면 절대 닿지 않는다(간격 ≥110px)
+   *   · 낙석은 왼쪽 또는 오른쪽 기둥 위(시드 선택) — 10,000점+(tier>=6)에서는 양쪽에 둘 수도 있다
+   *   · 안내 문구 0 — 용암 기포·전조 불빛·흔들리는 낙석 파편만으로 읽힌다
+   * ===================================================================== */
+  function twinAddMover(world, fromPlat, role, kind, baseY, tier) {
+    var g = world.level.gen, lv = world.level;
+    var w = randInt(g, CFG.TWIN_MOVER_W_MIN, CFG.TWIN_MOVER_W_MAX);
+    var from = reachRectOf(fromPlat);
+    for (var at = 0; at < 90; at++) {
+      var gap = randInt(g, CFG.TWIN_MOVER_GAP_MIN, CFG.TWIN_MOVER_GAP_MAX);
+      var x = Math.round(rightExtent(fromPlat) + gap);
+      var period = 3.2 + Math.round(g.rng() * 90) / 100;
+      var mv;
+      if (kind === 'h') mv = { dx: randInt(g, 46, 62), dy: 0 };
+      else if (kind === 'v') mv = { dx: 0, dy: -randInt(g, 42, 60) };
+      else mv = { dx: randInt(g, 38, 52), dy: -randInt(g, 30, 44) };
+      mv.period = period; mv.phase = Math.round(g.rng() * 628) / 100;
+      if (!canReachRect(from, { x: x, y: baseY, w: w })) continue;
+      if (mv.dy < 0 && !canReachRect(from, { x: x, y: baseY + mv.dy, w: w })) continue;
+      if (platOverlapAt(lv, x, baseY, w)) continue;
+      var p = addGenPlatform(world, { x: x, y: baseY, w: w, h: 26, kind: 'log', style: 'blue', move: mv, tier: tier, role: role });
+      g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
+      return p;
+    }
+    return null;
+  }
+
+  function buildTwinPillarGauntlet(world, prev, tier) {
+    var g = world.level.gen, lv = world.level, online2p = isOnline2P(world);
+    var cname = SECTION_NAME.twinPillarGauntlet + ' 휴식';
+    var baseY = Math.round(clampN(prev.baseY, 300, 500));
+    var lavaY = Math.min(CFG.POOL_MAX_Y, baseY + CFG.TWIN_LAVA_DROP);
+    var pitX0 = Math.round(rightExtent(prev));
+    var cur = prev, movers = [], i;
+
+    /* 1) 접근 무빙 발판 1~2개 (prev 휴식 → 왼쪽 좁은 기둥) */
+    var nApproach = (tier >= 6) ? 2 : 1;
+    var aFirst = (g.rng() < 0.5) ? 'h' : 'd';
+    for (i = 0; i < nApproach; i++) {
+      var kindA = (i === 0) ? aFirst : ((g.rng() < 0.5) ? 'v' : 'd');
+      var mpA = twinAddMover(world, cur, 'twinApproach', kindA, baseY, tier);
+      if (!mpA) return sectionRest(world, prev, tier, cname);
+      movers.push(mpA); cur = mpA;
+    }
+
+    /* 2) 왼쪽 좁은 기둥 (76~94px) — 접근 무빙 발판 오른쪽 끝에서 점프로 닿는 거리 */
+    var wL = randInt(g, CFG.TWIN_PILLAR_W_MIN, CFG.TWIN_PILLAR_W_MAX);
+    var leftX = null;
+    for (var atL = 0; atL < 90 && leftX == null; atL++) {
+      var gapL = randInt(g, 78, 98);
+      var txL = Math.round(rightExtent(cur) + gapL);
+      if (canReachRect(reachRectOf(cur), { x: txL, y: baseY, w: wL })) leftX = txL;
+    }
+    if (leftX == null) return sectionRest(world, prev, tier, cname);
+    var leftPillar = addGenPlatform(world, { x: leftX, y: baseY, w: wL, h: 420, kind: 'ground', style: 'twinPillar', type: null, tier: tier, role: 'twinPillarL' });
+    g.prevId = leftPillar.id; g.nextX = leftPillar.baseX + leftPillar.w; g.steps += 1;
+
+    /* 3) 오른쪽 좁은 기둥 — 간격 110~132px(≥100) · 높낮이 오프셋 ±18~30px, 점프로 도달 가능 */
+    var wR = randInt(g, CFG.TWIN_PILLAR_W_MIN, CFG.TWIN_PILLAR_W_MAX);
+    var rightX = null, rightY = null, gapBetween = 0;
+    for (var atR = 0; atR < 140 && rightX == null; atR++) {
+      var gb = randInt(g, CFG.TWIN_PILLAR_GAP_MIN, CFG.TWIN_PILLAR_GAP_MAX);
+      var off = (g.rng() < 0.5 ? -1 : 1) * randInt(g, 18, CFG.TWIN_PILLAR_OFF_MAX);
+      var txR = leftX + wL + gb;
+      var tyR = baseY + off;
+      if (tyR + 60 > lavaY) continue;   // 기둥 윗면이 용암에 잠기지 않게
+      if (!canReachRect(reachRectOf(leftPillar), { x: txR, y: tyR, w: wR })) continue;
+      rightX = txR; rightY = tyR; gapBetween = gb;
+    }
+    if (rightX == null) return sectionRest(world, leftPillar, tier, cname);
+    var rightPillar = addGenPlatform(world, { x: rightX, y: rightY, w: wR, h: 420, kind: 'ground', style: 'twinPillar', type: null, tier: tier, role: 'twinPillarR' });
+    g.prevId = rightPillar.id; g.nextX = rightPillar.baseX + rightPillar.w; g.steps += 1;
+
+    /* 4) 탈출 무빙 발판 1~2개 (오른쪽 좁은 기둥 → 착지 휴식 절벽) */
+    cur = rightPillar;
+    var nExit = (tier >= 6) ? 2 : 1;
+    var eFirst = (g.rng() < 0.5) ? 'h' : 'd';
+    for (i = 0; i < nExit; i++) {
+      var kindE = (i === 0) ? eFirst : 'v';
+      var mpE = twinAddMover(world, cur, 'twinExit', kindE, baseY, tier);
+      if (!mpE) return sectionRest(world, rightPillar, tier, cname);
+      movers.push(mpE); cur = mpE;
+    }
+
+    /* 5) 착지 휴식 절벽(체크포인트) */
+    var farW = CFG.TWIN_REST_W + (online2p ? 12 : 0);
+    var farX = null;
+    for (var atF = 0; atF < 90 && farX == null; atF++) {
+      var gapF = randInt(g, 78, 98);
+      var txF = Math.round(rightExtent(cur) + gapF);
+      if (canReachRect(reachRectOf(cur), { x: txF, y: baseY, w: farW })) farX = txF;
+    }
+    if (farX == null) return sectionRest(world, rightPillar, tier, cname);
+    var far = addGenPlatform(world, { x: farX, y: baseY, w: farW, h: 420, kind: 'ground', style: null, type: null, tier: tier, role: 'rest' });
+    if (!far) return sectionRest(world, rightPillar, tier, cname);
+    g.prevId = far.id; g.nextX = far.baseX + far.w; g.steps += 1;
+    secAddCheckpoint(lv, g, far, cname);
+    g.lastRest = far;
+
+    /* 6) 연속 용암 구덩이 — prev 절벽 오른쪽 끝부터 착지 절벽 왼쪽 끝까지(접근·탈출 무빙 아래까지 이어짐) */
+    var pool = addPool(world, 'lava', pitX0, farX - pitX0, lavaY);
+
+    /* 7) 두 기둥 사이 한가운데 불덩이 간헐천 — 전조 0.55초 · 주기 2.75~3.2초 */
+    var geyX = Math.round(leftX + wL + gapBetween / 2);
+    var geyPeriod = Math.round((CFG.TWIN_GEY_P_MIN + (CFG.TWIN_GEY_P_MAX - CFG.TWIN_GEY_P_MIN) * g.rng()) * 100) / 100;
+    var geyPhase = Math.round(g.rng() * geyPeriod * 100) / 100;
+    var gey = addGeyser(world, geyX, lavaY, { period: geyPeriod, phase: geyPhase, warn: CFG.TWIN_GEY_WARN, vy: CFG.TWIN_GEY_VY, grav: CFG.TWIN_GEY_GRAV, rng: g.rng });
+    if (gey) { gey.twinGeyser = true; gey.gapX0 = leftX + wL; gey.gapX1 = rightX; gey.gapPx = gapBetween; }
+
+    /* 8) 기둥 위 낙석 — 왼쪽/오른쪽 시드 선택 · 10,000점+(tier>=6)은 둘 다 가능 */
+    var rockSides = [];
+    var side0 = (g.rng() < 0.5) ? 'L' : 'R';
+    rockSides.push(side0);
+    if (tier >= 6 && g.rng() < 0.55) rockSides.push(side0 === 'L' ? 'R' : 'L');
+    for (i = 0; i < rockSides.length; i++) {
+      var pil = (rockSides[i] === 'L') ? leftPillar : rightPillar;
+      var rx = Math.round(pil.baseX + pil.w / 2);
+      var clr = randInt(g, CFG.TWIN_ROCK_CLEAR_MIN, CFG.TWIN_ROCK_CLEAR_MAX);
+      var ry = Math.round(pil.baseY - CFG.ROCK_H / 2 - clr);
+      var wob = Math.round((CFG.TWIN_ROCK_WOBBLE_MIN + (CFG.TWIN_ROCK_WOBBLE_MAX - CFG.TWIN_ROCK_WOBBLE_MIN) * g.rng()) * 100) / 100;
+      var rsp = Math.round((CFG.ROCK_RESPAWN_MIN + (CFG.ROCK_RESPAWN_MAX - CFG.ROCK_RESPAWN_MIN) * g.rng()) * 100) / 100;
+      var rk = addRock(world, rx, ry, { wobble: wob, respawn: rsp, rng: g.rng });
+      if (rk) { rk.twinRock = true; rk.twinSide = rockSides[i]; rk.twinPillarId = pil.id; rk.twinPillarY = pil.baseY; }
+    }
+
+    /* 9) 바나나 — 무빙 발판 중앙 1개씩 + 기둥 위 1개씩 + 착지 휴식 한 줄(140px 간격 가드 내장) */
+    for (i = 0; i < movers.length; i++) addCenterBanana(world, movers[i]);
+    var bl = secAddBananaAt(world, leftPillar.baseX + leftPillar.w / 2, leftPillar.baseY - 56);
+    if (bl) bl.src = 'twin';
+    var br = secAddBananaAt(world, rightPillar.baseX + rightPillar.w / 2, rightPillar.baseY - 56);
+    if (br) br.src = 'twin';
+    addRowBananas(world, far, 1, 'rest');
+    return true;
+  }
+
   /* v26: 밤 묘지·고난도 구간의 일반 단락에도 틈 위 공중 부유 방해물을 가끔(1마리) 추가한다 */
   function maybeAddAmbientFloaters(world, prev, type, tier) {
     if (!world || !world.level || !world.level.gen) return 0;
@@ -5053,6 +5233,7 @@
     if (type === 'ghostGap' || type === 'swimmerCrossing' || type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'gauntlet' || type === 'raftCrossing' || type === 'doubleDeckPlanks' || type === 'thinPillarRun' || type === 'skyRaftCombo') return 0;
     if (type === 'colorSwitchGate') return 0;   // v46: 색 선택 스위치 구간은 전용 구성만 쓴다
     if (isCatapultSection(type)) return 0;   // v47: 투석기 용암 협곡은 전용 구성만 쓴다
+    if (isTwinSection(type)) return 0;   // v48: 쌍둥이 기둥 용암 협곡은 전용 구성만 쓴다
     if (isMicroSection(type)) return 0;   // v38: 후반 시그니처 구도 5종은 전용 위험물 배치만 쓴다
     if (isGimmickSection(type)) return 0;   // v40: 신규 인터랙티브 기믹 구간은 전용 구성만 쓴다(도깨비불이 그네·짚라인·바람을 방해하지 않게)
     if (isCoopSection(type)) return 0;   // v43: 협동·구출 구간은 전용 구성만 쓴다
@@ -5122,6 +5303,7 @@
     else if (type === 'coopSeesawPuzzle') ok = buildCoopSeesawPuzzle(world, prev, tier);
     else if (type === 'coopWaterRescue') ok = buildCoopWaterRescue(world, prev, tier);
     else if (type === 'catapultLavaPit') ok = buildCatapultLavaPit(world, prev, tier);   // v47: 🌋 투석기 협동 발사 + 불규칙 용암 우회로
+    else if (type === 'twinPillarGauntlet') ok = buildTwinPillarGauntlet(world, prev, tier);   // v48: 🌋 쌍둥이 기둥 용암 협곡
     else ok = buildWarmup(world, prev, tier);
     if (ok) maybeAddAmbientFloaters(world, prev, type, tier);
     sanitizeFloaters(world.level);   // v28: 단락 생성 뒤 버섯 바운스 궤적과 겹치는 도깨비불 제거(무한 구간)
@@ -5171,6 +5353,11 @@
     if (type == null && g.catSeq && g.catIdx < g.catSeq.length) {
       type = g.catSeq[g.catIdx];
       g.catIdx += 1;
+    }
+    /* v48: ?twin=1 테스트 — 쌍둥이 기둥 용암 협곡을 첫 단락으로 강제 */
+    if (type == null && g.twinSeq && g.twinIdx < g.twinSeq.length) {
+      type = g.twinSeq[g.twinIdx];
+      g.twinIdx += 1;
     }
     /* v46: 학습 커브 — 새로 열린 종류를 하나씩 먼저 맛보게 한다 */
     if (type == null) type = learningIntroPick(g, scoreHere, g.prevSec || null);
@@ -5547,7 +5734,9 @@
     g.introDone = {};
     g.colorSeq = null; g.colorIdx = 0;
     g.catSeq = null; g.catIdx = 0;   // v47: ?catapult=1 — 투석기 용암 협곡 바로 체험
+    g.twinSeq = null; g.twinIdx = 0;   // v48: ?twin=1 — 쌍둥이 기둥 용암 협곡 바로 체험
     if (world.catDemo) { g.catSeq = ['catapultLavaPit']; g.catIdx = 0; g.sigSeq = null; g.sigIdx = 0; }
+    if (world.twinDemo) { g.twinSeq = ['twinPillarGauntlet']; g.twinIdx = 0; g.sigSeq = null; g.sigIdx = 0; }
     /* v40: 1만 점 이후 테스트 시작 — 시그니처 기믹 순서
      *   · 10,000점대(?start=10000): 첫 5개 단락이 신규 기믹 5종을 하나씩 차례로 맛보는 순서
      *   · 13,000점 이상(?start=13000): 2종 이상이 결합된 콤보 구간으로 시작 */
@@ -5568,6 +5757,8 @@
         if (LEARNING_INTRO[li][1] <= startScore - 1000) g.introDone[LEARNING_INTRO[li][0]] = true;
       }
     }
+    /* v48: ?twin=1 — tier>=6 시그니처보다 우선해 쌍둥이 기둥 용암 협곡을 첫 단락으로 강제 */
+    if (world.twinDemo) { g.twinSeq = ['twinPillarGauntlet']; g.twinIdx = 0; g.sigSeq = null; g.sigIdx = 0; }
     /* v46: ?color=1 / ?color=blue 테스트 — 원소 단서 구간 → 색 선택 스위치 게이트 순서를 강제 */
     if (world.colorDemo) {
       var cAns = (world.colorDemo === 'blue') ? 'blue' : 'red';
@@ -5677,6 +5868,7 @@
       coopDemo: !!opts.coopDemo,   // v43: ?coop=1 — 협동·구출 4종을 바로 체험하는 테스트 시퀀스
       colorDemo: opts.colorDemo ? (opts.colorDemo === 'blue' ? 'blue' : 'red') : null,   // v46: ?color=1 / ?color=blue — 원소 단서 → 색 스위치 게이트 체험
       catDemo: !!opts.catDemo,   // v47: ?catapult=1 — 투석기 협동 발사 + 불규칙 용암 우회로 체험(테스트 세션)
+      twinDemo: !!opts.twinDemo,   // v48: ?twin=1 — 쌍둥이 기둥 용암 협곡 바로 체험(테스트 세션)
       runSerial: 0,
       slingGrace: 0,
       monkeys: [createMonkey(0, opts.name0, opts.skin0, opts.fur0, opts.g0), createMonkey(1, opts.name1, opts.skin1, opts.fur1, opts.g1)],
@@ -8783,7 +8975,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v47',
+    VERSION: 'v48',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,
@@ -8799,6 +8991,9 @@
     colorPadUnder: colorPadUnder,
     colorGateSnapshot: colorGateSnapshot,
     applyColorGateSnapshot: applyColorGateSnapshot,
+    /* v48: 🌋 쌍둥이 기둥 용암 협곡 (테스트/디버그용) */
+    TWIN_SECTIONS: TWIN_SECTIONS,
+    isTwinSection: isTwinSection,
     /* v47: 🌋 투석기 협동 발사 + 불규칙 용암 우회로 (테스트/디버그용) */
     CATAPULT_SECTIONS: CATAPULT_SECTIONS,
     isCatapultSection: isCatapultSection,
