@@ -44,7 +44,7 @@
   - 픽셀 변화량(구 v56 → v57 `*_fur.png`): royal_p1 +2087/−303 · royal_p2 +1885/−304 · strawhat_p1 +1620/−96 · explorer_p1 +1667/−232 · pirate_p1 +1376/−103 · wizard_p1 +1198/−1642(금띠·챙 아랫면 누수 제거) · frog_p1 +617/−109 · chef_p1 +670/−21 · ninja_p1 +1189/−64 · knight_p1 +494/−86 · santa_p1 +715/−61 · astro_p1 +513/−19 (합 +23,588/−4,470, 전 22마리).
 - **🛡️ 캐시 버스팅** — `MJ.VERSION = 'v57'` · `index.html`/`game.js`/`style.css`/`manifest.webmanifest`/`admin.html` 전부 `?v=20261224v57`(구 `20261224v56` 0건).
 - **변경 파일**: `assets/skin_*_{p1,p2}_{fur,overlay}.png` 44장(22마리) · `game.js`(FUR_REF 22색쌍 + 캐시) · `engine.js`(VERSION `v57`) · `index.html` · `style.css` · `manifest.webmanifest` · `admin.html`(캐시 버전만) · `README.md`.
-- **빌드 도구**: `tmp/v57/build_v57.py` + `config_v57.py`(스프라이트별 보호/복원 규칙) — 재현·수정 시 이 스크립트로 `*_fur.png` / `*_overlay.png` / `refs.json`을 다시 만든다.
+- **빌드 도구**: `downloads/mj_v57/build/`(`build_v57.py` · `config_v57.py` 스프라이트별 보호/복원 규칙 · `recolor.py` 게임 수식 재현 · `boards_v57.py` 검수 보드) — 재현·수정 시 `python3 build_v57.py --write` 로 `*_fur.png` / `*_overlay.png` / `refs.json`을 다시 만든다.
 
 ## v56 — 🤝 친구 초대 리워드 (초대 링크 `?ref=내코드` · 매 1명 양쪽 🎟️ 가챠권 1장 · 누적 3명 🎎 한복 커플)
 - **초대 링크/코드** — `https://jinsoo-ai.github.io/monkey-jump/?ref=내코드` (대문자 영숫자 6~12자 · 자동 생성 8자 — 혼동하기 쉬운 0/O/1/I 제외). 기기 ID 는 v55 쿠폰과 같은 익명 ID `mj_device_id_v55` 를 재사용한다(`d-<uuid>`).
