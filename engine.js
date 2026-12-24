@@ -9627,6 +9627,63 @@
     out.ownedAfter = owned || (slot.kind === 'skin' && !out.duplicate);
     return out;
   }
+  /* ---------- v55: 🎰 원형 룰렛 회전판(9등분 균등 40°) 기하·애니메이션 순수 로직 ----------
+   *  · 좌표 규약: 12시 방향 = 0°, 시계 방향 증가. 슬라이스 i 는 [i*S, (i+1)*S) (S=360/N=40°).
+   *  · 휠을 시계 방향으로 rotDeg 만큼 돌리면 슬라이스 i 중앙의 12시 기준 화면 각도는
+   *      centerLocal(i) + rotDeg  (mod 360)  → 0°(12시 포인터)에 오려면 rotDeg ≡ -centerLocal(i).
+   *  · 칸 크기는 보기 편한 균등 배치이며 실제 추첨 확률은 GACHA_POOL 의 고정 확률 그대로다.
+   * ------------------------------------------------------------------------- */
+  function gachaWheelSliceDeg() { return 360 / GACHA_POOL.length; }
+  function gachaWheelCenterDeg(idx) { var S = gachaWheelSliceDeg(); return idx * S + S / 2; }
+  function gachaWheelShortLabel(slotOrId) {
+    var id = (slotOrId && typeof slotOrId === 'object') ? slotOrId.id : slotOrId;
+    if (id === 'skin') return '한정스킨';
+    if (id === 'face_ticket') return '얼굴권';
+    if (id === 'ticket') return '가챠권';
+    if (id === 'jackpot') return '1,000';
+    if (id === 'banana_xxl') return '500';
+    if (id === 'banana_xl') return '200';
+    if (id === 'banana_l') return '100';
+    if (id === 'banana_m') return '50';
+    if (id === 'banana_s') return '20';
+    return '보상';
+  }
+  function normDeg(v) { var x = Number(v); if (!isFinite(x)) return 0; return ((x % 360) + 360) % 360; }
+  /* 목표 회전각 계산 — 현재 회전각에서 시계 방향으로 turns 바퀴 + targetIdx 슬라이스 중앙(±offset)까지 */
+  function gachaWheelTargetRotation(curRotDeg, targetIdx, offsetDeg, turns) {
+    var n = GACHA_POOL.length, S = 360 / n;
+    var idx = Math.max(0, Math.min(n - 1, Math.floor(Number(targetIdx) || 0)));
+    var half = S / 2;
+    var off = Number(offsetDeg); if (!isFinite(off)) off = 0;
+    off = Math.max(-(half - 0.5), Math.min(half - 0.5, off));
+    var tk = Math.max(0, Math.floor(Number(turns) || 0));
+    var center = gachaWheelCenterDeg(idx);
+    var finalMod = normDeg(360 - center + off);
+    var cur = Number(curRotDeg); if (!isFinite(cur)) cur = 0;
+    var curMod = normDeg(cur);
+    var delta = normDeg(finalMod - curMod);
+    var endRot = cur + tk * 360 + delta;
+    return { endRot: endRot, finalMod: finalMod, offsetDeg: off, turns: tk, targetIdx: idx, sliceDeg: S };
+  }
+  /* 회전각 rotDeg 일 때 12시 포인터 아래에 있는 슬라이스 인덱스 */
+  function gachaWheelSliceAtPointer(rotDeg) {
+    var n = GACHA_POOL.length, S = 360 / n;
+    var local = normDeg(-normDeg(rotDeg));
+    return Math.floor(local / S) % n;
+  }
+  /* 12시 포인터가 해당 슬라이스 중앙에서 벗어난 각(도, -20..+20) — 0 이면 정확히 중앙 */
+  function gachaWheelPointerDeltaDeg(rotDeg, idx) {
+    var S = gachaWheelSliceDeg();
+    var local = normDeg(-normDeg(rotDeg));
+    var center = gachaWheelCenterDeg(idx);
+    var d = ((local - center + 540) % 360) - 180;
+    return d;
+  }
+  /* easeOutQuart — 0..1 */
+  function gachaWheelEase(t) {
+    t = Number(t); if (!isFinite(t)) t = 0; t = Math.max(0, Math.min(1, t));
+    var inv = 1 - t; return 1 - inv * inv * inv * inv;
+  }
   /* 보상형 광고 → 가챠권 하루 최대 2장(KST 00:00 리셋). state: { day, adsUsed } */
   function gachaDailyAdState(state, ts) {
     var day = kstDayKey(ts);
@@ -9744,6 +9801,193 @@
     return { ok: true, productId: pr.id, price: pr.price,
       faceTickets: pr.grantFaceTickets || 0, genderTickets: pr.grantGenderTickets || 0,
       tickets: pr.tickets || 0, skinId: pr.skinId || null, removeAds: !!pr.removeAds };
+  }
+
+  /* ==========================================================================
+   *  v55 — 🎟️ 쿠폰 / 선물 코드 (순수 로직)
+   *   · Supabase RPC `redeem_monkey_coupon` 이 돌려주는
+   *     { ok, code, reward_type, reward_payload } 를 클라이언트 상태에 반영하는
+   *     결정적(deterministic) 계산만 담는다. 네트워크·localStorage 저장은 game.js 담당.
+   *   · 보상 6종: bananas · gacha_tickets · face_tickets · gender_tickets · skin · starter_bundle
+   *     - skin: 이미 보유한 스킨이면 바나나 300개 환급 (GACHA 중복 스킨과 같은 페이백)
+   *     - starter_bundle: 영구 전면광고 제거 + 스페셜 스킨 + 가챠권(기본 3장)
+   *   · ⚠️ 스토어 심사 메모: 이 쿠폰은 웹·테스트·친구 선물용이다. 정식 iOS/Android
+   *     출시 후 유료 인앱 상품 프로모션 코드는 Google Play / App Store 의 공식
+   *     프로모션 코드를 사용하는 것을 권장한다.
+   * ========================================================================== */
+  var COUPON_REWARD_TYPES = ['bananas', 'gacha_tickets', 'face_tickets', 'gender_tickets', 'skin', 'starter_bundle'];
+  var COUPON_CODE_RE = /^[A-Z0-9-]{4,32}$/;
+  var COUPON_DUP_SKIN_PAYBACK_BANANAS = 300;
+  var COUPON_DEMO_CODES = {
+    'DEMO-BANANA': { reward_type: 'bananas', reward_payload: { amount: 500 } },
+    'DEMO-SKIN': { reward_type: 'skin', reward_payload: { skinId: 'sp_dracula' } },
+    'DEMO-VIP': { reward_type: 'starter_bundle', reward_payload: { skinId: 'sp_astro_sp', tickets: 3, noAds: true } }
+  };
+  var COUPON_SKIN_CHOICES = ['sp_dracula', 'sp_hanbok', 'sp_rudolph', 'sp_gentleman', 'sp_royal', 'sp_astro_sp'];
+
+  function normalizeCouponCode(raw) {
+    return String(raw == null ? '' : raw).replace(/[\u200B-\u200D\uFEFF]/g, '').trim().toUpperCase();
+  }
+  function isCouponCodeValid(raw) {
+    return COUPON_CODE_RE.test(normalizeCouponCode(raw));
+  }
+  function couponPayloadAmount(payload) {
+    payload = payload || {};
+    var n = parseInt(payload.amount, 10);
+    return (isFinite(n) && n > 0) ? Math.floor(n) : 0;
+  }
+  function couponRewardLabel(type, payload) {
+    payload = payload || {};
+    if (type === 'bananas') return '🍌 바나나 ' + couponPayloadAmount(payload) + '개';
+    if (type === 'gacha_tickets') return '🎟️ 가챠권 ' + couponPayloadAmount(payload) + '장';
+    if (type === 'face_tickets') return '🎨 얼굴색 변경권 ' + couponPayloadAmount(payload) + '장';
+    if (type === 'gender_tickets') return '⚥ 성별 변경권 ' + couponPayloadAmount(payload) + '장';
+    if (type === 'skin') {
+      var sk = specialSkinById(payload.skinId || '');
+      return '✨ ' + (sk ? (sk.emoji + ' ' + sk.name) : '스페셜 스킨') + ' 해금';
+    }
+    if (type === 'starter_bundle') {
+      var skb = specialSkinById(payload.skinId || SHOP_STARTER.skinId);
+      var tk = (payload.tickets == null) ? SHOP_STARTER.tickets : Math.max(0, parseInt(payload.tickets, 10) || 0);
+      return '🎁 스타터 번들 (전면광고 제거 + ' + (skb ? skb.emoji + ' ' + skb.name : '스페셜 스킨') + ' + 🎟️ 가챠권 ' + tk + '장)';
+    }
+    return '🎟️ 쿠폰 보상';
+  }
+  /* ?v55demo=1 모의 체험 코드 — 네트워크/DB 쓰기 0 */
+  function couponDemoReward(rawCode) {
+    var code = normalizeCouponCode(rawCode);
+    var d = COUPON_DEMO_CODES[code];
+    if (!d) return { ok: false, error: 'not_demo_code', code: code };
+    return { ok: true, code: code, reward_type: d.reward_type, reward_payload: JSON.parse(JSON.stringify(d.reward_payload)) };
+  }
+  /* 서버와 같은 규칙의 로컬 사용 가능 검사 (UI 안내 · 테스트용) */
+  function couponCheckEligibility(coupon, ctx) {
+    ctx = ctx || {};
+    if (!coupon) return { ok: false, error: 'not_found' };
+    if (coupon.active === false) return { ok: false, error: 'inactive' };
+    var now = (typeof ctx.now === 'number') ? ctx.now : Date.now();
+    if (coupon.expires_at) {
+      var exp = (typeof coupon.expires_at === 'number') ? coupon.expires_at : Date.parse(coupon.expires_at);
+      if (isFinite(exp) && exp <= now) return { ok: false, error: 'expired' };
+    }
+    var maxU = Math.max(0, parseInt(coupon.max_uses, 10) || 0);
+    var used = Math.max(0, parseInt(coupon.used_count, 10) || 0);
+    if (maxU > 0 && used >= maxU) return { ok: false, error: 'sold_out' };
+    var red = ctx.redeemed;
+    if (Object.prototype.toString.call(red) === '[object Array]') {
+      for (var i = 0; i < red.length; i++) {
+        var r = red[i];
+        if (typeof r === 'string' && r === coupon.code) return { ok: false, error: 'already_redeemed' };
+        if (r && typeof r === 'object' && r.code === coupon.code && (!ctx.deviceId || r.deviceId === ctx.deviceId)) return { ok: false, error: 'already_redeemed' };
+      }
+    }
+    return { ok: true, error: null };
+  }
+  /* 보상 적용(순수) — state 를 바꾸지 않고 새 상태를 돌려준다.
+   *   state: { bananas, tickets, faceTickets, genderTickets, ownedSkins[], starterPurchased } */
+  function couponApplyReward(state, rewardType, payload) {
+    state = state || {}; payload = payload || {};
+    var out = {
+      bananas: Math.max(0, Math.floor(Number(state.bananas) || 0)),
+      tickets: Math.max(0, Math.floor(Number(state.tickets) || 0)),
+      faceTickets: Math.max(0, Math.floor(Number(state.faceTickets) || 0)),
+      genderTickets: Math.max(0, Math.floor(Number(state.genderTickets) || 0)),
+      ownedSkins: (Object.prototype.toString.call(state.ownedSkins) === '[object Array]') ? state.ownedSkins.slice() : [],
+      starterPurchased: !!state.starterPurchased
+    };
+    var type = String(rewardType || '');
+    var granted = { bananas: 0, tickets: 0, faceTickets: 0, genderTickets: 0, skinId: null, noAds: false };
+    function fail(err) {
+      return { ok: false, error: err, state: out, granted: granted, paybackBananas: 0, duplicate: false, label: '', reward_type: type, reward_payload: payload };
+    }
+    if (COUPON_REWARD_TYPES.indexOf(type) < 0) return fail('invalid_reward_type');
+    var label = couponRewardLabel(type, payload);
+    var payback = 0, duplicate = false;
+    if (type === 'bananas') {
+      var a1 = couponPayloadAmount(payload); if (a1 < 1) return fail('invalid_payload');
+      out.bananas += a1; granted.bananas = a1;
+    } else if (type === 'gacha_tickets') {
+      var a2 = couponPayloadAmount(payload); if (a2 < 1) return fail('invalid_payload');
+      out.tickets += a2; granted.tickets = a2;
+    } else if (type === 'face_tickets') {
+      var a3 = couponPayloadAmount(payload); if (a3 < 1) return fail('invalid_payload');
+      out.faceTickets += a3; granted.faceTickets = a3;
+    } else if (type === 'gender_tickets') {
+      var a4 = couponPayloadAmount(payload); if (a4 < 1) return fail('invalid_payload');
+      out.genderTickets += a4; granted.genderTickets = a4;
+    } else if (type === 'skin') {
+      var sid = String(payload.skinId || '');
+      if (!specialSkinById(sid)) return fail('invalid_skin');
+      if (out.ownedSkins.indexOf(sid) >= 0) {
+        duplicate = true; payback = COUPON_DUP_SKIN_PAYBACK_BANANAS;
+        out.bananas += payback; granted.bananas = payback;
+      } else {
+        out.ownedSkins.push(sid); granted.skinId = sid;
+      }
+    } else if (type === 'starter_bundle') {
+      var skid = String(payload.skinId || SHOP_STARTER.skinId);
+      if (!specialSkinById(skid)) return fail('invalid_skin');
+      var tks = (payload.tickets == null) ? SHOP_STARTER.tickets : Math.max(0, parseInt(payload.tickets, 10) || 0);
+      out.starterPurchased = true; granted.noAds = true;
+      if (out.ownedSkins.indexOf(skid) >= 0) {
+        duplicate = true; payback = COUPON_DUP_SKIN_PAYBACK_BANANAS;
+        out.bananas += payback; granted.bananas = payback;
+      } else {
+        out.ownedSkins.push(skid); granted.skinId = skid;
+      }
+      if (tks > 0) { out.tickets += tks; granted.tickets = tks; }
+    }
+    return { ok: true, error: null, state: out, granted: granted, paybackBananas: payback, duplicate: duplicate, label: label, reward_type: type, reward_payload: payload };
+  }
+  /* 세션 모드: 'normal' 일반 · 'demo' ?v55demo=1 모의 체험 · 'blocked' 테스트 세션(저장·RPC 차단) */
+  function couponSessionMode(flags) {
+    flags = flags || {};
+    if (flags.v55Demo) return 'demo';
+    if ((flags.testStart || 0) > 0 || flags.rankDemo || flags.unlockAll || flags.v54Demo || flags.coopDemo || flags.colorDemo || flags.catDemo || flags.twinDemo || flags.syncDemo || flags.elevDemo) return 'blocked';
+    return 'normal';
+  }
+  /* Supabase RPC 응답 { data, error } 정규화 → { ok, error?, code?, reward_type?, reward_payload? } */
+  function couponParseRpcResult(data, error) {
+    if (error) {
+      var emsg = String((error && error.message) || error || '');
+      var low = emsg.toLowerCase();
+      var ecode = String((error && error.code) || '');
+      if (ecode === 'PGRST202' || ecode === '404' || low.indexOf('could not find the function') >= 0 || low.indexOf('schema cache') >= 0) {
+        return { ok: false, error: 'server_not_ready' };
+      }
+      if (low.indexOf('invalid admin password') >= 0) return { ok: false, error: 'invalid_admin_password' };
+      if (low.indexOf('failed to fetch') >= 0 || low.indexOf('network') >= 0) return { ok: false, error: 'network' };
+      return { ok: false, error: emsg || 'unknown' };
+    }
+    if (data == null) return { ok: false, error: 'empty' };
+    if (typeof data === 'string') {
+      try { data = JSON.parse(data); } catch (e) { return { ok: false, error: 'bad_response' }; }
+    }
+    if (Object.prototype.toString.call(data) === '[object Array]') data = data[0] || null;
+    if (!data || typeof data !== 'object') return { ok: false, error: 'bad_response' };
+    if (!data.ok) return { ok: false, error: data.error || 'unknown' };
+    return { ok: true, error: null, code: normalizeCouponCode(data.code), reward_type: data.reward_type,
+      reward_payload: data.reward_payload || {}, max_uses: data.max_uses, used_count: data.used_count };
+  }
+  function couponErrorText(err) {
+    var e = String(err == null ? '' : err).trim();
+    var low = e.toLowerCase();
+    if (low === 'server_not_ready' || low.indexOf('pgrst202') >= 0 || low.indexOf('could not find the function') >= 0 || low.indexOf('schema cache') >= 0 || low === '404') {
+      return '쿠폰 서버가 아직 준비 중이에요';
+    }
+    if (low === 'not_found') return '존재하지 않는 쿠폰 코드예요';
+    if (low === 'inactive') return '지금은 사용할 수 없는 쿠폰이에요 (비활성)';
+    if (low === 'expired') return '사용 기간이 지난 쿠폰이에요';
+    if (low === 'sold_out') return '사용 한도가 모두 소진된 쿠폰이에요';
+    if (low === 'already_redeemed') return '이미 사용한 쿠폰이에요 (같은 기기에서는 1회만)';
+    if (low === 'invalid_input' || low === 'invalid_code') return '쿠폰 코드를 확인해 주세요';
+    if (low === 'invalid_reward_type' || low === 'invalid_payload' || low === 'invalid_skin') return '쿠폰 보상 정보가 올바르지 않아요';
+    if (low === 'invalid_max_uses') return '최대 사용 횟수를 확인해 주세요';
+    if (low === 'code_exists') return '이미 같은 코드가 있어요';
+    if (low === 'network' || low.indexOf('failed to fetch') >= 0) return '네트워크 연결을 확인해 주세요';
+    if (low === 'invalid_admin_password') return '관리자 비밀번호가 올바르지 않아요';
+    if (low === 'empty' || low === 'bad_response' || low === 'unknown') return '쿠폰 서버 응답을 확인하지 못했어요';
+    return '쿠폰을 사용하지 못했어요 (' + (e || '알 수 없는 오류') + ')';
   }
   /* 전면광고 판정(게임오버→결과 전환 시점에만 호출). state: { runsCompleted, runsSinceAd, ownedRemoveAds }
    *  · 앱 시작/로딩 시에는 절대 호출하지 않는다.
@@ -10001,6 +10245,14 @@
     gachaPctTotal: gachaPctTotal,
     gachaWeightTotal: gachaWeightTotal,
     gachaResolve: gachaResolve,
+    /* v55: 🎰 원형 룰렛 회전판 기하·애니메이션 순수 로직 */
+    gachaWheelSliceDeg: gachaWheelSliceDeg,
+    gachaWheelCenterDeg: gachaWheelCenterDeg,
+    gachaWheelShortLabel: gachaWheelShortLabel,
+    gachaWheelTargetRotation: gachaWheelTargetRotation,
+    gachaWheelSliceAtPointer: gachaWheelSliceAtPointer,
+    gachaWheelPointerDeltaDeg: gachaWheelPointerDeltaDeg,
+    gachaWheelEase: gachaWheelEase,
     gachaDailyAdState: gachaDailyAdState,
     gachaAdGrant: gachaAdGrant,
     DAILY_MISSIONS: DAILY_MISSIONS,
@@ -10022,6 +10274,21 @@
     SHOP_PRODUCTS: SHOP_PRODUCTS,
     shopProductById: shopProductById,
     shopPurchaseGrant: shopPurchaseGrant,
+    /* v55: 🎟️ 쿠폰 / 선물 코드 (순수 로직) */
+    COUPON_REWARD_TYPES: COUPON_REWARD_TYPES,
+    COUPON_DUP_SKIN_PAYBACK_BANANAS: COUPON_DUP_SKIN_PAYBACK_BANANAS,
+    COUPON_DEMO_CODES: COUPON_DEMO_CODES,
+    COUPON_SKIN_CHOICES: COUPON_SKIN_CHOICES,
+    normalizeCouponCode: normalizeCouponCode,
+    isCouponCodeValid: isCouponCodeValid,
+    couponPayloadAmount: couponPayloadAmount,
+    couponRewardLabel: couponRewardLabel,
+    couponDemoReward: couponDemoReward,
+    couponCheckEligibility: couponCheckEligibility,
+    couponApplyReward: couponApplyReward,
+    couponSessionMode: couponSessionMode,
+    couponParseRpcResult: couponParseRpcResult,
+    couponErrorText: couponErrorText,
     /* v54: 얼굴색 8종 프리셋 · 변경권(얼굴/성별) 순수 로직 */
     FACE_TONES: FACE_TONES,
     FACE_TONE_REF: FACE_TONE_REF,
@@ -10068,7 +10335,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v54',
+    VERSION: 'v55',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,

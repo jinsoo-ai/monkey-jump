@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="theme-color" content="#06140f">
+<meta name="robots" content="noindex, nofollow">
+<title>🎟️ 몽키 점프 · 쿠폰 발급소 (관리자)</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261224v55">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261224v55">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224v55">
+<link rel="manifest" href="manifest.webmanifest?v=20261224v55">
+<style>
+:root {
+  --bg: #04110c;
+  --bg2: #071c15;
+  --panel: rgba(9, 34, 26, 0.92);
+  --panel2: rgba(12, 44, 33, 0.78);
+  --line: rgba(120, 220, 180, 0.22);
+  --line-gold: rgba(255, 216, 107, 0.55);
+  --gold: #ffd86b;
+  --gold2: #ffb347;
+  --emerald: #3fd6a0;
+  --emerald2: #1f8f6a;
+  --text: #eafff4;
+  --muted: #9fc7b6;
+  --danger: #ff9d8f;
+  --warn: #ffe08a;
+  --radius: 18px;
+  --font: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; min-height: 100%; }
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(900px 520px at 15% -10%, rgba(63, 214, 160, 0.20), transparent 62%),
+    radial-gradient(820px 480px at 110% 8%, rgba(255, 216, 107, 0.14), transparent 60%),
+    linear-gradient(180deg, #051710 0%, var(--bg) 48%, #030c08 100%);
+  background-attachment: fixed;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+body::before {
+  content: "";
+  position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .45;
+  background-image: url('assets/bg_jungle.jpg?v=20261224v55');
+  background-size: cover; background-position: center 35%;
+  filter: saturate(.55) brightness(.38) blur(1px);
+  mask-image: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.12) 45%, rgba(0,0,0,.5));
+  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.12) 45%, rgba(0,0,0,.5));
+}
+.wrap { position: relative; z-index: 1; width: min(880px, 100%); margin: 0 auto; padding: 18px 14px 44px; }
+.hero { display: flex; align-items: center; gap: 12px; margin: 6px 2px 16px; }
+.hero img { width: 54px; height: 54px; border-radius: 16px; border: 2px solid var(--line-gold); box-shadow: 0 6px 20px rgba(0,0,0,.45); background: #0c2a1e; }
+.hero h1 { margin: 0; font-size: clamp(19px, 5vw, 25px); font-weight: 900; letter-spacing: -0.5px; line-height: 1.15;
+  background: linear-gradient(180deg, #fff4c8, var(--gold) 55%, #d79a28); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p { margin: 3px 0 0; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.card {
+  background: linear-gradient(180deg, var(--panel), var(--panel2));
+  border: 1.5px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 12px 34px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.06);
+  padding: 15px; margin-bottom: 13px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.card.gold { border-color: var(--line-gold); box-shadow: 0 12px 34px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(255,216,107,.1); }
+.card-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.card-title h2 { margin: 0; font-size: 15px; font-weight: 900; color: #fff3d0; letter-spacing: -0.2px; }
+.card-title small { font-size: 10.5px; font-weight: 800; color: var(--muted); }
+label.fl { display: block; font-size: 10.5px; font-weight: 900; color: #bfe8d4; margin: 0 0 4px 2px; letter-spacing: 0.1px; }
+input[type="text"], input[type="password"], input[type="number"], input[type="datetime-local"], select {
+  width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 12px;
+  border: 1.5px solid rgba(255,255,255,0.18); background: rgba(0,0,0,.30); color: var(--text);
+  font-family: var(--font); font-size: 15px; font-weight: 800; outline: none;
+  transition: border-color .12s, box-shadow .12s;
+}
+input::placeholder { color: rgba(255,255,255,.32); font-weight: 700; }
+input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,216,107,.20); }
+select option { background: #0a231a; color: #eafff4; }
+input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(.85) sepia(.4) saturate(2); opacity: .85; }
+.mono { font-family: var(--mono); letter-spacing: 0.6px; text-transform: uppercase; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.grid .full { grid-column: 1 / -1; }
+@media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+.hint { margin: 5px 2px 0; font-size: 10px; line-height: 1.45; font-weight: 700; color: var(--muted); }
+.row-inline { display: flex; gap: 7px; align-items: stretch; }
+.row-inline > input { flex: 1 1 auto; min-width: 0; }
+.btn {
+  min-height: 44px; padding: 0 15px; border-radius: 12px; cursor: pointer; white-space: nowrap;
+  font-family: var(--font); font-size: 13.5px; font-weight: 900; color: #2c1404;
+  background: linear-gradient(180deg, #ffe58a, var(--gold2)); border: 1.5px solid #fff1c4;
+  box-shadow: 0 3px 0 rgba(120,70,10,.55); transition: transform .06s, box-shadow .06s, opacity .12s;
+}
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(120,70,10,.55); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn.emerald { color: #04231a; background: linear-gradient(180deg, #8ff0cb, var(--emerald)); border-color: #c9ffe9; box-shadow: 0 3px 0 #11624a; }
+.btn.ghost {
+  color: #d9f5e8; background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.20);
+  box-shadow: none; font-weight: 800;
+}
+.btn.sm { min-height: 34px; padding: 0 10px; border-radius: 9px; font-size: 11.5px; box-shadow: none; }
+.btn.icon { min-height: 44px; min-width: 44px; padding: 0 11px; }
+.btn.danger { color: #3a0d08; background: linear-gradient(180deg, #ffc4ba, #ff8e7e); border-color: #ffe1dc; box-shadow: 0 2px 0 #8e372b; }
+.btn:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 999px;
+  font-size: 9.5px; font-weight: 900; letter-spacing: 0.1px; white-space: nowrap;
+  border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); color: #e9fff1;
+}
+.badge.gold { color: #2c1404; background: linear-gradient(180deg, #ffe58a, #ffb347); border-color: #fff1c4; }
+.badge.green { color: #04231a; background: linear-gradient(180deg, #8ff0cb, #3fd6a0); border-color: #c9ffe9; }
+.badge.red { color: #3a0d08; background: linear-gradient(180deg, #ffc4ba, #ff8e7e); border-color: #ffe1dc; }
+.badge.muted { color: #b8cfc4; background: rgba(255,255,255,.06); }
+.badge.blue { color: #0b2233; background: linear-gradient(180deg, #b8e6ff, #6cbcf0); border-color: #d9f2ff; }
+.demo-banner {
+  display: none; align-items: center; gap: 6px; margin-bottom: 12px; padding: 9px 12px; border-radius: 13px;
+  font-size: 11px; font-weight: 900; color: #0b2233;
+  background: linear-gradient(180deg, #c6ecff, #7cc8f5); border: 1.5px solid #e2f6ff;
+}
+body.demo .demo-banner { display: flex; }
+.login-card { max-width: 420px; margin: 8vh auto 0; }
+.login-card .lock { font-size: 38px; text-align: center; margin-bottom: 4px; }
+.login-card h2 { text-align: center; margin: 0 0 3px; font-size: 18px; font-weight: 900; color: #fff3d0; }
+.login-card p { text-align: center; margin: 0 0 14px; font-size: 11px; font-weight: 800; color: var(--muted); line-height: 1.5; }
+.login-err { min-height: 17px; margin-top: 8px; text-align: center; font-size: 11px; font-weight: 800; color: var(--danger); }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 12px; flex-wrap: wrap; }
+.topbar .who { font-size: 11px; font-weight: 800; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.issued { display: none; }
+.issued.show { display: block; }
+.issued-code { font-family: var(--mono); font-size: 22px; font-weight: 900; color: var(--gold); letter-spacing: 1.4px; text-align: center; margin: 2px 0 6px; word-break: break-all; }
+.issued-line {
+  padding: 9px 11px; border-radius: 12px; background: rgba(0,0,0,.34); border: 1px dashed rgba(255,216,107,.45);
+  font-size: 12px; font-weight: 800; line-height: 1.45; color: #fff3d0; word-break: break-all; margin-bottom: 8px;
+}
+.issued-btns { display: flex; gap: 7px; }
+.issued-btns .btn { flex: 1 1 auto; }
+.coupon-list { display: flex; flex-direction: column; gap: 8px; }
+.cp-item {
+  padding: 10px 11px; border-radius: 14px; background: rgba(255,255,255,.055);
+  border: 1.5px solid rgba(255,255,255,.12);
+}
+.cp-item.inactive { opacity: .68; border-color: rgba(255,255,255,.08); }
+.cp-item.dead { opacity: .58; }
+.cp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cp-code { font-family: var(--mono); font-size: 14px; font-weight: 900; color: var(--gold); letter-spacing: 0.8px; cursor: pointer; }
+.cp-reward { margin-top: 4px; font-size: 12px; font-weight: 900; color: #fff3d0; }
+.cp-meta { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10.5px; font-weight: 800; color: var(--muted); }
+.cp-meta b { color: #ffe08a; font-variant-numeric: tabular-nums; }
+.cp-note { margin-top: 3px; font-size: 10.5px; font-weight: 700; color: #b6d8c8; word-break: break-all; }
+.cp-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.cp-actions .btn { flex: 1 1 96px; }
+.empty { padding: 18px 8px; text-align: center; font-size: 12px; font-weight: 800; color: var(--muted); }
+.toast {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translate(-50%, 18px);
+  z-index: 50; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 999px;
+  background: linear-gradient(180deg, #ffe58a, #ffb347); color: #2c1404;
+  font-size: 12.5px; font-weight: 900; box-shadow: 0 8px 26px rgba(0,0,0,.45);
+  opacity: 0; pointer-events: none; transition: opacity .16s, transform .16s; white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.err { background: linear-gradient(180deg, #ffc4ba, #ff8e7e); color: #3a0d08; }
+.footer-note { text-align: center; font-size: 10px; line-height: 1.55; font-weight: 700; color: rgba(180, 215, 200, .75); margin-top: 6px; }
+.hidden { display: none !important; }
+@media (max-width: 390px) {
+  .wrap { padding: 12px 10px 36px; }
+  .card { padding: 12px; border-radius: 16px; }
+  .hero img { width: 46px; height: 46px; }
+  .issued-code { font-size: 19px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <img src="assets/icon-192.png?v=20261224v55" alt="몽키 점프 로고" width="54" height="54">
+    <div>
+      <h1>🎟️ 몽키 점프 쿠폰 발급소</h1>
+      <p>관리자 전용 · 친구에게 선물 코드 한 장 뽑아 카톡으로 보내세요!</p>
+    </div>
+  </div>
+
+  <div class="demo-banner" id="demo-banner">🧪 DEMO MODE — 비밀번호 <b>demo</b> · 실제 DB 호출 0 · 새로고침하면 초기화돼요</div>
+
+  <!-- ================= 로그인 ================= -->
+  <section id="login-view">
+    <div class="card gold login-card">
+      <div class="lock" aria-hidden="true">🔐</div>
+      <h2>관리자 비밀번호</h2>
+      <p>비밀번호는 이 화면 메모리에만 보관돼요<br>(localStorage 저장 · 새로고침 시 지워짐)</p>
+      <label class="fl" for="login-pw">관리자 비밀번호</label>
+      <input id="login-pw" type="password" autocomplete="current-password" placeholder="관리자 비밀번호 입력" aria-label="관리자 비밀번호">
+      <div style="margin-top:10px">
+        <button type="button" id="btn-login" class="btn emerald" style="width:100%">🔓 로그인</button>
+      </div>
+      <div id="login-err" class="login-err" role="alert"></div>
+    </div>
+    <p class="footer-note">비밀번호 설정은 Supabase SQL Editor → <span class="mono" style="text-transform:none">supabase/v55_coupons.sql</span> 상단 안내 참고</p>
+  </section>
+
+  <!-- ================= 관리자 앱 ================= -->
+  <section id="app-view" class="hidden">
+    <div class="topbar">
+      <div class="who">
+        <span class="badge green" id="login-badge">관리자</span>
+        <span id="login-who">로그인됨</span>
+      </div>
+      <button type="button" id="btn-logout" class="btn ghost sm">로그아웃</button>
+    </div>
+
+    <!-- 발급 폼 -->
+    <div class="card gold">
+      <div class="card-title">
+        <h2>🎁 새 쿠폰 발급</h2>
+        <small>발급 즉시 카톡 복붙용 한 줄 복사!</small>
+      </div>
+      <div class="grid">
+        <div class="full">
+          <label class="fl" for="in-type">보상 종류</label>
+          <select id="in-type">
+            <option value="bananas">🍌 바나나</option>
+            <option value="gacha_tickets">🎟️ 가챠권</option>
+            <option value="face_tickets">🎨 얼굴색 변경권</option>
+            <option value="gender_tickets">⚥ 성별 변경권</option>
+            <option value="skin">✨ 스페셜 스킨 (6종)</option>
+            <option value="starter_bundle">🎁 스타터 번들 (광고제거+스킨+가챠권3)</option>
+          </select>
+        </div>
+        <div id="field-amount">
+          <label class="fl" for="in-amount"><span id="amount-label">수량</span></label>
+          <input id="in-amount" type="number" min="1" max="1000000" step="1" value="500" inputmode="numeric">
+        </div>
+        <div id="field-skin" class="hidden">
+          <label class="fl" for="in-skin">스페셜 스킨 선택</label>
+          <select id="in-skin">
+            <option value="sp_astro_sp">🪐 별빛 우주비행사 커플</option>
+            <option value="sp_dracula">🧛 드라큘라 커플</option>
+            <option value="sp_hanbok">🎎 한복 커플</option>
+            <option value="sp_rudolph">🦌 루돌프 커플</option>
+            <option value="sp_gentleman">🎩 신사·숙녀 커플</option>
+            <option value="sp_royal">💎 로열 백작 커플</option>
+          </select>
+        </div>
+        <div id="field-tickets" class="hidden">
+          <label class="fl" for="in-tickets">🎟️ 보너스 가챠권</label>
+          <input id="in-tickets" type="number" min="0" max="100" step="1" value="3" inputmode="numeric">
+        </div>
+        <div id="field-bundle-hint" class="full hidden">
+          <p class="hint">📺 전면광고 영구 제거 + 선택한 스페셜 스킨 1종 + 보너스 가챠권 포함 번들이에요.</p>
+        </div>
+        <div class="full">
+          <label class="fl" for="in-code">쿠폰 코드 (대문자 영숫자·하이픈 4~32자)</label>
+          <div class="row-inline">
+            <input id="in-code" class="mono" type="text" maxlength="32" placeholder="MJ-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button type="button" id="btn-random-code" class="btn ghost icon" title="랜덤 코드 만들기">🎲 랜덤</button>
+          </div>
+          <p class="hint">예: <span class="mono" style="text-transform:none">MJ-X8K2-Q9P4</span> · 직접 정하거나 🎲 랜덤 버튼으로 만들 수 있어요.</p>
+        </div>
+        <div>
+          <label class="fl" for="in-max">최대 사용 횟수 (0 = 무제한)</label>
+          <input id="in-max" type="number" min="0" max="1000000" step="1" value="1" inputmode="numeric">
+          <p class="hint">기본 <b>1</b>회용(선착순 1명) · N회 · 0 = 무제한</p>
+        </div>
+        <div>
+          <label class="fl" for="in-expires">만료일 (선택)</label>
+          <input id="in-expires" type="datetime-local">
+          <p class="hint">비워 두면 만료 없음 · 지금 시각 이후로 정하세요.</p>
+        </div>
+        <div class="full">
+          <label class="fl" for="in-note">메모 (선택)</label>
+          <input id="in-note" type="text" maxlength="120" placeholder="예: 민수 생일 선물">
+        </div>
+      </div>
+      <div style="margin-top:11px">
+        <button type="button" id="btn-create" class="btn emerald" style="width:100%; min-height: 48px; font-size: 15px;">🎟️ 발급하기</button>
+      </div>
+      <div id="create-err" class="hint" style="color:var(--danger); min-height:14px; text-align:center; margin-top:6px;"></div>
+    </div>
+
+    <!-- 즉시 발급 결과 + 한 줄 복사 -->
+    <div id="issued-card" class="card issued">
+      <div class="card-title">
+        <h2>✅ 방금 발급한 쿠폰</h2>
+        <span class="badge gold">카톡 복붙용</span>
+      </div>
+      <div id="issued-code" class="issued-code"></div>
+      <div id="issued-line" class="issued-line"></div>
+      <div class="issued-btns">
+        <button type="button" id="btn-copy-issued" class="btn">💬 한 줄 복사</button>
+        <button type="button" id="btn-close-issued" class="btn ghost">닫기</button>
+      </div>
+    </div>
+
+    <!-- 발급 목록 -->
+    <div class="card">
+      <div class="card-title">
+        <h2>📋 발급 목록 <small id="list-count">(0)</small></h2>
+        <button type="button" id="btn-refresh" class="btn ghost sm">↻ 새로고침</button>
+      </div>
+      <div id="coupon-list" class="coupon-list"><div class="empty">불러오는 중…</div></div>
+      <p class="hint" style="text-align:center; margin-top:9px;">최신순 최대 200건 · 코드를 누르면 한 줄 복사 · ON/OFF로 즉시 중지할 수 있어요.</p>
+    </div>
+
+    <p class="footer-note">🔒 관리자 비밀번호는 메모리에만 보관 · 서버에는 SHA-256 해시만 저장<br>정식 스토어 출시 후 유료 인앱 상품 프로모션은 Google Play / App Store 공식 프로모션 코드 사용을 권장해요.</p>
+  </section>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  'use strict';
+
+  var SB_URL = 'https://rettmzrijjietdugtjmf.supabase.co';
+  var SB_KEY = 'sb_publishable_n5ut68CDrErDFgV-VaWGEA_3JWt_81V';
+  var DEMO = /(?:\?|&)demo=1(?:&|$)/.test(location.search);
+  var SKIN_NAMES = {
+    sp_dracula: '🧛 드라쿨라 커플', sp_hanbok: '🎎 한복 커플', sp_rudolph: '🦌 루돌프 커플',
+    sp_gentleman: '🎩 신사·숙녀 커플', sp_royal: '💎 로열 백작 커플', sp_astro_sp: '🪐 별빛 우주비행사 커플'
+  };
+  var TYPE_NAMES = {
+    bananas: '🍌 바나나', gacha_tickets: '🎟️ 가챠권', face_tickets: '🎨 얼굴색 변경권',
+    gender_tickets: '⚥ 성별 변경권', skin: '✨ 스페셜 스킨', starter_bundle: '🎁 스타터 번들'
+  };
+  var AMOUNT_DEFAULTS = { bananas: 500, gacha_tickets: 3, face_tickets: 1, gender_tickets: 1 };
+  var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  var adminPw = null;           // 세션 메모리에만 보관 — localStorage/sessionStorage 저장 금지
+  var sbClient = null;
+  var coupons = [];
+  var lastCopied = '';
+  var issued = null;
+  var toastTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function normalizeCode(raw) {
+    return String(raw == null ? '' : raw).trim().toUpperCase();
+  }
+  function isValidCode(code) { return /^[A-Z0-9-]{4,32}$/.test(code); }
+  function randomCode() {
+    function block() {
+      var s = '';
+      for (var i = 0; i < 4; i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+      return s;
+    }
+    return 'MJ-' + block() + '-' + block();
+  }
+  function toast(msg, isErr) {
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'toast show' + (isErr ? ' err' : '');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = 'toast'; }, 2200);
+  }
+  function copyText(text) {
+    lastCopied = String(text == null ? '' : text);
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = lastCopied; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length);
+        var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        if (ok) toast('💬 복사했어요! 카톡에 붙여넣기 하세요');
+        else toast('복사 버튼을 누르지 못했어요 — 길게 눌러 복사해 주세요', true);
+      } catch (e2) { toast('복사하지 못했어요', true); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastCopied).then(function () { toast('💬 복사했어요! 카톡에 붙여넣기 하세요'); }, fallback);
+      } else fallback();
+    } catch (e) { fallback(); }
+  }
+  function shareLine(code) {
+    return '[몽키 점프 선물] 쿠폰 코드: ' + code + ' / 상점 하단에서 입력하세요!';
+  }
+  function payloadAmount(p) { var n = parseInt(p && p.amount, 10); return (isFinite(n) && n > 0) ? Math.floor(n) : 0; }
+  function rewardLabel(type, p) {
+    p = p || {};
+    if (type === 'bananas') return '🍌 바나나 ' + payloadAmount(p) + '개';
+    if (type === 'gacha_tickets') return '🎟️ 가챠권 ' + payloadAmount(p) + '장';
+    if (type === 'face_tickets') return '🎨 얼굴색 변경권 ' + payloadAmount(p) + '장';
+    if (type === 'gender_tickets') return '⚥ 성별 변경권 ' + payloadAmount(p) + '장';
+    if (type === 'skin') return '✨ ' + (SKIN_NAMES[p.skinId] || '스페셜 스킨') + ' 해금';
+    if (type === 'starter_bundle') {
+      var tk = (p.tickets == null) ? 3 : (parseInt(p.tickets, 10) || 0);
+      return '🎁 스타터 번들 (전면광고 제거 + ' + (SKIN_NAMES[p.skinId || 'sp_astro_sp'] || '스페셜 스킨') + ' + 🎟️ 가챠권 ' + tk + '장)';
+    }
+    return TYPE_NAMES[type] || '🎟️ 쿠폰 보상';
+  }
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    try {
+      return d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+    } catch (e) {
+      return d.toISOString().slice(5, 16).replace('T', ' ');
+    }
+  }
+  function couponStatus(c) {
+    var now = Date.now();
+    if (!c.active) return { key: 'off', label: '⏸ 꺼짐', cls: 'muted' };
+    if (c.expires_at && new Date(c.expires_at).getTime() <= now) return { key: 'expired', label: '⏰ 만료', cls: 'red' };
+    if ((parseInt(c.max_uses, 10) || 0) > 0 && (parseInt(c.used_count, 10) || 0) >= (parseInt(c.max_uses, 10) || 0)) return { key: 'soldout', label: '🚫 소진', cls: 'red' };
+    return { key: 'active', label: '✅ 활성', cls: 'green' };
+  }
+  function demoSeed() {
+    var now = Date.now();
+    return [
+      { code: 'MJ-DEMO-8K2Q', reward_type: 'bananas', reward_payload: { amount: 500 }, max_uses: 5, used_count: 2, expires_at: new Date(now + 7 * 86400000).toISOString(), active: true, note: '친구 선물 데모', created_at: new Date(now - 60000).toISOString() },
+      { code: 'MJ-DEMO-VIP1', reward_type: 'starter_bundle', reward_payload: { skinId: 'sp_astro_sp', tickets: 3, noAds: true }, max_uses: 1, used_count: 0, expires_at: null, active: true, note: '스타터 번들 데모', created_at: new Date(now - 120000).toISOString() },
+      { code: 'MJ-DEMO-SKIN', reward_type: 'skin', reward_payload: { skinId: 'sp_dracula' }, max_uses: 10, used_count: 3, expires_at: null, active: true, note: '드라큘라 스킨 데모', created_at: new Date(now - 180000).toISOString() },
+      { code: 'MJ-DEMO-OFF1', reward_type: 'gacha_tickets', reward_payload: { amount: 3 }, max_uses: 0, used_count: 12, expires_at: null, active: false, note: '꺼진 쿠폰 예시', created_at: new Date(now - 240000).toISOString() }
+    ];
+  }
+
+  /* ---------- 화면 전환 ---------- */
+  function showLogin() {
+    $('login-view').classList.remove('hidden');
+    $('app-view').classList.add('hidden');
+  }
+  function showApp() {
+    $('login-view').classList.add('hidden');
+    $('app-view').classList.remove('hidden');
+    $('login-who').textContent = DEMO ? '데모 모드' : '세션 메모리 보관';
+    $('login-badge').textContent = DEMO ? '🧪 DEMO' : '🔓 관리자';
+    $('login-badge').className = 'badge ' + (DEMO ? 'blue' : 'green');
+  }
+
+  /* ---------- 목록 렌더 ---------- */
+  function renderList() {
+    var box = $('coupon-list');
+    if (!box) return;
+    $('list-count').textContent = '(' + coupons.length + ')';
+    if (!coupons.length) {
+      box.innerHTML = '<div class="empty">아직 발급한 쿠폰이 없어요 — 위에서 첫 쿠폰을 뽑아 보세요! 🎟️</div>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < coupons.length; i++) {
+      var c = coupons[i];
+      var st = couponStatus(c);
+      var maxU = parseInt(c.max_uses, 10) || 0;
+      var used = parseInt(c.used_count, 10) || 0;
+      var usage = used + ' / ' + (maxU === 0 ? '무제한' : maxU);
+      var expText = c.expires_at ? fmtDate(c.expires_at) + ' 까지' : '만료 없음';
+      var cls = 'cp-item' + (st.key === 'off' ? ' inactive' : '') + ((st.key === 'expired' || st.key === 'soldout') ? ' dead' : '');
+      html += '<div class="' + cls + '" data-code="' + esc(c.code) + '">' +
+        '<div class="cp-top">' +
+          '<span class="cp-code" data-copy="' + esc(c.code) + '" title="한 줄 복사">' + esc(c.code) + '</span>' +
+          '<span class="badge ' + st.cls + '">' + st.label + '</span>' +
+        '</div>' +
+        '<div class="cp-reward">' + esc(rewardLabel(c.reward_type, c.reward_payload)) + '</div>' +
+        '<div class="cp-meta"><span>사용 <b>' + esc(usage) + '</b></span><span>⏰ ' + esc(expText) + '</span></div>' +
+        (c.note ? '<div class="cp-note">📝 ' + esc(c.note) + '</div>' : '') +
+        '<div class="cp-actions">' +
+          '<button type="button" class="btn sm ' + (c.active ? 'danger' : 'emerald') + '" data-toggle="' + esc(c.code) + '" data-next="' + (c.active ? '0' : '1') + '">' + (c.active ? '⏸ OFF 끄기' : '▶ ON 켜기') + '</button>' +
+          '<button type="button" class="btn sm" data-copy="' + esc(c.code) + '">💬 복사</button>' +
+        '</div>' +
+      '</div>';
+    }
+    box.innerHTML = html;
+  }
+  function findCoupon(code) {
+    for (var i = 0; i < coupons.length; i++) if (coupons[i].code === code) return coupons[i];
+    return null;
+  }
+
+  /* ---------- Supabase ---------- */
+  function client() {
+    if (sbClient) return sbClient;
+    if (!window.supabase || !window.supabase.createClient) throw new Error('supabase-unavailable');
+    sbClient = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    return sbClient;
+  }
+  function rpcErrorMessage(err) {
+    var msg = String((err && err.message) || err || '');
+    var low = msg.toLowerCase();
+    if (low.indexOf('invalid admin password') >= 0) return '관리자 비밀번호가 올바르지 않아요';
+    if (low.indexOf('could not find the function') >= 0 || low.indexOf('schema cache') >= 0 || String(err && err.code) === 'PGRST202') return '쿠폰 서버(SQL)가 아직 준비되지 않았어요 — v55_coupons.sql 을 먼저 실행해 주세요';
+    if (low.indexOf('failed to fetch') >= 0 || low.indexOf('network') >= 0) return '네트워크 연결을 확인해 주세요';
+    return msg || '알 수 없는 오류가 났어요';
+  }
+  function loadList() {
+    if (DEMO) { renderList(); return Promise.resolve(true); }
+    $('coupon-list').innerHTML = '<div class="empty">불러오는 중…</div>';
+    return client().rpc('admin_list_coupons', { p_admin_pw: adminPw }).then(function (r) {
+      if (r && r.error) { $('coupon-list').innerHTML = '<div class="empty">' + esc(rpcErrorMessage(r.error)) + '</div>'; toast(rpcErrorMessage(r.error), true); return false; }
+      coupons = (r && r.data) ? r.data.slice(0, 200) : [];
+      renderList();
+      return true;
+    }, function (err) {
+      $('coupon-list').innerHTML = '<div class="empty">' + esc(rpcErrorMessage(err)) + '</div>';
+      toast(rpcErrorMessage(err), true);
+      return false;
+    });
+  }
+
+  /* ---------- 로그인 ---------- */
+  function doLogin() {
+    var pw = $('login-pw').value;
+    $('login-err').textContent = '';
+    if (!pw) { $('login-err').textContent = '비밀번호를 입력해 주세요'; return; }
+    if (DEMO) {
+      if (pw !== 'demo') { $('login-err').textContent = '데모 모드 비밀번호는 demo 입니다'; return; }
+      adminPw = 'demo';
+      coupons = demoSeed();
+      showApp(); renderList();
+      return;
+    }
+    var btn = $('btn-login'); btn.disabled = true; btn.textContent = '확인 중…';
+    var cl;
+    try { cl = client(); } catch (e) {
+      btn.disabled = false; btn.textContent = '🔓 로그인';
+      $('login-err').textContent = 'Supabase 라이브러리를 불러오지 못했어요'; return;
+    }
+    cl.rpc('admin_list_coupons', { p_admin_pw: pw }).then(function (r) {
+      btn.disabled = false; btn.textContent = '🔓 로그인';
+      if (r && r.error) { $('login-err').textContent = rpcErrorMessage(r.error); return; }
+      adminPw = pw;   // 메모리에만 보관
+      coupons = (r && r.data) ? r.data.slice(0, 200) : [];
+      $('login-pw').value = '';
+      showApp(); renderList();
+    }, function (err) {
+      btn.disabled = false; btn.textContent = '🔓 로그인';
+      $('login-err').textContent = rpcErrorMessage(err);
+    });
+  }
+  function doLogout() {
+    adminPw = null; coupons = []; issued = null;
+    $('issued-card').classList.remove('show');
+    $('login-pw').value = '';
+    showLogin();
+  }
+
+  /* ---------- 보상 종류별 입력 필드 ---------- */
+  function syncFields() {
+    var t = $('in-type').value;
+    var isAmount = t === 'bananas' || t === 'gacha_tickets' || t === 'face_tickets' || t === 'gender_tickets';
+    var isSkin = t === 'skin' || t === 'starter_bundle';
+    var isBundle = t === 'starter_bundle';
+    $('field-amount').classList.toggle('hidden', !isAmount);
+    $('field-skin').classList.toggle('hidden', !isSkin);
+    $('field-tickets').classList.toggle('hidden', !isBundle);
+    $('field-bundle-hint').classList.toggle('hidden', !isBundle);
+    if (isAmount) {
+      $('amount-label').textContent = (t === 'bananas' ? '바나나 수량 (개)' : (t === 'gacha_tickets' ? '가챠권 수량 (장)' : (t === 'face_tickets' ? '얼굴색 변경권 수량 (장)' : '성별 변경권 수량 (장)')));
+      $('in-amount').value = AMOUNT_DEFAULTS[t] || 1;
+    }
+    if (isBundle) { $('in-tickets').value = '3'; }
+    if (isSkin) { $('in-skin').value = isBundle ? 'sp_astro_sp' : 'sp_dracula'; }
+  }
+
+  /* ---------- 쿠폰 발급 ---------- */
+  function buildPayload() {
+    var t = $('in-type').value;
+    var amount = parseInt($('in-amount').value, 10);
+    var tickets = parseInt($('in-tickets').value, 10);
+    var skinId = $('in-skin').value;
+    if (t === 'bananas' || t === 'gacha_tickets' || t === 'face_tickets' || t === 'gender_tickets') {
+      if (!isFinite(amount) || amount < 1 || amount > 1000000) return { err: '수량은 1~1,000,000 사이 정수로 입력해 주세요' };
+      return { type: t, payload: { amount: Math.floor(amount) } };
+    }
+    if (t === 'skin') {
+      if (!skinId) return { err: '스페셜 스킨을 선택해 주세요' };
+      return { type: t, payload: { skinId: skinId } };
+    }
+    if (t === 'starter_bundle') {
+      if (!skinId) return { err: '스페셜 스킨을 선택해 주세요' };
+      if (!isFinite(tickets) || tickets < 0 || tickets > 100) return { err: '보너스 가챠권은 0~100 사이 정수로 입력해 주세요' };
+      return { type: t, payload: { skinId: skinId, tickets: Math.floor(tickets), noAds: true } };
+    }
+    return { err: '보상 종류를 선택해 주세요' };
+  }
+  function showIssued(code) {
+    var text = shareLine(code);
+    issued = { code: code, line: text };
+    $('issued-code').textContent = code;
+    $('issued-line').textContent = text;
+    $('issued-card').classList.add('show');
+    try { $('issued-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+  }
+  function doCreate() {
+    if (!adminPw) return;
+    var errEl = $('create-err'); errEl.textContent = '';
+    var code = normalizeCode($('in-code').value);
+    if (!code) { code = randomCode(); $('in-code').value = code; }
+    if (!isValidCode(code)) { errEl.textContent = '쿠폰 코드는 대문자 영문·숫자·하이픈 4~32자로 입력해 주세요'; return; }
+    var bp = buildPayload();
+    if (bp.err) { errEl.textContent = bp.err; return; }
+    var maxU = parseInt($('in-max').value, 10);
+    if (!isFinite(maxU) || maxU < 0 || maxU > 1000000) { errEl.textContent = '최대 사용 횟수는 0(무제한) 또는 1~1,000,000 사이 정수예요'; return; }
+    var expRaw = $('in-expires').value;
+    var expiresAt = null;
+    if (expRaw) {
+      var d = new Date(expRaw);
+      if (isNaN(d.getTime())) { errEl.textContent = '만료일 형식을 확인해 주세요'; return; }
+      expiresAt = d.toISOString();
+    }
+    var note = $('in-note').value.trim();
+    var btn = $('btn-create'); btn.disabled = true; btn.textContent = '발급 중…';
+
+    function done(coupon) {
+      btn.disabled = false; btn.textContent = '🎟️ 발급하기';
+      coupons.unshift(coupon);
+      if (coupons.length > 200) coupons.length = 200;
+      renderList();
+      showIssued(coupon.code);
+      $('in-code').value = '';
+      $('in-note').value = '';
+      $('in-expires').value = '';
+      $('in-max').value = '1';
+      toast('🎟️ 쿠폰 발급 완료! ' + coupon.code);
+    }
+    function fail(msg) {
+      btn.disabled = false; btn.textContent = '🎟️ 발급하기';
+      errEl.textContent = msg;
+      toast(msg, true);
+    }
+
+    if (DEMO) {
+      if (findCoupon(code)) { fail('이미 같은 코드가 있어요'); return; }
+      done({ code: code, reward_type: bp.type, reward_payload: bp.payload, max_uses: Math.floor(maxU), used_count: 0,
+        expires_at: expiresAt, active: true, note: note, created_at: new Date().toISOString() });
+      return;
+    }
+    client().rpc('admin_create_coupon', {
+      p_admin_pw: adminPw, p_code: code, p_reward_type: bp.type, p_reward_payload: bp.payload,
+      p_max_uses: Math.floor(maxU), p_expires_at: expiresAt, p_note: note
+    }).then(function (r) {
+      if (r && r.error) { fail(rpcErrorMessage(r.error)); return; }
+      var data = r && r.data;
+      if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) {} }
+      if (!data || !data.ok) { fail(data && data.error === 'code_exists' ? '이미 같은 코드가 있어요' : ('발급하지 못했어요 (' + ((data && data.error) || 'unknown') + ')')); return; }
+      done({ code: data.code || code, reward_type: data.reward_type || bp.type, reward_payload: data.reward_payload || bp.payload,
+        max_uses: data.max_uses == null ? Math.floor(maxU) : data.max_uses, used_count: data.used_count || 0,
+        expires_at: data.expires_at || expiresAt, active: data.active !== false, note: data.note || note,
+        created_at: data.created_at || new Date().toISOString() });
+    }, function (err) { fail(rpcErrorMessage(err)); });
+  }
+
+  /* ---------- ON/OFF ---------- */
+  function doToggle(code, nextActive) {
+    var c = findCoupon(code);
+    if (!c) return;
+    function apply(active) {
+      c.active = active;
+      renderList();
+      toast(active ? '▶ 쿠폰을 다시 켰어요' : '⏸ 쿠폰을 껐어요 (즉시 사용 중지)');
+    }
+    if (DEMO) { apply(nextActive); return; }
+    client().rpc('admin_toggle_coupon', { p_admin_pw: adminPw, p_code: code, p_active: nextActive }).then(function (r) {
+      if (r && r.error) { toast(rpcErrorMessage(r.error), true); renderList(); return; }
+      var data = r && r.data;
+      if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) {} }
+      if (!data || !data.ok) { toast('상태를 바꾸지 못했어요', true); renderList(); return; }
+      apply(!!data.active);
+    }, function (err) { toast(rpcErrorMessage(err), true); renderList(); });
+  }
+
+  /* ---------- 이벤트 ---------- */
+  $('btn-login').addEventListener('click', doLogin);
+  $('login-pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+  $('btn-logout').addEventListener('click', doLogout);
+  $('in-type').addEventListener('change', syncFields);
+  $('btn-random-code').addEventListener('click', function () { $('in-code').value = randomCode(); });
+  $('in-code').addEventListener('input', function () { this.value = this.value.toUpperCase(); });
+  $('btn-create').addEventListener('click', doCreate);
+  $('btn-copy-issued').addEventListener('click', function () { if (issued) copyText(issued.line); });
+  $('btn-close-issued').addEventListener('click', function () { $('issued-card').classList.remove('show'); });
+  $('btn-refresh').addEventListener('click', function () { loadList(); });
+  $('coupon-list').addEventListener('click', function (e) {
+    var t = e.target;
+    var copyBtn = t.closest ? t.closest('[data-copy]') : null;
+    if (copyBtn) {
+      var cc = copyBtn.getAttribute('data-copy');
+      copyText(shareLine(cc));
+      return;
+    }
+    var togBtn = t.closest ? t.closest('[data-toggle]') : null;
+    if (togBtn) {
+      doToggle(togBtn.getAttribute('data-toggle'), togBtn.getAttribute('data-next') === '1');
+    }
+  });
+  $('in-code').placeholder = 'MJ-XXXX-XXXX';
+
+  if (DEMO) {
+    document.body.classList.add('demo');
+    $('login-err').textContent = '';
+    $('login-pw').placeholder = '데모 비밀번호: demo';
+  }
+
+  /* 검수용 훅 (읽기 전용 상태 확인) */
+  window.__ADMIN = {
+    demo: DEMO,
+    isLoggedIn: function () { return !!adminPw; },
+    passwordStoredExternally: function () {
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (/admin|password|pw/i.test(k) && localStorage.getItem(k)) return true;
+        }
+      } catch (e) {}
+      return false;
+    },
+    getState: function () {
+      return { coupons: coupons.slice(), lastCopied: lastCopied, issued: issued, adminPwInMemory: !!adminPw };
+    },
+    makeRandomCode: randomCode,
+    shareLine: shareLine
+  };
+})();
+</script>
+</body>
+</html>

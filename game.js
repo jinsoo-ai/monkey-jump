@@ -1,10 +1,14 @@
 /* =========================================================================
- *  🐒 몽키 점프 v51 — 게임 클라이언트 (🔗 동기화 이동 단차 대개편: 교대 `_ - _ -` 단차 · 넓은 간격 · 상대 속도 · 2단계 3/6발판 · ?sync=1 · ?v=20261224v54)
+ *  🐒 몽키 점프 v55 — 게임 클라이언트 (🎟️ 쿠폰/선물 코드 · 🎰 원형 룰렛 회전판 · 🏛 로열 대리석 3단 시상대 · ?v=20261224v55)
+ *  v55 핵심 —
+ *   1) 🎟️ 상점 하단 쿠폰 / 선물 코드 입력 · Supabase redeem_monkey_coupon RPC · 보상 6종 · ?v55demo=1 모의 체험
+ *   2) 🎰 가챠 룰렛을 9등분(40°) 원형 회전판(Wheel of Fortune)으로 교체 — easeOutQuart 4.2초 · 틱 바운스 · 포인터 정합
+ *   3) 🏛 랭킹 시상대를 16:9 로열 대리석 무대 일러스트(podium_hof_bg.jpg) + 절대좌표 오버레이로 개편
  *
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261224v54.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261224v55.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -32,7 +36,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v54.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v55.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -251,7 +255,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261224v54',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261224v55',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -461,6 +465,11 @@
       } catch (e) {}
     },
     click: function () { this.toneEx({ f0: 680, f1: 960, dur: 0.07, type: 'triangle', vol: 0.07 }); },
+    /* v55: 원형 룰렛 섹터 경계 통과 틱 — 가볍게 '틱' */
+    wheelTick: function (strong) {
+      this.toneEx({ f0: strong ? 1500 : 1180, f1: strong ? 920 : 760, dur: 0.042, type: 'triangle', vol: strong ? 0.08 : 0.05, atk: 0.002 });
+      this.noise({ f0: 3200, f1: 1700, dur: 0.032, vol: 0.022, type: 'bandpass', q: 1.3, atk: 0.002 });
+    },
     /* 점프(누르는 순간): 경쾌하고 부드러운 '뾱~!' */
     jump: function (mult) {
       var m = mult || 1;
@@ -702,7 +711,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261224v54');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v55');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -792,6 +801,8 @@
     rankDemo: false,              // ?v53demo=1 — 가득 찬 주간 TOP50 + 포디움 + 전 시즌 배지 시각 검수(프로덕션 쓰기 0)
     /* v54: 🎨 얼굴색 프리셋 · 얼굴/성별 변경권 · 데모 모드 */
     v54Demo: false,               // ?v54demo=1 — 얼굴색·변경권·9칸 룰렛 시각 검수(저장값·장수·지갑 미변경)
+    /* v55: 🎟️ 쿠폰 / 선물 코드 (Supabase RPC · ?v55demo=1 모의 체험) */
+    v55Demo: false,               // ?v55demo=1 — DEMO-BANANA · DEMO-SKIN · DEMO-VIP 모의 체험(저장·RPC 0)
     faceTone: 'default',          // 현재 적용된 얼굴색 id (mj_face_tone_v54)
     facePreview: null,            // 무료 미리보기 중인 얼굴색 id (null=미리보기 없음 · 저장/소모 0)
     faceTickets: 0,               // 얼굴색 변경권 보유 장수 (mj_face_tickets_v54)
@@ -822,7 +833,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v54', 'assets/monkey_p2.png?v=20261224v54'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v55', 'assets/monkey_p2.png?v=20261224v55'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -830,7 +841,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v54', 'assets/skin_' + sid + '_p2.png?v=20261224v54'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v55', 'assets/skin_' + sid + '_p2.png?v=20261224v55'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -840,7 +851,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v54', f: 'assets/' + spbase + '_f.png?v=20261224v54' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v55', f: 'assets/' + spbase + '_f.png?v=20261224v55' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -857,8 +868,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261224v54',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261224v54'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261224v55',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261224v55'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -913,13 +924,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261224v54';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261224v55';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261224v54', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261224v54' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261224v55', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261224v55' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1012,12 +1023,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261224v54',
-    maple: 'assets/bg_maple.jpg?v=20261224v54',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261224v54',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v54',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v54',
-    volcano: 'assets/bg_volcano.jpg?v=20261224v54'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v55',
+    maple: 'assets/bg_maple.jpg?v=20261224v55',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v55',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v55',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v55',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v55'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1168,8 +1179,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v54', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v54' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v54', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v54' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v55', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v55' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v55', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v55' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1181,8 +1192,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v54', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v54' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v54', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v54' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v55', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v55' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v55', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v55' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -6882,7 +6893,7 @@
    *  테스트 세션에서는 랭킹 제출 · 최고 기록(localStorage) · 누적 바나나 저장을 절대 건드리지 않는다. */
   function isTestStartSession() {
     /* v53: ?v53demo=1 시각 검수 모드도 실제 기록·랭킹·광고 카운터를 건드리지 않는다 */
-    return (State.testStart || 0) > 0 || !!(world && world.testStartScore > 0) || !!State.rankDemo || !!State.v54Demo;
+    return (State.testStart || 0) > 0 || !!(world && world.testStartScore > 0) || !!State.rankDemo || !!State.v54Demo || !!State.v55Demo;
   }
   function saveBestScore(score) {
     if (isTestStartSession()) return;   // v37: 테스트 시작 모드 — 실제 최고 기록·해금 토스트를 건드리지 않는다
@@ -7023,6 +7034,7 @@
     } catch (e0) {}
     loadV53State();   // v53: 바나나 지갑 · 사다리 해금 목록 · 가챠권/스킨 보유 · 미션 · 상점/광고 상태 복원
     loadV54State();   // v54: 얼굴색 적용·얼굴/성별 변경권 장수 복원
+    couponLoadState(); // v55: 쿠폰 수령 기록 · 쿠폰 해금 스킨 목록 복원(상점 보유 목록에 연동)
     try {
       var saved = localStorage.getItem('mj_skin_v18');
       /* v32: 'astro' 는 스페셜 스킨 예약으로 무료 사다리에서 빠졌다 — 저장돼 있으면 탐험가로 안전 폴백 */
@@ -7194,25 +7206,28 @@
     State.adState = { runsCompleted: Math.max(0, parseInt(ads && ads.runsCompleted, 10) || 0), runsSinceAd: Math.max(0, parseInt(ads && ads.runsSinceAd, 10) || 0) };
     saveBananas(); saveFurUnlocked(); saveTickets(); saveGachaState(); saveGachaAd(); saveMissions(); saveShop(); saveAdState();
   }
-  function saveBananas() { try { localStorage.setItem(K_BANANAS, String(Math.max(0, Math.floor(State.bananas || 0)))); } catch (e) {} }
-  function saveFurUnlocked() { writeJSONKey(K_FUR_UNLOCK, State.furUnlockedList || ['brown']); }
-  function saveTickets() { try { localStorage.setItem(K_TICKETS, String(Math.max(0, Math.floor(State.tickets || 0)))); } catch (e) {} }
-  function saveGachaState() { try { localStorage.setItem(K_GACHA_SKIN, State.gachaSkinOwned ? '1' : '0'); } catch (e) {} }
-  function saveGachaAd() { writeJSONKey(K_GACHA_AD, State.gachaAd); }
-  function saveMissions() { writeJSONKey(K_MISSIONS, State.missions); }
-  function saveShop() { writeJSONKey(K_SHOP, State.shop); }
-  function saveAdState() { writeJSONKey(K_AD_STATE, State.adState); }
+  /* v55: 테스트 세션(?start=·?v55demo=1·?v54demo=1·?v53demo=1·?unlock=1 등)은 실제 저장을 절대 하지 않는다 */
+  function saveBananas() { if (isV54StorageLocked()) return; try { localStorage.setItem(K_BANANAS, String(Math.max(0, Math.floor(State.bananas || 0)))); } catch (e) {} }
+  function saveFurUnlocked() { if (isV54StorageLocked()) return; writeJSONKey(K_FUR_UNLOCK, State.furUnlockedList || ['brown']); }
+  function saveTickets() { if (isV54StorageLocked()) return; try { localStorage.setItem(K_TICKETS, String(Math.max(0, Math.floor(State.tickets || 0)))); } catch (e) {} }
+  function saveGachaState() { if (isV54StorageLocked()) return; try { localStorage.setItem(K_GACHA_SKIN, State.gachaSkinOwned ? '1' : '0'); } catch (e) {} }
+  function saveGachaAd() { if (isV54StorageLocked()) return; writeJSONKey(K_GACHA_AD, State.gachaAd); }
+  function saveMissions() { if (isV54StorageLocked()) return; writeJSONKey(K_MISSIONS, State.missions); }
+  function saveShop() { if (isV54StorageLocked()) return; writeJSONKey(K_SHOP, State.shop); }
+  function saveAdState() { if (isV54StorageLocked()) return; writeJSONKey(K_AD_STATE, State.adState); }
   /* ======================================================================
    *  v54 — 🎨 얼굴색 프리셋(8종) · 🎫 얼굴색 변경권 · ⚥ 성별 변경권 (로컬 저장·UI)
    *   · 테스트 모드(?start=·?v53demo=1·?v54demo=1·?unlock=1 등)에서는 저장값·장수·지갑을 일절 건드리지 않는다.
    * ==================================================================== */
   var K_FACE_TONE = 'mj_face_tone_v54', K_FACE_TICKETS = 'mj_face_tickets_v54', K_GENDER_TICKETS = 'mj_gender_tickets_v54';
   function isV54StorageLocked() {
-    if (State.testStart > 0 || State.rankDemo || State.unlockAll || State.v54Demo || State.coopDemo || State.colorDemo || State.catDemo || State.twinDemo || State.syncDemo || State.elevDemo) return true;
+    if (State.testStart > 0 || State.rankDemo || State.unlockAll || State.v54Demo || State.v55Demo || State.coopDemo || State.colorDemo || State.catDemo || State.twinDemo || State.syncDemo || State.elevDemo) return true;
     try {
       var q = new URLSearchParams(location.search);
       if (parseTestStartScore(q.get('start')) > 0) return true;
-      var flags = ['v53demo', 'v54demo', 'unlock', 'coop', 'catapult', 'twin', 'sync', 'elev'];
+      var sq = (q.get('start') || '').trim().toLowerCase();
+      if (sq === 'color' || sq === 'catapult' || sq === 'twin' || sq === 'sync' || sq === 'elev') return true;
+      var flags = ['v53demo', 'v54demo', 'v55demo', 'unlock', 'coop', 'catapult', 'twin', 'sync', 'elev'];
       for (var i = 0; i < flags.length; i++) { var v = (q.get(flags[i]) || '').trim().toLowerCase(); if (v === '1' || v === 'true' || v === 'on') return true; }
       var cq = (q.get('color') || '').trim().toLowerCase();
       if (cq === '1' || cq === 'true' || cq === 'on' || cq === 'blue' || cq === 'red' || cq === 'fire' || cq === 'water') return true;
@@ -7609,22 +7624,189 @@
   var elLobbyBananas = $('lobby-bananas'), elLobbyTickets = $('lobby-tickets'), elLobbyMissionCount = $('lobby-mission-count');
   var elBtnGoRevive = $('btn-go-revive'), elGoReviveNote = $('go-revive-note');
   var elFurLadderHint = $('fur-ladder-hint');
-  var ROUL = { open: false, spinning: false, lastResult: null, highlight: -1, timer: null };
+  /* v55: 🎰 원형 회전판(Wheel of Fortune) 룰렛 — 9등분(40° 균등) · DPR Canvas · rAF 감속 회전 */
+  var ROUL = {
+    open: false, spinning: false, lastResult: null, highlight: -1,
+    rot: 0, winIdx: -1, targetIdx: -1, startRot: 0, endRot: 0, spinStartTs: 0, spinDur: 4200,
+    pointerKick: 0, lastPointerIdx: -1, lastTickSoundTs: 0, tickCount: 0,
+    raf: 0, lastBulbTs: 0, bulbPhase: 0, dpr: 1, cssSize: 292, finishFn: null
+  };
+  /* 슬라이스 팔레트 — 다크 에메랄드·로열 골드·바이올렛·딥 틸·루비·앰버 + 희귀 항목 특별 강조 */
+  var WHEEL_STYLES = {
+    skin:        { inner: '#fff7c8', mid: '#ffd65a', outer: '#a86c10', text: '#2c1404', sub: '#5a3a08' },   // 0.1% 한정 스킨 — 황금빛
+    face_ticket: { inner: '#ffe6ff', mid: '#e6a8ff', outer: '#8442c8', text: '#26093a', sub: '#4d1f6b' },   // 1.0% 얼굴권 — 라벤더·핑크
+    jackpot:     { inner: '#e0fdff', mid: '#7fe8f7', outer: '#0d7894', text: '#04222a', sub: '#0b4a5c' },   // 2.0% 1,000 — 시안 다이아
+    banana_xxl:  { inner: '#fff0c4', mid: '#ffcf72', outer: '#a15f0d', text: '#2c1404', sub: '#5c3606' },   // 4.5% 앰버·로열 골드
+    banana_xl:   { inner: '#ffd6c8', mid: '#ff9d88', outer: '#963022', text: '#3a0d08', sub: '#6b1e14' },   // 9.0% 루비
+    ticket:      { inner: '#e4dcff', mid: '#b8a6ff', outer: '#443094', text: '#150a3a', sub: '#2f1f6b' },   // 12.0% 바이올렛
+    banana_l:    { inner: '#c9fff0', mid: '#7fe3c4', outer: '#0c5b4e', text: '#04231a', sub: '#0a443b' },   // 18.0% 딥 틸
+    banana_m:    { inner: '#d4ffd0', mid: '#8fe08a', outer: '#196636', text: '#05230f', sub: '#124425' },   // 24.0% 에메랄드
+    banana_s:    { inner: '#ffe6b0', mid: '#f0c368', outer: '#755010', text: '#2c1404', sub: '#4f3409' }    // 29.4% 앰버
+  };
+  var WHEEL_BULBS = 18;
 
   function rouletteSlotIndex(slotId) {
     for (var i = 0; i < MJ.GACHA_POOL.length; i++) if (MJ.GACHA_POOL[i].id === slotId) return i;
     return 0;
   }
+  function wheelCtx() {
+    if (!elRouletteWheel || !elRouletteWheel.getContext) return null;
+    var rect = elRouletteWheel.getBoundingClientRect();
+    var cssSize = Math.round(rect && rect.width ? rect.width : 0);
+    if (!cssSize || cssSize < 10) cssSize = (window.innerWidth <= 520 ? 260 : 292);
+    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    var px = Math.round(cssSize * dpr);
+    if (elRouletteWheel.width !== px || elRouletteWheel.height !== px) { elRouletteWheel.width = px; elRouletteWheel.height = px; }
+    ROUL.cssSize = cssSize; ROUL.dpr = dpr;
+    var g = elRouletteWheel.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return g;
+  }
+  function drawRouletteWheelCanvas() {
+    var g = wheelCtx();
+    if (!g) return;
+    var sz = ROUL.cssSize, cx0 = sz / 2, cy0 = sz / 2 + 3;
+    var R_out = sz / 2 - 4;
+    var R_rim = R_out - 12;
+    g.clearRect(0, 0, sz, sz);
+    var n = MJ.GACHA_POOL.length, Srad = (Math.PI * 2) / n;
+    var rotRad = ROUL.rot * Math.PI / 180;
+    /* 1) 9등분 슬라이스 */
+    for (var i = 0; i < n; i++) {
+      var slot = MJ.GACHA_POOL[i];
+      var st = WHEEL_STYLES[slot.id] || { inner: '#d8f5e6', mid: '#7fbf9f', outer: '#1f6a4a', text: '#04231a', sub: '#123f30' };
+      var a0 = -Math.PI / 2 + i * Srad + rotRad;
+      var a1 = a0 + Srad;
+      g.beginPath(); g.moveTo(cx0, cy0); g.arc(cx0, cy0, R_rim, a0, a1); g.closePath();
+      var grad = g.createRadialGradient(cx0, cy0, R_rim * 0.10, cx0, cy0, R_rim);
+      grad.addColorStop(0, st.inner); grad.addColorStop(0.55, st.mid); grad.addColorStop(1, st.outer);
+      g.fillStyle = grad; g.fill();
+      /* 유리 광택 하이라이트 */
+      g.beginPath(); g.arc(cx0, cy0, R_rim - 5, a0 + 0.02, a1 - 0.02);
+      g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 3; g.stroke();
+      /* 구분선 */
+      g.beginPath(); g.moveTo(cx0, cy0); g.lineTo(cx0 + Math.cos(a0) * R_rim, cy0 + Math.sin(a0) * R_rim);
+      g.strokeStyle = 'rgba(8,20,14,0.55)'; g.lineWidth = 1.6; g.stroke();
+    }
+    /* 2) 당첨 슬라이스 하이라이트 */
+    if (ROUL.winIdx >= 0) {
+      var wa0 = -Math.PI / 2 + ROUL.winIdx * Srad + rotRad;
+      g.beginPath(); g.moveTo(cx0, cy0); g.arc(cx0, cy0, R_rim, wa0, wa0 + Srad); g.closePath();
+      g.fillStyle = 'rgba(255,255,255,0.22)'; g.fill();
+      g.strokeStyle = '#fff8cf'; g.lineWidth = 3.4; g.stroke();
+    }
+    /* 3) 슬라이스 라벨 — 방사형 3줄(이모지 · 짧은 라벨 · %) */
+    for (var li2 = 0; li2 < n; li2++) {
+      var sl2 = MJ.GACHA_POOL[li2];
+      var sty2 = WHEEL_STYLES[sl2.id] || { text: '#04231a', sub: '#123f30' };
+      var mid = -Math.PI / 2 + li2 * Srad + Srad / 2 + rotRad;
+      var ta = mid + Math.PI / 2;
+      if (Math.cos(ta) < 0) ta += Math.PI;   // 아래쪽 슬라이스 글씨 뒤집힘 방지
+      var rx = Math.cos(mid), ry = Math.sin(mid);
+      var lines = [
+        { txt: sl2.emoji, r: 0.79, font: '700 14px ' + FONT, color: sty2.text },
+        { txt: MJ.gachaWheelShortLabel(sl2), r: 0.615, font: '900 10px ' + FONT, color: sty2.text },
+        { txt: sl2.pct.toFixed(1) + '%', r: 0.455, font: '900 9.5px ' + FONT, color: sty2.sub }
+      ];
+      for (var ln = 0; ln < lines.length; ln++) {
+        var L = lines[ln];
+        g.save();
+        g.translate(cx0 + rx * R_rim * L.r, cy0 + ry * R_rim * L.r);
+        g.rotate(ta);
+        g.font = L.font; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.lineWidth = 2.6; g.strokeStyle = 'rgba(0,0,0,0.50)'; g.strokeText(L.txt, 0, 0);
+        g.fillStyle = L.color; g.fillText(L.txt, 0, 0);
+        g.restore();
+      }
+    }
+    /* 4) 내부 링 + 황금 외곽 림 */
+    g.beginPath(); g.arc(cx0, cy0, R_rim, 0, Math.PI * 2);
+    g.strokeStyle = 'rgba(16,36,26,0.92)'; g.lineWidth = 3; g.stroke();
+    var rimGrad = g.createLinearGradient(0, 0, sz, sz);
+    rimGrad.addColorStop(0, '#fff4c2'); rimGrad.addColorStop(0.35, '#f2c14e'); rimGrad.addColorStop(0.65, '#b97a18'); rimGrad.addColorStop(1, '#ffe58a');
+    g.beginPath(); g.arc(cx0, cy0, R_out - 4, 0, Math.PI * 2);
+    g.strokeStyle = rimGrad; g.lineWidth = 11; g.stroke();
+    g.beginPath(); g.arc(cx0, cy0, R_out - 9.5, 0, Math.PI * 2);
+    g.strokeStyle = 'rgba(60,36,4,0.55)'; g.lineWidth = 1.5; g.stroke();
+    /* 5) 전구 림 점 18개 — 번갈아 깜빡임 */
+    for (var bi = 0; bi < WHEEL_BULBS; bi++) {
+      var bang = -Math.PI / 2 + (bi * Math.PI * 2) / WHEEL_BULBS;
+      var bx = cx0 + Math.cos(bang) * (R_out - 4), by = cy0 + Math.sin(bang) * (R_out - 4);
+      var on = (bi % 2 === 0) ? (ROUL.bulbPhase % 2 === 0) : (ROUL.bulbPhase % 2 === 1);
+      g.beginPath(); g.arc(bx, by, 2.7, 0, Math.PI * 2);
+      g.fillStyle = on ? '#fff9cc' : '#8f6a20';
+      g.shadowColor = on ? 'rgba(255,232,120,0.95)' : 'rgba(0,0,0,0)';
+      g.shadowBlur = on ? 8 : 0; g.fill(); g.shadowBlur = 0;
+    }
+    /* 6) 중앙 원형 황금 허브 (SPIN / 🍌) */
+    var hubR = Math.max(24, R_rim * 0.27);
+    var hubGrad = g.createRadialGradient(cx0, cy0 - hubR * 0.35, 2, cx0, cy0, hubR);
+    hubGrad.addColorStop(0, '#fff6cc'); hubGrad.addColorStop(0.55, '#ffd35a'); hubGrad.addColorStop(1, '#a86912');
+    g.beginPath(); g.arc(cx0, cy0, hubR, 0, Math.PI * 2); g.fillStyle = hubGrad; g.fill();
+    g.strokeStyle = '#3a2404'; g.lineWidth = 2.5; g.stroke();
+    g.beginPath(); g.arc(cx0, cy0, hubR - 5, 0, Math.PI * 2); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#3a1a00'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 ' + Math.round(hubR * 0.42) + 'px ' + FONT;
+    g.fillText('🍌', cx0, cy0 - hubR * 0.24);
+    g.font = '900 ' + Math.round(hubR * 0.34) + 'px ' + FONT;
+    g.fillText('SPIN', cx0, cy0 + hubR * 0.36);
+    /* 7) 12시 고정 골드·루비 삼각 포인터 (경계 통과 시 튕김) */
+    var kick = ROUL.pointerKick;
+    var py0 = cy0 - R_out + 3 + kick * 4.5;
+    g.save();
+    g.translate(cx0, py0); g.rotate(kick * 0.12);
+    g.beginPath(); g.moveTo(0, 14); g.lineTo(-10, -9); g.lineTo(10, -9); g.closePath();
+    var pGrad = g.createLinearGradient(0, -9, 0, 14);
+    pGrad.addColorStop(0, '#fff3b0'); pGrad.addColorStop(0.45, '#ffc93c'); pGrad.addColorStop(1, '#b0142c');
+    g.fillStyle = pGrad; g.fill(); g.strokeStyle = '#4a0a12'; g.lineWidth = 1.8; g.stroke();
+    g.beginPath(); g.arc(0, -2, 3.4, 0, Math.PI * 2); g.fillStyle = '#ff2e4d'; g.fill();
+    g.strokeStyle = '#fff0f0'; g.lineWidth = 1; g.stroke();
+    g.restore();
+  }
   function renderRouletteWheel() {
     if (!elRouletteWheel) return;
-    var html = '';
-    for (var i = 0; i < MJ.GACHA_POOL.length; i++) {
-      var c = MJ.GACHA_POOL[i];
-      var cls = 'rl-cell' + (ROUL.highlight === i ? ' hot' : '') + (ROUL.lastResult && ROUL.lastResult.slotId === c.id ? ' win' : '');
-      html += '<div class="' + cls + '" data-slot="' + c.id + '" data-idx="' + i + '">' +
-        '<span class="rl-emo">' + c.emoji + '</span><span class="rl-lbl">' + c.label + '</span><span class="rl-pct">' + c.pct.toFixed(1) + '%</span></div>';
+    if (ROUL.open) drawRouletteWheelCanvas();
+  }
+  function wheelHandleRotation(newRot) {
+    var idx = MJ.gachaWheelSliceAtPointer(newRot);
+    if (idx !== ROUL.lastPointerIdx) {
+      ROUL.lastPointerIdx = idx;
+      ROUL.pointerKick = 1;
+      ROUL.tickCount++;
+      var now = performance.now();
+      if (now - ROUL.lastTickSoundTs > 42) {
+        ROUL.lastTickSoundTs = now;
+        if (Audio.wheelTick) Audio.wheelTick();
+      }
     }
-    elRouletteWheel.innerHTML = html;
+  }
+  function wheelFrame(ts) {
+    if (!ROUL.open) { ROUL.raf = 0; return; }
+    ROUL.raf = requestAnimationFrame(wheelFrame);
+    if (ts - ROUL.lastBulbTs > 110) { ROUL.lastBulbTs = ts; ROUL.bulbPhase++; }
+    if (ROUL.pointerKick > 0) ROUL.pointerKick = Math.max(0, ROUL.pointerKick - 0.14);
+    if (ROUL.spinning) {
+      var p = Math.max(0, Math.min(1, (ts - ROUL.spinStartTs) / ROUL.spinDur));
+      var e = MJ.gachaWheelEase(p);
+      var nr = ROUL.startRot + (ROUL.endRot - ROUL.startRot) * e;
+      ROUL.rot = nr;
+      wheelHandleRotation(nr);
+      if (p >= 1) {
+        ROUL.rot = ROUL.endRot;
+        ROUL.spinning = false;
+        var fn = ROUL.finishFn; ROUL.finishFn = null;
+        if (fn) fn();
+      }
+    }
+    drawRouletteWheelCanvas();
+  }
+  function startWheelLoop() {
+    if (ROUL.raf) return;
+    ROUL.lastBulbTs = 0;
+    ROUL.raf = requestAnimationFrame(wheelFrame);
+  }
+  function stopWheelLoop() {
+    if (ROUL.raf) { try { cancelAnimationFrame(ROUL.raf); } catch (e) {} ROUL.raf = 0; }
   }
   function renderRouletteProbList() {
     if (!elRouletteProbList) return;
@@ -7655,8 +7837,13 @@
     if (elBtnRouletteAd) elBtnRouletteAd.disabled = ROUL.spinning || State.adBusy || adSt.remaining <= 0;
     if (elBtnRouletteSpin) elBtnRouletteSpin.disabled = ROUL.spinning || (State.tickets || 0) <= 0;
     if (elRouletteResult) {
-      elRouletteResult.innerHTML = rouletteResultHtml(ROUL.lastResult || null);
-      elRouletteResult.classList.toggle('win', !!ROUL.lastResult);
+      if (ROUL.spinning) {
+        elRouletteResult.innerHTML = '<b>🎰 룰렛 회전 중…</b><span>잠시만 기다려 주세요!</span>';
+        elRouletteResult.classList.remove('win');
+      } else {
+        elRouletteResult.innerHTML = rouletteResultHtml(ROUL.lastResult || null);
+        elRouletteResult.classList.toggle('win', !!ROUL.lastResult);
+      }
     }
     renderRouletteWheel();
     renderRouletteProbList();
@@ -7668,24 +7855,41 @@
     updateDailyRollover();
     elRouletteModal.classList.remove('hidden');
     renderRoulette();
+    startWheelLoop();
   }
-  function closeRouletteModal() { ROUL.open = false; if (elRouletteModal) elRouletteModal.classList.add('hidden'); }
+  function closeRouletteModal() {
+    ROUL.open = false;
+    stopWheelLoop();
+    if (elRouletteModal) elRouletteModal.classList.add('hidden');
+  }
 
-  /* 룰렛 1회전 — roll(0..999)을 주면 결정적(검수용), 없으면 Math.random */
+  /* 룰렛 1회전 — roll(0..999)을 주면 결정적(검수용), 없으면 Math.random
+   *  v55: 원형 회전판 — 5~6바퀴 + 슬라이스 내 ±8° 오프셋, easeOutQuart 약 4.2초.
+   *  테스트 세션(isV54StorageLocked)에서는 지갑·DB 미변경(연출만). */
   function gachaSpin(roll, opts) {
     opts = opts || {};
     if (ROUL.spinning) return null;
-    if ((State.tickets || 0) <= 0) {
+    var lockedSession = isV54StorageLocked();
+    if ((State.tickets || 0) <= 0 && !lockedSession) {
       if (!opts.silent) { toast('🎟️ 가챠권이 없어요 — 광고를 보거나 미션 올클리어로 받아 보세요!', 'warn', 2400); renderRoulette(); }
       return null;
     }
-    State.tickets = Math.max(0, State.tickets - 1); saveTickets();
+    if (!lockedSession) { State.tickets = Math.max(0, State.tickets - 1); saveTickets(); }
     var useRoll = (typeof roll === 'number' && isFinite(roll)) ? roll : Math.floor(Math.random() * MJ.gachaWeightTotal());
     /* v53(#26661·#26686): 천장 없음 — 매 회전 고정 확률(GACHA_POOL) */
     var res = MJ.gachaResolve(useRoll, { ownedSkin: State.gachaSkinOwned });
+    var targetIdx = rouletteSlotIndex(res.slotId);
     function finish() {
+      ROUL.spinning = false;
       ROUL.lastResult = res;
-      ROUL.highlight = rouletteSlotIndex(res.slotId);
+      ROUL.highlight = targetIdx;
+      ROUL.winIdx = targetIdx;
+      if (lockedSession) {
+        /* 테스트 세션: 보상·지갑·저장·DB 미변경 — 결과 연출만 */
+        renderRoulette(); updateLobbyHud();
+        if (ROUL.open) toast(res.emoji + ' ' + res.label + ' (테스트 세션 · 지급 없음)', 'gold', 2400);
+        return;
+      }
       if (res.kind === 'skin' && !res.duplicate) State.gachaSkinOwned = true;
       if (res.duplicate) addBananas(res.paybackBananas);
       else if (res.grant && res.grant.bananas) addBananas(res.grant.bananas);
@@ -7695,7 +7899,6 @@
         saveV54State(); renderFacePalette();
       }
       saveGachaState(); saveBananas(); saveTickets();
-      ROUL.spinning = false;
       if ((res.kind === 'skin' || res.kind === 'face_ticket') && Audio.unlock) Audio.unlock();
       renderRoulette(); updateLobbyHud();
       if (ROUL.open) {
@@ -7703,25 +7906,30 @@
         toast(res.emoji + ' ' + res.label + extra, (res.kind === 'skin' || res.kind === 'face_ticket') ? 'gold' : 'pink', 2600);
       }
     }
-    if (opts.instant) { finish(); return res; }
-    /* 회전 애니메이션 — 8칸 하이라이트가 점점 느려지며 결과 칸에 멈춘다 */
-    ROUL.spinning = true; ROUL.lastResult = null;
-    var targetIdx = rouletteSlotIndex(res.slotId);
-    var steps = 11 + ((targetIdx - (ROUL.highlight < 0 ? 0 : ROUL.highlight) + MJ.GACHA_POOL.length * 2) % MJ.GACHA_POOL.length);
-    var cur = ROUL.highlight < 0 ? 0 : ROUL.highlight;
-    var step = 0;
+    var turns = 5 + Math.floor(Math.random() * 2);            // 5~6바퀴
+    var offset = Math.random() * 16 - 8;                      // 슬라이스 내 ±8° 자연 오프셋
+    var span = MJ.gachaWheelTargetRotation(ROUL.rot, targetIdx, offset, turns);
+    ROUL.finishFn = finish;
+    ROUL.targetIdx = targetIdx;
+    ROUL.winIdx = -1;
+    ROUL.lastResult = null;
+    if (opts.instant) {
+      ROUL.rot = span.endRot;
+      ROUL.lastPointerIdx = MJ.gachaWheelSliceAtPointer(ROUL.rot);
+      finish();
+      return res;
+    }
+    ROUL.spinning = true;
+    ROUL.startRot = ROUL.rot;
+    ROUL.endRot = span.endRot;
+    ROUL.spinStartTs = performance.now();
+    ROUL.spinDur = opts.duration || 4200;                       // easeOutQuart 4.2초
+    ROUL.lastPointerIdx = MJ.gachaWheelSliceAtPointer(ROUL.rot);
+    ROUL.lastTickSoundTs = 0;
     if (elBtnRouletteSpin) elBtnRouletteSpin.disabled = true;
     if (elBtnRouletteAd) elBtnRouletteAd.disabled = true;
-    function tick() {
-      cur = (cur + 1) % MJ.GACHA_POOL.length;
-      ROUL.highlight = cur;
-      step++;
-      renderRouletteWheel();
-      if (step >= steps && cur === targetIdx) { finish(); return; }
-      var delay = 55 + Math.round(160 * Math.pow(step / Math.max(1, steps), 2));
-      ROUL.timer = setTimeout(tick, delay);
-    }
-    ROUL.timer = setTimeout(tick, 55);
+    renderRoulette();
+    startWheelLoop();
     return res;
   }
   /* 보상형 광고 → 가챠권 1장 (하루 최대 2장 · KST 00:00 리셋 · 구매자 포함 누구나) */
@@ -8041,6 +8249,184 @@
       renderShopModal(); updateLobbyHud();
     }, function () { State.adBusy = false; toast('결제를 불러오지 못했어요', 'warn', 2000); renderShopModal(); });
   }
+
+  /* ======================================================================
+   *  v55 — 🎟️ 쿠폰 / 선물 코드 (상점 하단 입력 · Supabase RPC · ?v55demo=1 모의 체험)
+   *   · 일반 세션: redeem_monkey_coupon RPC → 실제 지갑/보유 스킨 영속 반영
+   *   · ?v55demo=1: DEMO-BANANA · DEMO-SKIN · DEMO-VIP 를 메모리에서만 체험 (저장·RPC 0)
+   *   · ?start=·?v53demo=1·?v54demo=1 등 테스트 세션: 저장·RPC 차단
+   *   · ⚠️ 스토어 심사 메모: 웹·테스트·친구 선물용. 정식 iOS/Android 출시 후 유료 인앱
+   *     상품 프로모션은 Google Play / App Store 공식 프로모션 코드 사용 권장.
+   * ==================================================================== */
+  var K_DEVICE_ID_V55 = 'mj_device_id_v55', K_COUPON_REDEEMED_V55 = 'mj_coupons_redeemed_v55', K_OWNED_SKINS_V55 = 'mj_owned_skins_v55';
+  var elCouponInput = $('coupon-input'), elBtnCouponRedeem = $('btn-coupon-redeem'), elCouponMsg = $('coupon-msg'),
+      elCouponReward = $('coupon-reward-modal'), elCouponRewardIco = $('coupon-reward-ico'), elCouponRewardTitle = $('coupon-reward-title'),
+      elCouponRewardBody = $('coupon-reward-body'), elCouponRewardBadge = $('coupon-reward-badge'), elBtnCouponRewardOk = $('btn-coupon-reward-ok');
+  var COUPON = { deviceId: null, redeemed: null, busy: false, lastReward: null, msg: '' };
+  function couponStorageLocked() { return isV54StorageLocked(); }
+  function couponDeviceId() {
+    if (COUPON.deviceId) return COUPON.deviceId;
+    var id = '';
+    try { id = localStorage.getItem(K_DEVICE_ID_V55) || ''; } catch (e) {}
+    if (!id) {
+      try {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') id = 'd-' + window.crypto.randomUUID();
+        else if (window.crypto && window.crypto.getRandomValues) {
+          var arr = new Uint8Array(16); window.crypto.getRandomValues(arr);
+          var hex = ''; for (var i = 0; i < arr.length; i++) hex += ('0' + arr[i].toString(16)).slice(-2);
+          id = 'd-' + hex;
+        } else id = 'd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+      } catch (e2) { id = 'd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); }
+      try { if (!couponStorageLocked()) localStorage.setItem(K_DEVICE_ID_V55, id); } catch (e3) {}
+    }
+    COUPON.deviceId = id;
+    return id;
+  }
+  function couponLoadState() {
+    COUPON.redeemed = [];
+    try {
+      var raw = localStorage.getItem(K_COUPON_REDEEMED_V55);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (Object.prototype.toString.call(arr) === '[object Array]') COUPON.redeemed = arr.filter(function (x) { return typeof x === 'string'; });
+    } catch (e) {}
+    /* v55: 쿠폰으로 해금한 스킨 목록(mj_owned_skins_v55)을 기존 상점 보유 목록(State.shop.ownedSkins)에 합쳐 연동 */
+    try {
+      var oraw = localStorage.getItem(K_OWNED_SKINS_V55);
+      var oarr = oraw ? JSON.parse(oraw) : [];
+      if (Object.prototype.toString.call(oarr) === '[object Array]') {
+        for (var i = 0; i < oarr.length; i++) {
+          if (typeof oarr[i] === 'string' && MJ.specialSkinById(oarr[i]) && State.shop.ownedSkins.indexOf(oarr[i]) < 0) State.shop.ownedSkins.push(oarr[i]);
+        }
+      }
+    } catch (e2) {}
+  }
+  function couponSaveOwnedSkins() { try { if (!couponStorageLocked()) localStorage.setItem(K_OWNED_SKINS_V55, JSON.stringify(State.shop.ownedSkins || [])); } catch (e) {} }
+  function couponSaveRedeemed() { try { if (!couponStorageLocked()) localStorage.setItem(K_COUPON_REDEEMED_V55, JSON.stringify(COUPON.redeemed || [])); } catch (e) {} }
+  function couponSetMsg(text, kind) {
+    COUPON.msg = text || '';
+    if (elCouponMsg) { elCouponMsg.textContent = COUPON.msg; elCouponMsg.className = 'coupon-msg' + (kind ? ' ' + kind : ''); }
+  }
+  function couponSnapshot() {
+    return { bananas: State.bananas || 0, tickets: State.tickets || 0, faceTickets: State.faceTickets || 0,
+      genderTickets: State.genderTickets || 0, ownedSkins: (State.shop.ownedSkins || []).slice(), starterPurchased: !!State.shop.starterPurchased };
+  }
+  function couponGrantReward(type, payload, demo) {
+    var res = MJ.couponApplyReward(couponSnapshot(), type, payload);
+    if (!res.ok) return res;
+    var st = res.state;
+    if (demo) {
+      /* ?v55demo=1 — 메모리에서만 반영, localStorage 저장 0 */
+      State.bananas = st.bananas; State.tickets = st.tickets; State.faceTickets = st.faceTickets;
+      State.genderTickets = st.genderTickets; State.shop.ownedSkins = st.ownedSkins; State.shop.starterPurchased = st.starterPurchased;
+    } else {
+      if (st.bananas !== (State.bananas || 0)) addBananas(st.bananas - (State.bananas || 0));
+      if (st.tickets !== (State.tickets || 0)) addTickets(st.tickets - (State.tickets || 0));
+      if (st.faceTickets !== (State.faceTickets || 0)) addFaceTickets(st.faceTickets - (State.faceTickets || 0));
+      if (st.genderTickets !== (State.genderTickets || 0)) addGenderTickets(st.genderTickets - (State.genderTickets || 0));
+      State.shop.ownedSkins = st.ownedSkins; State.shop.starterPurchased = st.starterPurchased;
+      saveShop(); couponSaveOwnedSkins();
+    }
+    updateLobbyHud(); renderShopModal();
+    if (elSkinModal && !elSkinModal.classList.contains('hidden')) { renderFacePalette(); renderGenderUI(); renderSkinGrid(); }
+    return res;
+  }
+  function showCouponRewardPopup(res, code, demo) {
+    COUPON.lastReward = { code: code, reward_type: res.reward_type, reward_payload: res.reward_payload, granted: res.granted,
+      paybackBananas: res.paybackBananas, duplicate: res.duplicate, demo: !!demo, label: res.label };
+    if (!elCouponReward) { toast(res.label, 'gold', 2600); return; }
+    if (elCouponRewardBadge) {
+      elCouponRewardBadge.textContent = demo ? '🧪 DEMO 체험 · 저장 안 됨' : '🎉 쿠폰 수령 완료';
+      elCouponRewardBadge.className = 'coupon-reward-badge' + (demo ? ' demo' : '');
+    }
+    if (elCouponRewardIco) {
+      elCouponRewardIco.textContent = res.reward_type === 'skin' ? '✨' : (res.reward_type === 'starter_bundle' ? '🎁' :
+        (res.reward_type === 'bananas' ? '🍌' : (res.reward_type === 'gacha_tickets' ? '🎟️' : (res.reward_type === 'face_tickets' ? '🎨' : '⚥'))));
+    }
+    if (elCouponRewardTitle) elCouponRewardTitle.textContent = res.label;
+    var lines = ['코드: ' + code];
+    if (res.reward_type === 'bananas') lines.push('🍌 바나나 +' + res.granted.bananas + '개');
+    else if (res.reward_type === 'gacha_tickets') lines.push('🎟️ 가챠권 +' + res.granted.tickets + '장');
+    else if (res.reward_type === 'face_tickets') lines.push('🎨 얼굴색 변경권 +' + res.granted.faceTickets + '장');
+    else if (res.reward_type === 'gender_tickets') lines.push('⚥ 성별 변경권 +' + res.granted.genderTickets + '장');
+    else if (res.reward_type === 'skin') {
+      if (res.duplicate) lines.push('이미 보유한 스킨이에요 → 🍌 바나나 ' + res.paybackBananas + '개 환급!');
+      else lines.push('✨ ' + MJ.specialSkinById(res.granted.skinId).name + ' 해금 완료!');
+    } else if (res.reward_type === 'starter_bundle') {
+      lines.push('📺 전면광고 영구 제거' + (res.duplicate ? ' (스킨 이미 보유 → 🍌 ' + res.paybackBananas + '개 환급)' : ' + ' + MJ.specialSkinById(res.granted.skinId).name + ' 해금'));
+      if (res.granted.tickets) lines.push('🎟️ 가챠권 +' + res.granted.tickets + '장');
+    }
+    if (demo) lines.push('모의 체험 모드 — 실제 저장·서버 호출 없이 화면에서만 반영돼요.');
+    if (elCouponRewardBody) {
+      var bh = '';
+      for (var li = 0; li < lines.length; li++) bh += '<div>' + lines[li] + '</div>';
+      elCouponRewardBody.innerHTML = bh;
+    }
+    elCouponReward.classList.remove('hidden');
+  }
+  function closeCouponReward() { if (elCouponReward) elCouponReward.classList.add('hidden'); }
+  function couponRedeem(rawCode) {
+    var code = MJ.normalizeCouponCode(rawCode);
+    if (COUPON.busy) return null;
+    if (!MJ.isCouponCodeValid(code)) {
+      couponSetMsg('코드 형식을 확인해 주세요 (영문·숫자·하이픈 4~32자)', 'err');
+      toast('쿠폰 코드를 확인해 주세요', 'warn', 2200);
+      return null;
+    }
+    var mode = MJ.couponSessionMode({ v55Demo: State.v55Demo, testStart: State.testStart, rankDemo: State.rankDemo, unlockAll: State.unlockAll,
+      v54Demo: State.v54Demo, coopDemo: State.coopDemo, colorDemo: State.colorDemo, catDemo: State.catDemo, twinDemo: State.twinDemo, syncDemo: State.syncDemo, elevDemo: State.elevDemo });
+    if (mode === 'demo') {
+      var dr = MJ.couponDemoReward(code);
+      if (!dr.ok) {
+        couponSetMsg('데모 모드예요 — DEMO-BANANA · DEMO-SKIN · DEMO-VIP 코드를 입력해 보세요', 'warn');
+        toast('데모 코드를 입력해 주세요', 'warn', 2400);
+        return null;
+      }
+      var ga = couponGrantReward(dr.reward_type, dr.reward_payload, true);
+      if (!ga.ok) { couponSetMsg(MJ.couponErrorText(ga.error), 'err'); return null; }
+      couponSetMsg('🧪 ' + ga.label + ' (데모 체험 지급 완료)', 'ok');
+      showCouponRewardPopup(ga, code, true);
+      if (elCouponInput) elCouponInput.value = '';
+      if (Audio.unlock) Audio.unlock();
+      return ga;
+    }
+    if (mode === 'blocked') {
+      couponSetMsg('🧪 테스트 모드에서는 쿠폰을 사용할 수 없어요 (저장·서버 호출 차단)', 'warn');
+      toast('테스트 모드에서는 쿠폰을 사용할 수 없어요', 'warn', 2400);
+      return null;
+    }
+    if ((COUPON.redeemed || []).indexOf(code) >= 0) {
+      couponSetMsg(MJ.couponErrorText('already_redeemed'), 'warn');
+      toast('이미 사용한 쿠폰이에요', 'warn', 2200);
+      return null;
+    }
+    COUPON.busy = true; if (elBtnCouponRedeem) elBtnCouponRedeem.disabled = true;
+    couponSetMsg('쿠폰 확인 중…', '');
+    var finish = function (res) { COUPON.busy = false; if (elBtnCouponRedeem) elBtnCouponRedeem.disabled = false; return res; };
+    var onResult = function (parsed) {
+      if (!parsed.ok) {
+        var msg = MJ.couponErrorText(parsed.error);
+        couponSetMsg('❌ ' + msg, 'err');
+        toast(msg, 'warn', 2600);
+        return finish(parsed);
+      }
+      var ga = couponGrantReward(parsed.reward_type, parsed.reward_payload, false);
+      if (!ga.ok) { couponSetMsg('❌ ' + MJ.couponErrorText(ga.error), 'err'); return finish(ga); }
+      COUPON.redeemed = COUPON.redeemed || [];
+      if (COUPON.redeemed.indexOf(code) < 0) COUPON.redeemed.push(code);
+      couponSaveRedeemed();
+      couponSetMsg('🎉 ' + ga.label + ' 수령 완료!', 'ok');
+      showCouponRewardPopup(ga, code, false);
+      if (elCouponInput) elCouponInput.value = '';
+      if (Audio.unlock) Audio.unlock();
+      return finish(ga);
+    };
+    var client;
+    try { client = sb(); } catch (e) { return onResult({ ok: false, error: 'server_not_ready' }); }
+    return client.rpc('redeem_monkey_coupon', { p_code: code, p_device_id: couponDeviceId(), p_nickname: (State.gameNick || '').slice(0, 20) })
+      .then(function (r) { return onResult(MJ.couponParseRpcResult(r && r.data, r && r.error)); },
+            function (err) { return onResult(MJ.couponParseRpcResult(null, { message: String((err && err.message) || err || 'network') })); });
+  }
+  function couponRenderWallet() { if (elShopModal && !elShopModal.classList.contains('hidden')) renderShopModal(); else updateLobbyHud(); }
 
   /* 스킨 선택 모달 — v34: 기본(10종) | ✨ 스페셜(6종) 탭 + 성별 선택 */
   function renderSkinGrid() {
@@ -10831,6 +11217,18 @@
   if (elMissionModal) elMissionModal.addEventListener('click', function (e) { if (e.target === elMissionModal) closeMissionModal(); });
   if (elRouletteModal) elRouletteModal.addEventListener('click', function (e) { if (e.target === elRouletteModal) closeRouletteModal(); });
   if (elShopModal) elShopModal.addEventListener('click', function (e) { if (e.target === elShopModal) closeShopModal(); });
+  /* v55: 쿠폰 / 선물 코드 입력 · 수령 버튼 · 보상 팝업 */
+  if (elCouponInput) {
+    elCouponInput.addEventListener('input', function () {
+      var pos = this.selectionStart, up = this.value.toUpperCase();
+      if (up !== this.value) { this.value = up; try { this.setSelectionRange(pos, pos); } catch (e) {} }
+    });
+    elCouponInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); couponRedeem(this.value); } });
+  }
+  if (elBtnCouponRedeem) elBtnCouponRedeem.addEventListener('click', function () { Audio.init(); Audio.click(); couponRedeem(elCouponInput ? elCouponInput.value : ''); });
+  if (elBtnCouponRewardOk) elBtnCouponRewardOk.addEventListener('click', function () { Audio.click(); closeCouponReward(); });
+  if ($('btn-coupon-reward-ok-x')) $('btn-coupon-reward-ok-x').addEventListener('click', function () { Audio.click(); closeCouponReward(); });
+  if (elCouponReward) elCouponReward.addEventListener('click', function (e) { if (e.target === elCouponReward) closeCouponReward(); });
   /* v54: 얼굴색 스와치 적용 · 변경권 확인 팝업 · 성별 변경 적용 · 0장 안내 링크 */
   if (elBtnFaceApply) elBtnFaceApply.addEventListener('click', function () { Audio.init(); applyFacePreview(); });
   if (elBtnFaceShop) elBtnFaceShop.addEventListener('click', function () { Audio.click(); closeSkinModal(); openShopModal(); });
@@ -11105,7 +11503,10 @@
       if (demo54Q === '1' || demo54Q === 'true' || demo54Q === 'on') State.v54Demo = true;
       var faceQ = (q.get('face') || '').trim().toLowerCase();
       if (MJ.isFaceToneId(faceQ) && State.v54Demo) { State.faceTone = faceQ; State.facePreview = null; }   // 데모 메모리 적용 전용(일반 세션 우회 금지)
-      if (State.unlockAll || State.rankDemo || State.v54Demo) { renderFurPalette(); renderFacePalette(); renderGenderUI(); updateLobbyUI(); }
+      /* v55: ?v55demo=1 — 🎟️ 쿠폰 모의 체험(DEMO-BANANA · DEMO-SKIN · DEMO-VIP) · 저장·RPC 0 */
+      var demo55Q = (q.get('v55demo') || '').trim().toLowerCase();
+      if (demo55Q === '1' || demo55Q === 'true' || demo55Q === 'on') State.v55Demo = true;
+      if (State.unlockAll || State.rankDemo || State.v54Demo || State.v55Demo) { renderFurPalette(); renderFacePalette(); renderGenderUI(); updateLobbyUI(); }
       if (State.coopDemo) {
         lobbyMsg('🤝 협동·구출 4종 체험: 번지 → 닻 → 압력 패드 → 물길 구조 (테스트 모드 · 랭킹/최고기록 미반영)');
       } else if (State.syncDemo) {
@@ -11118,6 +11519,8 @@
         lobbyMsg('🌋 투석기 용암 협곡 체험: A는 숟가락 · B는 빨간 버튼 → 줄 반동 동반 비행 (테스트 모드 · 랭킹 미반영)');
       } else if (State.colorDemo) {
         lobbyMsg('🔴🔵 색 선택 스위치 체험: ' + (State.colorDemo === 'blue' ? '물 단서 → 파랑' : '불 단서 → 빨강') + ' (테스트 모드 · 랭킹/최고기록 미반영)');
+      } else if (State.v55Demo) {
+        lobbyMsg('🧪 v55demo=1 데모 모드 — 상점 하단 🎟️ 쿠폰에 DEMO-BANANA · DEMO-SKIN · DEMO-VIP 입력 (저장·RPC 0)');
       } else if (State.v54Demo) {
         lobbyMsg('🧪 v54demo=1 데모 모드 — 얼굴색 8종·변경권·9칸 룰렛 시각 검수 (저장값·장수·지갑 미변경)');
       } else if (State.rankDemo) {
@@ -11242,6 +11645,36 @@
         lastAdDecision: RANK.lastAdDecision, dailyKey: MJ.kstDayKey(Date.now())
       };
     },
+    /* v55: 🎰 원형 룰렛 회전판 검수용 훅 */
+    get rouletteWheel() {
+      return {
+        open: !!ROUL.open, spinning: !!ROUL.spinning, rot: ROUL.rot, winIdx: ROUL.winIdx, targetIdx: ROUL.targetIdx,
+        lastResult: ROUL.lastResult, highlight: ROUL.highlight,
+        pointerIdx: MJ.gachaWheelSliceAtPointer(ROUL.rot),
+        pointerDeltaDeg: ROUL.winIdx >= 0 ? MJ.gachaWheelPointerDeltaDeg(ROUL.rot, ROUL.winIdx) : null,
+        sliceDeg: MJ.gachaWheelSliceDeg(), cssSize: ROUL.cssSize, dpr: ROUL.dpr,
+        canvasW: elRouletteWheel ? elRouletteWheel.width : 0, canvasH: elRouletteWheel ? elRouletteWheel.height : 0,
+        tickCount: ROUL.tickCount, pointerKick: ROUL.pointerKick, bulbPhase: ROUL.bulbPhase,
+        spinDur: ROUL.spinDur, arrowDir: (ROUL.endRot >= ROUL.startRot) ? 1 : -1
+      };
+    },
+    drawRouletteWheel: drawRouletteWheelCanvas,
+    /* v55: 🎟️ 쿠폰 / 선물 코드 검수용 훅 */
+    get v55() {
+      return {
+        v55Demo: !!State.v55Demo, storageLocked: isV54StorageLocked(),
+        deviceId: COUPON.deviceId, redeemed: (COUPON.redeemed || []).slice(), busy: !!COUPON.busy,
+        msg: COUPON.msg, lastReward: COUPON.lastReward,
+        rewardModalOpen: !!(elCouponReward && !elCouponReward.classList.contains('hidden')),
+        managedSkins: (State.shop.ownedSkins || []).slice(), starterPurchased: !!State.shop.starterPurchased,
+        bananas: State.bananas || 0, tickets: State.tickets || 0, faceTickets: State.faceTickets || 0, genderTickets: State.genderTickets || 0,
+        localStorageDevice: (function () { try { return localStorage.getItem(K_DEVICE_ID_V55); } catch (e) { return null; } })(),
+        localStorageRedeemed: (function () { try { return localStorage.getItem(K_COUPON_REDEEMED_V55); } catch (e) { return null; } })(),
+        localStorageOwnedSkins: (function () { try { return localStorage.getItem(K_OWNED_SKINS_V55); } catch (e) { return null; } })()
+      };
+    },
+    redeemCoupon: couponRedeem, closeCouponReward: closeCouponReward, couponLoadState: couponLoadState,
+    showCouponRewardPopup: showCouponRewardPopup,
     /* v54: 얼굴색 8종·변경권·성별 변경권·포디움 라이브 애니메이션 검수용 훅 */
     get v54() {
       var fmOk = { n: 0, total: 0 };

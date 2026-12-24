@@ -14,22 +14,22 @@
 <meta property="og:site_name" content="몽키 점프">
 <meta property="og:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta property="og:description" content="누르는 순간 바로 점프! 오리지널 스킨 10종을 점수로 해금하고, 무한 스테이지에서 거리 점수를 쌓아 월간 시즌 랭킹에 도전! 고무줄 탄성으로 떨어진 친구를 구해주세요.">
-<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v54">
+<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v55">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://jinsoo-ai.github.io/monkey-jump/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
-<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v54">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261224v54">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261224v54">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224v54">
-<link rel="manifest" href="manifest.webmanifest?v=20261224v54">
-<link rel="preload" href="eoi.mp3?v=20261224v54" as="audio">
-<link rel="preload" href="assets/bgm_main.mp3?v=20261224v54" as="audio">
-<link rel="preload" href="assets/bg_jungle.jpg?v=20261224v54" as="image">
-<link rel="stylesheet" href="style.css?v=20261224v54">
+<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v55">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261224v55">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261224v55">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224v55">
+<link rel="manifest" href="manifest.webmanifest?v=20261224v55">
+<link rel="preload" href="eoi.mp3?v=20261224v55" as="audio">
+<link rel="preload" href="assets/bgm_main.mp3?v=20261224v55" as="audio">
+<link rel="preload" href="assets/bg_jungle.jpg?v=20261224v55" as="image">
+<link rel="stylesheet" href="style.css?v=20261224v55">
 </head>
 <body>
 <div id="app">
@@ -175,7 +175,7 @@
       </div>
 
       <header class="lb-head lb32-title">
-        <div class="lb-logo"><img src="assets/icon-192.png?v=20261224v54" alt="몽키 점프 앱 로고" width="48" height="48"></div>
+        <div class="lb-logo"><img src="assets/icon-192.png?v=20261224v55" alt="몽키 점프 앱 로고" width="48" height="48"></div>
         <div class="lb-title-wrap">
           <h1 data-text="몽키 점프">몽키 점프</h1>
           <p class="tagline">누르면 바로 점프 · 1인·2인 협동</p>
@@ -404,6 +404,32 @@
         <span>· ₩4,900 스타터 번들 구매 시 전면광고 <b>영구 0회</b> · 광고 제거 구매자도 보상형 광고는 본인 선택으로 이용</span>
       </div>
       <div class="shop-note">출시 준비 중 · 모의 체험(웹) — 실제 결제는 일어나지 않아요</div>
+      <!-- ================= v55: 🎟️ 쿠폰 / 선물 코드 (상점 하단) ================= -->
+      <div id="coupon-box" class="coupon-box">
+        <div class="coupon-head"><b>🎟️ 쿠폰 / 선물 코드</b><span>친구가 선물한 코드를 입력하세요</span></div>
+        <div class="coupon-row">
+          <input id="coupon-input" class="coupon-input" type="text" maxlength="32" placeholder="MJ-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="쿠폰 코드">
+          <button type="button" id="btn-coupon-redeem" class="coupon-btn">수령</button>
+        </div>
+        <div id="coupon-msg" class="coupon-msg" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= v55: 쿠폰 보상 팝업 ================= -->
+  <div id="coupon-reward-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="쿠폰 보상">
+    <div class="modal-card v53-card coupon-reward-card">
+      <div class="modal-head">
+        <h2>🎟️ 쿠폰 보상</h2>
+        <button id="btn-coupon-reward-ok-x" class="modal-close" aria-label="닫기">✕</button>
+      </div>
+      <div class="coupon-reward-hero">
+        <div id="coupon-reward-ico" class="coupon-reward-ico">🎁</div>
+        <div id="coupon-reward-badge" class="coupon-reward-badge">🎉 쿠폰 수령 완료</div>
+        <div id="coupon-reward-title" class="coupon-reward-title">보상</div>
+        <div id="coupon-reward-body" class="coupon-reward-body"></div>
+      </div>
+      <button type="button" id="btn-coupon-reward-ok" class="btn primary coupon-reward-ok">확인</button>
     </div>
   </div>
 
@@ -420,8 +446,10 @@
         <span class="rl-chip mock-chip">출시 준비 중 · 모의 체험</span>
       </div>
       <div class="rl-stage">
-        <div id="roulette-wheel" class="rl-wheel" aria-label="룰렛 9칸 (3×3)"></div>
-        <div class="rl-pointer" aria-hidden="true">▼</div>
+        <div class="rl-wheel-wrap">
+          <canvas id="roulette-wheel" class="rl-wheel-canvas" width="600" height="600" aria-label="원형 룰렛 회전판 (9등분 · 40° 균등)"></canvas>
+        </div>
+        <div class="rl-fair-note">※ 원형 칸 크기는 보기 편한 균등 배치이며, 실제 추첨 확률은 각 칸과 아래 확률표의 고정 확률 그대로예요.</div>
       </div>
       <div id="roulette-result" class="rl-result"><span>가챠권을 사용해 룰렛을 돌려 보세요!</span></div>
       <div class="rl-actions">
@@ -431,7 +459,7 @@
       <div class="rl-prob">
         <div class="rl-prob-head"><b>📊 확률 공개</b><span>합계 <b id="roulette-pct-total">100.0%</b> · 고정 확률 · 천장 없음</span></div>
         <ul id="roulette-prob-list" class="rl-prob-list"></ul>
-        <div class="rl-note">· 9칸(3×3) 룰렛 · 합계 100.0% · 매 회전은 위 고정 확률로만 추첨해요 (천장·확률 변동 없음).<br>· 🎨 얼굴색 변경권 1장 당첨(1.0%) 시 얼굴 색깔을 1회 바꿀 수 있어요 (기본 복귀는 무료).<br>· 이미 보유한 한정 스킨이 다시 나오면 🍌 300개를 환급해요.<br>· 보상형 광고 가챠권은 하루 최대 2장(매일 00:00 KST 초기화)이에요.</div>
+        <div class="rl-note">· 9등분 원형 룰렛(각 40° 균등 배치) · 합계 100.0% · 매 회전은 위 고정 확률로만 추첨해요 (천장·확률 변동 없음).<br>· 🎨 얼굴색 변경권 1장 당첨(1.0%) 시 얼굴 색깔을 1회 바꿀 수 있어요 (기본 복귀는 무료).<br>· 이미 보유한 한정 스킨이 다시 나오면 🍌 300개를 환급해요.<br>· 보상형 광고 가챠권은 하루 최대 2장(매일 00:00 KST 초기화)이에요.</div>
       </div>
     </div>
   </div>
@@ -466,8 +494,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261224v54" defer></script>
-<script src="bridges.js?v=20261224v54" defer></script>
-<script src="game.js?v=20261224v54" defer></script>
+<script src="engine.js?v=20261224v55" defer></script>
+<script src="bridges.js?v=20261224v55" defer></script>
+<script src="game.js?v=20261224v55" defer></script>
 </body>
 </html>
