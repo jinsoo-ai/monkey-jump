@@ -890,7 +890,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261224v57');
+    url('assets/bg_jungle.jpg?v=20261225v58');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1086,7 +1086,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261224v57');
+    url('assets/bg_jungle.jpg?v=20261225v58');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1712,7 +1712,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261224v57') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v58') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1781,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261224v57') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v58') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2083,4 +2083,173 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .invite-stamp em { font-size: 8px; }
   .invite-code { font-size: 13.5px; letter-spacing: 0.8px; padding: 0 7px; }
   .invite-mini-btn { font-size: 10px; }
+}
+
+/* =========================================================
+   v58 — 로비 메인 UI 개편: 상단 1줄 슬림 HUD + 좌·우 정사각형 핵심 메뉴 레일
+   ========================================================= */
+
+/* ── 상단 HUD 1줄 (시즌 · 최고 · 바나나 · 사운드) ── */
+.lobby-card.v32 .lobby58-top {
+  flex: none; display: flex; align-items: center; justify-content: space-between;
+  gap: 4px; width: 100%; flex-wrap: nowrap; min-width: 0;
+}
+.lobby-card.v32 .lobby58-badges {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center;
+  justify-content: flex-start; gap: 4px; margin: 0; flex-wrap: nowrap;
+}
+.lobby-card.v32 .lobby58-badges .season-badge,
+.lobby-card.v32 .lobby58-badges .best-badge,
+.lobby58-banana {
+  flex: 0 0 auto; height: 28px; padding: 0 8px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+  font-size: clamp(9.8px, 2.72vw, 11.5px); font-weight: 800; line-height: 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.15px;
+}
+.lobby-card.v32 .lobby58-badges .season-badge {
+  color: #3a1a00; border: 1px solid rgba(255, 245, 196, 0.55);
+  box-shadow: 0 2px 0 rgba(120, 60, 6, 0.42), 0 3px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  text-shadow: none;
+}
+.lobby-card.v32 .lobby58-badges .best-badge {
+  color: #f4fff8; background: rgba(8, 28, 17, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.lobby-card.v32 .lobby58-badges .best-badge b { color: #ffe15a; font-size: 1.08em; font-weight: 900; }
+.lobby58-banana {
+  color: #fff9e6; font-weight: 800;
+  background: linear-gradient(180deg, rgba(255, 214, 90, 0.38), rgba(172, 104, 20, 0.52));
+  border: 1px solid rgba(255, 232, 160, 0.62);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.lobby58-banana b { color: #ffe15a; font-weight: 900; font-variant-numeric: tabular-nums; }
+.lobby-card.v32 .lobby58-actions { flex: none; display: flex; align-items: center; gap: 0; }
+.lobby-card.v32 .lobby58-actions .lb32-sound-pill {
+  width: 30px; min-width: 30px; height: 30px; padding: 0; border-radius: 999px;
+}
+
+/* ── 좌·우 정사각형 사이드 메뉴 레일 ── */
+.lobby-side {
+  position: absolute; z-index: 6; pointer-events: none;
+  top: calc(max(106px, 14.5vh) + env(safe-area-inset-top, 0px));
+  display: flex; flex-direction: column; gap: 8px;
+}
+.lobby-side-left { left: 10px; align-items: flex-start; }
+.lobby-side-right { right: 10px; align-items: flex-end; }
+.lobby-side-btn {
+  pointer-events: auto; position: relative;
+  width: 56px; height: 56px; aspect-ratio: 1 / 1;
+  padding: 0; margin: 0; border-radius: 15px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border: 1.5px solid rgba(255, 218, 132, 0.56);
+  background: linear-gradient(180deg, rgba(32, 78, 54, 0.72), rgba(8, 32, 21, 0.88));
+  color: #fff8e6; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 5px 13px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.16);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.lobby-side-btn::before {
+  content: ''; position: absolute; inset: 2px 2px auto 2px; height: 42%;
+  border-radius: 11px 11px 50% 50%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0));
+}
+.lobby-side-btn.side-core {
+  border-color: rgba(255, 226, 144, 0.76);
+  background: linear-gradient(180deg, rgba(45, 92, 58, 0.80), rgba(10, 38, 24, 0.90));
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(255, 214, 112, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 0 rgba(0, 0, 0, 0.16);
+}
+.lobby-side-btn:active { transform: scale(0.94); filter: brightness(1.08); }
+.lobby-side-btn:focus-visible { outline: 2px solid #ffe58a; outline-offset: 2px; }
+.lsb-ico {
+  position: relative; z-index: 1; display: block; font-size: 22px; line-height: 1;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+.lsb-label {
+  position: relative; z-index: 1; display: block; margin-top: 2px;
+  font-size: 11px; font-weight: 900; line-height: 1; letter-spacing: -0.25px; white-space: nowrap;
+  color: #fff9e8;
+}
+.lobby-side-btn .lsb-label { pointer-events: none; }
+
+/* 알림 뱃지 — 미션 0/3 · 룰렛 티켓 수 */
+.lobby-side-btn .lsb-badge {
+  position: absolute; top: -6px; right: -6px; z-index: 2;
+  min-width: 20px; height: 17px; padding: 0 4px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 9.5px; font-weight: 900; line-height: 1; letter-spacing: -0.2px; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #ffe9a8; background: rgba(6, 22, 14, 0.90);
+  border: 1.5px solid rgba(255, 220, 138, 0.60);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.38);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.lobby-side-btn .lsb-badge.mission-count.ready {
+  color: #fff3d6; background: linear-gradient(180deg, #ff9a6a, #d9303e 85%);
+  border-color: #fff0c8; text-shadow: 0 1px 1px rgba(80, 0, 0, 0.45);
+}
+.lobby-side-btn .lsb-badge.ticket-count.hot {
+  color: #3a1700; background: linear-gradient(180deg, #ffe99a, #ff9f32 58%, #f0483e 120%);
+  border-color: #fff3c4; text-shadow: none;
+  box-shadow: 0 0 9px rgba(255, 158, 44, 0.82), 0 2px 5px rgba(0, 0, 0, 0.32);
+  animation: lb58TicketGlow 1.8s ease-in-out infinite;
+}
+@keyframes lb58TicketGlow {
+  0%, 100% { box-shadow: 0 0 6px rgba(255, 158, 44, 0.62), 0 2px 5px rgba(0, 0, 0, 0.32); }
+  50% { box-shadow: 0 0 12px rgba(255, 110, 70, 0.90), 0 2px 5px rgba(0, 0, 0, 0.32); }
+}
+.lobby-side .lb53-dot {
+  top: -4px; right: -4px; width: 11px; height: 11px; z-index: 3;
+  border-width: 1.5px; border-color: #fff3d6;
+  box-shadow: 0 0 7px rgba(255, 70, 90, 0.95);
+}
+
+/* 모바일 좁은 폭 — 54×54 정사각형 · 제목과 간격 확보 */
+@media (max-width: 400px) {
+  .lobby-side-left { left: 8px; }
+  .lobby-side-right { right: 8px; }
+  .lobby-side-btn { width: 54px; height: 54px; border-radius: 15px; }
+  .lsb-ico { font-size: 21px; }
+  .lsb-label { font-size: 10.5px; }
+  .lobby-card.v32 .lobby58-top { gap: 3px; }
+  .lobby-card.v32 .lobby58-badges { gap: 3px; }
+  .lobby-card.v32 .lobby58-badges .season-badge,
+  .lobby-card.v32 .lobby58-badges .best-badge,
+  .lobby58-banana { height: 27px; padding: 0 7px; }
+  .lobby-card.v32 .lobby58-actions .lb32-sound-pill { width: 28px; min-width: 28px; height: 28px; }
+}
+
+/* 태블릿 이상 — 카드 중앙 컨테이너 양옆에 조화롭게 */
+@media (min-width: 600px) {
+  .lobby-side-left { left: max(16px, calc(50% - 296px)); }
+  .lobby-side-right { right: max(16px, calc(50% - 296px)); }
+}
+
+/* 데스크톱 — 68×68 정사각형 */
+@media (min-width: 768px) {
+  .lobby-side { gap: 9px; }
+  .lobby-side-left { left: max(24px, calc(50% - 380px)); }
+  .lobby-side-right { right: max(24px, calc(50% - 380px)); }
+  .lobby-side-btn { width: 68px; height: 68px; border-radius: 18px; gap: 2px; }
+  .lobby-side-btn::before { border-radius: 14px 14px 50% 50%; }
+  .lsb-ico { font-size: 27px; }
+  .lsb-label { font-size: 12px; margin-top: 3px; }
+  .lobby-side-btn .lsb-badge { min-width: 22px; height: 19px; font-size: 10.5px; top: -7px; right: -7px; }
+}
+
+/* 짧은 화면(max-height: 680px) — 48×48 컴팩트 */
+@media (max-height: 680px) {
+  .lobby-side { top: calc(max(100px, 14vh) + env(safe-area-inset-top, 0px)); gap: 6px; }
+  .lobby-side-btn { width: 48px; height: 48px; border-radius: 13px; }
+  .lobby-side-btn::before { border-radius: 10px 10px 50% 50%; }
+  .lsb-ico { font-size: 18px; }
+  .lsb-label { font-size: 9.5px; margin-top: 1px; }
+  .lobby-side-btn .lsb-badge { min-width: 18px; height: 15px; padding: 0 3px; font-size: 8.5px; top: -5px; right: -5px; }
+  .lobby-side .lb53-dot { width: 9px; height: 9px; top: -3px; right: -3px; }
 }

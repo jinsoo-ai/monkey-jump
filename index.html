@@ -14,22 +14,22 @@
 <meta property="og:site_name" content="몽키 점프">
 <meta property="og:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta property="og:description" content="누르는 순간 바로 점프! 오리지널 스킨 10종을 점수로 해금하고, 무한 스테이지에서 거리 점수를 쌓아 월간 시즌 랭킹에 도전! 고무줄 탄성으로 떨어진 친구를 구해주세요.">
-<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v57">
+<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261225v58">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://jinsoo-ai.github.io/monkey-jump/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
-<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v57">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261224v57">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261224v57">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224v57">
-<link rel="manifest" href="manifest.webmanifest?v=20261224v57">
-<link rel="preload" href="eoi.mp3?v=20261224v57" as="audio">
-<link rel="preload" href="assets/bgm_main.mp3?v=20261224v57" as="audio">
-<link rel="preload" href="assets/bg_jungle.jpg?v=20261224v57" as="image">
-<link rel="stylesheet" href="style.css?v=20261224v57">
+<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261225v58">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261225v58">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261225v58">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261225v58">
+<link rel="manifest" href="manifest.webmanifest?v=20261225v58">
+<link rel="preload" href="eoi.mp3?v=20261225v58" as="audio">
+<link rel="preload" href="assets/bgm_main.mp3?v=20261225v58" as="audio">
+<link rel="preload" href="assets/bg_jungle.jpg?v=20261225v58" as="image">
+<link rel="stylesheet" href="style.css?v=20261225v58">
 </head>
 <body>
 <div id="app">
@@ -154,30 +154,20 @@
       <i class="lb32-mote m5"></i><i class="lb32-mote m6"></i><i class="lb32-mote m7"></i><i class="lb32-mote m8"></i>
     </div>
     <div class="lobby-card v18 v31 v32">
-      <div class="lb32-top">
-        <div class="lb-badges">
+      <!-- ================= v58: 상단 HUD 1줄 슬림 바 — 시즌 · 최고 · 바나나 · 사운드 ================= -->
+      <div id="lobby-hud-v53" class="lb32-top lobby58-top">
+        <div class="lb-badges lobby58-badges">
           <span id="season-badge" class="season-badge">🏆 2026.12 · D-8</span>
           <span class="best-badge">🥇 최고 <b id="lobby-best">0</b></span>
+          <span id="banana-wallet" class="lobby58-banana" title="보유 바나나 — 털 색 해금에 사용">🍌 <b id="lobby-bananas">0</b></span>
         </div>
-        <div class="lb32-top-actions">
+        <div class="lb32-top-actions lobby58-actions">
           <button id="btn-lobby-sound" class="lb32-pill-btn lb32-sound-pill" aria-label="사운드 설정" aria-pressed="false"><svg class="sp-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="spk" d="M3.4 9.4h3.6L12 5.6v12.8L7 14.6H3.4z"/><path class="w w1" d="M15 8.9a4.4 4.4 0 0 1 0 6.2"/><path class="w w2" d="M17.7 6.5a7.9 7.9 0 0 1 0 11"/><path class="mx" d="M15.5 9.3l5 5.4M20.5 9.3l-5 5.4"/></svg></button>
-          <button id="btn-ranking" class="lb32-pill-btn" aria-label="주간 랭킹">🏆 랭킹</button>
-          <button id="btn-skins" class="lb32-pill-btn lb32-skin-pill" aria-label="스킨·털색 선택">🎨 스킨</button>
         </div>
-      </div>
-
-      <!-- ================= v53: 로비 HUD — 보유 바나나 · 일일 미션 · 가챠 룰렛 · 상점 ================= -->
-      <div id="lobby-hud-v53" class="lb53-bar">
-        <span id="banana-wallet" class="lb53-chip lb53-wallet" title="보유 바나나 — 털 색 해금에 사용">🍌 <b id="lobby-bananas">0</b></span>
-        <button type="button" id="btn-missions" class="lb53-chip lb53-btn" aria-label="일일 미션">🎯 미션 <b id="lobby-mission-count">0/3</b></button>
-        <button type="button" id="btn-roulette" class="lb53-chip lb53-btn" aria-label="가챠 룰렛">🎰 룰렛 <b id="lobby-tickets">0</b></button>
-        <button type="button" id="btn-shop" class="lb53-chip lb53-btn" aria-label="상점">🛒 상점</button>
-        <!-- v56: 🤝 친구 초대 리워드 (미수령 보상 있을 때 빨간 알림 점) -->
-        <button type="button" id="btn-invite" class="lb53-chip lb53-btn lb53-invite" aria-label="친구 초대 리워드">🤝 초대<i id="invite-dot" class="lb53-dot hidden" aria-hidden="true"></i></button>
       </div>
 
       <header class="lb-head lb32-title">
-        <div class="lb-logo"><img src="assets/icon-192.png?v=20261224v57" alt="몽키 점프 앱 로고" width="48" height="48"></div>
+        <div class="lb-logo"><img src="assets/icon-192.png?v=20261225v58" alt="몽키 점프 앱 로고" width="48" height="48"></div>
         <div class="lb-title-wrap">
           <h1 data-text="몽키 점프">몽키 점프</h1>
           <p class="tagline">누르면 바로 점프 · 1인·2인 협동</p>
@@ -230,6 +220,18 @@
         <div class="lb-footer">© 2026 몽키 점프</div>
       </div>
     </div>
+
+    <!-- v58: 좌·우 정사각형 핵심 메뉴 레일 — 타이틀 아래 빈 공간에 3개씩, 로비에서만 표시 -->
+    <nav class="lobby-side lobby-side-left" aria-label="핵심 메뉴 왼쪽">
+      <button type="button" id="btn-ranking" class="lobby-side-btn side-core" aria-label="주간 랭킹"><span class="lsb-ico" aria-hidden="true">🏆</span><span class="lsb-label">랭킹</span></button>
+      <button type="button" id="btn-skins" class="lobby-side-btn side-core" aria-label="스킨·털색 선택"><span class="lsb-ico" aria-hidden="true">🎨</span><span class="lsb-label">스킨</span></button>
+      <button type="button" id="btn-missions" class="lobby-side-btn" aria-label="일일 미션"><span class="lsb-ico" aria-hidden="true">🎯</span><span class="lsb-label">미션</span><span id="lobby-mission-count" class="lsb-badge mission-count" aria-label="완료 미션">0/3</span><i id="mission-dot" class="lb53-dot hidden" aria-hidden="true"></i></button>
+    </nav>
+    <nav class="lobby-side lobby-side-right" aria-label="핵심 메뉴 오른쪽">
+      <button type="button" id="btn-shop" class="lobby-side-btn side-core" aria-label="상점"><span class="lsb-ico" aria-hidden="true">🛒</span><span class="lsb-label">상점</span></button>
+      <button type="button" id="btn-roulette" class="lobby-side-btn" aria-label="가챠 룰렛"><span class="lsb-ico" aria-hidden="true">🎰</span><span class="lsb-label">룰렛</span><b id="lobby-tickets" class="lsb-badge ticket-count">0</b></button>
+      <button type="button" id="btn-invite" class="lobby-side-btn lb53-invite" aria-label="친구 초대 리워드"><span class="lsb-ico" aria-hidden="true">🤝</span><span class="lsb-label">초대</span><i id="invite-dot" class="lb53-dot hidden" aria-hidden="true"></i></button>
+    </nav>
   </div>
 
   <!-- ================= v18: 스킨 선택 모달 ================= -->
@@ -498,7 +500,7 @@
           <div class="invite-stamp" data-step="2"><span class="st-ico">🎟️</span><small>2명</small><em>가챠권 1장</em></div>
           <span class="invite-arrow" aria-hidden="true">→</span>
           <div class="invite-stamp milestone" data-step="3">
-            <span class="st-thumb"><img src="assets/sp_hanbok_m.png?v=20261224v57" alt="한복 선비"><img src="assets/sp_hanbok_f.png?v=20261224v57" alt="한복 아가씨"></span>
+            <span class="st-thumb"><img src="assets/sp_hanbok_m.png?v=20261225v58" alt="한복 선비"><img src="assets/sp_hanbok_f.png?v=20261225v58" alt="한복 아가씨"></span>
             <small>3명</small><em>🎎 한복 커플!</em>
           </div>
         </div>
@@ -551,7 +553,7 @@
         <div id="invite-reward-ico" class="coupon-reward-ico">🎎</div>
         <div id="invite-reward-badge" class="coupon-reward-badge">🎉 보상 수령 완료</div>
         <div id="invite-reward-thumbs" class="invite-reward-thumbs hidden">
-          <img src="assets/sp_hanbok_m.png?v=20261224v57" alt="한복 선비"><img src="assets/sp_hanbok_f.png?v=20261224v57" alt="한복 아가씨">
+          <img src="assets/sp_hanbok_m.png?v=20261225v58" alt="한복 선비"><img src="assets/sp_hanbok_f.png?v=20261225v58" alt="한복 아가씨">
         </div>
         <div id="invite-reward-title" class="coupon-reward-title">보상</div>
         <div id="invite-reward-body" class="coupon-reward-body"></div>
@@ -577,8 +579,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261224v57" defer></script>
-<script src="bridges.js?v=20261224v57" defer></script>
-<script src="game.js?v=20261224v57" defer></script>
+<script src="engine.js?v=20261225v58" defer></script>
+<script src="bridges.js?v=20261225v58" defer></script>
+<script src="game.js?v=20261225v58" defer></script>
 </body>
 </html>
