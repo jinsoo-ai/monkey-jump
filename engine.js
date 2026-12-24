@@ -692,7 +692,40 @@
     CS_WRONG_STEP2_GAP: 88,         // 오답 두 번째 → 세 번째 발판 간격(px)
     CS_SKIP_MARGIN: 75,             // 오답 첫 발판에서 휴식 발판까지 간극 여유(px) — 정상 최대 도달 + 75px
     CS_POOL_DROP: 58,               // 다리 아래 안전 물웅덩이 표면 = 가장 낮은 발판 + 58px
-    CS_CUE_DROP: 58                 // 접근 틈 정답 원소 미니 웅덩이(불=용암 · 물=물) 표면 = 발판 + 58px
+    CS_CUE_DROP: 58,                // 접근 틈 정답 원소 미니 웅덩이(불=용암 · 물=물) 표면 = 발판 + 58px
+
+    /* ── v47: 🌋 투석기 협동 발사(catapultLavaPit) + 불규칙 용암 우회로 ── */
+    CAT_CLIFF_W: 336,               // 왼쪽 투석기 절벽 폭(px) — prev 휴식 발판 오른쪽에 바로 이어 붙는다
+    CAT_PIT_MIN: 760,               // 용암 구덩이 폭 최소(px)
+    CAT_PIT_MAX: 850,               // 용암 구덩이 폭 최대(px)
+    CAT_PIT_2P: 16,                 // 온라인 2P 구덩이 폭 +16px(여유)
+    CAT_FAR_W: 288,                 // 오른쪽 착지 절벽(휴식·체크포인트) 폭(px)
+    CAT_STONE_W_MIN: 62,            // 좁은 디딤돌 폭 최소(px)
+    CAT_STONE_W_MAX: 78,            // 좁은 디딤돌 폭 최대(px)
+    CAT_STONE_DROP: 44,             // 디딤돌 높이 = 절벽 윗면 + 44px (60px 미만 → 파트너와 높이차 매달림 없음)
+    CAT_GAP_MIN: 92,                // 디딤돌 사이 간격 최소(px) — 간헐천 열이 디딤돌 가장자리에서 44px 이상 떨어짐(모서리 매달림 여유까지 안전)
+    CAT_GAP_MAX: 118,               // 간격 최대(px)
+    CAT_POOL_DROP: 56,              // 용암 표면 = 디딤돌 윗면 + 56px
+    CAT_SPOON_FROM_RIGHT: 54,       // 나무 숟가락 중심 = 절벽 오른쪽 끝 - 54px
+    CAT_ZONE_HALF: 40,              // 숟가락 착석 판정: 절벽 중심 x >= 숟가락 중심 - 40px (절벽 오른쪽 ~94px)
+    CAT_PIVOT_FROM_RIGHT: 26,       // 회전축(비틀림 축) = 절벽 오른쪽 끝 - 26px
+    CAT_PIVOT_UP: 74,               // 회전축 높이 = 절벽 윗면 - 74px
+    CAT_PAD_W: 78,                  // 빨간 발사 버튼 패드 폭(px)
+    CAT_PAD_FROM_LEFT: 46,          // 빨간 발사 버튼 패드 왼쪽 = 절벽 왼쪽 + 46px
+    CAT_ARC_T: 1.02,                // A(숟가락) 고정 포물선 비행 시간(초) — 구덩이를 넘는 초대형 아크(정점 ≈ 360px)
+    CAT_ARC_T_B: 0.96,              // B(버튼 → 줄 반동) 고정 포물선 비행 시간(초)
+    CAT_AIM_A: 0.58,                // A 착지 목표 = 착지 절벽 baseX + w * 0.58
+    CAT_AIM_B: 0.30,                // B 착지 목표 = 착지 절벽 baseX + w * 0.30 (A 바로 옆)
+    CAT_SNAP_MIN: 0.36,             // 줄이 팽팽해져 B를 끌어당기는 최소 비행 시간(초)
+    CAT_SNAP_MAX: 0.46,             // 최대 — 이 시각이 지나면 반드시 줄 탄성 반동
+    CAT_ROPE_SNAP: 420,             // 줄 스냅 거리 임계(px) — A 가 이만큼 멀어지면 팽팽
+    CAT_DONE_PAD: 0.45,             // 두 원숭이 착지 후 상태 정리 여유(초)
+    CAT_LAUNCH_GRACE_PAD: 0.18,     // 투석기 발사 coopGrace = 아크 비행 시간 + 0.18초(줄 스프링·매달림 배제)
+    CAT_GEY_WARN: 0.55,             // 디딤돌 간헐천 기포 전조(초)
+    CAT_GEY_VY: 540,                // 디딤돌 간헐천 분사 초기 상승 속도(px/s)
+    CAT_GEY_GRAV: 760,              // 디딤돌 간헐천 중력(px/s²) — 체공 약 1.42초
+    CAT_GEY_P_MIN: 2.55,            // 간헐천 주기 최소(초) — 불규칙 혼합
+    CAT_GEY_P_MAX: 3.35             // 간헐천 주기 최대(초)
   };
 
   /* ---------------------------------------------------------------------
@@ -782,8 +815,8 @@
     zipline: 2000, windZone: 2400,
     /* 3,500~5,499: seesawBridge → pendulumSwing → colorSwitchGate(4,500) */
     seesawBridge: 3500, pendulumSwing: 3900, colorSwitchGate: 4500,
-    /* 5,500~7,499: beatPlatform · micro(점진) · coop 4종 하나씩 */
-    beatPlatform: 5500, zigzagClimb: 5700, coopBungeeDrop: 5950, elevatorSteps: 6200,
+    /* 5,500~7,499: beatPlatform · micro(점진) · coop 4종 하나씩 · v47 투석기 용암 협곡(6,080) */
+    beatPlatform: 5500, zigzagClimb: 5700, coopBungeeDrop: 5950, catapultLavaPit: 6080, elevatorSteps: 6200,
     coopAnchorSling: 6450, rollerMicroLaunch: 6700, coopSeesawPuzzle: 6950, coopWaterRescue: 7200,
     /* 7,500~9,999: 2종 콤보 + 남은 micro */
     seesawBeatCombo: 7500, windZipCombo: 7800, pendulumSeesawCombo: 8100, skyDropShaft: 8200, hazardMicroChain: 8700
@@ -792,7 +825,7 @@
   var LEARNING_INTRO = [
     ['zipline', 2000], ['windZone', 2400],
     ['seesawBridge', 3500], ['pendulumSwing', 3900], ['colorSwitchGate', 4500],
-    ['beatPlatform', 5500], ['zigzagClimb', 5700], ['coopBungeeDrop', 5950], ['elevatorSteps', 6200],
+    ['beatPlatform', 5500], ['zigzagClimb', 5700], ['coopBungeeDrop', 5950], ['catapultLavaPit', 6080], ['elevatorSteps', 6200],
     ['coopAnchorSling', 6450], ['rollerMicroLaunch', 6700], ['coopSeesawPuzzle', 6950], ['coopWaterRescue', 7200],
     ['seesawBeatCombo', 7500], ['windZipCombo', 7800], ['pendulumSeesawCombo', 8100], ['skyDropShaft', 8200], ['hazardMicroChain', 8700]
   ];
@@ -1335,6 +1368,7 @@
       pools: [], geysers: [], rocks: [], patrols: [], swimmers: [], floaters: [],
       winds: [], ziplines: [], nextWindId: 0, nextZipId: 0,   // v40: 바람 구역 · 짚라인 레일
       colorGates: [], nextColorGateId: 0,   // v46: 🔴🔵 빨강/파랑 선택 스위치
+      catapults: [], nextCatapultId: 0,   // v47: 🌋 투석기 협동 발사
       nextPoolId: 0, nextGeyserId: 0, nextRockId: 0, nextPatrolId: 0, nextSwimmerId: 0, nextFloaterId: 0,
       goal: null, width: tpl.width || CFG.PREFIX_WIDTH,
       nextPlatId: 0, nextBananaId: 0, gen: null
@@ -1511,7 +1545,9 @@
     var phase = opts.phase != null ? opts.phase : Math.round(rng() * period * 100) / 100;
     var g = {
       id: lv.nextGeyserId++, x: x, y: Math.round(surfaceY), period: period, phase: phase,
-      warn: CFG.FIRE_WARN, vy: CFG.FIRE_VY, grav: CFG.FIRE_GRAVITY
+      warn: opts.warn != null ? opts.warn : CFG.FIRE_WARN,
+      vy: opts.vy != null ? opts.vy : CFG.FIRE_VY,
+      grav: opts.grav != null ? opts.grav : CFG.FIRE_GRAVITY
     };
     lv.geysers.push(g);
     return g;
@@ -1837,15 +1873,17 @@
    *  - 바나나는 발판 위 중앙 일렬(2~4개) · 무빙 발판 중앙 포인트(1개) · 점프 포물선 아치(3개) ·
    *    버섯 바운스 궤적 아치(4개+상승 전조) 로만 정렬 배치한다.
    * ===================================================================== */
-  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo', 'zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain', 'pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline', 'colorSwitchGate', 'seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo', 'coopBungeeDrop', 'coopAnchorSling', 'coopSeesawPuzzle', 'coopWaterRescue'];
+  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo', 'zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain', 'pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline', 'colorSwitchGate', 'seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo', 'coopBungeeDrop', 'coopAnchorSling', 'coopSeesawPuzzle', 'coopWaterRescue', 'catapultLavaPit'];
   /* v43: 협동·구출 전용 구간 4종 — Lv.6(9,000점~, 10,000점 포함) 이상 전용 · Lv.1~5 미출현 */
   var COOP_SECTIONS = ['coopBungeeDrop', 'coopAnchorSling', 'coopSeesawPuzzle', 'coopWaterRescue'];
+  /* v47: 투석기 협동 발사 + 불규칙 용암 우회로 — 5,500~7,499 학습 밴드(6,080점~) · 10,000+ 풀믹스(화산 바이옴 가중) */
+  var CATAPULT_SECTIONS = ['catapultLavaPit'];
   /* v38: 10,000점+(Lv.6+) · 13,000점+(Lv.8+) 전용 신규 구도 5종 — 초소형 '반마리' 발판이 주인공 */
   var MICRO_SECTIONS = ['zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain'];
   /* v40: 10,000점+(Lv.6+) 전용 신규 인터랙티브 기믹 5종 단일 구간 + 3종 콤보 구간(2종 이상 결합) */
   var GIMMICK_SECTIONS = ['pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline'];
   var GIMMICK_COMBO_SECTIONS = ['seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo'];
-  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4, zigzagClimb: 1.7, rollerMicroLaunch: 1.7, elevatorSteps: 1.7, skyDropShaft: 1.7, hazardMicroChain: 1.7, pendulumSwing: 1.7, seesawBridge: 1.7, windZone: 1.7, beatPlatform: 1.7, zipline: 1.7, colorSwitchGate: 1.7, seesawBeatCombo: 1.15, windZipCombo: 1.15, pendulumSeesawCombo: 1.15, coopBungeeDrop: 1.7, coopAnchorSling: 1.7, coopSeesawPuzzle: 1.7, coopWaterRescue: 1.7 };
+  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4, zigzagClimb: 1.7, rollerMicroLaunch: 1.7, elevatorSteps: 1.7, skyDropShaft: 1.7, hazardMicroChain: 1.7, pendulumSwing: 1.7, seesawBridge: 1.7, windZone: 1.7, beatPlatform: 1.7, zipline: 1.7, colorSwitchGate: 1.7, seesawBeatCombo: 1.15, windZipCombo: 1.15, pendulumSeesawCombo: 1.15, coopBungeeDrop: 1.7, coopAnchorSling: 1.7, coopSeesawPuzzle: 1.7, coopWaterRescue: 1.7, catapultLavaPit: 1.7 };
   var SECTION_NAME = {
     warmup: '기본 도약', mushroom: '버섯 바운스', smallMoving: '작은 무빙', crumble: '사라지는 발판',
     mushMoving: '버섯→무빙 콤보', crumbleMush: '크럼블→버섯 탈출', stairs: '고저차 계단 도약',
@@ -1857,16 +1895,19 @@
     pendulumSwing: '진자 그네 발판', seesawBridge: '물리 시소 발판', windZone: '바람·상승 기류', beatPlatform: '박자 점멸 발판', zipline: '짚라인 레일',
     colorSwitchGate: '빨강·파랑 선택 스위치',
     seesawBeatCombo: '시소 → 박자 발판 콤보', windZipCombo: '상승 기류 → 짚라인 콤보', pendulumSeesawCombo: '그네 → 시소 콤보',
-    coopBungeeDrop: '번지 드롭 & 구출 도약', coopAnchorSling: '닻 & 번지 슬링샷', coopSeesawPuzzle: '압력 패드 승강 다리', coopWaterRescue: '물길 보물 구조 루트'
+    coopBungeeDrop: '번지 드롭 & 구출 도약', coopAnchorSling: '닻 & 번지 슬링샷', coopSeesawPuzzle: '압력 패드 승강 다리', coopWaterRescue: '물길 보물 구조 루트',
+    catapultLavaPit: '투석기 용암 협곡'
   };
   function isMicroSection(type) { return MICRO_SECTIONS.indexOf(type) >= 0; }
   function isGimmickSection(type) { return GIMMICK_SECTIONS.indexOf(type) >= 0 || GIMMICK_COMBO_SECTIONS.indexOf(type) >= 0; }
   function isGimmickCombo(type) { return GIMMICK_COMBO_SECTIONS.indexOf(type) >= 0; }
   function isCoopSection(type) { return COOP_SECTIONS.indexOf(type) >= 0; }   // v43
+  function isCatapultSection(type) { return CATAPULT_SECTIONS.indexOf(type) >= 0; }   // v47
   function sectionFamily(t) {
     if (isMicroSection(t)) return 'micro:' + t;   // v38: 신규 구도끼리는 서로 다른 계열(연속 중복 완화는 같은 타입 규칙으로)
     if (isGimmickSection(t)) return 'gimmick:' + t;   // v40: 기믹 구간끼리도 서로 다른 계열
     if (isCoopSection(t)) return 'coop:' + t;   // v43: 협동 4종도 서로 다른 계열
+    if (isCatapultSection(t)) return 'catapult';   // v47: 투석기 용암 협곡
     if (t === 'colorSwitchGate') return 'colorSwitch';   // v46: 색 선택 스위치
     if (t === 'waterPool' || t === 'swimmerCrossing') return 'water';
     if (t === 'lavaCrossing' || t === 'fireGeyser') return 'lava';
@@ -1881,7 +1922,7 @@
   /* v42: 섞임 완화용 상위 그룹 — 신규 기믹 5종(단일/콤보)과 초소형 구도는 모두 '특수(special)', 나머지는 '일반(regular)' */
   /* v46: 색 선택 스위치(colorSwitchGate)도 특수 그룹에 넣어 연달아 몰리지 않게 */
   function sectionGroupOf(t) {
-    if (isGimmickSection(t) || isMicroSection(t) || t === 'colorSwitchGate') return 'special';
+    if (isGimmickSection(t) || isMicroSection(t) || isCatapultSection(t) || t === 'colorSwitchGate') return 'special';
     return 'regular';
   }
   function isColorSwitchGateSection(t) { return t === 'colorSwitchGate'; }
@@ -1947,6 +1988,16 @@
         else if (type === 'pendulumSwing' && (biome === 'graveyard' || biome === 'maple')) w *= 1.12;
         else if (type === 'beatPlatform' && (biome === 'graveyard' || biome === 'volcano')) w *= 1.12;
         else if (type === 'seesawBridge' && (biome === 'volcano' || biome === 'snowglacier')) w *= 1.12;
+      }
+      return w;
+    }
+    /* v47: 🌋 투석기 용암 협곡 — 6,080점~ 학습 밴드 · 10,000+ 풀믹스(노을 화산 바이옴 가중) */
+    if (isCatapultSection(type)) {
+      var ctMul = (late ? ((t >= CFG.MICRO_TIER_PEAK ? 2.15 : 1.45) + 0.10 * (g01 || 0)) : (1.45 + 0.10 * (g01 || 0))) * rampMul;
+      w = w * ctMul;
+      if (biome) {
+        if (biome === 'volcano') w *= 1.40;
+        else if (biome === 'snowglacier' || biome === 'maple') w *= 1.08;
       }
       return w;
     }
@@ -4447,6 +4498,221 @@
       }
     }
   }
+  /* =====================================================================
+   *  v47: 🌋 투석기 협동 발사(catapultLavaPit) 상태 머신
+   *   · 왼쪽 절벽의 나무 투석기 숟가락 존에 원숭이 A가 올라서면 착석(loaded, m.inCatapult = cat.id).
+   *   · B(파트너)가 절벽 왼쪽의 빨간 발사 버튼 패드에 내려서면 발사(firing)! A가 먼저 고정 포물선으로 날아가고,
+   *     줄이 팽팽해지는 순간(≈0.36~0.46초) B도 줄 반동으로 끌려가(yanked) 둘 다 오른쪽 착지 절벽(휴식)에 착지.
+   *   · 호스트/1인 권위. 온라인 게스트는 스냅샷 cat:[[id, 0idle|1loaded|2firing|3yanked|4done, timer, rider], ...] 을
+   *     받아 자기 로컬 원숭이만 미러(착석 고정 · 라이더 발사 · 버튼 원숭이 줄 반동)한다.
+   * ===================================================================== */
+  function catStateCode(st) {
+    return st === 'loaded' ? 1 : (st === 'firing' ? 2 : (st === 'yanked' ? 3 : (st === 'done' ? 4 : 0)));
+  }
+  function catByMonkey(world, m) {
+    if (!world || !world.level || !m || m.inCatapult == null) return null;
+    var cs = world.level.catapults || [];
+    for (var i = 0; i < cs.length; i++) if (cs[i].id === m.inCatapult) return cs[i];
+    return null;
+  }
+  function catSeatPose(world, cat, m) {
+    var cliff = platById(world.level, cat.cliffId);
+    if (!m || !cliff) return;
+    m.x = cat.spoonX; m.y = cliff.baseY - CFG.HALF_H;
+    m.vx = 0; m.vy = 0; m.onGround = true; m.standingPlat = cliff.id;
+    m.hanging = false; m.wasHanging = false; m.inWater = false; m.zip = null; m.propelling = false; m.holdTime = 0;
+  }
+  function releaseCatRider(world, cat) {
+    if (!cat || cat.rider == null || cat.rider < 0) return;
+    var rm = world.monkeys && world.monkeys[cat.rider];
+    if (rm && rm.inCatapult === cat.id) rm.inCatapult = null;
+    cat.rider = -1;
+  }
+  /* A(라이더) 발사 — 숟가락에서 먼 절벽 A 목표로 초대형 고정 포물선 */
+  function catapultLaunchRider(world, cat) {
+    if (!world || !cat) return false;
+    var far = platById(world.level, cat.farId);
+    var m = world.monkeys && world.monkeys[cat.rider];
+    if (!far || !m || m.kinematic) return false;
+    var tx = far.baseX + far.w * CFG.CAT_AIM_A, ty = far.baseY - CFG.HALF_H;
+    var v = coopArcVelocity(m.x, m.y, tx, ty, CFG.CAT_ARC_T, CFG.STEP);
+    m.inCatapult = null;
+    m.onGround = false; m.standingPlat = -1; m.propelling = false; m.holdTime = 0; m.prevHold = false;
+    m.hanging = false; m.wasHanging = false; m.hangTime = 0; m.beatCoyote = 0; m.zip = null;
+    m.vx = v.vx; m.vy = v.vy;
+    m.coopGrace = CFG.CAT_ARC_T + CFG.CAT_LAUNCH_GRACE_PAD;
+    m.airTime = 0; m.jumpSeq++;
+    m.catFly = CFG.CAT_ARC_T + 0.12; m.catSpin = 0;
+    world.events.push({ type: 'catLaunch', id: cat.id, idx: m.idx, x: m.x, y: m.y, tx: tx, ty: ty });
+    return true;
+  }
+  /* B(버튼 위 파트너) 줄 반동 — 버튼에서 쓩! 끌려가 A 바로 뒤를 따라 먼 절벽 B 목표로 착지 */
+  function catapultYankPresser(world, cat) {
+    if (!world || !cat) return false;
+    var far = platById(world.level, cat.farId);
+    var m = world.monkeys && world.monkeys[1 - cat.rider];
+    if (!far || !m || m.kinematic) return false;
+    var tx = far.baseX + far.w * CFG.CAT_AIM_B, ty = far.baseY - CFG.HALF_H;
+    var v = coopArcVelocity(m.x, m.y, tx, ty, CFG.CAT_ARC_T_B, CFG.STEP);
+    cat.bx0 = Math.round(m.x); cat.by0 = Math.round(m.y);   // 렌더러의 B 아크 점선 시작점
+    m.inCatapult = null;
+    m.onGround = false; m.standingPlat = -1; m.propelling = false; m.holdTime = 0; m.prevHold = false;
+    m.hanging = false; m.wasHanging = false; m.hangTime = 0; m.beatCoyote = 0; m.csPad = null;
+    m.vx = v.vx; m.vy = v.vy;
+    m.coopGrace = CFG.CAT_ARC_T_B + CFG.CAT_LAUNCH_GRACE_PAD;
+    m.airTime = 0; m.jumpSeq++;
+    m.catFly = CFG.CAT_ARC_T_B + 0.12; m.catSpin = 0;
+    world.events.push({ type: 'catYank', id: cat.id, idx: m.idx, x: m.x, y: m.y, tx: tx, ty: ty });
+    return true;
+  }
+  /* 투석기 발사(THWACK) — 호스트/1인 권위 */
+  function catapultFire(world, cat, presserIdx) {
+    if (!world || !cat) return false;
+    if (cat.state === 'firing' || cat.state === 'yanked' || cat.state === 'done') return false;
+    if (cat.rider == null || cat.rider < 0) return false;
+    var rid = cat.rider;
+    cat.state = 'firing'; cat.timer = 0; cat.yanked = false; cat.snapT = 0;
+    cat.presser = presserIdx != null ? presserIdx : (1 - rid);
+    cat.doneAt = Math.max(CFG.CAT_ARC_T, CFG.CAT_SNAP_MAX + CFG.CAT_ARC_T_B) + CFG.CAT_DONE_PAD;
+    /* A 먼저 발사 */
+    catapultLaunchRider(world, cat);
+    world.events.push({ type: 'catFire', id: cat.id, rider: rid, presser: cat.presser, x: cat.spoonX, y: cat.spoonY });
+    return true;
+  }
+  function catapultPinRiders(world) {
+    var lv = world && world.level;
+    if (!lv || !lv.catapults || !lv.catapults.length) return;
+    for (var i = 0; i < lv.catapults.length; i++) {
+      var cat = lv.catapults[i];
+      if (cat.state !== 'loaded' || cat.rider == null || cat.rider < 0) continue;
+      var m = world.monkeys[cat.rider];
+      if (!m || m.kinematic || m.inCatapult !== cat.id) continue;
+      catSeatPose(world, cat, m);
+    }
+  }
+  function resetCatapults(world) {
+    var lv = world && world.level;
+    if (!lv) return;
+    var cs = lv.catapults || [];
+    for (var i = 0; i < cs.length; i++) {
+      cs[i].state = 'idle'; cs[i].timer = 0; cs[i].rider = -1; cs[i].presser = -1;
+      cs[i].yanked = false; cs[i].snapT = 0; cs[i].bx0 = null; cs[i].by0 = null;
+    }
+    for (var mi = 0; mi < 2; mi++) {
+      var m = world.monkeys && world.monkeys[mi];
+      if (m) { m.inCatapult = null; m.catFly = 0; m.catSpin = 0; }
+    }
+  }
+  function catapultSnapshot(world) {
+    var out = [], cs = (world && world.level && world.level.catapults) || [];
+    for (var i = 0; i < cs.length; i++) {
+      var c = cs[i];
+      out.push([c.id, catStateCode(c.state), Math.round((c.timer || 0) * 100) / 100, c.rider == null ? -1 : c.rider]);
+    }
+    return out;
+  }
+  /* 게스트 미러 — 호스트 권위 cat 상태를 그대로 따르고, 자기 로컬 원숭이만 발사·반동 */
+  function applyCatapultSnapshot(world, arr) {
+    var lv = world && world.level;
+    if (!lv || !arr || !lv.catapults || !lv.catapults.length) return;
+    var byId = {};
+    for (var i = 0; i < lv.catapults.length; i++) byId[lv.catapults[i].id] = lv.catapults[i];
+    for (var j = 0; j < arr.length; j++) {
+      var e = arr[j], cat = byId[e[0]];
+      if (!cat) continue;
+      var code = e[1] | 0;
+      var ns = code === 1 ? 'loaded' : (code === 2 ? 'firing' : (code === 3 ? 'yanked' : (code === 4 ? 'done' : 'idle')));
+      var was = cat.state;
+      cat.timer = e[2] || 0;
+      if (typeof e[3] === 'number' && e[3] >= 0) cat.rider = e[3];
+      if (ns === was) continue;
+      if (ns === 'idle') {
+        if (was === 'loaded') { releaseCatRider(world, cat); world.events.push({ type: 'catRelease', id: cat.id, remote: true }); }
+      } else if (ns === 'loaded') {
+        var rm0 = world.monkeys[cat.rider];
+        if (rm0 && !rm0.kinematic) { rm0.inCatapult = cat.id; catSeatPose(world, cat, rm0); }
+        world.events.push({ type: 'catLoad', id: cat.id, idx: cat.rider, x: cat.spoonX, y: cat.spoonY, remote: true });
+      } else if (ns === 'firing') {
+        cat.yanked = false; cat.snapT = 0;
+        world.events.push({ type: 'catFire', id: cat.id, rider: cat.rider, presser: 1 - cat.rider, x: cat.spoonX, y: cat.spoonY, remote: true });
+        var rr = world.monkeys[cat.rider];
+        if (rr && rr.inCatapult === cat.id) rr.inCatapult = null;
+        catapultLaunchRider(world, cat);
+      } else if (ns === 'yanked') {
+        cat.yanked = true; cat.snapT = cat.timer;
+        var pm = world.monkeys[1 - cat.rider];
+        world.events.push({ type: 'catSnap', id: cat.id, idx: 1 - cat.rider, x: pm ? pm.x : cat.x, y: pm ? pm.y : cat.y, remote: true });
+        catapultYankPresser(world, cat);
+      }
+      cat.state = ns;
+    }
+  }
+  /* 호스트/1인 권위 상태 머신 — step() 안에서 중력·이동보다 먼저 돈다(발사 속도가 같은 스텝의 중력과 어우러져 정확히 목표에 착지) */
+  function updateCatapults(world) {
+    if (!world || !world.level || world.mode === 'guest') return;
+    var lv = world.level, cs = lv.catapults || [];
+    if (!cs.length) return;
+    var dt = world.lastDt || CFG.STEP;
+    var ms = world.monkeys, ev = world.events;
+    for (var i = 0; i < cs.length; i++) {
+      var cat = cs[i];
+      var cliff = platById(lv, cat.cliffId), far = platById(lv, cat.farId);
+      if (!cliff || !far) continue;
+      if (cat.state === 'idle') {
+        for (var mi = 0; mi < 2; mi++) {
+          var m = ms[mi];
+          if (!m || m.inCatapult) continue;
+          if (!coopOnPlat(m, cliff, 0)) continue;
+          if (m.x < cat.spoonX - CFG.CAT_ZONE_HALF) continue;   // 절벽 오른쪽 숟가락 존(오른쪽 끝까지 포함)에 착지하면 착석
+          cat.state = 'loaded'; cat.rider = mi; cat.timer = 0;
+          m.inCatapult = cat.id;
+          catSeatPose(world, cat, m);
+          ev.push({ type: 'catLoad', id: cat.id, idx: mi, x: cat.spoonX, y: cliff.baseY });
+          break;
+        }
+      } else if (cat.state === 'loaded') {
+        var rid = cat.rider, rm = ms[rid], o = ms[1 - rid];
+        if (!rm || !coopOnPlat(rm, cliff, 0) || Math.abs(rm.x - cat.spoonX) > CFG.CAT_ZONE_HALF + 14) {
+          /* 라이더가 숟가락을 벗어났다(직접 점프 탈출 등) → 초기화 */
+          releaseCatRider(world, cat);
+          cat.state = 'idle'; cat.timer = 0;
+          ev.push({ type: 'catRelease', id: cat.id });
+        } else if (rm.inCatapult !== cat.id) {
+          rm.inCatapult = cat.id; catSeatPose(world, cat, rm);
+        } else if (!o) {
+          releaseCatRider(world, cat); cat.state = 'idle';
+        } else if (o.x > cliff.baseX + cliff.w - 4 && !coopOnPlat(o, cliff, 0)) {
+          /* 파트너가 버튼을 버리고 절벽 밖(용암 구덩이 쪽)으로 떠났다 → 가두지 않고 풀어준다 */
+          releaseCatRider(world, cat);
+          cat.state = 'idle'; cat.timer = 0;
+          ev.push({ type: 'catRelease', id: cat.id });
+        } else if (o.hanging || o.inWater) {
+          releaseCatRider(world, cat);
+          cat.state = 'idle'; cat.timer = 0;
+          ev.push({ type: 'catRelease', id: cat.id });
+        } else if (coopOnPlat(o, cliff, 0) && !o.inCatapult) {
+          /* 파트너가 빨간 버튼 패드(절벽 위)에 내려섰다 → THWACK! */
+          catapultFire(world, cat, 1 - rid);
+        }
+      }
+      if (cat.state === 'firing') {
+        cat.timer += dt;
+        var ra = ms[cat.rider], pb = ms[1 - cat.rider];
+        var dd = (ra && pb) ? Math.hypot(pb.x - ra.x, pb.y - ra.y) : 0;
+        if ((cat.timer >= CFG.CAT_SNAP_MIN && dd >= CFG.CAT_ROPE_SNAP) || cat.timer >= CFG.CAT_SNAP_MAX) {
+          cat.state = 'yanked'; cat.yanked = true; cat.snapT = cat.timer;
+          catapultYankPresser(world, cat);
+          ev.push({ type: 'catSnap', id: cat.id, idx: 1 - cat.rider, x: pb ? pb.x : cat.x, y: pb ? pb.y : cat.y, dist: Math.round(dd) });
+        }
+      } else if (cat.state === 'yanked') {
+        cat.timer += dt;
+      }
+      if ((cat.state === 'firing' || cat.state === 'yanked') && cat.timer >= (cat.doneAt || 1.9)) {
+        cat.state = 'done'; cat.timer = cat.doneAt || 1.9;
+      }
+    }
+  }
+
   /* v43: 협동 물길(coopWaterRescue) 웅덩이인가 — 구조 스냅이 착지대까지 깔끔하게 날아가도록 여유 보정 */
   function isCoopWaterAt(world, m) {
     var lv = world && world.level;
@@ -4678,12 +4944,115 @@
     return okRest;
   }
 
+  /* =====================================================================
+   *  v47: 🌋 투석기 협동 발사 구간 (catapultLavaPit)
+   *   - prev 휴식 발판 오른쪽에 바로 이어 붙는 넓은 왼쪽 절벽(투석기 절벽)
+   *     · 오른쪽 끝 나무 투석기(숟가락 존) — 숟가락에 올라타면 착석(loaded)
+   *     · 왼쪽 빨간 발사 버튼 패드 — 파트너가 내려서면 발사(THWACK)
+   *   - 절벽 오른쪽 끝 → 먼 절벽 사이 넓은 용암 구덩이(700~800px)
+   *   - 실패/건너뛰기 우회로: 절벽 윗면보다 44px 낮은 좁은 흑요석 디딤돌 4개 + 간격마다 불규칙한 용암 불기둥 간헐천 5개
+   *   - 먼 절벽 = 휴식 체크포인트(착지 절벽)
+   * ===================================================================== */
+  function buildCatapultLavaPit(world, prev, tier) {
+    var g = world.level.gen, lv = world.level, online2p = isOnline2P(world);
+    var cname = SECTION_NAME.catapultLavaPit + ' 휴식';
+    var cliffW = CFG.CAT_CLIFF_W;
+    var cliffY = Math.round(clampN(prev.baseY, 300, 500));
+    var cliffX = Math.round(rightExtent(prev));
+    var cliff = addGenPlatform(world, { x: cliffX, y: cliffY, w: cliffW, h: 420, kind: 'ground', style: null, type: null, tier: tier, role: 'catapultCliff' });
+    if (!cliff) return sectionRest(world, prev, tier, cname);
+    g.prevId = cliff.id; g.nextX = cliff.baseX + cliff.w; g.steps += 1;
+
+    var stoneY = cliffY + CFG.CAT_STONE_DROP;
+    var poolY = Math.min(CFG.POOL_MAX_Y, stoneY + CFG.CAT_POOL_DROP);
+    var farW = CFG.CAT_FAR_W + (online2p ? 12 : 0);
+    var cliffRight = cliffX + cliffW;
+    var farY = cliffY;
+
+    /* ── 좁은 디딤돌 사슬: 4개(폭 62~78) + 5개 간격(92~122 불규칙) → 구덩이 폭 pitW 는 그 합 ──
+     *   · 간격 폭 >= 92px 라야 간격 한가운데 간헐천 불기둥이 디딤돌 모서리에 매달린 원숭이(발끝 -14px)에게도 닿지 않는다.
+     *   · 간격을 먼저 뽑고 pitW = sumW + sum(gaps) (±2P 여유) 로 먼 절벽 위치를 정한다. */
+    var nStones = 4;
+    var widths = [], i, sumW = 0;
+    for (i = 0; i < nStones; i++) { widths.push(randInt(g, CFG.CAT_STONE_W_MIN, CFG.CAT_STONE_W_MAX)); sumW += widths[i]; }
+    var allGaps = [
+      randInt(g, CFG.CAT_GAP_MIN, CFG.CAT_GAP_MIN + 10),
+      randInt(g, CFG.CAT_GAP_MIN + 2, CFG.CAT_GAP_MAX - 6),
+      randInt(g, CFG.CAT_GAP_MIN + 2, CFG.CAT_GAP_MAX - 4),
+      randInt(g, CFG.CAT_GAP_MIN, CFG.CAT_GAP_MAX - 8),
+      randInt(g, 100, 122)
+    ];
+    var pitW = sumW + allGaps[0] + allGaps[1] + allGaps[2] + allGaps[3] + allGaps[4] + (online2p ? CFG.CAT_PIT_2P : 0);
+    var farX = cliffRight + pitW;
+    var stoneXs = [], sx = cliffRight + allGaps[0];
+    for (i = 0; i < nStones; i++) {
+      stoneXs.push({ x: Math.round(sx), w: widths[i] });
+      sx += widths[i] + allGaps[i + 1];
+    }
+    var stones = [];
+    for (i = 0; i < nStones; i++) {
+      var sp = addGenPlatform(world, {
+        x: stoneXs[i].x, y: stoneY, w: stoneXs[i].w, h: 22, kind: 'stone', style: 'obsidian', type: null, tier: tier, role: 'catStone'
+      });
+      stones.push(sp);
+    }
+    var far = addGenPlatform(world, { x: farX, y: farY, w: farW, h: 420, kind: 'ground', style: null, type: null, tier: tier, role: 'rest' });
+    if (!far) return sectionRest(world, cliff, tier, cname);
+    g.prevId = far.id; g.nextX = far.baseX + far.w; g.steps += 1;
+    secAddCheckpoint(lv, g, far, cname);
+    g.lastRest = far;
+
+    /* ── 용암 구덩이 + 촘촘하고 불규칙한 용암 불기둥 간헐천 (모든 간격의 한가운데) ── */
+    var pool = addPool(world, 'lava', cliffRight, pitW, poolY);
+    var edges = [cliffRight];
+    for (i = 0; i < nStones; i++) { edges.push(stoneXs[i].x); edges.push(stoneXs[i].x + stoneXs[i].w); }
+    edges.push(farX);
+    var geysers = [];
+    for (i = 0; i < edges.length; i += 2) {
+      var gx0 = edges[i], gx1 = edges[i + 1];
+      var gxc = Math.round((gx0 + gx1) / 2);
+      /* 간격 폭이 넉넉할 때만 간헐천 배치(디딤돌 가장자리에서 ≥ 44px) */
+      if (gx1 - gx0 < CFG.CAT_GAP_MIN) continue;
+      /* 불규칙 혼합 주기(2.55~3.35초) + 비대칭 위상 — 균일 사인파처럼 보이지 않게 */
+      var period = Math.round((CFG.CAT_GEY_P_MIN + (CFG.CAT_GEY_P_MAX - CFG.CAT_GEY_P_MIN) * g.rng()) * 100) / 100;
+      var phase = Math.round(g.rng() * period * 100) / 100;
+      var gy = addGeyser(world, gxc, poolY, { period: period, phase: phase, warn: CFG.CAT_GEY_WARN, vy: CFG.CAT_GEY_VY, grav: CFG.CAT_GEY_GRAV, rng: g.rng });
+      if (gy) { gy.catGeyser = true; gy.gapX0 = gx0; gy.gapX1 = gx1; geysers.push(gy); }
+    }
+
+    /* ── 나무 투석기 + 빨간 발사 버튼 패드 ── */
+    var cat = {
+      id: (lv.nextCatapultId || 0),
+      cliffId: cliff.id, farId: far.id,
+      x: cliffRight, y: cliffY,
+      pivotX: Math.round(cliffRight - CFG.CAT_PIVOT_FROM_RIGHT), pivotY: cliffY - CFG.CAT_PIVOT_UP,
+      spoonX: Math.round(cliffRight - CFG.CAT_SPOON_FROM_RIGHT), spoonY: cliffY,
+      padX0: Math.round(cliffX + CFG.CAT_PAD_FROM_LEFT), padX1: Math.round(cliffX + CFG.CAT_PAD_FROM_LEFT + CFG.CAT_PAD_W), padY: cliffY,
+      pitX0: cliffRight, pitX1: farX, poolY: poolY,
+      state: 'idle', timer: 0, rider: -1, presser: -1, yanked: false, snapT: 0, doneAt: 0
+    };
+    lv.nextCatapultId = (lv.nextCatapultId || 0) + 1;
+    if (!lv.catapults) lv.catapults = [];
+    lv.catapults.push(cat);
+    /* 상단 비행 아크 위 보너스 바나나 2개(실제 고정 포물선 위 · 140px 간격 가드) */
+    var ax0 = cat.spoonX, ay0 = cliffY - CFG.HALF_H;
+    var atx = far.baseX + far.w * CFG.CAT_AIM_A, aty = far.baseY - CFG.HALF_H;
+    var pts = coopArcPoints(ax0, ay0, atx, aty, CFG.CAT_ARC_T, 2);
+    for (i = 0; i < pts.length; i++) {
+      var bb = secAddBananaAt(world, pts[i].x, pts[i].y);
+      if (bb) { bb.src = 'catapult'; if (g.rng() < 0.30) bb.golden = true; }
+    }
+    addRowBananas(world, far, 1, 'rest');
+    return true;
+  }
+
   /* v26: 밤 묘지·고난도 구간의 일반 단락에도 틈 위 공중 부유 방해물을 가끔(1마리) 추가한다 */
   function maybeAddAmbientFloaters(world, prev, type, tier) {
     if (!world || !world.level || !world.level.gen) return 0;
     /* v27: 뗏목·2층 판자·좁은 기둥·하늘 뗏목 콤보 단락에도 넣지 않는다(여유 있는 배치) */
     if (type === 'ghostGap' || type === 'swimmerCrossing' || type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'gauntlet' || type === 'raftCrossing' || type === 'doubleDeckPlanks' || type === 'thinPillarRun' || type === 'skyRaftCombo') return 0;
     if (type === 'colorSwitchGate') return 0;   // v46: 색 선택 스위치 구간은 전용 구성만 쓴다
+    if (isCatapultSection(type)) return 0;   // v47: 투석기 용암 협곡은 전용 구성만 쓴다
     if (isMicroSection(type)) return 0;   // v38: 후반 시그니처 구도 5종은 전용 위험물 배치만 쓴다
     if (isGimmickSection(type)) return 0;   // v40: 신규 인터랙티브 기믹 구간은 전용 구성만 쓴다(도깨비불이 그네·짚라인·바람을 방해하지 않게)
     if (isCoopSection(type)) return 0;   // v43: 협동·구출 구간은 전용 구성만 쓴다
@@ -4752,6 +5121,7 @@
     else if (type === 'coopAnchorSling') ok = buildCoopAnchorSling(world, prev, tier);
     else if (type === 'coopSeesawPuzzle') ok = buildCoopSeesawPuzzle(world, prev, tier);
     else if (type === 'coopWaterRescue') ok = buildCoopWaterRescue(world, prev, tier);
+    else if (type === 'catapultLavaPit') ok = buildCatapultLavaPit(world, prev, tier);   // v47: 🌋 투석기 협동 발사 + 불규칙 용암 우회로
     else ok = buildWarmup(world, prev, tier);
     if (ok) maybeAddAmbientFloaters(world, prev, type, tier);
     sanitizeFloaters(world.level);   // v28: 단락 생성 뒤 버섯 바운스 궤적과 겹치는 도깨비불 제거(무한 구간)
@@ -4796,6 +5166,11 @@
         /* 직전 단락과 같으면 한 번 더 건너뛰어 연속 동일을 피한다 */
         if (g.sigIdx < g.sigSeq.length) { type = g.sigSeq[g.sigIdx]; g.sigIdx += 1; }
       }
+    }
+    /* v47: ?catapult=1 테스트 — 투석기 용암 협곡을 첫 단락으로 강제 */
+    if (type == null && g.catSeq && g.catIdx < g.catSeq.length) {
+      type = g.catSeq[g.catIdx];
+      g.catIdx += 1;
     }
     /* v46: 학습 커브 — 새로 열린 종류를 하나씩 먼저 맛보게 한다 */
     if (type == null) type = learningIntroPick(g, scoreHere, g.prevSec || null);
@@ -4874,6 +5249,15 @@
       var gout = [];
       for (var gi3 = 0; gi3 < lv.geysers.length; gi3++) if (lv.geysers[gi3].x >= cutoff) gout.push(lv.geysers[gi3]);
       if (gout.length !== lv.geysers.length) lv.geysers = gout;
+    }
+    /* v47: 지나온 투석기 정리 — 절벽·착지 발판이 모두 삭제된 것만 버린다 */
+    if (lv.catapults && lv.catapults.length) {
+      var ccout = [];
+      for (var cqi = 0; cqi < lv.catapults.length; cqi++) {
+        var cc0 = lv.catapults[cqi];
+        if (lv.platMap[cc0.cliffId] || lv.platMap[cc0.farId]) ccout.push(cc0);
+      }
+      lv.catapults = ccout;
     }
     if (lv.rocks && lv.rocks.length) {
       var rout = [];
@@ -5149,6 +5533,7 @@
     lv.pools = []; lv.geysers = []; lv.rocks = []; lv.patrols = []; lv.swimmers = []; lv.floaters = [];
     lv.winds = []; lv.ziplines = []; lv.nextWindId = 0; lv.nextZipId = 0;   // v40: 바람·짚라인 초기화
     lv.colorGates = []; lv.nextColorGateId = 0;   // v46: 빨강/파랑 선택 스위치 초기화
+    lv.catapults = []; lv.nextCatapultId = 0;   // v47: 투석기 초기화
     lv.goal = null; lv.width = 0;
     world.bananas = []; world.bananaMap = {}; world.bananaSet = new Set();
     world.bananasCollected = 0; world.bonusScore = 0; world.goldenCollected = 0; world.feverUntil = 0;
@@ -5161,6 +5546,8 @@
     g.lastElement = null;
     g.introDone = {};
     g.colorSeq = null; g.colorIdx = 0;
+    g.catSeq = null; g.catIdx = 0;   // v47: ?catapult=1 — 투석기 용암 협곡 바로 체험
+    if (world.catDemo) { g.catSeq = ['catapultLavaPit']; g.catIdx = 0; g.sigSeq = null; g.sigIdx = 0; }
     /* v40: 1만 점 이후 테스트 시작 — 시그니처 기믹 순서
      *   · 10,000점대(?start=10000): 첫 5개 단락이 신규 기믹 5종을 하나씩 차례로 맛보는 순서
      *   · 13,000점 이상(?start=13000): 2종 이상이 결합된 콤보 구간으로 시작 */
@@ -5239,7 +5626,9 @@
       coopGrace: 0,
       /* 홀드 점프 상태 */
       propelling: false, holdTime: 0, lastHold: 0, prevHold: false, eoiCooldown: 0,
-      csPad: null   // v46: 지금 밟고 있는 색 스위치 패드('red'|'blue'|null)
+      csPad: null,   // v46: 지금 밟고 있는 색 스위치 패드('red'|'blue'|null)
+      /* v47: 🌋 투석기 숟가락 착석·비행 상태 */
+      inCatapult: null, catFly: 0, catSpin: 0
     };
   }
 
@@ -5287,6 +5676,7 @@
       testStartScore: 0,
       coopDemo: !!opts.coopDemo,   // v43: ?coop=1 — 협동·구출 4종을 바로 체험하는 테스트 시퀀스
       colorDemo: opts.colorDemo ? (opts.colorDemo === 'blue' ? 'blue' : 'red') : null,   // v46: ?color=1 / ?color=blue — 원소 단서 → 색 스위치 게이트 체험
+      catDemo: !!opts.catDemo,   // v47: ?catapult=1 — 투석기 협동 발사 + 불규칙 용암 우회로 체험(테스트 세션)
       runSerial: 0,
       slingGrace: 0,
       monkeys: [createMonkey(0, opts.name0, opts.skin0, opts.fur0, opts.g0), createMonkey(1, opts.name1, opts.skin1, opts.fur1, opts.g1)],
@@ -5386,6 +5776,7 @@
     world.bothWaterTime = 0;     // v36: 둘 다 물 빠짐 타이머 초기화
     resetCoopStates(world);      // v43: 닻·압력 패드·승강 다리 초기화
     resetColorGates(world);      // v46: 🔴🔵 색 선택 스위치 초기화(다시 고르게)
+    resetCatapults(world);       // v47: 투석기 숟가락·반동 상태 초기화
     restoreAllHazards(world);    // v23: 낙석을 모두 원래 자리로 되돌린다(부활 직후 재피격 방지)
     world.slingGrace = 0;
     world.lastJumper = 1; // P1(호스트/플레이어)부터 시작
@@ -5706,6 +6097,8 @@
     if (snap.ac || snap.pd) applyCoopSnapshot(world, snap);
     /* v46: 🔴🔵 색 선택 스위치 상태 동기화 — active(빨강/파랑/없음)·다리 고체 상태 (호스트 권위) */
     if (snap.cs) applyColorGateSnapshot(world, snap.cs);
+    /* v47: 🌋 투석기 상태 동기화 — 착석·발사·줄 반동 미러 (호스트 권위) */
+    if (snap.cat) applyCatapultSnapshot(world, snap.cat);
     // v15: 호스트 권위 생명력·게임오버·감소 속도 동기화
     if (typeof snap.hp === 'number') world.hp = Math.max(0, Math.min(CFG.MAX_HP, snap.hp));
     // v31: 황금 바나나 보너스 점수·피버 동기화 (호스트 권위)
@@ -6278,6 +6671,8 @@
         for (i = 0; i < 2; i++) {
           m = monkeys[i];
           if (!m || m.kinematic) continue;
+          /* v47: 협동·투석기 고정 포물선 발사(coopGrace) 비행 중에는 불덩이에 맞지 않는다 — 안전 통과 */
+          if ((m.coopGrace || 0) > 0 || (m.catFly || 0) > 0) continue;
           var cx = clampN(gy.x, m.x - m.halfW, m.x + m.halfW);
           var cy = clampN(fs.y, m.y - m.halfH, m.y + m.halfH);
           var fdx = gy.x - cx, fdy = fs.y - cy;
@@ -6470,6 +6865,9 @@
     if (!a.onGround && !a.kinematic && (a.coopGrace || 0) > 0) return 0;
     if (!b.onGround && !b.kinematic && (b.coopGrace || 0) > 0) return 1;
     var e0 = isEligible(a), e1 = isEligible(b);
+    /* v47: 투석기 숟가락에 앉은 원숭이는 파트너에게 차례를 넘긴다 — 파트너가 빨간 버튼 패드에 내려서면 발사 */
+    if (a.inCatapult && !b.inCatapult && e1) return 1;
+    if (b.inCatapult && !a.inCatapult && e0) return 0;
     if (e0 && e1) return world.lastJumper === 0 ? 1 : 0; // 시작(lastJumper=1) → P1(0)
     if (e0) return 0;
     if (e1) return 1;
@@ -6524,6 +6922,8 @@
     updateSeesaws(world);    // v40: 물리 시소 기울기·각속도·미끄러짐
     updateCoopStates(world); // v43: 닻 고정 · 압력 패드/승강 다리 상태(호스트/1인 권위)
     updateColorGates(world); // v46: 🔴🔵 색 선택 스위치 패드 래치·다리 고체 상태(호스트/1인 권위)
+    updateCatapults(world);  // v47: 🌋 투석기 착석·발사·줄 반동(호스트/1인 권위 · 게스트는 스냅샷 미러)
+    catapultPinRiders(world); // v47: 숟가락에 착석한 원숭이를 숟가락 자리에 고정
     world.turnOwner = computeTurn(world);
 
     // 구 연습 모드(AI 파트너): 'solo' 1인 플레이에서는 AI를 돌리지 않는다
@@ -6575,6 +6975,7 @@
       if (m.zipCooldown > 0) m.zipCooldown -= dt;
       if (m.zipGrace > 0) m.zipGrace -= dt;
       if (m.coopGrace > 0) m.coopGrace = Math.max(0, m.coopGrace - dt);   // v43: 협동 물길 구조 스냅 유예 감소
+      if (m.catFly > 0) { m.catFly = Math.max(0, m.catFly - dt); m.catSpin = (m.catSpin || 0) + dt * 6.4; }   // v47: 투석기 비행 스핀
       if (m.beatCoyote > 0) m.beatCoyote = Math.max(0, m.beatCoyote - dt);   // v42: 박자 코요테 유예 감소
       if (m.eoiCooldown > 0) m.eoiCooldown -= dt;
       if (m.propelling) {
@@ -6753,6 +7154,16 @@
   function startJump(world, i, dt) {
     var m = world.monkeys[i];
     var o = world.monkeys[1 - i];
+    /* v47: 투석기 숟가락에 앉아 있다가 직접 점프를 누르면 숟가락에서 빠져나와 평소 점프(가두지 않는다) */
+    if (m.inCatapult != null) {
+      var catR = catByMonkey(world, m);
+      if (catR && (catR.state === 'loaded' || catR.state === 'idle')) {
+        catR.state = 'idle'; catR.timer = 0;
+        releaseCatRider(world, catR);
+        world.events.push({ type: 'catRelease', id: catR.id, idx: i, x: m.x, y: m.y });
+      }
+      m.inCatapult = null;
+    }
     var b = computeBoost(world, i);
     var lv = launchVelocity();
     var vx = lv.vx * b.mult;
@@ -7941,6 +8352,7 @@
       ac: anchorSnapshot(world),       // v43: 닻 고정 상태 [[id, locked, grace], ...] (호스트 권위)
       pd: padSnapshot(world),          // v43: 압력 패드·승강 다리 [[padId, pressed, holdT, bridgeId, upK], ...] (호스트 권위)
       cs: colorGateSnapshot(world),    // v46: 빨강/파랑 선택 스위치 [[gateId, 0=없음|1=빨강|2=파랑], ...] (호스트 권위)
+      cat: catapultSnapshot(world),    // v47: 🌋 투석기 [[catId, 0idle|1loaded|2firing|3yanked|4done, timer, riderIdx], ...] (호스트 권위)
       rk: rockSnapshot(world),         // v23: 낙석 상태 [[id, 1=wobble|2=fall|3=gone, wobbleAt, wobbleDur, fallAt, recycleAt, respawnDelay], ...]
       sk: [skinById(world.monkeys[0].skinId).id, skinById(world.monkeys[1].skinId).id],   // v18: 플레이어별 장착 스킨 동기화
       fur: [normFurId(world.monkeys[0].furId), normFurId(world.monkeys[1].furId)],   // v30: 플레이어별 털 색 동기화
@@ -8371,7 +8783,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v46',
+    VERSION: 'v47',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,
@@ -8387,6 +8799,16 @@
     colorPadUnder: colorPadUnder,
     colorGateSnapshot: colorGateSnapshot,
     applyColorGateSnapshot: applyColorGateSnapshot,
+    /* v47: 🌋 투석기 협동 발사 + 불규칙 용암 우회로 (테스트/디버그용) */
+    CATAPULT_SECTIONS: CATAPULT_SECTIONS,
+    isCatapultSection: isCatapultSection,
+    updateCatapults: updateCatapults,
+    resetCatapults: resetCatapults,
+    catapultSnapshot: catapultSnapshot,
+    applyCatapultSnapshot: applyCatapultSnapshot,
+    catapultFire: catapultFire,
+    catapultYankPresser: catapultYankPresser,
+    catapultLaunchRider: catapultLaunchRider,
     /* v43: 협동·구출 전용 구간 4종 (테스트/디버그용) */
     COOP_SECTIONS: COOP_SECTIONS,
     isCoopSection: isCoopSection,

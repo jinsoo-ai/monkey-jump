@@ -1,5 +1,5 @@
 /* =========================================================================
- *  🐒 몽키 점프 v46 — 게임 클라이언트 (첫 가시몹 튜토리얼 · 2,000점부터 점진 학습 커브 · 🔴🔵 빨강/파랑 선택 스위치 · ?start=2000/4000/6000 · ?color=1/blue)
+ *  🐒 몽키 점프 v47 — 게임 클라이언트 (🌋 투석기 협동 발사 + 줄 반동 동반 비행 + 불규칙 용암 우회로 · ?catapult=1 · ?start=2000/4000/6000 · ?color=1/blue)
  *
  *  v46 핵심 —
  *   1) 첫 가시몹(groundPatrol) 첫 등장은 넓은 기둥 1개(304~348px)에서 느린 가시몹 1마리로만 학습(연속 2기둥 제거).
@@ -13,7 +13,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v46.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v47.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -232,7 +232,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261224v46',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261224v47',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -616,6 +616,14 @@
       this.toneEx({ f0: 1318.5, dur: 0.34, type: 'triangle', vol: 0.09, atk: 0.006, delay: 0.36 });
       this.noise({ f0: 3800, f1: 7600, dur: 0.24, vol: 0.02, type: 'highpass', delay: 0.34 });
     },
+    /* v47: 투석기 발사 'THWACK!' — 나무 채찍이 휘둘리는 뚝-심 + 튀어오르는 스프링 */
+    thwack: function () {
+      this.noise({ f0: 1100, f1: 180, dur: 0.17, vol: 0.095, type: 'lowpass', atk: 0.002 });
+      this.toneEx({ f0: 200, f1: 68, dur: 0.15, type: 'square', vol: 0.10, atk: 0.002, lp: 900 });
+      this.toneEx({ f0: 210, f1: 780, dur: 0.24, type: 'triangle', vol: 0.11, atk: 0.004, delay: 0.03, vibRate: 28, vibDepth: 30, slide: 0.18 });
+      this.toneEx({ f0: 430, f1: 1220, dur: 0.18, type: 'sine', vol: 0.06, atk: 0.004, delay: 0.05 });
+      this.noise({ f0: 700, f1: 2400, dur: 0.12, vol: 0.03, type: 'bandpass', q: 1.0, atk: 0.01, delay: 0.02 });
+    },
     /* v45: 협동 스프링 '보잉~' — 레버·승강 다리 스프링 / 번지 슈퍼 런치 */
     boing: function () {
       this.toneEx({ f0: 170, f1: 540, dur: 0.26, type: 'triangle', vol: 0.11, atk: 0.004, vibRate: 30, vibDepth: 38, slide: 0.20 });
@@ -675,7 +683,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261224v46');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v47');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -743,7 +751,8 @@
     lastBiome: '',                // v31: 바이옴 진입 토스트용 마지막 바이옴 id
     testStart: 0,                 // v37: ?start=<점수> 테스트 시작 모드 값(0 = 일반)
     coopDemo: false,              // v43: ?coop=1 — 협동·구출 4종을 차례로 바로 체험(테스트 세션 · 랭킹/최고기록 차단)
-    colorDemo: null               // v46: ?color=1(빨강) / ?color=blue(파랑) — 원소 단서 → 빨강/파랑 선택 스위치 체험(테스트 세션 · 랭킹/최고기록 차단)
+    colorDemo: null,              // v46: ?color=1(빨강) / ?color=blue(파랑) — 원소 단서 → 빨강/파랑 선택 스위치 체험(테스트 세션 · 랭킹/최고기록 차단)
+    catDemo: false                // v47: ?catapult=1 / ?start=catapult — 🌋 투석기 협동 발사 + 불규칙 용암 우회로 체험(테스트 세션 · 6,200점 · 랭킹/최고기록 차단)
   };
   var particles = [];
   var floatTexts = [];
@@ -768,7 +777,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v46', 'assets/monkey_p2.png?v=20261224v46'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v47', 'assets/monkey_p2.png?v=20261224v47'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -776,7 +785,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v46', 'assets/skin_' + sid + '_p2.png?v=20261224v46'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v47', 'assets/skin_' + sid + '_p2.png?v=20261224v47'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -786,7 +795,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v46', f: 'assets/' + spbase + '_f.png?v=20261224v46' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v47', f: 'assets/' + spbase + '_f.png?v=20261224v47' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -820,7 +829,7 @@
                 if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderSkinGrid();
               };
               imN.onerror = function () { NATIVE_IMG_OK[sidN][gdN][colN] = false; };
-              imN.src = reg.prefix + '_' + gdN + '_' + colN + '.png?v=20261224v46';
+              imN.src = reg.prefix + '_' + gdN + '_' + colN + '.png?v=20261224v47';
               NATIVE_IMGS[sidN][gdN][colN] = imN;
             })(reg.colors[ci]);
           }
@@ -836,12 +845,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261224v46',
-    maple: 'assets/bg_maple.jpg?v=20261224v46',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261224v46',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v46',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v46',
-    volcano: 'assets/bg_volcano.jpg?v=20261224v46'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v47',
+    maple: 'assets/bg_maple.jpg?v=20261224v47',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v47',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v47',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v47',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v47'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -992,8 +1001,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v46', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v46' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v46', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v46' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v47', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v47' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v47', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v47' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1005,8 +1014,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v46', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v46' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v46', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v46' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v47', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v47' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v47', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v47' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -2930,6 +2939,37 @@
     }
   }
 
+  /* v47: 용암 구덩이 위 좁은 흑요석 디딤돌(catStone) — 날카로운 흑요석 판 + 아래로 붉은 용암 잔불 반사 */
+  function drawObsidianStone(g, p, t) {
+    var now = world ? world.time : t;
+    var x = p.x, y = p.y, w = p.w, h = 22;
+    var br = 0.5 + 0.5 * Math.sin(now * 2.4 + p.id * 0.9);
+    g.save();
+    // 아래쪽 용암 열기 잔광
+    coopGlow(g, x + w / 2, y + h + 6, w * 0.64, 22, 0.16 + 0.08 * br, '255,120,50');
+    // 그림자
+    g.fillStyle = 'rgba(20,8,14,0.42)';
+    roundRectPath(g, x + 3, y + h - 1, w - 6, 8, 4); g.fill();
+    // 흑요석 몸통 (다각형 — 날카롭게 깎인 윗면)
+    var gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, '#4b3f66'); gr.addColorStop(0.35, '#2b2340'); gr.addColorStop(1, '#151022');
+    g.beginPath();
+    g.moveTo(x + 3, y + 3); g.lineTo(x + w * 0.22, y); g.lineTo(x + w * 0.78, y); g.lineTo(x + w - 3, y + 3);
+    g.lineTo(x + w, y + h - 4); g.lineTo(x + w - 10, y + h); g.lineTo(x + 10, y + h); g.lineTo(x, y + h - 4);
+    g.closePath(); g.fillStyle = gr; g.fill();
+    g.lineWidth = 2.2; g.strokeStyle = '#0d0818'; g.lineJoin = 'round'; g.stroke();
+    // 윗면 하이라이트(보랏빛 유리 광택)
+    g.beginPath();
+    g.moveTo(x + 7, y + 4.2); g.lineTo(x + w * 0.24, y + 1.8); g.lineTo(x + w * 0.74, y + 1.8); g.lineTo(x + w - 8, y + 4);
+    g.strokeStyle = 'rgba(196,172,255,0.62)'; g.lineWidth = 2.2; g.lineCap = 'round'; g.stroke();
+    // 용암 반사 균열
+    g.strokeStyle = 'rgba(255,138,58,' + (0.38 + 0.24 * br).toFixed(3) + ')'; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(x + w * 0.30, y + 8); g.lineTo(x + w * 0.44, y + 13); g.lineTo(x + w * 0.38, y + 18); g.moveTo(x + w * 0.66, y + 7); g.lineTo(x + w * 0.58, y + 12); g.stroke();
+    // 맨틀 모서리 잔별
+    coopTwinkles(g, now, x + w / 2, y - 2, w - 8, 12, 2, 0.40, '255,176,110', p.id * 1.3);
+    g.restore();
+  }
+
   function drawPlank(g, p) {
     var x = p.x, y = p.y, w = p.w, h = 15;
     g.fillStyle = 'rgba(60,28,10,0.28)';
@@ -3384,6 +3424,7 @@
     }
     var style = p.style || (p.kind === 'ground' ? 'ground' : ((p.kind === 'log' || p.kind === 'lift') ? 'blue' : 'plank'));
     if (style === 'micro') { drawMicroPlatform(g, p, t); return; }           // v38: 흑요석·강철 반마리 정밀 발판
+    if (style === 'obsidian') { drawObsidianStone(g, p, t); return; }        // v47: 용암 위 좁은 흑요석 디딤돌(투석기 우회로)
     if (style === 'cushion') { drawCushion(g, p, t); return; }              // v38: 하늘 낙하 샤프트 착지 쿠션
     if (style === 'roller') { drawConveyorRaft(g, p, t, false); return; }   // v38: 공중 롤러(컨베이어) 받침
     if (style === 'ground' || style === 'pillar') {
@@ -3619,12 +3660,14 @@
     g.strokeStyle = 'rgba(20,14,10,0.55)'; g.lineWidth = Math.max(1, s * 0.12); g.lineJoin = 'round';
     g.beginPath();
     if (kind === 'red') {
-      // 불꽃 실루엣
-      g.moveTo(0, -s * 1.05);
-      g.bezierCurveTo(s * 0.55, -s * 0.45, s * 0.78, -s * 0.05, s * 0.62, s * 0.42);
-      g.bezierCurveTo(s * 0.48, s * 0.9, -s * 0.48, s * 0.9, -s * 0.62, s * 0.42);
-      g.bezierCurveTo(-s * 0.78, -s * 0.02, -s * 0.36, -s * 0.32, -s * 0.28, -s * 0.72);
-      g.bezierCurveTo(-s * 0.16, -s * 0.5, -s * 0.06, -s * 0.4, 0, -s * 1.05);
+      // v47: 뚜렷한 불꼬리 실루엣 — 둥근 밑배 + 비대칭 쌍갈래 끝(길게 오른쪽으로 기우는 큰 끝 · 작은 왼쪽 끝)으로 물방울과 즉시 구분
+      g.moveTo(0.00, s * 0.95);
+      g.bezierCurveTo(s * 0.50, s * 0.96, s * 0.80, s * 0.56, s * 0.70, s * 0.05);
+      g.bezierCurveTo(s * 0.66, -s * 0.22, s * 0.60, -s * 0.56, s * 0.42, -s * 1.05);
+      g.bezierCurveTo(s * 0.36, -s * 0.76, s * 0.24, -s * 0.56, s * 0.08, -s * 0.42);
+      g.bezierCurveTo(-s * 0.06, -s * 0.56, -s * 0.30, -s * 0.64, -s * 0.60, -s * 0.66);
+      g.bezierCurveTo(-s * 0.66, -s * 0.40, -s * 0.74, -s * 0.10, -s * 0.70, s * 0.12);
+      g.bezierCurveTo(-s * 0.68, s * 0.52, -s * 0.42, s * 0.86, 0.00, s * 0.95);
     } else {
       // 물방울 실루엣
       g.moveTo(0, -s * 1.0);
@@ -3633,9 +3676,12 @@
       g.bezierCurveTo(-s * 0.78, s * 0.2, -s * 0.62, -s * 0.18, 0, -s * 1.0);
     }
     g.closePath(); g.fill(); g.stroke();
-    // 작은 하이라이트
-    g.fillStyle = 'rgba(255,255,255,0.72)';
-    g.beginPath(); g.ellipse(-s * 0.2, kind === 'red' ? s * 0.32 : s * 0.36, s * 0.14, s * 0.24, -0.4, 0, 6.283); g.fill();
+    // 작은 속불꽃 하이라이트 — 불꽃은 둥근 밑둥 안쪽에 밝은 심(심지), 물방울은 옆 하이라이트
+    g.fillStyle = kind === 'red' ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.72)';
+    g.beginPath();
+    if (kind === 'red') g.ellipse(0, s * 0.42, s * 0.24, s * 0.34, 0, 0, 6.283);
+    else g.ellipse(-s * 0.2, s * 0.36, s * 0.14, s * 0.24, -0.4, 0, 6.283);
+    g.fill();
     g.restore();
   }
   function drawColorSwitchPad(g, gate, kind, now) {
@@ -4251,6 +4297,175 @@
       }
     }
   }
+  /* ======================================================================
+   *  v47: 🌋 투석기 협동 발사(catapultLavaPit) 렌더링 — 안내 문구·화살표·✕ 없음, 은은한 금빛 반짝거림만
+   *   · 나무 A자 틀 + 비틀림 축(밧줄 코일 드럼) + 채찍처럼 휘둘리는 나무 팔 + 나무 숟가락 그릇
+   *   · 빨간 발사 버튼 패드: State 1(숟가락 비었음) → 숟가락 위 금빛 잔별 / State 2(착석) → 패드가 따뜨하게 점등 + 금빛 잔별
+   * ==================================================================== */
+  function catArmPose(cat, now) {
+    var pivX = cat.pivotX, pivY = cat.pivotY;
+    var restDx = cat.spoonX - pivX, restDy = (cat.spoonY - 6) - pivY;
+    var restA = Math.atan2(restDy, restDx);   // 캔버스 각도(아래 = +) — 왼쪽 아래로 젖힌 발사 대기 자세
+    var launchA = -1.02;                       // 오른쪽 위(-58°) — 채찍처럼 꺾어 올린 발사 자세
+    var a = restA;
+    var st = cat.state;
+    if (st === 'firing' || st === 'yanked') {
+      var tt = cat.timer || 0;
+      if (tt < 0.13) {
+        var k = tt / 0.13;
+        a = restA + (launchA - restA) * (1 - Math.pow(1 - k, 3));
+      } else if (tt < 0.95) {
+        var u = (tt - 0.13) / 0.82;
+        var ease = u * u * (3 - 2 * u);
+        a = launchA + (restA - launchA) * ease + Math.sin(u * Math.PI * 3.0) * 0.09 * (1 - u);
+      } else a = restA;
+    } else if (st === 'loaded') {
+      a = restA + 0.11 + Math.sin(now * 6.5) * 0.012;   // 숟가락에 앉으면 살짝 더 젖힘
+    }
+    return { a: a, len: Math.hypot(restDx, restDy) };
+  }
+  function drawCatapult(g, cat, lv, now) {
+    var bx = cat.x, by = cat.y;
+    var pivX = cat.pivotX, pivY = cat.pivotY;
+    var ink = '#3b2312';
+    g.save();
+    /* 1) 받침 그림자 + 바닥 빔 */
+    g.fillStyle = 'rgba(20,10,4,0.26)';
+    roundRectPath(g, bx - 154, by + 1, 150, 8, 4); g.fill();
+    var bg = g.createLinearGradient(0, by - 15, 0, by);
+    bg.addColorStop(0, '#bf7e43'); bg.addColorStop(0.5, '#8f5828'); bg.addColorStop(1, '#5e3616');
+    roundRectPath(g, bx - 152, by - 15, 148, 15, 5); g.fillStyle = bg; g.fill();
+    g.lineWidth = 2.6; g.strokeStyle = ink; g.stroke();
+    g.strokeStyle = 'rgba(255,224,170,0.42)'; g.lineWidth = 1.6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(bx - 144, by - 11.5); g.lineTo(bx - 14, by - 11.5); g.stroke();
+    g.strokeStyle = 'rgba(86,48,18,0.55)'; g.lineWidth = 1.3;
+    for (var gx = bx - 136; gx < bx - 16; gx += 26) { g.beginPath(); g.moveTo(gx, by - 9); g.quadraticCurveTo(gx + 6, by - 5.5, gx + 12, by - 8); g.stroke(); }
+    /* 2) 나무 빔 도우미 */
+    function beam(x0, y0, x1, y1, w, col, hi) {
+      g.save(); g.lineCap = 'round';
+      g.strokeStyle = ink; g.lineWidth = w + 4.4;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      g.strokeStyle = col; g.lineWidth = w;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      if (hi) { g.strokeStyle = hi; g.lineWidth = Math.max(1.4, w * 0.28); g.beginPath(); g.moveTo(x0, y0 - w * 0.2); g.lineTo(x1, y1 - w * 0.2); g.stroke(); }
+      g.restore();
+    }
+    /* 3) A자 다리 두 개 + 가운데 지지대 + 윗 보 */
+    beam(bx - 126, by - 13, pivX - 9, pivY + 5, 9, '#b0753c', 'rgba(255,224,170,0.36)');
+    beam(bx - 12, by - 13, pivX + 9, pivY + 5, 9, '#9a6430', 'rgba(255,224,170,0.30)');
+    beam(pivX - 38, pivY + 36, pivX + 26, pivY + 32, 6, '#8a5a2a', 'rgba(255,224,170,0.22)');
+    roundRectPath(g, pivX - 22, pivY - 10, 44, 13, 4); g.fillStyle = '#c48a4c'; g.fill(); g.lineWidth = 2.4; g.strokeStyle = ink; g.stroke();
+    /* 4) 비틀림 축 드럼(밧줄 코일) */
+    var drumY = by - 20;
+    var dg = g.createLinearGradient(0, drumY - 8, 0, drumY + 8);
+    dg.addColorStop(0, '#ecc994'); dg.addColorStop(0.5, '#b98548'); dg.addColorStop(1, '#6d4520');
+    roundRectPath(g, bx - 134, drumY - 8, 114, 16, 7); g.fillStyle = dg; g.fill(); g.lineWidth = 2.4; g.strokeStyle = ink; g.stroke();
+    g.strokeStyle = 'rgba(90,52,20,0.62)'; g.lineWidth = 1.6;
+    for (var cx = bx - 126; cx < bx - 28; cx += 7) { g.beginPath(); g.moveTo(cx, drumY - 6.5); g.lineTo(cx + 4, drumY + 6.5); g.stroke(); }
+    /* 5) 팔 + 숟가락 그릇 */
+    var pose = catArmPose(cat, now);
+    var tipX = pivX + Math.cos(pose.a) * pose.len, tipY = pivY + Math.sin(pose.a) * pose.len;
+    /* 드럼→팔 원심 밧줄(제동 끈) */
+    var tieX = pivX + Math.cos(pose.a) * pose.len * 0.34, tieY = pivY + Math.sin(pose.a) * pose.len * 0.34;
+    g.strokeStyle = 'rgba(232,186,110,0.9)'; g.lineWidth = 2.6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(bx - 88, drumY - 6); g.lineTo(tieX, tieY); g.stroke();
+    g.strokeStyle = '#4a2c12'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(bx - 88, drumY - 6); g.lineTo(tieX, tieY); g.stroke();
+    beam(pivX, pivY, tipX, tipY, 11, '#c18a4f', 'rgba(255,232,180,0.42)');
+    /* 회전축 고리 */
+    g.fillStyle = '#e2b67a'; g.beginPath(); g.arc(pivX, pivY, 9, 0, 6.283); g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = ink; g.stroke();
+    g.fillStyle = '#5b3718'; g.beginPath(); g.arc(pivX, pivY, 3.4, 0, 6.283); g.fill();
+    /* 나무 숟가락 그릇 — 팔 끝에서 팔 방향으로 뻗은 둥근 컵 */
+    g.save();
+    g.translate(tipX, tipY);
+    g.rotate(pose.a);
+    g.fillStyle = '#8a5a2b'; g.strokeStyle = ink; g.lineWidth = 2.4; g.lineJoin = 'round';
+    g.beginPath(); g.ellipse(9, 0, 25, 12, 0, 0, 6.283); g.fill(); g.stroke();
+    g.fillStyle = '#5a3719';
+    g.beginPath(); g.ellipse(12, -1.5, 18, 7.4, 0, 0, 6.283); g.fill();
+    g.fillStyle = 'rgba(255,228,170,0.5)';
+    g.beginPath(); g.ellipse(1, -6.4, 9, 2.4, 0, 0, 6.283); g.fill();
+    g.restore();
+    /* 6) 빨간 발사 버튼 패드 — 절벽 왼쪽 */
+    var px0 = cat.padX0, px1 = cat.padX1, pw = px1 - px0, pyy = cat.padY;
+    var loaded = (cat.state === 'loaded');
+    var firing = (cat.state === 'firing' || cat.state === 'yanked');
+    var lit = loaded;   // 착석 순간부터 따뜨하게 점등
+    var breath = 0.5 + 0.5 * Math.sin(now * (lit ? 6.4 : 2.2));
+    /* 패드 빛무리 */
+    coopGlow(g, px0 + pw / 2, pyy - 6, pw * 0.95, lit ? 40 : 26, lit ? (0.40 + 0.22 * breath) : (0.12 + 0.08 * breath), lit ? '255,214,96' : '255,120,84');
+    /* 나무 받침 소켓 */
+    g.fillStyle = '#5a3a1c'; roundRectPath(g, px0 - 7, pyy - 7, pw + 14, 12, 5); g.fill();
+    g.lineWidth = 2.2; g.strokeStyle = ink; g.stroke();
+    /* 빨간 돔 버튼 */
+    var ph = 12, py = pyy - ph - 2 + (firing ? 3 : 0);
+    var rg = g.createLinearGradient(0, py, 0, py + ph);
+    if (lit) { rg.addColorStop(0, '#ffd76a'); rg.addColorStop(0.42, '#ff9a3c'); rg.addColorStop(1, '#e2441c'); }
+    else { rg.addColorStop(0, '#ff8f7a'); rg.addColorStop(0.45, '#e04832'); rg.addColorStop(1, '#8f1f14'); }
+    roundRectPath(g, px0, py, pw, ph, 6); g.fillStyle = rg; g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = '#4a1208'; g.lineJoin = 'round'; g.stroke();
+    g.fillStyle = 'rgba(255,244,232,' + (lit ? 0.85 : 0.5) + ')';
+    roundRectPath(g, px0 + 5, py + 1.6, pw - 10, 3.0, 1.5); g.fill();
+    /* (글자 없음) 무늬 없이 매끄러운 돔 버튼 */
+    /* 7) 상태별 반짝거림 — State 1: 숟가락 위 금빛 글린트 / State 2: 패드 점등 + 금빛 잔별 */
+    if (cat.state === 'idle') {
+      var spX = cat.spoonX, spY = cat.spoonY - 34;
+      var pl = 0.5 + 0.5 * Math.sin(now * 2.6 + cat.id);
+      coopGlow(g, spX, spY, 30, 26, 0.16 + 0.12 * pl, '255,222,130');
+      for (var r1 = 0; r1 < 3; r1++) {
+        var ph1 = (now * 0.42 + r1 / 3 + cat.id * 0.21) % 1;
+        coopGlint(g, spX + Math.sin(now * 2.2 + r1 * 2.1) * 9, spY - 4 - ph1 * 26, 3.2 + 2.4 * (1 - ph1), 0.85 * (1 - ph1), '255,236,170');
+      }
+      coopTwinkles(g, now, spX, spY - 4, 38, 26, 3, 0.62 + 0.22 * pl, '255,234,168', cat.id * 3 + 1);
+    } else if (loaded) {
+      /* 패드 위로 금빛 잔별이 피어오른다 */
+      for (var r2 = 0; r2 < 4; r2++) {
+        var ph2 = (now * 0.55 + r2 * 0.25) % 1;
+        coopGlint(g, px0 + pw * (0.16 + 0.225 * r2) + Math.sin(now * 2.4 + r2 * 1.7) * 5, py - 6 - ph2 * 30, 3.4 + 2.6 * (1 - ph2), 0.95 * (1 - ph2), '255,242,176');
+      }
+      coopTwinkles(g, now, px0 + pw / 2, py - 4, pw + 14, 26, 6, 0.98, '255,236,170', cat.id * 3 + 5);
+      /* 은은한 금빛 점선 — 패드 → 숟가락으로 흐르는 잔별 점선(텍스트·화살표 없음) */
+      g.save();
+      var aX0 = px0 + pw / 2, aY0 = pyy - 16, aX1 = cat.spoonX, aY1 = cat.spoonY - 26;
+      g.strokeStyle = 'rgba(255,226,140,' + (0.30 + 0.20 * breath).toFixed(3) + ')'; g.lineWidth = 1.8;
+      g.setLineDash([4, 8]); g.lineDashOffset = -now * 30;
+      g.beginPath(); g.moveTo(aX0, aY0); g.quadraticCurveTo((aX0 + aX1) / 2, aY0 - 44, aX1, aY1); g.stroke();
+      g.setLineDash([]);
+      g.restore();
+    }
+    /* 8) 비행 중 아크 점선(금빛) — 발사 순간부터 두 원숭이의 고정 포물선을 은은하게 보여 준다 */
+    if (firing) {
+      var far = lv.platMap[cat.farId];
+      var tt2 = cat.timer || 0;
+      if (far) {
+        var fadeA = clamp(1 - tt2 / (CFG.CAT_ARC_T + 0.2), 0, 1);
+        if (tt2 < CFG.CAT_ARC_T && fadeA > 0.02) {
+          var ptsA = coopArcSamples(cat.spoonX, cat.spoonY - CFG.HALF_H, far.baseX + far.w * CFG.CAT_AIM_A, far.baseY - CFG.HALF_H, CFG.CAT_ARC_T, 24);
+          coopSparkleArc(g, ptsA, now + tt2, { alpha: 0.30 * fadeA, dots: 2, col: '255,226,140', seed: 0.1 });
+        }
+        if (cat.state === 'yanked' && cat.bx0 != null) {
+          var tB = Math.max(0, tt2 - (cat.snapT || 0));
+          var fadeB = clamp(1 - tB / (CFG.CAT_ARC_T_B + 0.15), 0, 1);
+          if (tB < CFG.CAT_ARC_T_B && fadeB > 0.02) {
+            var ptsB = coopArcSamples(cat.bx0, cat.by0, far.baseX + far.w * CFG.CAT_AIM_B, far.baseY - CFG.HALF_H, CFG.CAT_ARC_T_B, 22);
+            coopSparkleArc(g, ptsB, now + tB, { alpha: 0.30 * fadeB, dots: 2, col: '255,238,170', seed: 0.5 });
+          }
+        }
+      }
+    }
+    g.restore();
+  }
+  function drawCatapults(lv, t, c) {
+    if (!lv || !lv.catapults || !lv.catapults.length) return;
+    var g = ctx, now = world ? world.time : t;
+    for (var i = 0; i < lv.catapults.length; i++) {
+      var cat = lv.catapults[i];
+      if (cat.x < c.x - 200 || cat.x > c.x + view.w + 200) continue;
+      if (!lv.platMap[cat.cliffId] || !lv.platMap[cat.farId]) continue;
+      drawCatapult(g, cat, lv, now);
+    }
+  }
+
   /* ======================================================================
    *  v23: 위험 지형 렌더링 — 용암/물 웅덩이 · 불덩이 간헐천 · 낙석
    * ==================================================================== */
@@ -4943,6 +5158,26 @@
       g.beginPath(); g.moveTo(pa.x, pa.y); g.quadraticCurveTo(mx, my, pb.x, pb.y); g.stroke();
     }
 
+    /* v47: 🌋 투석기 비행 중에는 줄이 금빛으로 타오른다(양쪽 모두 공중일 때 — 줄 반동 연출) */
+    var catRopeGlow = 0;
+    if (world && world.level && world.level.catapults && world.level.catapults.length) {
+      for (var cgl = 0; cgl < world.level.catapults.length; cgl++) {
+        var cgo = world.level.catapults[cgl];
+        if (cgo.state === 'firing' || cgo.state === 'yanked') {
+          if (!a.onGround && !b.onGround) catRopeGlow = 1;
+          else if (cgo.state === 'firing') catRopeGlow = Math.max(catRopeGlow, 0.55);
+        }
+      }
+    }
+    if (catRopeGlow > 0) {
+      var cgp = 0.72 + 0.28 * Math.sin(t * 18);
+      strokePath('rgba(255,206,92,' + (0.42 * catRopeGlow * cgp).toFixed(3) + ')', 18);
+      strokePath('rgba(255,246,190,' + (0.36 * catRopeGlow * cgp).toFixed(3) + ')', 9);
+      cMain = mixColor(cMain, '#ffe273', 0.85);
+      cHi = mixColor(cHi, '#fffbe0', 0.9);
+      cInk = mixColor(cInk, '#7a4a08', 0.5);
+    }
+
     /* v31: ✨ 피버 — 5초 동안 고무줄이 금빛으로 발광한다(물리 영향 없음, 순수 연출) */
     var fever = false;
     try { fever = !!(MJ.goldenFeverActive && MJ.goldenFeverActive(world)); } catch (eF) { fever = false; }
@@ -5445,6 +5680,11 @@
       sqx *= 1 - 0.016 * br;
       rot = Math.sin(t * 1.6 + m.idx * 1.9) * 0.02;
     }
+    // v47: 🌋 투석기 비행 — 천천히 앞으로 공중제비(스핀)하며 날아간다
+    if ((m.catFly || 0) > 0) {
+      rot = (m.catSpin || 0);
+      sqx = 1; sqy = 1; bob = 0; jx = 0; fallK = 0;
+    }
     // 착지 스쿼시 — v35: 발판이 눌렸다가 0.16초 만에 탄성 회복 (scaleX 1.18 · scaleY 0.84)
     var sq = (State.squash && State.squash[m.idx]) || 0;
     if (sq > 0 && m.onGround && !m.hanging) {
@@ -5531,7 +5771,7 @@
     g.globalAlpha = 1;
 
     // 하강 중 놀란 표정의 '!' 표시 (빠르게 떨어질 때만) — v24: 물속에서는 표시하지 않는다
-    if (isAir && !inWater && !isRise && (m.vy || 0) > 120) {
+    if (isAir && !inWater && !isRise && (m.vy || 0) > 120 && !((m.catFly || 0) > 0)) {
       var ex = m.x + 20, ey = m.y - 39 + Math.sin(t * 32 + m.idx) * 1.4;
       g.save();
       g.font = '900 20px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -5732,8 +5972,10 @@
       // x가 항상 증가하므로 꼬리→원숭이 방향으로 매끄럽게 진해지는 그라데이션
       var gx0 = tr[0].x, gy0 = tr[0].y, gx1 = newest.x, gy1 = newest.y;
       var gr = g.createLinearGradient(gx0, gy0, gx1, gy1);
-      function a(v) { return 'rgba(255,255,255,' + (v * strength * newestFade).toFixed(3) + ')'; }
-      gr.addColorStop(0, 'rgba(255,255,255,0)');
+      /* v47: 투석기 비행 중에는 금빛 궤적 */
+      var tRGB = (m.catFly || 0) > 0 ? '255,226,140' : '255,255,255';
+      function a(v) { return 'rgba(' + tRGB + ',' + (v * strength * newestFade).toFixed(3) + ')'; }
+      gr.addColorStop(0, 'rgba(' + tRGB + ',0)');
       gr.addColorStop(0.16, a(0.22));
       gr.addColorStop(0.5, a(0.68));
       gr.addColorStop(0.85, a(0.94));
@@ -6079,6 +6321,7 @@
     drawZiplines(lvS, t, c);   // v40: 짚라인 기둥·케이블·도르래 손잡이
     drawColorSwitchStructures(lvS, t, c);   // v46: 🔴🔵 색 선택 스위치 — 진입 발판 위 두 패드(반짝 빛무리)
     drawCoopStructures(lvS, t, c);   // v43: 협동·구출 안내 배지·점선 아크·에너지 라인
+    drawCatapults(lvS, t, c);   // v47: 🌋 나무 투석기 + 빨간 발사 버튼 패드 + 은은한 금빛 반짝거림
     // v23: 불덩이 간헐천 · 낙석은 발판 앞·원숭이 뒤에 그린다
     drawGeysers(lvS, t, c);
     drawRocks(lvS, t, c);
@@ -7071,7 +7314,7 @@
     try { localStorage.setItem('mj_skin_v18', State.skinId); } catch (e) {}
     // v18: 선택한 스킨을 P1(황금)·P2(코코아) 모두에게 적용 · v34: 스페셜 스킨 성별(커플 → P1 남·P2 여)
     var sg0 = MJ.soloGenders(State.spGender);
-    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2', seed: ((Math.random() * 0xFFFFFFFF) >>> 0), skin0: State.skinId, skin1: State.skinId, fur0: State.furId, fur1: State.furId, g0: sg0[0], g1: sg0[1], startScore: State.testStart || 0, coopDemo: !!State.coopDemo, colorDemo: State.colorDemo || null });
+    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2', seed: ((Math.random() * 0xFFFFFFFF) >>> 0), skin0: State.skinId, skin1: State.skinId, fur0: State.furId, fur1: State.furId, g0: sg0[0], g1: sg0[1], startScore: State.testStart || 0, coopDemo: !!State.coopDemo, colorDemo: State.colorDemo || null, catDemo: !!State.catDemo });
     enterGame();
     // v11: 게임 시작 시 상단 가이드 토스트 없음 — 도움말은 ? 버튼을 눌렀을 때만
   }
@@ -7736,6 +7979,40 @@
         Audio.release();
         break;
       case 'chargeCancel':
+        break;
+      /* v47: 🌋 투석기 협동 발사 이벤트 — THWACK! · 줄 반동 TWANG! */
+      case 'catLoad':
+        Audio.beatOn();
+        if (e.x != null && e.y != null) spawnBurst(e.x, e.y - 22, 7, '#ffe9a0');
+        break;
+      case 'catFire':
+        Audio.thwack();
+        State.camShake = Math.max(State.camShake, 13);
+        if (e.x != null && e.y != null) {
+          spawnDust(e.x - 44, e.y - 4, 14, 'rgba(196,150,96,0.95)');
+          spawnRing(e.x, e.y - 10, 'rgba(255,214,92,0.95)');
+          spawnBurst(e.x, e.y - 12, 22, '#ffe28a');
+          spawnFxRing(e.x, e.y - 10, 'rgba(255,220,116,0.85)', 52, 0.36, 3.4, 0);
+        }
+        break;
+      case 'catLaunch':
+        if (e.x != null && e.y != null) spawnDust(e.x, e.y + 16, 6, 'rgba(210,168,110,0.9)');
+        break;
+      case 'catSnap':
+        /* 줄이 팽팽해지며 버튼 위 B가 쓩! — 반짝 고리 플래시 + TWANG */
+        Audio.twang(1);
+        Audio.sling();
+        State.camShake = Math.max(State.camShake, 8);
+        if (e.x != null && e.y != null) {
+          spawnRing(e.x, e.y - 10, 'rgba(255,246,200,0.95)');
+          spawnFxRing(e.x, e.y - 10, 'rgba(255,224,120,0.9)', 46, 0.34, 3.2, 0);
+          spawnBurst(e.x, e.y - 10, 16, '#fff3b0');
+        }
+        break;
+      case 'catYank':
+        break;
+      case 'catRelease':
+        Audio.release();
         break;
     }
   }
@@ -8727,6 +9004,10 @@
       if (mm.propelling && Math.random() < 0.6) {
         spawnParticle(mm.x - 4 + (Math.random() - 0.5) * 14, mm.y + 12 + Math.random() * 6, -70 - Math.random() * 90, 70 + Math.random() * 90, 0.25, 'rgba(255,226,120,0.9)', 2.5, -140, 'circle');
       }
+      /* v47: 투석기 비행 — 금빛·색 궤적 반짝 파티클 */
+      if ((mm.catFly || 0) > 0 && Math.random() < 0.85) {
+        spawnParticle(mm.x + (Math.random() - 0.5) * 16, mm.y + (Math.random() - 0.5) * 16, -30 - Math.random() * 50, 14 + Math.random() * 40, 0.30 + Math.random() * 0.22, Math.random() < 0.35 ? '#fff6c8' : '#ffd45a', 2.4 + Math.random() * 2.4, 60, 'circle');
+      }
     }
     // "어이!!" 말풍선 수명 감소
     for (var bi = State.eoiBubbles.length - 1; bi >= 0; bi--) {
@@ -8887,8 +9168,15 @@
       else if (colorQ === '1' || colorQ === 'true' || colorQ === 'on' || colorQ === 'red' || colorQ === 'fire') State.colorDemo = 'red';
       if (startQ === 'color') { if (!State.colorDemo) State.colorDemo = 'red'; }
       if (State.colorDemo && !(State.testStart > 0)) State.testStart = 4600;
+      /* v47: ?catapult=1 · ?start=catapult — 🌋 투석기 협동 발사 + 불규칙 용암 우회로 바로 체험.
+       *      테스트 세션(6,200점 · 5,500~7,500 학습 밴드 · 노을 화산 바이옴) · 랭킹/최고기록 차단. */
+      var catQ = (q.get('catapult') || '').trim().toLowerCase();
+      if (catQ === '1' || catQ === 'true' || catQ === 'on' || startQ === 'catapult') State.catDemo = true;
+      if (State.catDemo && !(State.testStart > 0)) State.testStart = 6200;
       if (State.coopDemo) {
         lobbyMsg('🤝 협동·구출 4종 체험: 번지 → 닻 → 압력 패드 → 물길 구조 (테스트 모드 · 랭킹/최고기록 미반영)');
+      } else if (State.catDemo) {
+        lobbyMsg('🌋 투석기 용암 협곡 체험: A는 숟가락 · B는 빨간 버튼 → 줄 반동 동반 비행 (테스트 모드 · 랭킹 미반영)');
       } else if (State.colorDemo) {
         lobbyMsg('🔴🔵 색 선택 스위치 체험: ' + (State.colorDemo === 'blue' ? '물 단서 → 파랑' : '불 단서 → 빨강') + ' (테스트 모드 · 랭킹/최고기록 미반영)');
       } else if (State.testStart > 0 && !/^[A-Z0-9]{4}$/.test(room)) {
@@ -8899,8 +9187,8 @@
     window.addEventListener('keydown', function once() { Audio.init(); window.removeEventListener('keydown', once); }, { once: true });
     State.lastTime = performance.now();
     requestAnimationFrame(loop);
-    /* v43: ?coop=1 / v46: ?color=1·?start=color 이면 첫 터치 없이도 바로 체험을 시작한다(짧게 지연해 화면 준비 후) */
-    if (State.coopDemo || State.colorDemo) setTimeout(function () { if (!world && State.screen === 'lobby') { try { startSolo(); } catch (e) {} } }, 420);
+    /* v43: ?coop=1 / v46: ?color=1·?start=color / v47: ?catapult=1·?start=catapult 이면 첫 터치 없이도 바로 체험을 시작한다(짧게 지연해 화면 준비 후) */
+    if (State.coopDemo || State.colorDemo || State.catDemo) setTimeout(function () { if (!world && State.screen === 'lobby') { try { startSolo(); } catch (e) {} } }, 420);
   }
 
   // 디버그/테스트 훅 (헤드리스 검증용)
