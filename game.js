@@ -1,5 +1,13 @@
 /* =========================================================================
- *  🐒 몽키 점프 v39 — 게임 클라이언트 (전 스킨 털 색 마스크 정밀 검수·수정 · 루돌프 코 위치 수정)
+ *  🐒 몽키 점프 v41 — 게임 클라이언트 (전 스킨 34장 종이인형 레이어 분리 *_fur.png + *_overlay.png · 낙석 예고 부스러기 타이밍 수정)
+ *
+ *  v41 핵심 —
+ *   1) 전 스킨 34장(기본 10종×2 + astro 2 + 스페셜 6종×2)을 256×256 레이어 2장으로 분리:
+ *      Layer 1 `*_fur.png` = 색이 바뀌는 털 영역만(머리·가발·귀 바깥·맨털 팔·다리·꼬리) → 털 색 리컬러(명암·잉크 어둠 보존).
+ *      Layer 2 `*_overlay.png` = 절대 변색되면 안 되는 모든 픽셀(얼굴·눈·입 안·귀 안·코·볼터치·모든 손·손가락·발·발가락·모든 의상/모자/헬멧/장식).
+ *      합성: ① fur 리컬러 → ② overlay 를 변색 없이 그대로 덮기 → ③ 동적 VFX(루돌프 빨간 코 등) 마지막. overlay 영역 0px 번짐 보장.
+ *   2) 낙석(falling rock) 부스러기 타이밍: 흔들릴 때(st === 'wobble') 돌 밑에서 먼지·돌가루가 똑똑 떨어져 예고(emitRockDebris),
+ *      떨어진 뒤(gone)에는 허공 y0 에 부스러기가 새로 터지지 않는다(게스트 스냅샷이 wobble→gone 을 건너뛰어도 실제 착지점에서만 부서짐 파편).
  *
  *  v39 핵심 —
  *   1) 전 스킨 34장(기본 11종×P1/P2 + 스페셜 12장) 털 마스크 재생성: 얼굴·눈동자·입 안·귀 안·배·의상 보호,
@@ -511,7 +519,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261224v40');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v41');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -602,7 +610,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v40', 'assets/monkey_p2.png?v=20261224v40'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v41', 'assets/monkey_p2.png?v=20261224v41'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -610,7 +618,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v40', 'assets/skin_' + sid + '_p2.png?v=20261224v40'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v41', 'assets/skin_' + sid + '_p2.png?v=20261224v41'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -620,19 +628,19 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v40', f: 'assets/' + spbase + '_f.png?v=20261224v40' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v41', f: 'assets/' + spbase + '_f.png?v=20261224v41' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
   })();
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261224v40',
-    maple: 'assets/bg_maple.jpg?v=20261224v40',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261224v40',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v40',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v40',
-    volcano: 'assets/bg_volcano.jpg?v=20261224v40'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v41',
+    maple: 'assets/bg_maple.jpg?v=20261224v41',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v41',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v41',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v41',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v41'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -733,42 +741,33 @@
   }
 
   /* ======================================================================
-   *  v30: 원숭이 털 색깔(Fur Color) — 마스크 기반 런타임 캔버스 리컬러(명암 보존 HSL)
-   *   · assets/skin_{id}_p{1,2}_mask.png (256×256, 알파=털 영역)로 털 픽셀만 골라 색을 바꿨는다.
-   *   · 의상·얼굴·눈·윤곽선은 마스크 밖이라 절대 변하지 않는다.
-   *   · (스킨, P1/P2, 색 id) 조합마다 결과 캔버스를 캐시(tintSkinCanvas)해 매 프레임 재계산을 피한다.
+   *  v41: 원숭이 털 색깔(Fur Color) — 종이인형 레이어 분리 합성 (*_fur.png + *_overlay.png)
+   *   · assets/skin_{id}_p{1,2}_fur.png · assets/sp_*_{m,f}_fur.png  (Layer 1, 256×256)
+   *       → 색이 바뀌는 털 영역만 담긴 레이어. 털 색 리컬러(명암·잉크 어둠 보존 HSL)를 이 레이어에만 칠한다.
+   *   · assets/skin_{id}_p{1,2}_overlay.png · assets/sp_*_{m,f}_overlay.png  (Layer 2, 256×256)
+   *       → 절대 변색되면 안 되는 모든 픽셀(얼굴·눈·입 안·귀 안·코·볼터치·손·손가락·발·발가락·모든 의상/모자/헬멧/장식).
+   *         리컬러한 fur 레이어 위에 변색 없이 원본 픽셀 그대로 덮어 그린다 → overlay 영역은 수학적으로 0px 번짐.
+   *   · 합성 순서: ① fur 레이어 리컬러 → ② overlay 레이어 그대로 덮기 → ③ 동적 VFX(루돌프 빨간 코 등) 맨 마지막.
+   *   · (스킨, P1/P2|성별, 색 id) 조합마다 결과 캔버스를 캐시(FUR_TINT_CACHE)해 매 프레임 재계산을 피한다.
    * ==================================================================== */
-  var FUR_MASK_SRC = {};    // sid -> [p1URL, p2URL]
-  var FUR_MASK_IMGS = {};   // sid -> [img, img]
-  var FUR_MASK_OK = {};     // sid -> [bool, bool]
-  /* 털 마스크 픽셀의 중위 명도·채도 기준값 (build_v39.py 실측 — 명암 비율 보존용) */
-  /* v39: 전 스킨 34장 마스크 재검수(얼굴·귀 안·입 안·눈동자·의상 보호 / 손·발가락·머리카락 추가 / 윤곽선 림 흡수) 후 전부 재실측 */
+  var FUR_SRC = {};     // sid -> [{fur, ov}, {fur, ov}]
+  var FUR_IMGS = {};    // sid -> [{fur, ov, n}, ...]
+  var FUR_OK = {};      // sid -> [bool, bool]
+  /* v41: 최종 fur 레이어 실측 기준값 [refL, refS] (명암 비율 보존용 — v41 레이어 빌드에서 재실측) */
   var FUR_REF = {
-    explorer_1: [0.500, 0.518], explorer_2: [0.459, 0.396],
-    pirate_1: [0.498, 0.522], pirate_2: [0.441, 0.421],
-    frog_1: [0.494, 0.529], frog_2: [0.494, 0.532],
-    chef_1: [0.496, 0.534], chef_2: [0.494, 0.534],
-    ninja_1: [0.500, 0.537], ninja_2: [0.400, 0.399],
-    wizard_1: [0.494, 0.535], wizard_2: [0.492, 0.534],
-    strawhat_1: [0.500, 0.530], strawhat_2: [0.459, 0.407],  /* v32: 3,000점 자리 교체(astro는 스페셜 스킨 예약) */
-    knight_1: [0.494, 0.526], knight_2: [0.494, 0.520],
-    santa_1: [0.496, 0.535], santa_2: [0.496, 0.530],
-    royal_1: [0.498, 0.531], royal_2: [0.449, 0.432],
-    astro_1: [0.506, 0.543], astro_2: [0.512, 0.360],
-    /* v37: 스페셜 커플 스킨 12장(sp_*_m/f_mask.png) 털 마스크 실측 기준값 */
-    /* v38: seamless-hair 교체 5종(sp_dracula_m/f · sp_hanbok_f · sp_gentleman_f · sp_royal_f) 마스크 재실측 — 가발 전체 포함 */
-    /* v39: 스페셜 12장 재검수(귀 안·입 안·눈동자·의상 보호, 루돌프F 이마 털 복원, 한복 남 앞머리·이마 털 복원, 우주복 보호) 후 재실측 */
-    sp_dracula_m: [0.388, 0.570], sp_dracula_f: [0.398, 0.602],
-    sp_hanbok_m: [0.469, 0.522], sp_hanbok_f: [0.437, 0.439],
-    sp_rudolph_m: [0.502, 0.538], sp_rudolph_f: [0.469, 0.413],
-    sp_gentleman_m: [0.498, 0.526], sp_gentleman_f: [0.365, 0.455],
-    sp_royal_m: [0.488, 0.526], sp_royal_f: [0.357, 0.447],
-    sp_astro_sp_m: [0.506, 0.513], sp_astro_sp_f: [0.478, 0.390]
+    explorer_1: [0.498, 0.518], explorer_2: [0.459, 0.396], pirate_1: [0.496, 0.524], pirate_2: [0.439, 0.421],
+    frog_1: [0.476, 0.529], frog_2: [0.488, 0.534], chef_1: [0.496, 0.534], chef_2: [0.494, 0.535],
+    ninja_1: [0.498, 0.537], ninja_2: [0.400, 0.399], wizard_1: [0.484, 0.532], wizard_2: [0.486, 0.534],
+    strawhat_1: [0.498, 0.532], strawhat_2: [0.457, 0.405], knight_1: [0.492, 0.528], knight_2: [0.494, 0.520],
+    santa_1: [0.494, 0.536], santa_2: [0.496, 0.530], royal_1: [0.496, 0.530], royal_2: [0.447, 0.432],
+    astro_1: [0.506, 0.542], astro_2: [0.510, 0.360], sp_dracula_m: [0.384, 0.571], sp_dracula_f: [0.396, 0.602],
+    sp_hanbok_m: [0.445, 0.522], sp_hanbok_f: [0.427, 0.440], sp_rudolph_m: [0.502, 0.538], sp_rudolph_f: [0.467, 0.413],
+    sp_gentleman_m: [0.492, 0.525], sp_gentleman_f: [0.351, 0.457], sp_royal_m: [0.478, 0.528], sp_royal_f: [0.349, 0.446],
+    sp_astro_sp_m: [0.506, 0.512], sp_astro_sp_f: [0.475, 0.388]
   };
   var FUR_TINT_CACHE = {};
   var FUR_TINT_ORDER = [];
   var FUR_TINT_MAX = 72;
-  var _maskScratch = null;
   var _furTintReady = false;
   function hexToHsl(hex) {
     var r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
@@ -791,66 +790,67 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      FUR_MASK_SRC[sid] = ['assets/skin_' + sid + '_p1_mask.png?v=20261224v40', 'assets/skin_' + sid + '_p2_mask.png?v=20261224v40'];
-      FUR_MASK_IMGS[sid] = [null, null];
-      FUR_MASK_OK[sid] = [false, false];
+      FUR_SRC[sid] = [
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v41', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v41' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v41', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v41' }
+      ];
+      FUR_IMGS[sid] = [null, null];
+      FUR_OK[sid] = [false, false];
     }
   })();
-  /* v37: 스페셜 커플 스킨 6종 × 남/여 12장 전용 털 마스크 */
-  var SP_MASK_SRC = {}, SP_MASK_IMGS = {}, SP_MASK_OK = {};
+  /* v37/v41: 스페셜 커플 스킨 6종 × 남/여 12장 전용 fur/overlay 레이어 */
+  var SP_FUR_SRC = {}, SP_FUR_IMGS = {}, SP_FUR_OK = {};
   (function () {
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
-      SP_MASK_SRC[spid] = { m: 'assets/' + spb + '_m_mask.png?v=20261224v40', f: 'assets/' + spb + '_f_mask.png?v=20261224v40' };
-      SP_MASK_IMGS[spid] = { m: null, f: null };
-      SP_MASK_OK[spid] = { m: false, f: false };
+      SP_FUR_SRC[spid] = {
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v41', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v41' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v41', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v41' }
+      };
+      SP_FUR_IMGS[spid] = { m: null, f: null };
+      SP_FUR_OK[spid] = { m: false, f: false };
     }
   })();
-  function loadFurMasks() {
+  function loadFurLayers() {
+    function loadOne(a, b, onDone) {
+      var imF = new Image(), imO = new Image();
+      var st = { fur: imF, ov: imO, n: 0, bad: false };
+      function step() {
+        st.n++;
+        if (st.bad) return;
+        if (st.n >= 2) { onDone(true); _furTintReady = true; if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderSkinGrid(); }
+      }
+      imF.onload = step; imO.onload = step;
+      imF.onerror = function () { st.bad = true; onDone(false); };
+      imO.onerror = function () { st.bad = true; onDone(false); };
+      imF.src = a; imO.src = b;
+      return st;
+    }
     for (var si = 0; si < MJ.SKINS.length; si++) {
       (function (sid) {
         for (var pi = 0; pi < 2; pi++) {
           (function (idx) {
-            var im = new Image();
-            im.onload = function () {
-              FUR_MASK_IMGS[sid][idx] = im; FUR_MASK_OK[sid][idx] = true; _furTintReady = true;
-              if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderSkinGrid();
-            };
-            im.onerror = function () { FUR_MASK_OK[sid][idx] = false; };
-            im.src = FUR_MASK_SRC[sid][idx];
-            FUR_MASK_IMGS[sid][idx] = im;
+            FUR_IMGS[sid][idx] = loadOne(FUR_SRC[sid][idx].fur, FUR_SRC[sid][idx].ov, function (ok) { FUR_OK[sid][idx] = ok; });
           })(pi);
         }
       })(MJ.SKINS[si].id);
     }
-    /* v37: 스페셜 12장 털 마스크도 로드 */
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       (function (spid) {
         ['m', 'f'].forEach(function (gd) {
-          var im2 = new Image();
-          im2.onload = function () {
-            SP_MASK_IMGS[spid][gd] = im2; SP_MASK_OK[spid][gd] = true;
-            if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderSkinGrid();
-          };
-          im2.onerror = function () { SP_MASK_OK[spid][gd] = false; };
-          im2.src = SP_MASK_SRC[spid][gd];
-          SP_MASK_IMGS[spid][gd] = im2;
+          SP_FUR_IMGS[spid][gd] = loadOne(SP_FUR_SRC[spid][gd].fur, SP_FUR_SRC[spid][gd].ov, function (ok) { SP_FUR_OK[spid][gd] = ok; });
         });
       })(MJ.SPECIAL_SKINS[sci].id);
     }
   }
-  /* v37: (캐시 키, 원본 이미지, 털 마스크 이미지, [refL, refS], 색 엔트리) → 명암 보존 HSL 리컬러 캐시 캔버스. 실패면 null */
-  function tintWithMask(key, src, mk, ref, col) {
+  /* v41: Layer 1(fur) 리컬러 → Layer 2(overlay) 그대로 덮기. 실패/로드 전 null */
+  function composeFurLayer(key, furIm, ovIm, ref, col) {
     if (FUR_TINT_CACHE[key]) return FUR_TINT_CACHE[key];
     try {
-      if (!src || !src.naturalWidth || !mk || !mk.naturalWidth) return null;
-      if (!_maskScratch) { _maskScratch = document.createElement('canvas'); _maskScratch.width = 256; _maskScratch.height = 256; }
-      var mg = _maskScratch.getContext('2d');
-      mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, 256, 256); mg.drawImage(mk, 0, 0, 256, 256);
-      var mdata = mg.getImageData(0, 0, 256, 256).data;
+      if (!furIm || !furIm.naturalWidth || !ovIm || !ovIm.naturalWidth) return null;
       var cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
       var cg = cv.getContext('2d');
-      cg.drawImage(src, 0, 0, 256, 256);
+      cg.drawImage(furIm, 0, 0, 256, 256);
       var idata = cg.getImageData(0, 0, 256, 256);
       var px = idata.data;
       var t = hexToHsl(col.hex);
@@ -859,52 +859,51 @@
       var kL = tl < 0.7 ? 0.85 : 0.72;
       for (var p = 0, n = px.length; p < n; p += 4) {
         if (px[p + 3] === 0) continue;
-        var mA = mdata[p + 3]; if (mA === 0) continue;
-        /* v39: 마스크 알파를 연속 가중치(0..1)로 선형 보간 — 부드러운 알파 마스크(윤곽선·AA 경계 일부)도 자연스럽게 섞인다 */
-        var mW = mA / 255;
+        /* fur 레이어는 털 픽셀만 담고 있으므로 전부(가중치 1) 리컬러한다 — 알파(실루엣 AA)는 원본 그대로 */
         var r = px[p] / 255, g = px[p + 1] / 255, b = px[p + 2] / 255;
         var mx = Math.max(r, g, b), mn = Math.min(r, g, b), L = (mx + mn) / 2;
         var d = mx - mn, S = 0;
-        if (d > 1e-6) {
-          S = (L > 0 && L < 1) ? d / (1 - Math.abs(2 * L - 1)) : 0;
-        }
+        if (d > 1e-6) S = (L > 0 && L < 1) ? d / (1 - Math.abs(2 * L - 1)) : 0;
         var nL = tl + (L - refL) * kL;
         if (nL < 0.03) nL = 0.03; else if (nL > 0.98) nL = 0.98;
-        /* v39: 어두운 윤곽선(잉크)·짙은 그림자(L<0.34)는 원래 어둠보다 밝아지지 않게 묶는다 — 갈색 림이 밝은 색으로 튀지 않고 짙은 색조 윤곽으로 남는다 */
+        /* 어두운 윤곽선(잉크)·짙은 그림자(L<0.34)는 원래 어둠보다 밝아지지 않게 묶는다 */
         if (L < 0.34) { var inkMax = L * 1.03 + 0.015; if (nL > inkMax) nL = inkMax; }
         var nS = ts * ((S + 0.22) / (refS + 0.22)); if (nS < 0) nS = 0; else if (nS > 0.97) nS = 0.97;
         var q = nL < 0.5 ? nL * (1 + nS) : nL + nS - nL * nS;
         var pp = 2 * nL - q;
-        var tr = _hue2(pp, q, th + 1 / 3) * 255, tg = _hue2(pp, q, th) * 255, tb = _hue2(pp, q, th - 1 / 3) * 255;
-        px[p] = Math.round(px[p] + (tr - px[p]) * mW);
-        px[p + 1] = Math.round(px[p + 1] + (tg - px[p + 1]) * mW);
-        px[p + 2] = Math.round(px[p + 2] + (tb - px[p + 2]) * mW);
+        px[p] = Math.round(_hue2(pp, q, th + 1 / 3) * 255);
+        px[p + 1] = Math.round(_hue2(pp, q, th) * 255);
+        px[p + 2] = Math.round(_hue2(pp, q, th - 1 / 3) * 255);
       }
       cg.putImageData(idata, 0, 0);
+      /* Layer 2: overlay — 변색 없이 원본 픽셀 그대로 위에 그린다(0px 번짐 보장) */
+      cg.drawImage(ovIm, 0, 0, 256, 256);
       FUR_TINT_CACHE[key] = cv;
       FUR_TINT_ORDER.push(key);
       while (FUR_TINT_ORDER.length > FUR_TINT_MAX) { var old = FUR_TINT_ORDER.shift(); delete FUR_TINT_CACHE[old]; }
       return cv;
     } catch (e) { return null; }
   }
-  /* (기본 스킨, P1/P2, 색) 캐시 캔버스를 반환. 마스크·스킨 이미지가 아직/실패면 null(호출부는 원본 폴백) */
+  /* (기본 스킨, P1/P2, 색) 합성 캔버스. 레이어 로드 전/실패면 null(호출부는 원본 폴백) */
   function tintSkinCanvas(sid, idx, furId, total) {
     sid = MJ.skinById(sid).id;
     if (MJ.isSpecialSkin(sid)) return null;   // 기본 스킨 전용(스페셜은 tintSpecialCanvas)
     if (!(SKIN_IMG_OK[sid] && SKIN_IMG_OK[sid][idx])) return null;
-    if (!(FUR_MASK_OK[sid] && FUR_MASK_OK[sid][idx])) return null;
+    if (!(FUR_OK[sid] && FUR_OK[sid][idx])) return null;
     var col = MJ.resolveFurColor(sid, furId, total);
-    return tintWithMask(sid + '_' + idx + '_' + col.id, SKIN_IMGS[sid][idx], FUR_MASK_IMGS[sid][idx], FUR_REF[sid + '_' + idx] || [0.5, 0.52], col);
+    var st = FUR_IMGS[sid][idx];
+    return composeFurLayer(sid + '_' + idx + '_' + col.id, st.fur, st.ov, FUR_REF[sid + '_' + (idx + 1)] || [0.5, 0.52], col);   /* v41: _1=P1, _2=P2 (v39 의 off-by-one 수정) */
   }
-  /* v37: 스페셜 커플 스킨(남 m / 여 f) 털 색 리컬러 — 전용 마스크로 얼굴·의상·모자는 두고 털만 바꾼다 */
+  /* v37/v41: 스페셜 커플 스킨(남 m / 여 f) — fur/overlay 레이어 합성 */
   function tintSpecialCanvas(sid, gender, furId, total) {
     sid = MJ.skinById(sid).id;
     if (!MJ.isSpecialSkin(sid)) return null;
     var gd = gender === 'f' ? 'f' : 'm';
     if (!(SP_IMG_OK[sid] && SP_IMG_OK[sid][gd])) return null;
-    if (!(SP_MASK_OK[sid] && SP_MASK_OK[sid][gd])) return null;
+    if (!(SP_FUR_OK[sid] && SP_FUR_OK[sid][gd])) return null;
     var col = MJ.resolveFurColor(sid, furId, total);
-    return tintWithMask(sid + '_' + gd + '_' + col.id, SP_IMGS[sid][gd], SP_MASK_IMGS[sid][gd], FUR_REF[sid + '_' + gd] || [0.5, 0.52], col);
+    var st = SP_FUR_IMGS[sid][gd];
+    return composeFurLayer(sid + '_' + gd + '_' + col.id, st.fur, st.ov, FUR_REF[sid + '_' + gd] || [0.5, 0.52], col);
   }
   /* v37: 스페셜 스킨용 털 색 적용 스프라이트(로드 전/실패면 원본 specialImgFor 폴백) */
   function specialImgForFur(sid, gender, furId, total) {
@@ -914,7 +913,7 @@
     if (tinted) return tinted;
     return specialImgFor(sid, gender);
   }
-  /* 해당 원숭이(0=P1, 1=P2)가 입은 스킨 + 털 색의 스프라이트 — 털 색이 적용된 캐시 캔버스(못 만들면 원본 이미지) */
+  /* 해당 원숭이(0=P1, 1=P2)가 입은 스킨 + 털 색의 스프라이트 — 합성 캔버스(못 만들면 원본 이미지) */
   function skinImgForFur(sid, idx, furId, total) {
     sid = MJ.skinById(sid).id;
     if (MJ.isSpecialSkin(sid)) return specialImgForFur(sid, idx === 1 ? 'f' : 'm', furId, total);
@@ -3835,13 +3834,43 @@
     g.restore();
   }
 
+  /* v41: 낙석 예고 부스러기 — 흔들리는 동안 돌 밑에서 먼지·돌가루가 똑똑 떨어져 위험을 예고한다.
+   *      낙하 중에도 돌 아래로 잔가루가 흩날리고, 떨어진 뒤(gone)에는 아무것도 뿌리지 않는다. */
+  function emitRockDebris(r, now) {
+    if (r.st !== 'wobble' && r.st !== 'fall') {
+      r._dustAcc = 0; r._emT = null;
+      return;
+    }
+    if (r._emT == null) r._emT = now;
+    var dt = now - r._emT; r._emT = now;
+    if (dt <= 0 || dt > 0.25) return;
+    if (r.st === 'wobble') {
+      var k = clamp((now - r.wobbleAt) / Math.max(0.1, r.wobbleDur), 0, 1);
+      r._dustAcc = (r._dustAcc || 0) + dt * (16 + 26 * k);       // 흔들림이 깊어질수록 더 쏟아진다
+      while (r._dustAcc >= 1) {
+        r._dustAcc -= 1;
+        var px = r.x + (Math.random() - 0.5) * r.w * 0.72;
+        var py = r.y + r.h * 0.40 + Math.random() * 5;
+        spawnParticle(px, py, (Math.random() - 0.5) * 30, 26 + Math.random() * 62, 0.62 + Math.random() * 0.42,
+          Math.random() < 0.5 ? '#b9b1a4' : '#8b837a', 1.8 + Math.random() * 2.4, 540, Math.random() < 0.62 ? 'circle' : 'rect');
+      }
+    } else {
+      r._dustAcc = (r._dustAcc || 0) + dt * 24;
+      while (r._dustAcc >= 1) {
+        r._dustAcc -= 1;
+        spawnParticle(r.x + (Math.random() - 0.5) * r.w * 0.8, r.y + r.h * 0.34 + Math.random() * 6, (Math.random() - 0.5) * 36, -26 + Math.random() * 36, 0.28 + Math.random() * 0.22,
+          '#c7c0b4', 1.5 + Math.random() * 1.6, 360, 'circle');
+      }
+    }
+  }
   function drawRocks(lv, t, c) {
     var rs = lv.rocks || [];
     if (!rs.length) return;
-    var g = ctx;
+    var g = ctx, nowR = world ? world.time : t;
     for (var i = 0; i < rs.length; i++) {
       var r = rs[i];
       if (r.x < c.x - 160 || r.x > c.x + view.w + 160) continue;
+      emitRockDebris(r, nowR);
       drawRock(g, r, t);
     }
   }
@@ -6716,20 +6745,23 @@
         Audio.crumbleRevive();
         break;
       case 'rockWobble':
-        // v23: 낙석이 흔들리기 시작 — 낮은 울림 + 떨어지는 먼지·부스러기
+        // v23: 낙석이 흔들리기 시작 — 낮은 울림 + v41: 돌 밑에서 떨어지는 첫 먼지·부스러기(이후 흔들리는 동안 emitRockDebris 가 계속 쏟아낸다)
         Audio.rockWobble();
-        for (var rw = 0; rw < 6; rw++) spawnParticle(e.x + (Math.random() - 0.5) * 40, e.y + 16 + Math.random() * 8, (Math.random() - 0.5) * 40, 30 + Math.random() * 60, 0.5 + Math.random() * 0.3, '#b8b0a4', 2.5 + Math.random() * 2, 500, 'circle');
+        for (var rw = 0; rw < 8; rw++) spawnParticle(e.x + (Math.random() - 0.5) * 44, e.y + CFG.ROCK_H * 0.42 + Math.random() * 6, (Math.random() - 0.5) * 36, 24 + Math.random() * 64, 0.6 + Math.random() * 0.4, rw % 2 ? '#b8b0a4' : '#8f877e', 1.8 + Math.random() * 2.2, 520, rw % 3 === 0 ? 'rect' : 'circle');
         break;
       case 'rockFall':
         Audio.release();
         break;
       case 'rockShatter':
-        // v23: 낙석이 바닥·용암에 부딪혀 부서짐 — 돌 조각 + 먼지
+        // v23: 낙석이 바닥·용암에 부딪혀 부서짐 — v41: 실제 부딪힌 지점(e.ground)에서만 짧게 튀는 돌 조각 + 먼지
         Audio.rockShatter();
-        for (var rs = 0; rs < 14; rs++) {
-          spawnParticle(e.x + (Math.random() - 0.5) * 40, (e.ground != null ? e.ground - 6 : e.y) + Math.random() * 10, (Math.random() - 0.5) * 220, -90 - Math.random() * 160, 0.55 + Math.random() * 0.4, rs % 2 ? '#a8a198' : '#6e6862', 3 + Math.random() * 4, 1000, 'rect');
-        }
-        spawnDust(e.x, e.ground != null ? e.ground : e.y, 8, 'rgba(190,182,170,0.9)');
+        (function () {
+          var gy = (e.ground != null) ? e.ground : (e.y + CFG.ROCK_H * 0.5);
+          for (var rs = 0; rs < 12; rs++) {
+            spawnParticle(e.x + (Math.random() - 0.5) * 38, gy - 4 + Math.random() * 6, (Math.random() - 0.5) * 190, -70 - Math.random() * 130, 0.36 + Math.random() * 0.30, rs % 2 ? '#a8a198' : '#6e6862', 2.4 + Math.random() * 3.2, 900, 'rect');
+          }
+          spawnDust(e.x, gy, 8, 'rgba(190,182,170,0.9)');
+        })();
         State.camShake = Math.max(State.camShake, 4);
         break;
       case 'rockRespawn':
@@ -7918,7 +7950,7 @@
     fitCanvas();
     buildSprites();
     loadMonkeyImages();
-    loadFurMasks();   // v30: 털 색 마스크 20장 로드 (원숭이 스프라이트는 스킨 이미지와 별도)
+    loadFurLayers();  // v41: 전 스킨 34장 fur + overlay 레이어 로드 (종이인형 분리 합성)
     loadBgImages();   // v26: 6종 바이옴 일러스트 배경 로드
     initEoiAudio();
     initHearts();
@@ -8001,11 +8033,13 @@
     equipFur: equipFur,
     renderFurPalette: renderFurPalette,
     tintSkinCanvas: tintSkinCanvas,
-    get furMasksOk() { var o = {}; for (var k in FUR_MASK_OK) o[k] = FUR_MASK_OK[k].slice(); return o; },
+    get furLayersOk() { var o = {}; for (var k in FUR_OK) o[k] = FUR_OK[k].slice(); return o; },
+    get furMasksOk() { var o = {}; for (var k in FUR_OK) o[k] = FUR_OK[k].slice(); return o; },   // v41: 레이어(fur+overlay) 로드 상태 별칭
     /* v37: 스페셜 스킨 털 색 리컬러 검수용 훅 */
     tintSpecialCanvas: tintSpecialCanvas,
     specialImgForFur: specialImgForFur,
-    get spMasksOk() { var o = {}; for (var k in SP_MASK_OK) o[k] = { m: !!SP_MASK_OK[k].m, f: !!SP_MASK_OK[k].f }; return o; },
+    get spLayersOk() { var o = {}; for (var k in SP_FUR_OK) o[k] = { m: !!SP_FUR_OK[k].m, f: !!SP_FUR_OK[k].f }; return o; },
+    get spMasksOk() { var o = {}; for (var k in SP_FUR_OK) o[k] = { m: !!SP_FUR_OK[k].m, f: !!SP_FUR_OK[k].f }; return o; },   // v41: 레이어(fur+overlay) 로드 상태 별칭
     get furTintKeys() { return FUR_TINT_ORDER.slice(); },
     get rank() { return RANK; },
     /* v37: 2P 이름표 저역통과(lerp) 상태 검수용 */

@@ -4605,7 +4605,13 @@
         if (typeof re[6] === 'number' && re[6] > 0) rk.respawnDelay = re[6];
         if (nst === 'wobble') rk.y = rk.y0;
         else if (nst === 'fall') { var ftg = Math.max(0, world.time - rk.fallAt); rk.y = rk.y0 + 0.5 * CFG.ROCK_GRAV * ftg * ftg; }
-        else { rk.y = Math.min(rk.y0 + 320, rk.y); }
+        else {
+          /* v41: 게스트 스냅샷이 wobble → gone 을 한 번에 건너뛰어도 부서짐 지점이 허공(y0)이 되지 않게 —
+           *      호스트가 보낸 낙석 y(re[7])를 우선 쓰고, 없으면 발판/웅덩이/낙하한계로 실제 착지점을 계산한다 */
+          if (typeof re[7] === 'number' && isFinite(re[7]) && re[7] > rk.y0) rk.y = re[7];
+          else if (rk.y > rk.y0 + 4) rk.y = rk.y;
+          else rk.y = rockLandingY(world, rk) - rk.h * 0.5;
+        }
         if (prevSt === 'idle' && nst === 'wobble') world.events.push({ type: 'rockWobble', id: rk.id, x: rk.x, y: rk.y0 });
         else if (prevSt === 'wobble' && nst === 'fall') world.events.push({ type: 'rockFall', id: rk.id, x: rk.x, y: rk.y0 });
         else if (prevSt !== 'gone' && nst === 'gone') world.events.push({ type: 'rockShatter', id: rk.id, x: rk.x, y: rk.y, ground: rk.y + rk.h * 0.5 });
@@ -5333,6 +5339,29 @@
     }
   }
 
+  /* v41: 낙석이 실제로 떨어질 바닥 높이(발판·웅덩이·낙하 한계) — 게스트가 gone 스냅샷에서 부서짐 지점을 복원할 때 사용 */
+  function rockLandingY(world, r) {
+    var lv = world && world.level;
+    if (!lv) return r.y0 + 320;
+    var rl = r.x - r.w * 0.5, rr = r.x + r.w * 0.5, best = null;
+    var plats = lv.platforms || [];
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      if (p.crumble && p.crumble.s === 'gone') continue;
+      if (rr < p.x + 2 || rl > p.x + p.w - 2) continue;
+      if (p.y > r.y0 + 10 && (best == null || p.y < best)) best = p.y;
+    }
+    var pools = lv.pools || [];
+    for (var k = 0; k < pools.length; k++) {
+      var pl = pools[k];
+      if (rr < pl.x || rl > pl.x + pl.w) continue;
+      if (pl.y > r.y0 + 10 && (best == null || pl.y < best)) best = pl.y;
+    }
+    var dm = lv.deathY || CFG.DEATH_Y;
+    if (best == null || best > dm + 80) best = dm + 80;
+    return best;
+  }
+
   /* 호스트 → 게스트 낙석 상태 스냅샷 (idle 은 생략, crumbleSnapshot 과 같은 형식) */
   function rockSnapshot(world) {
     var out = [], rocks = world && world.level && world.level.rocks;
@@ -5343,7 +5372,7 @@
       out.push([r.id, r.st === 'wobble' ? 1 : (r.st === 'fall' ? 2 : 3),
         Math.round(r.wobbleAt * 1000) / 1000, Math.round(r.wobbleDur * 1000) / 1000,
         Math.round(r.fallAt * 1000) / 1000, Math.round(r.recycleAt * 1000) / 1000,
-        Math.round(r.respawnDelay * 1000) / 1000]);
+        Math.round(r.respawnDelay * 1000) / 1000, Math.round(r.y)]);   // v41: [7]=y — 게스트가 'gone' 부서짐 지점을 정확히 알 수 있게
     }
     return out;
   }
@@ -7147,7 +7176,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v40',
+    VERSION: 'v41',
     /* v40: 1만 점 이후(Lv.6~8) 신규 인터랙티브 기믹 5종 (테스트/디버그용) */
     GIMMICK_SECTIONS: GIMMICK_SECTIONS,
     GIMMICK_COMBO_SECTIONS: GIMMICK_COMBO_SECTIONS,
