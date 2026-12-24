@@ -551,7 +551,7 @@
     WATER_TRAP_SNAP: 760,      // 파트너가 점프해 줄을 당길 때 물속 원숭이가 물 밖으로 튀어 오르는 상승 속도(px/s)
     WATER_TRAP_FWD_SHARE: 0.62,// 그때 앞쪽으로 받는 전진 속도 비율(파트너 점프 vx 대비)
     WATER_TRAP_EXIT_GRACE: 0.22, // 물 밖으로 튀어 오른 직후 물 저항을 풀어 주는 시간(초) — 수면을 뚫고 나오기 쉽게
-    WATER_BOTH_RESET_TIME: 0.55, // 둘 다 물에 빠져 구출자가 없을 때 체크포인트로 안전 리셋까지 기다리는 시간(초, 하트 소모 없음)
+    WATER_BOTH_RESET_TIME: 0.55, // 둘 다 물에 빠져 구출자가 없을 때 부활까지 기다리는 시간(초) — v52: 하트 1개 차감 후 체크포인트 부활
     FALL_Y: 1060,              // v24: 공중 추락 사망선(월드 y) 기본값 — 화면 하단 바깥. 게임은 뷰포트 하단+여유로 더 내린다
     FALL_MARGIN: 90,           // 뷰포트 하단보다 이만큼 더 아래까지 떨어지면 사망
     FALL_CLAMP_EXTRA: 240,     // 사망선 아래 좌표 안전 클램프 여유(무한 낙하 방지)
@@ -726,6 +726,14 @@
     CAT_GEY_GRAV: 760,              // 디딤돌 간헐천 중력(px/s²) — 체공 약 1.42초
     CAT_GEY_P_MIN: 2.55,            // 간헐천 주기 최소(초) — 불규칙 혼합
     CAT_GEY_P_MAX: 3.35,            // 간헐천 주기 최대(초)
+    /* ── v52 (#26350): 반짝이 열쇠 버튼 — 공중/높은 곳의 열쇠를 점프로 밟아야 투석기 해금 ── */
+    CAT_KEY_DX: 240,                // 열쇠 버튼 x = 발사 절벽 왼쪽 + 240px (절벽 앞쪽·상단 공중)
+    CAT_KEY_UP: 144,                // 열쇠 버튼 y = 절벽 윗면 - 18(원숭이 중심) - 144px 상승 (풀홀드 점프 정점 — 짧은 점프는 못 닿음)
+    CAT_KEY_TOUCH: 28,              // 열쇠 터치 반경(원숭이 중심~열쇠 중심 px)
+    /* ── v52 (#26329): 엇박자 상하 미니 스텝 낙폭 2배 (78~118 → 156~236px) ── */
+    ELEV_AMP_MIN: 156,
+    ELEV_AMP_MAX: 236,
+    ELEV_TOP_MIN: 96,               // 리프트 최고점(top)이 화면 위로 나가지 않게 최소 y 확보 (baseY >= amp + 96)
 
     /* ── v48: 🌋 쌍둥이 기둥 용암 협곡(twinPillarGauntlet) ── */
     TWIN_UNLOCK_SCORE: 7200,        // 첫 등장 점수(5,500~7,499 학습 밴드 · 7,200점~)
@@ -896,12 +904,37 @@
     ['coopAnchorSling', 6450], ['rollerMicroLaunch', 6700], ['coopSeesawPuzzle', 6950], ['coopWaterRescue', 7200], ['twinPillarGauntlet', 7200],
     ['seesawBeatCombo', 7500], ['windZipCombo', 7800], ['pendulumSeesawCombo', 8100], ['skyDropShaft', 8200], ['hazardMicroChain', 8700]
   ];
-  /* 원소 단서 — 불/용암 = 빨강, 물 = 파랑. 공중·중립 구간은 기억을 덮어쓰지 않는다 */
+  /* 원소 단서 — 불/용암 = 빨강, 물 = 파랑. 공중·중립 구간은 기억을 덮어쓰지 않는다
+   *  v52: 아래 elementCueOfSection(섹션 이름 추측)은 웅덩이가 하나도 없는 구간의 폴백으로만 쓰고,
+   *       실제로는 sectionCueFromPools() 가 그 단락이 새로 만든 웅덩이(pool.kind)를 직접 본다. */
   function elementCueOfSection(type) {
     if (!type) return null;
     if (type === 'lavaCrossing' || type === 'fireGeyser') return 'fire';
-    if (type === 'waterPool' || type === 'swimmerCrossing' || type === 'raftCrossing' || type === 'coopWaterRescue') return 'water';
+    if (type === 'waterPool' || type === 'swimmerCrossing' || type === 'coopWaterRescue') return 'water';
     return null;
+  }
+  /* v52: 웅덩이 종류 → 원소 단서 ('lava' → 'fire', 'water' → 'water') */
+  function poolKindCue(kind) {
+    if (kind === 'lava') return 'fire';
+    if (kind === 'water') return 'water';
+    return null;
+  }
+  /* v52 (#25759): 단락이 실제로 만든 웅덩이 중 가장 오른쪽(마지막) pool.kind 로 원소 단서를 정한다.
+   *  - catapultLavaPit · twinPillarGauntlet(항상 용암) · mixedHazard/gauntlet/thinPillarRun/skyRaftCombo/hazardMicroChain(랜덤 용암·물)
+   *  - raftCrossing(용암 뗏목 vs 물 뗏목) 처럼 이름만으로는 알 수 없는 구간까지 100% 실제 웅덩이와 일치한다.
+   *  - 새 웅덩이가 없는 공중·중립 구간은 null(→ 호출부는 g.lastElement 기억을 유지 — '공중은 관계 X') */
+  function sectionCueFromPools(lv, poolsBefore, type) {
+    var pools = (lv && lv.pools) || [];
+    var best = null, bestR = -Infinity;
+    for (var i = Math.max(0, poolsBefore | 0); i < pools.length; i++) {
+      var p = pools[i];
+      if (!p) continue;
+      var r = (p.x || 0) + (p.w || 0);
+      if (r >= bestR) { best = p; bestR = r; }
+    }
+    var cue = best ? poolKindCue(best.kind) : null;
+    if (cue) return cue;
+    return elementCueOfSection(type);
   }
   /* v46: 특수 구간의 첫 등장 점수(없으면 null = 일반 구간) */
   function sectionUnlockScore(type) {
@@ -1507,6 +1540,7 @@
       recent: [],                                                              // v26: 최근 4단락 기록(연속 반복 완화)
       /* v46: 첫 가시몹 튜토리얼 완료 여부 · 원소 단서 기억 · 학습 소개 완료 목록 */
       patrolTutorialDone: !!tpl.patrolTutorialDone, lastElement: tpl.lastElement || null,
+      lastSectionCue: tpl.lastSectionCue || null,
       introDone: {}, colorSeq: null, colorIdx: 0
     };
     if (lastX > lv.width) lv.width = lastX;
@@ -3660,23 +3694,24 @@
     var sp = sectionParams(tier), g = world.level.gen, cur = prev;
     var n = 5 + (tier >= 7 ? 1 : 0) + (tier >= 8 ? 1 : 0);   // v50: 5개 (tier 7: 6개 · tier 8: 7개)
     for (var i = 0; i < n; i++) {
-      var amp = randInt(g, 78, 118);   // v50: 56~80 → 78~118px (더 크고 극적인 상하 리듬)
+      var amp = randInt(g, CFG.ELEV_AMP_MIN, CFG.ELEV_AMP_MAX);   // v52 (#26329): 78~118 → 156~236px (약 2배 낙폭)
       var period = Math.round((sp.smallPeriod + 0.25 + (i % 2) * 0.55 + g.rng() * 0.25) * 100) / 100;
       var w = randInt(g, 60, 76);
       var up = (i % 2 === 0);
+      var yLo = Math.max(232, amp + CFG.ELEV_TOP_MIN);   // 최고점(baseY-amp)이 화면 위로 나가지 않게 안전 클램프
       var spec = {
         kind: 'lift', style: 'blue', w: w, h: 26,
         move: { dx: 0, dy: -amp, period: period, phase: Math.round((i * 0.9 + g.rng() * 0.5) * 100) / 100 },
         dy: up ? -randInt(g, 8, 26) : randInt(g, 8, 22),
         gapMin: Math.round(lerpN(104, 118, sp.g)), gapMax: Math.round(lerpN(134, 150, sp.g)),
-        yMin: 232, yMax: 520, tier: tier, role: 'elevStep', bananas: 'none', arc: false, attempts: 140,
-        verifyTop: true
+        yMin: yLo, yMax: 520, tier: tier, role: 'elevStep', bananas: 'none', arc: false, attempts: 180
       };
       var p = secPlace(world, cur, spec);
       if (!p) {
-        spec.move.dy = -Math.max(78, Math.round(amp * 0.75));   // v50: 폴백도 진폭 78px 이상 유지
+        spec.move.dy = -Math.max(CFG.ELEV_AMP_MIN, Math.round(amp * 0.80));   // v52: 폴백도 진폭 156px 이상 유지(최고점 클램프 포함)
+        spec.yMin = Math.max(232, -spec.move.dy + CFG.ELEV_TOP_MIN);
         spec.dy = 0;
-        spec.gapMin = 96; spec.gapMax = 146; spec.attempts = 140;
+        spec.gapMin = 96; spec.gapMax = 146; spec.attempts = 180;
         p = secPlace(world, cur, spec);
       }
       if (!p) p = secFallback(world, cur, tier, 76, 'elevStep', 'small', 232, 520);
@@ -4254,7 +4289,8 @@
     var last = (g.lastElement === 'water') ? 'water' : 'fire';
     var answer = (last === 'water') ? 'blue' : 'red';
     var wrongColor = (answer === 'red') ? 'blue' : 'red';
-    var prevCue = elementCueOfSection(g.prevSec || '');
+    /* v52: 직전 단락이 실제로 만든 웅덩이의 원소(g.lastSectionCue)와 마지막 원소 기억을 비교한다 */
+    var prevCue = (g.lastSectionCue !== undefined) ? g.lastSectionCue : elementCueOfSection(g.prevSec || '');
     var cur = prev;
     /* 1) 진입 발판 — 스위치 패드 두 개가 나란히 놓인 넓은 흙/돌 기둥 */
     var entry = secPlace(world, cur, {
@@ -4661,9 +4697,10 @@
     world.events.push({ type: 'catYank', id: cat.id, idx: m.idx, x: m.x, y: m.y, tx: tx, ty: ty });
     return true;
   }
-  /* 투석기 발사(THWACK) — 호스트/1인 권위 */
+  /* 투석기 발사(THWACK) — 호스트/1인 권위. v52 (#26350): cat.unlocked === true 일 때만 발사 */
   function catapultFire(world, cat, presserIdx) {
     if (!world || !cat) return false;
+    if (!cat.unlocked) return false;
     if (cat.state === 'firing' || cat.state === 'yanked' || cat.state === 'done') return false;
     if (cat.rider == null || cat.rider < 0) return false;
     var rid = cat.rider;
@@ -4693,6 +4730,8 @@
     for (var i = 0; i < cs.length; i++) {
       cs[i].state = 'idle'; cs[i].timer = 0; cs[i].rider = -1; cs[i].presser = -1;
       cs[i].yanked = false; cs[i].snapT = 0; cs[i].bx0 = null; cs[i].by0 = null;
+      cs[i].unlocked = false;   // v52: 부활·재시작 시 열쇠 잠금으로 되돌아간다
+      if (cs[i].key) cs[i].key.taken = false;
     }
     for (var mi = 0; mi < 2; mi++) {
       var m = world.monkeys && world.monkeys[mi];
@@ -4703,7 +4742,8 @@
     var out = [], cs = (world && world.level && world.level.catapults) || [];
     for (var i = 0; i < cs.length; i++) {
       var c = cs[i];
-      out.push([c.id, catStateCode(c.state), Math.round((c.timer || 0) * 100) / 100, c.rider == null ? -1 : c.rider]);
+      /* v52: 5번쩌 열쇠 해금 플래그(1/0) — 온라인 2P 동기화 */
+      out.push([c.id, catStateCode(c.state), Math.round((c.timer || 0) * 100) / 100, c.rider == null ? -1 : c.rider, c.unlocked ? 1 : 0]);
     }
     return out;
   }
@@ -4721,6 +4761,13 @@
       var was = cat.state;
       cat.timer = e[2] || 0;
       if (typeof e[3] === 'number' && e[3] >= 0) cat.rider = e[3];
+      /* v52: 호스트의 열쇠 해금 플래그를 그대로 따른다 */
+      var wasUnlocked = !!cat.unlocked;
+      if (typeof e[4] === 'number') cat.unlocked = !!e[4];
+      if (!wasUnlocked && cat.unlocked) {
+        if (cat.key) cat.key.taken = true;
+        world.events.push({ type: 'catUnlock', id: cat.id, x: cat.key ? cat.key.x : cat.x, y: cat.key ? cat.key.y : cat.y, remote: true });
+      }
       if (ns === was) continue;
       if (ns === 'idle') {
         if (was === 'loaded') { releaseCatRider(world, cat); world.events.push({ type: 'catRelease', id: cat.id, remote: true }); }
@@ -4754,6 +4801,19 @@
       var cat = cs[i];
       var cliff = platById(lv, cat.cliffId), far = platById(lv, cat.farId);
       if (!cliff || !far) continue;
+      /* v52 (#26350): 공중의 반짝이 열쇠 버튼에 어느 한 명(ANY)이 닿으면 투석기 해금 */
+      if (!cat.unlocked && cat.key) {
+        for (var ki = 0; ki < 2; ki++) {
+          var km = ms[ki];
+          if (!km) continue;   // v52: 온라인 호스트의 원격(kinematic) 원숭이 위치도 게스트 상태로 동기화되므로 함께 판정
+          var kdx = km.x - cat.key.x, kdy = km.y - cat.key.y;
+          if (kdx * kdx + kdy * kdy <= CFG.CAT_KEY_TOUCH * CFG.CAT_KEY_TOUCH) {
+            cat.unlocked = true; cat.key.taken = true;
+            ev.push({ type: 'catUnlock', id: cat.id, idx: ki, x: cat.key.x, y: cat.key.y });
+            break;
+          }
+        }
+      }
       if (cat.state === 'idle') {
         for (var mi = 0; mi < 2; mi++) {
           var m = ms[mi];
@@ -4787,8 +4847,8 @@
           cat.state = 'idle'; cat.timer = 0;
           ev.push({ type: 'catRelease', id: cat.id });
         } else if (coopOnPlat(o, cliff, 0) && !o.inCatapult) {
-          /* 파트너가 빨간 버튼 패드(절벽 위)에 내려섰다 → THWACK! */
-          catapultFire(world, cat, 1 - rid);
+          /* 파트너가 빨간 버튼 패드(절벽 윗면)에 내려섰다 → v52: 열쇠로 해금된 경우에만 THWACK! (잠금 중엔 절대 발사 안 됨) */
+          if (cat.unlocked) catapultFire(world, cat, 1 - rid);
         }
       }
       if (cat.state === 'firing') {
@@ -5116,7 +5176,8 @@
       if (gy) { gy.catGeyser = true; gy.gapX0 = gx0; gy.gapX1 = gx1; geysers.push(gy); }
     }
 
-    /* ── 나무 투석기 + 빨간 발사 버튼 패드 ── */
+    /* ── 나무 투석기 + 빨간 발사 버튼 패드 + v52 반짝이 열쇠 버튼(잠금 해제) ── */
+    var keyX = Math.round(cliffX + CFG.CAT_KEY_DX), keyY = Math.round(cliffY - CFG.HALF_H - CFG.CAT_KEY_UP);
     var cat = {
       id: (lv.nextCatapultId || 0),
       cliffId: cliff.id, farId: far.id,
@@ -5125,6 +5186,8 @@
       spoonX: Math.round(cliffRight - CFG.CAT_SPOON_FROM_RIGHT), spoonY: cliffY,
       padX0: Math.round(cliffX + CFG.CAT_PAD_FROM_LEFT), padX1: Math.round(cliffX + CFG.CAT_PAD_FROM_LEFT + CFG.CAT_PAD_W), padY: cliffY,
       pitX0: cliffRight, pitX1: farX, poolY: poolY,
+      /* v52 (#26350): 공중·상단의 반짝이 열쇠 버튼 — 닿아야 unlocked=true 가 되고 그래야 발사 버튼·투석기가 작동한다 */
+      unlocked: false, key: { x: keyX, y: keyY, r: CFG.CAT_KEY_TOUCH, taken: false },
       state: 'idle', timer: 0, rider: -1, presser: -1, yanked: false, snapT: 0, doneAt: 0
     };
     lv.nextCatapultId = (lv.nextCatapultId || 0) + 1;
@@ -5575,6 +5638,8 @@
     /* v46: 학습 커브 — 새로 열린 종류를 하나씩 먼저 맛보게 한다 */
     if (type == null) type = learningIntroPick(g, scoreHere, g.prevSec || null);
     if (type == null) type = pickSectionType(g, tier, g.prevSec || null, biome, scoreHere);
+    /* v52: 화면 밖으로 사라진 옛 웅덩이는 index 로 잡지 않고, 이 단락이 새로 만든 웅덩이만 본다 */
+    var poolsBefore = (lv.pools || []).length;
     var ok = buildSection(world, prev, type, tier);
     if (!ok) {
       // 극단적 폴백 — 안전한 넓은 흙 발판 + 체크포인트로 단락을 닫는다
@@ -5590,8 +5655,9 @@
     if (ok) {
       if (!g.introDone) g.introDone = {};
       g.introDone[type] = true;
-      /* v46: 원소 단서 기억 — 불·용암 = fire, 물 = water. 공중·중립 구간은 덮어쓰지 않는다 */
-      var cueH = elementCueOfSection(type);
+      /* v52: 원소 단서 기억 — 실제 생성된 웅덩이(pool.kind)를 본다. 웅덩이 없는 공중·중립 구간은 덮어쓰지 않는다 */
+      var cueH = sectionCueFromPools(lv, poolsBefore, type);
+      g.lastSectionCue = cueH;
       if (cueH) g.lastElement = cueH;
     }
     return true;
@@ -5801,7 +5867,7 @@
     var g = {
       seed: normSeed('mj-v23-prefix-20261222-30'), rng: mulberry32(normSeed('mj-v23-prefix-20261222-30')),
       prevId: 0, nextX: 0, frontierX: 0, steps: 0, lastCpX: 0, nextCpX: 0, secIdx: 0, secCount: 0, prevSec: null, steer: {}, recent: [],
-      patrolTutorialDone: false, lastElement: null, introDone: {}, colorSeq: null, colorIdx: 0
+      patrolTutorialDone: false, lastElement: null, lastSectionCue: null, introDone: {}, colorSeq: null, colorIdx: 0
     };
     lv.gen = g;
     var world = { level: lv, bananas: [], bananaMap: {}, startX: CFG.START_X, scoreMult: 1, tier: 1 };
@@ -5818,6 +5884,7 @@
       var tierHere = tierForScore(scoreHere);
       var steerType = prefixSteer(g, xHere, g.prevSec || null);
       var type = steerType || pickSectionType(g, tierHere, g.prevSec || null, biome, scoreHere);
+      var poolsBeforeP = lv.pools.length;
       var ok = buildSection(world, prev, type, tierHere);
       if (!ok) {
         var fb = secFallback(world, prev, tierHere, 200, 'secFallback');
@@ -5830,7 +5897,8 @@
       g.recent.push(type); if (g.recent.length > 4) g.recent.shift();
       if (ok) {
         g.introDone[type] = true;
-        var cueP = elementCueOfSection(type);
+        var cueP = sectionCueFromPools(lv, poolsBeforeP, type);
+        g.lastSectionCue = cueP;
         if (cueP) g.lastElement = cueP;
       }
     }
@@ -5865,6 +5933,7 @@
     /* v46: 첫 가시몹 튜토리얼 완료 여부·원소 단서·색 게이트를 월드 생성기로 이어받는다 */
     tpl.patrolTutorialDone = !!g.patrolTutorialDone;
     tpl.lastElement = g.lastElement || null;
+    tpl.lastSectionCue = g.lastSectionCue || null;
     tpl.colorGates = lv.colorGates;
     tpl.nextColorGateId = lv.nextColorGateId;
     tpl.prefixPlatforms = lv.platforms.length;
@@ -5944,6 +6013,7 @@
     /* v46: 테스트 시작은 첫 가시몹 튜토리얼 이후 — 일반 가시몹 형태 · 원소 단서 없음 · 학습 소개 초기화 */
     g.patrolTutorialDone = true;
     g.lastElement = null;
+    g.lastSectionCue = null;
     g.introDone = {};
     g.colorSeq = null; g.colorIdx = 0;
     g.catSeq = null; g.catIdx = 0;   // v47: ?catapult=1 — 투석기 용암 협곡 바로 체험
@@ -6284,20 +6354,30 @@
     return CFG.GOLDEN_BONUS_SCORE;
   }
 
-  /* v36: 둘 다 물에 빠졌을 때의 안전 리셋 — 하트 소모·falls 증가 없이 현재 체크포인트로 돌아간다. */
+  /* v36: 둘 다 물에 빠졌을 때의 부활 — v52 (#26329): 하트 1개(HP_REVIVE_COST 1.0) 차감 후 현재 체크포인트로 두 마리 모두 안전 부활.
+   *  남은 하트가 1개 미만이면 그때만 게임 오버. */
   function applyWaterReset(world) {
     if (!world || world.gameOver) return false;
     world.bothWaterTime = 0;
-    world.epoch += 1;
     world.waterResets = (world.waterResets || 0) + 1;
-    world.slingGrace = 0;
-    world.fellLatch = false;
-    restoreAllCrumbles(world);
-    resetPositions(world, world.checkpoint);
-    world.respawnCooldown = 0.6;
-    world.respawnProtect = CFG.RESPAWN_PROTECT;
-    world.events.push({ type: 'waterReset', hp: world.hp });
-    return true;
+    /* v52 (#26329): 남은 목숨이 1개를 더 쓰고도 남을 때(hp > 1)만 부활 — 1 → 0 이 되면 게임 오버 */
+    if (world.hp > CFG.HP_REVIVE_COST + 1e-6) {
+      world.hp = Math.max(0, world.hp - CFG.HP_REVIVE_COST);
+      world.epoch += 1;
+      world.slingGrace = 0;
+      world.fellLatch = false;
+      restoreAllCrumbles(world);
+      resetPositions(world, world.checkpoint);   // 직전 안전 발판(체크포인트)에 두 마리 모두 부활 + respawnProtect 무적 깜빡임
+      world.respawnCooldown = 0.6;
+      world.respawnProtect = CFG.RESPAWN_PROTECT;
+      world.events.push({ type: 'waterReset', hp: world.hp, spent: CFG.HP_REVIVE_COST });
+      return true;
+    }
+    world.hp = 0;
+    world.gameOver = true;
+    world.gameOverReason = 'water';
+    world.events.push({ type: 'gameOver', reason: 'water' });
+    return false;
   }
 
   function applyRespawn(world, countFall) {
@@ -6380,7 +6460,7 @@
       if (typeof snap.rs === 'number' && snap.rs !== prevRun) {
         world.events.push({ type: 'rematchStart', seed: snap.sd, ep: snap.ep, rs: snap.rs });   // v19: 재시작(부활 아님)
       } else if (waterResetEvt) {
-        world.events.push({ type: 'waterReset' });   // v36: 둘 다 물 빠짐 안전 리셋(하트 소모 없음)
+        world.events.push({ type: 'waterReset', hp: typeof snap.hp === 'number' ? snap.hp : world.hp, spent: CFG.HP_REVIVE_COST });   // v52: 둘 다 물 빠짐 — 하트 1개 차감 부활
       } else {
         world.events.push({ type: 'authRespawn' });
       }
@@ -8949,9 +9029,24 @@
     return localIndex === 1 ? 'f' : 'm';
   }
   /* ---------------------------------------------------------------------
-   *  v44: 네이티브 완성 컬러 스킨 — 한복 커플(sp_hanbok) · 드라큘라 커플(sp_dracula)은
-   *  런타임 틴팅 대신 색별로 손그림 완성된 PNG(assets/native/*_{m,f}_{color}.png)를 직접 그린다.
-   *  4색: brown(기본 갈색) · hotpink(핫핑크) · sky(스카이 블루) · white(크림 화이트)
+   *  v52: 스페셜 커플 6테마 차이 키잉(Difference Keying) 20색 털 색
+   *   · assets/diff/sp_{sid}_{m|f}_base.png  — 무채색 화이트 털 + 시그니처 눈동자 (256×256 · 발끝 y_bot=243 통일)
+   *   · assets/diff/sp_{sid}_{m|f}_dmask.png — 차이 키잉 정밀 털 마스크 L-채널 (옷·모자·눈·얼굴·손발·테두리 0%)
+   *   · v44 의 4색 완성 PNG 잠금 모드(NATIVE_COLOR_SKINS)를 대체한다. 실제 합성은 game.js composeDiffCanvas.
+   * ------------------------------------------------------------------- */
+  var DIFF_COLOR_SKINS = {
+    sp_hanbok:    { prefix: 'sp_hanbok' },
+    sp_dracula:   { prefix: 'sp_dracula' },
+    sp_rudolph:   { prefix: 'sp_rudolph' },
+    sp_gentleman: { prefix: 'sp_gentleman' },
+    sp_royal:     { prefix: 'sp_royal' },
+    sp_astro_sp:  { prefix: 'sp_astro' }
+  };
+  function isDiffColorSkin(id) { return !!DIFF_COLOR_SKINS[id]; }
+  function diffColorPrefix(id) { return (DIFF_COLOR_SKINS[id] && DIFF_COLOR_SKINS[id].prefix) || null; }
+  /* ---------------------------------------------------------------------
+   *  v44(레거시): 네이티브 완성 컬러 스킨 레지스트리 — v52 부터 렌더링에는 쓰지 않는다
+   *  (옛 저장값 호환·참고용으로만 남긴다)
    * ------------------------------------------------------------------- */
   var NATIVE_COLOR_SKINS = {
     sp_hanbok:  { colors: ['brown', 'hotpink', 'sky', 'white'], prefix: 'assets/native/hanbok' },
@@ -9098,7 +9193,13 @@
   /* 스킨 + 선택 털 id → 실제 적용 색 엔트리 ('auto' 는 그 스킨의 고유 defaultFur 로 해석) */
   function resolveFurColor(skinId, furId, totalBananas) {
     var fid = normFurId(furId);
-    if (NATIVE_COLOR_SKINS[skinId]) return furById(resolveNativeColor(skinId, fid));
+    if (DIFF_COLOR_SKINS[skinId]) {
+      /* v52: 스페셜 6테마는 20색(+화이트·핫핑크) 전부 — 'auto' 는 스킨 기본색(brown) */
+      if (fid === 'auto') fid = defaultFurForSkin(skinId);
+      if (fid === 'auto') fid = 'brown';
+      if (totalBananas != null && !furUnlocked(fid, totalBananas)) fid = 'brown';
+      return furById(fid);
+    }
     if (fid === 'hotpink' || fid === 'white') fid = normalFurForSkin(fid);   // v44: 네이티브 전용색 → 일반 팔레트 폴백
     if (fid === 'auto') {
       fid = defaultFurForSkin(skinId);
@@ -9219,8 +9320,11 @@
     onlineGenderFor: onlineGenderFor,
     /* v30/v34: 원숭이 털 색깔 팔레트·기본색·누적 바나나 해금 (순수 로직) */
     FUR_COLORS: FUR_COLORS,
-    /* v44: 네이티브 완성 컬러 스킨 레지스트리 */
+    /* v44: 네이티브 완성 컬러 스킨 레지스트리(레거시) · v52: 차이 키잉 6테마 */
     NATIVE_COLOR_SKINS: NATIVE_COLOR_SKINS,
+    DIFF_COLOR_SKINS: DIFF_COLOR_SKINS,
+    isDiffColorSkin: isDiffColorSkin,
+    diffColorPrefix: diffColorPrefix,
     isNativeColorSkin: isNativeColorSkin,
     resolveNativeColor: resolveNativeColor,
     normalFurForSkin: normalFurForSkin,
@@ -9241,7 +9345,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v51',
+    VERSION: 'v52',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,
@@ -9250,6 +9354,8 @@
     learningBandUnlocks: learningBandUnlocks,
     sectionUnlockScore: sectionUnlockScore,
     elementCueOfSection: elementCueOfSection,
+    poolKindCue: poolKindCue,
+    sectionCueFromPools: sectionCueFromPools,
     isColorSwitchGateSection: isColorSwitchGateSection,
     updateColorGates: updateColorGates,
     resetColorGates: resetColorGates,
