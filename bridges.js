@@ -1,5 +1,5 @@
 /* ============================================================================
- *  🐒 몽키 점프 v53 — AdBridge / StoreBridge (광고·스토어 결제 추상화 · 웹 모의 체험)
+ *  🐒 몽키 점프 v54 — AdBridge / StoreBridge (광고·스토어 결제 추상화 · 웹 모의 체험)
  *
  *  웹(GitHub Pages) 빌드에서는 실제 AdMob SDK·Google Play Billing·StoreKit 을
  *  호출하지 않는다. 대신 이 파일이 안전한 "모의 체험(Mock)" 구현을 제공한다.
@@ -20,7 +20,7 @@
  *  ── StoreBridge ───────────────────────────────────────────────────────────
  *   StoreBridge.isMock        : true (모의 결제) / false (실 IAP 브리지)
  *   StoreBridge.provider      : 'mock' | 'play_billing' | 'storekit'
- *   StoreBridge.products      : { starter_bundle: {...}, skin_single: {...} }
+ *   StoreBridge.products      : { starter_bundle, skin_single, face_color_ticket, gender_change_ticket }
  *   StoreBridge.purchase(id)  : Promise<{ ok, productId, mock, token, reason? }>
  *   StoreBridge.restore()     : Promise<{ ok, owned: [productId...] }>
  *
@@ -61,8 +61,11 @@
 
   /* ── 스토어(인앱 결제) 브리지 ────────────────────────────────────────── */
   var PRODUCTS = {
-    starter_bundle: { id: 'starter_bundle', title: '스타터 번들', price: 4900, priceLabel: '₩4,900' },
-    skin_single: { id: 'skin_single', title: '스페셜 스킨 단품', price: 3300, priceLabel: '₩3,300' }
+    starter_bundle: { id: 'starter_bundle', title: '스타터 번들', price: 4900, priceLabel: '₩4,900', consumable: false },
+    skin_single: { id: 'skin_single', title: '스페셜 스킨 단품', price: 3300, priceLabel: '₩3,300', consumable: false },
+    /* v54: 소모형 변경권 2종 — 구매할 때마다 1장 지급 · 재구매 가능 */
+    face_color_ticket: { id: 'face_color_ticket', title: '얼굴색 변경권 (1회)', price: 1100, priceLabel: '₩1,100', consumable: true },
+    gender_change_ticket: { id: 'gender_change_ticket', title: '성별 변경권 (1회)', price: 600, priceLabel: '₩600', consumable: true }
   };
 
   var StoreBridge = {

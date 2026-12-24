@@ -6094,11 +6094,12 @@
     return true;
   }
 
-  function createMonkey(i, name, skinId, furId, gender) {
+  function createMonkey(i, name, skinId, furId, gender, faceTone) {
     return {
       idx: i, name: name || ('P' + (i + 1)),
       skinId: skinById(skinId).id,   // v18: 오리지널 캐릭터 스킨 id (기본 explorer) · v34: 스페셜 스킨 포함
       furId: normFurId(furId),       // v30: 선택 털 색 id ('auto' = 스킨 고유 기본색)
+      faceTone: normFaceToneId(faceTone),   // v54: 얼굴(피부) 색상 프리셋 id ('default' = 원래 피부)
       gender: (gender === 'f' || gender === 'm') ? gender : (i === 1 ? 'f' : 'm'),   // v34: 스페셜 스킨 성별('m' 남 / 'f' 여)
       x: 0, y: 0, vx: 0, vy: 0,
       halfW: CFG.HALF_W, halfH: CFG.HALF_H,
@@ -6175,7 +6176,7 @@
       elevDemo: !!opts.elevDemo,   // v50: ?elev=1 — 엇박자 상하 미니 스텝 바로 체험(테스트 세션)
       runSerial: 0,
       slingGrace: 0,
-      monkeys: [createMonkey(0, opts.name0, opts.skin0, opts.fur0, opts.g0), createMonkey(1, opts.name1, opts.skin1, opts.fur1, opts.g1)],
+      monkeys: [createMonkey(0, opts.name0, opts.skin0, opts.fur0, opts.g0, opts.face0), createMonkey(1, opts.name1, opts.skin1, opts.fur1, opts.g1, opts.face1)],
       events: [],
       ai: createAI(),
       aiSubIdx: null,   // v53: 온라인 2P 상대 끊김 → AI 대타로 조종 중인 원숭이 인덱스(null=없음)
@@ -6571,6 +6572,12 @@
     if (snap.gd && snap.gd.length === 2) {
       for (var gdi = 0; gdi < 2; gdi++) {
         if (world.monkeys[gdi].kinematic && (snap.gd[gdi] === 'm' || snap.gd[gdi] === 'f')) world.monkeys[gdi].gender = snap.gd[gdi];
+      }
+    }
+    /* v54: 얼굴색 동기화 — 온라인 상대 화면에도 내 얼굴색이 보인다(미지·구버전 undefined → 'default' 폴백) */
+    if (snap.ftn && snap.ftn.length === 2) {
+      for (var fti = 0; fti < 2; fti++) {
+        if (world.monkeys[fti].kinematic) world.monkeys[fti].faceTone = normFaceToneId(snap.ftn[fti]);
       }
     }
     /* v40: 시소 각도·각속도 동기화(호스트 권위) — 게스트는 받은 각도를 그대로 그린다 */
@@ -9000,6 +9007,7 @@
       sk: [skinById(world.monkeys[0].skinId).id, skinById(world.monkeys[1].skinId).id],   // v18: 플레이어별 장착 스킨 동기화
       fur: [normFurId(world.monkeys[0].furId), normFurId(world.monkeys[1].furId)],   // v30: 플레이어별 털 색 동기화
       gd: [world.monkeys[0].gender === 'f' ? 'f' : 'm', world.monkeys[1].gender === 'f' ? 'f' : 'm'],   // v34: 스페셜 스킨 성별 동기화
+      ftn: [normFaceToneId(world.monkeys[0].faceTone), normFaceToneId(world.monkeys[1].faceTone)],   // v54: 플레이어별 얼굴색 동기화(구 클라이언트는 없으면 'default' 폴백)
       rs: world.runSerial || 0,       // v19: 판(런) 일련번호 — 재시작(새 판)과 부활을 구분, 늦게 온 옛 판 스냅샷 무시
       wr: world.waterResets || 0,     // v36: 물 빠짐 안전 리셋 횟수 — 부활(authRespawn)과 구분
       sm: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode),   // v19: 점수 배율 참고
@@ -9229,32 +9237,32 @@
    *  오른쪽으로 갈수록 요구 바나나가 커진다. unlockBananas = 사다리 단가(지갑에서 차감). */
   var FUR_UNLOCK_TEST_MODE = false;   // v53: 실제 플레이는 사다리 규칙(전체 해금 확인은 ?unlock=1)
   var FUR_UNLOCK_STEP = 50;
-  var FUR_LADDER_COSTS = [0, 50, 80, 120, 160, 220, 300, 400, 520, 650, 800, 1000, 1250, 1550, 1900, 2300, 2800, 3400, 4100, 5000];
+  var FUR_LADDER_COSTS = [0, 1000, 1100, 1210, 1330, 1460, 1610, 1770, 1950, 2140, 2360, 2590, 2850, 3140, 3450, 3800, 4180, 4590, 5050, 5560];   // v54(#27201): 최소 1,000부터 ×1.1 복리(총합 51,140)
   var FUR_COLORS = [
     { id: 'auto',     name: '스킨 기본',     hex: null,      unlockBananas: 0 },
     { id: 'brown',    name: '클래식 브라운', hex: '#c87838', unlockBananas: 0 },
     /* 어두운 계열 6 */
-    { id: 'charcoal', name: '차콜 블랙',     hex: '#33363f', unlockBananas: 50 },
-    { id: 'espresso', name: '에스프레소',   hex: '#4a2f24', unlockBananas: 80 },
-    { id: 'midnight', name: '미드나잇 네이비', hex: '#2c3550', unlockBananas: 120 },
-    { id: 'forest',   name: '딥 포레스트',   hex: '#2f4a3a', unlockBananas: 160 },
-    { id: 'cocoa',    name: '다크 코코아',   hex: '#6b4226', unlockBananas: 220 },
-    { id: 'wine',     name: '와인 버건디',   hex: '#5e2433', unlockBananas: 300 },
+    { id: 'charcoal', name: '차콜 블랙',     hex: '#33363f', unlockBananas: 1000 },
+    { id: 'espresso', name: '에스프레소',   hex: '#4a2f24', unlockBananas: 1100 },
+    { id: 'midnight', name: '미드나잇 네이비', hex: '#2c3550', unlockBananas: 1210 },
+    { id: 'forest',   name: '딥 포레스트',   hex: '#2f4a3a', unlockBananas: 1330 },
+    { id: 'cocoa',    name: '다크 코코아',   hex: '#6b4226', unlockBananas: 1460 },
+    { id: 'wine',     name: '와인 버건디',   hex: '#5e2433', unlockBananas: 1610 },
     /* 진한 중간색 6 */
-    { id: 'chestnut', name: '체스트넛',     hex: '#8c5a2b', unlockBananas: 400 },
-    { id: 'sapphire', name: '로열 블루',     hex: '#2f5d9e', unlockBananas: 520 },
-    { id: 'ruby',     name: '루비 레드',     hex: '#b23a48', unlockBananas: 650 },
-    { id: 'emerald',  name: '에메랄드',     hex: '#2f7d5b', unlockBananas: 800 },
-    { id: 'gold',     name: '골든 허니',     hex: '#f3b43a', unlockBananas: 1000 },
-    { id: 'berry',    name: '베리 마젠타',   hex: '#c45a8e', unlockBananas: 1250 },
+    { id: 'chestnut', name: '체스트넛',     hex: '#8c5a2b', unlockBananas: 1770 },
+    { id: 'sapphire', name: '로열 블루',     hex: '#2f5d9e', unlockBananas: 1950 },
+    { id: 'ruby',     name: '루비 레드',     hex: '#b23a48', unlockBananas: 2140 },
+    { id: 'emerald',  name: '에메랄드',     hex: '#2f7d5b', unlockBananas: 2360 },
+    { id: 'gold',     name: '골든 허니',     hex: '#f3b43a', unlockBananas: 2590 },
+    { id: 'berry',    name: '베리 마젠타',   hex: '#c45a8e', unlockBananas: 2850 },
     /* 파스텔·밝은 계열 7 */
-    { id: 'peach',    name: '피치 오렌지',   hex: '#ff9a66', unlockBananas: 1550 },
-    { id: 'pink',     name: '딸기 핑크',     hex: '#ff8db4', unlockBananas: 1900 },
-    { id: 'lavender', name: '라벤더 퍼플',   hex: '#b79af0', unlockBananas: 2300 },
-    { id: 'sky',      name: '스카이 블루',   hex: '#6fc3f2', unlockBananas: 2800 },
-    { id: 'mint',     name: '민트 그린',     hex: '#7fdcab', unlockBananas: 3400 },
-    { id: 'cream',    name: '밀크 크림',     hex: '#f8e6c8', unlockBananas: 4100 },
-    { id: 'pearl',    name: '펄 화이트',     hex: '#f2ede0', unlockBananas: 5000 },
+    { id: 'peach',    name: '피치 오렌지',   hex: '#ff9a66', unlockBananas: 3140 },
+    { id: 'pink',     name: '딸기 핑크',     hex: '#ff8db4', unlockBananas: 3450 },
+    { id: 'lavender', name: '라벤더 퍼플',   hex: '#b79af0', unlockBananas: 3800 },
+    { id: 'sky',      name: '스카이 블루',   hex: '#6fc3f2', unlockBananas: 4180 },
+    { id: 'mint',     name: '민트 그린',     hex: '#7fdcab', unlockBananas: 4590 },
+    { id: 'cream',    name: '밀크 크림',     hex: '#f8e6c8', unlockBananas: 5050 },
+    { id: 'pearl',    name: '펄 화이트',     hex: '#f2ede0', unlockBananas: 5560 },
     /* v44: 네이티브 완성 컬러 스킨 전용 2색(일반 20색 팔레트 UI에는 표시하지 않는다) */
     { id: 'hotpink',  name: '핫핑크',       hex: '#FF69B4', unlockBananas: 0, nativeOnly: true },
     { id: 'white',    name: '크림 화이트',   hex: '#F4F1EC', unlockBananas: 0, nativeOnly: true }
@@ -9389,6 +9397,105 @@
     return furById(fid);
   }
 
+  /* ======================================================================
+   *  v54 — 🎨 얼굴(피부) 색상 8종 프리셋 · 🎫 얼굴색 변경권 · ⚥ 성별 변경권 (순수 로직)
+   *   · 프리셋 tone id: default(무료 복귀) + 유료 7색(변경권 1장 소모 · 기본 복귀는 무료)
+   *   · 정밀 마스크 assets/diff/*_smask.png + 캐릭터별 기준 휘도 ref_lum 로
+   *     휘도 보존(lum / ref_lum) 블렌딩 → 옷·모자·눈·털·드레스 번짐 0%.
+   * ==================================================================== */
+  var FACE_TONES = [
+    { id: 'default',   name: '기본 복숭아',   short: '기본',   rgb: [250, 214, 170], hex: '#fad6aa', free: true },
+    { id: 'porcelain', name: '포슬린 상아',   short: '포슬린', rgb: [236, 232, 224], hex: '#ece8e0', free: false },
+    { id: 'lavender',  name: '미스티 라벤더', short: '라벤더', rgb: [222, 206, 236], hex: '#deceec', free: false },
+    { id: 'sakura',    name: '벚꽃 핑크',     short: '벚꽃',   rgb: [248, 206, 214], hex: '#f8ced6', free: false },
+    { id: 'bronze',    name: '태닝 브론즈',   short: '브론즈', rgb: [196, 138, 96],  hex: '#c48a60', free: false },
+    { id: 'choco',     name: '다크 초코',     short: '초코',   rgb: [134, 90, 64],   hex: '#865a40', free: false },
+    { id: 'mint',      name: '아이스 민트',   short: '민트',   rgb: [190, 234, 218], hex: '#beeada', free: false },
+    { id: 'amber',     name: '골든 앰버',     short: '앰버',   rgb: [238, 204, 128], hex: '#eecc80', free: false }
+  ];
+  var FACE_TONE_FREE_ID = 'default';
+  var FACE_TICKET_PRICE = 1100;
+  var GENDER_TICKET_PRICE = 600;
+  /* 캐릭터별 피부 기준 휘도 ref_lum — smask > 128 픽셀의 평균 휘도 실측값(드라큘라 창백 피부 포함) */
+  var FACE_TONE_REF = {
+    sp_hanbok_m: 0.8131, sp_hanbok_f: 0.8007, sp_dracula_m: 0.8524, sp_dracula_f: 0.8533, sp_rudolph_m: 0.8091, sp_rudolph_f: 0.8017,
+    sp_gentleman_m: 0.807, sp_gentleman_f: 0.8071, sp_royal_m: 0.8961, sp_royal_f: 0.8669, sp_astro_m: 0.8325, sp_astro_f: 0.8245,
+    skin_explorer_p1: 0.7835, skin_explorer_p2: 0.7926, skin_pirate_p1: 0.782, skin_pirate_p2: 0.7849, skin_frog_p1: 0.7969, skin_frog_p2: 0.7974,
+    skin_chef_p1: 0.7875, skin_chef_p2: 0.7834, skin_ninja_p1: 0.7775, skin_ninja_p2: 0.7571, skin_wizard_p1: 0.7899, skin_wizard_p2: 0.7886,
+    skin_strawhat_p1: 0.7789, skin_strawhat_p2: 0.7376, skin_knight_p1: 0.7819, skin_knight_p2: 0.7807, skin_santa_p1: 0.7907, skin_santa_p2: 0.7901,
+    skin_royal_p1: 0.788, skin_royal_p2: 0.7634
+  };
+  function faceToneById(id) {
+    var nid = normFaceToneId(id);
+    for (var fti = 0; fti < FACE_TONES.length; fti++) if (FACE_TONES[fti].id === nid) return FACE_TONES[fti];
+    return FACE_TONES[0];
+  }
+  function isFaceToneId(id) {
+    if (typeof id !== 'string' || !id) return false;
+    for (var ftj = 0; ftj < FACE_TONES.length; ftj++) if (FACE_TONES[ftj].id === id) return true;
+    return false;
+  }
+  function normFaceToneId(id) { return isFaceToneId(id) ? id : FACE_TONE_FREE_ID; }
+  function isFreeFaceTone(id) { return normFaceToneId(id) === FACE_TONE_FREE_ID; }
+  /* 얼굴색 적용 전이(순수): state {faceTone, faceTickets}, opts {testMode}
+   *  - 테스트 세션: 저장·차감 없이 메모리 미리보기만(test-session)
+   *  - 현재 색 재선택: 무소모(same) · 기본색 복귀: 무료(free-return)
+   *  - 유료 색 & 다른 색: 변경권 1장 소모(applied) · 0장이면 차단(no-ticket) */
+  function faceToneApply(state, targetId, opts) {
+    state = state || {}; opts = opts || {};
+    var cur = normFaceToneId(state.faceTone);
+    var tk = Math.max(0, Math.floor(Number(state.faceTickets) || 0));
+    var raw = (typeof targetId === 'string') ? targetId : '';
+    if (!isFaceToneId(raw)) return { ok: false, reason: 'invalid', faceTone: cur, faceTickets: tk, consumed: 0, persisted: false, changed: false };
+    var target = normFaceToneId(raw);
+    if (opts.testMode) return { ok: true, reason: 'test-session', faceTone: target, faceTickets: tk, consumed: 0, persisted: false, changed: target !== cur };
+    if (target === cur) return { ok: true, reason: 'same', faceTone: cur, faceTickets: tk, consumed: 0, persisted: false, changed: false };
+    if (target === FACE_TONE_FREE_ID) return { ok: true, reason: 'free-return', faceTone: target, faceTickets: tk, consumed: 0, persisted: true, changed: true };
+    if (tk < 1) return { ok: false, reason: 'no-ticket', faceTone: cur, faceTickets: tk, consumed: 0, persisted: false, changed: false };
+    return { ok: true, reason: 'applied', faceTone: target, faceTickets: tk - 1, consumed: 1, persisted: true, changed: true };
+  }
+  function faceTicketsAdd(state, n) {
+    state = state || {};
+    var tk = Math.max(0, Math.floor(Number(state.faceTickets) || 0)) + Math.max(0, Math.floor(Number(n) || 0));
+    return { faceTone: normFaceToneId(state.faceTone), faceTickets: tk };
+  }
+  function faceToneConfirmText(id) {
+    var t = faceToneById(id);
+    /* 받침에 맞춘 조사 — 모든 프리셋 이름이 모음으로 끝나 '로' (한국어 자연스러움) */
+    var ch = t.name.charCodeAt(t.name.length - 1) - 0xAC00;
+    var josa = (ch >= 0 && ch <= 11171 && ch % 28 !== 0) ? '으로' : '로';
+    return '변경권 1장을 사용해 ' + t.name + josa + ' 바꿀까요? (현재 색 재저장 X · 기본 복귀는 무료)';
+  }
+  /* ⚥ 성별 변경권 — GENDER_TICKET_MODES.all = true(확정 · #27221): 남↔여↔남·여 모든 전환 1장 소모.
+   *  all=false 로 바꾸면 남↔여 직접 전환만 유료(남·여 전환은 무료) — 상수만 교체하면 된다. */
+  var GENDER_TICKET_MODES = { all: true };
+  function genderChangeCost(from, to) {
+    var a = normGender(from), b = normGender(to);
+    if (a === b) return 0;
+    if (GENDER_TICKET_MODES.all) return 1;
+    return (a !== 'couple' && b !== 'couple') ? 1 : 0;
+  }
+  /* 성별 변경 전이(순수): state {spGender, genderTickets}, opts {testMode} */
+  function genderChangeApply(state, targetGender, opts) {
+    state = state || {}; opts = opts || {};
+    var cur = normGender(state.spGender);
+    var tk = Math.max(0, Math.floor(Number(state.genderTickets) || 0));
+    var raw = (typeof targetGender === 'string') ? targetGender : '';
+    if (raw !== 'm' && raw !== 'f' && raw !== 'couple') return { ok: false, reason: 'invalid', spGender: cur, genderTickets: tk, consumed: 0, persisted: false, changed: false };
+    var target = raw;
+    if (opts.testMode) return { ok: true, reason: 'test-session', spGender: target, genderTickets: tk, consumed: 0, persisted: false, changed: target !== cur };
+    if (target === cur) return { ok: true, reason: 'same', spGender: cur, genderTickets: tk, consumed: 0, persisted: false, changed: false };
+    var cost = genderChangeCost(cur, target);
+    if (cost === 0) return { ok: true, reason: 'free', spGender: target, genderTickets: tk, consumed: 0, persisted: true, changed: true };
+    if (tk < cost) return { ok: false, reason: 'no-ticket', spGender: cur, genderTickets: tk, consumed: 0, persisted: false, changed: false, cost: cost };
+    return { ok: true, reason: 'applied', spGender: target, genderTickets: tk - cost, consumed: cost, persisted: true, changed: true, cost: cost };
+  }
+  function genderTicketsAdd(state, n) {
+    state = state || {};
+    var tk = Math.max(0, Math.floor(Number(state.genderTickets) || 0)) + Math.max(0, Math.floor(Number(n) || 0));
+    return { spGender: normGender(state.spGender), genderTickets: tk };
+  }
+
   var KST_OFFSET_MS = 9 * 60 * 60 * 1000;
   function _kstParts(ts) {
     var ms = (ts == null) ? Date.now() : (typeof ts === 'number' ? ts : new Date(ts).getTime());
@@ -9462,14 +9569,15 @@
    *  weight = 0.1% 단위 (합 1000 = 100.0%) · 희귀도 단조: 화폐 소액이 더 잦고 한정 스킨이 가장 희귀. */
   /* #26686 최종: 한정 스킨 0.1%(weight 1) — roll === 0 일 때만 당첨. 합계 1000 = 100.0% */
   var GACHA_POOL = [
-    { id: 'skin',       emoji: '🌟', label: '룰렛 한정 스킨',   kind: 'skin',   amount: 1,    pct: 0.1,  weight: 1, skinId: GACHA_SKIN_ID },
-    { id: 'banana_s',   emoji: '🍌', label: '바나나 20개',      kind: 'banana', amount: 20,   pct: 30.9, weight: 309 },
-    { id: 'banana_m',   emoji: '🍌', label: '바나나 50개',      kind: 'banana', amount: 50,   pct: 24.0, weight: 240 },
-    { id: 'banana_l',   emoji: '🍌', label: '바나나 100개',     kind: 'banana', amount: 100,  pct: 18.0, weight: 180 },
-    { id: 'ticket',     emoji: '🎟️', label: '가챠권 1장 환급', kind: 'ticket', amount: 1,    pct: 12.0, weight: 120 },
-    { id: 'banana_xl',  emoji: '🍌', label: '바나나 200개',     kind: 'banana', amount: 200,  pct: 9.0,  weight: 90 },
-    { id: 'banana_xxl', emoji: '🍌', label: '바나나 500개',     kind: 'banana', amount: 500,  pct: 4.5,  weight: 45 },
-    { id: 'jackpot',    emoji: '💎', label: '바나나 1,000개',   kind: 'banana', amount: 1000, pct: 1.5,  weight: 15 }
+    { id: 'skin',        emoji: '🌟', label: '룰렛 한정 스킨',   kind: 'skin',        amount: 1,    pct: 0.1,  weight: 1,   skinId: GACHA_SKIN_ID },
+    { id: 'face_ticket', emoji: '🎨', label: '얼굴색 변경권 1장', kind: 'face_ticket', amount: 1,    pct: 1.0,  weight: 10 },
+    { id: 'jackpot',     emoji: '💎', label: '바나나 1,000개',   kind: 'banana',      amount: 1000, pct: 2.0,  weight: 20 },
+    { id: 'banana_xxl',  emoji: '🍌', label: '바나나 500개',     kind: 'banana',      amount: 500,  pct: 4.5,  weight: 45 },
+    { id: 'banana_xl',   emoji: '🍌', label: '바나나 200개',     kind: 'banana',      amount: 200,  pct: 9.0,  weight: 90 },
+    { id: 'ticket',      emoji: '🎟️', label: '가챠권 1장 환급', kind: 'ticket',      amount: 1,    pct: 12.0, weight: 120 },
+    { id: 'banana_l',    emoji: '🍌', label: '바나나 100개',     kind: 'banana',      amount: 100,  pct: 18.0, weight: 180 },
+    { id: 'banana_m',    emoji: '🍌', label: '바나나 50개',      kind: 'banana',      amount: 50,   pct: 24.0, weight: 240 },
+    { id: 'banana_s',    emoji: '🍌', label: '바나나 20개',      kind: 'banana',      amount: 20,   pct: 29.4, weight: 294 }
   ];
   function gachaSlotById(id) {
     for (var gi = 0; gi < GACHA_POOL.length; gi++) if (GACHA_POOL[gi].id === id) return GACHA_POOL[gi];
@@ -9511,6 +9619,8 @@
       else out.grant = { bananas: 0, skin: slot.skinId };
     } else if (slot.kind === 'ticket') {
       out.grant = { tickets: slot.amount, bananas: 0 };
+    } else if (slot.kind === 'face_ticket') {
+      out.grant = { faceTickets: slot.amount, bananas: 0, tickets: 0 };
     } else {
       out.grant = { bananas: slot.amount, tickets: 0 };
     }
@@ -9618,11 +9728,22 @@
   /* 스타터 번들(1회 구매)의 스페셜 스킨 슬롯 — 컨셉 확정 시 이 상수만 교체하면 된다 */
   var SHOP_STARTER = { id: 'starter_bundle', title: '스타터 번들', price: 4900, priceLabel: '₩4,900', once: true, removeAds: true, skinId: 'sp_astro_sp', tickets: 3 };
   var SHOP_SKIN_SINGLE = { id: 'skin_single', title: '스페셜 스킨 단품', price: 3300, priceLabel: '₩3,300', once: false, skinId: 'sp_dracula', tickets: 0 };
-  var SHOP_PRODUCTS = [SHOP_STARTER, SHOP_SKIN_SINGLE];
+  /* v54: 소모형 변경권 2종 — 얼굴색 변경권 ₩1,100 · 성별 변경권 ₩600 (재구매 가능 · 모의 체험 유지) */
+  var SHOP_FACE_TICKET = { id: 'face_color_ticket', title: '얼굴색 변경권 (1회)', price: 1100, priceLabel: '₩1,100', once: false, consumable: true, grantFaceTickets: 1 };
+  var SHOP_GENDER_TICKET = { id: 'gender_change_ticket', title: '성별 변경권 (1회)', price: 600, priceLabel: '₩600', once: false, consumable: true, grantGenderTickets: 1 };
+  var SHOP_PRODUCTS = [SHOP_STARTER, SHOP_SKIN_SINGLE, SHOP_FACE_TICKET, SHOP_GENDER_TICKET];
   var AD_RULES = { revivePerRun: 1, gachaDaily: GACHA_AD_DAILY_LIMIT, interstitialStartGraceRuns: 1, interstitialEveryRuns: 3, reviveHp: 1.0 };
   function shopProductById(id) {
     for (var pi = 0; pi < SHOP_PRODUCTS.length; pi++) if (SHOP_PRODUCTS[pi].id === id) return SHOP_PRODUCTS[pi];
     return null;
+  }
+  /* v54: 상점 상품 구매 보상(순수) — 소모형 변경권은 지급 수량을 돌려준다 */
+  function shopPurchaseGrant(productId) {
+    var pr = shopProductById(productId);
+    if (!pr) return { ok: false, reason: 'unknown-product' };
+    return { ok: true, productId: pr.id, price: pr.price,
+      faceTickets: pr.grantFaceTickets || 0, genderTickets: pr.grantGenderTickets || 0,
+      tickets: pr.tickets || 0, skinId: pr.skinId || null, removeAds: !!pr.removeAds };
   }
   /* 전면광고 판정(게임오버→결과 전환 시점에만 호출). state: { runsCompleted, runsSinceAd, ownedRemoveAds }
    *  · 앱 시작/로딩 시에는 절대 호출하지 않는다.
@@ -9703,6 +9824,11 @@
     var s = new Date(weeklySeasonStart(ts) + KST_OFFSET_MS), e = new Date(weeklySeasonEnd(ts) - 1 + KST_OFFSET_MS);
     return (s.getUTCMonth() + 1) + '월 ' + s.getUTCDate() + '일 ~ ' + (e.getUTCMonth() + 1) + '월 ' + e.getUTCDate() + '일';
   }
+  /* v54(#27221 후속): 모바일 1줄 시즌 배지용 간결 범위 — '12/21~12/27' */
+  function weeklyRangeShortLabel(ts) {
+    var s = new Date(weeklySeasonStart(ts) + KST_OFFSET_MS), e = new Date(weeklySeasonEnd(ts) - 1 + KST_OFFSET_MS);
+    return (s.getUTCMonth() + 1) + '/' + s.getUTCDate() + '~' + (e.getUTCMonth() + 1) + '/' + e.getUTCDate();
+  }
   function weeklyBadgeText(ts) {
     var k = weeklySeasonKey(ts);
     var w = parseInt(k.slice(k.indexOf('-W') + 2), 10);
@@ -9744,9 +9870,9 @@
   function demoWeeklyRows() {
     /* 1~3위: 금·은·동 단상용 실제 스킨+털색 */
     var rows = [
-      { nickname: '몽키왕',      skin_id: 'royal',      fur_id: 'gold',     score: 18420, tier: 7, mode: 'solo' },
-      { nickname: '별빛여왕',    skin_id: 'sp_astro_sp',fur_id: 'lavender', score: 17380, tier: 7, mode: 'coop' },
-      { nickname: '정글불꽃',    skin_id: 'sp_dracula', fur_id: 'ruby',     score: 16850, tier: 7, mode: 'solo' }
+      { nickname: '몽키왕',      skin_id: 'royal',      fur_id: 'gold',     face_tone: 'amber',    score: 18420, tier: 7, mode: 'solo' },
+      { nickname: '별빛여왕',    skin_id: 'sp_astro_sp',fur_id: 'lavender', face_tone: 'lavender', score: 17380, tier: 7, mode: 'coop' },
+      { nickname: '정글불꽃',    skin_id: 'sp_dracula', fur_id: 'ruby',     face_tone: 'mint',     score: 16850, tier: 7, mode: 'solo' }
     ];
     var names = ['바나나헌터', '줄넘기신동', '구름원숭이', '황금손', '땅콩버터', '정글의밤', '스프링보이', '하늘다람쥐', '루돌프코', '한복소녀',
       '신사원숭이', '백작님', '우주비행', '꼬리말린', '두번째하트', '수풀지기', '포도송이', '바람의손', '밀림대장', '코코넛킹',
@@ -9769,6 +9895,7 @@
         nickname: nm,
         skin_id: pv ? pv.skin_id : skins[(i * 7 + 3) % skins.length],
         fur_id: pv ? pv.fur_id : furs[(i * 5 + 1) % furs.length],
+        face_tone: pv ? (pv.face_tone || 'default') : (((i % 4) === 0) ? ['porcelain', 'lavender', 'sakura', 'bronze', 'choco', 'mint', 'amber'][(i / 4 | 0) % 7] : 'default'),
         score: prevNm ? (s - i * 185 + 40) : (s - i * 185 - (i % 3) * 37),
         tier: Math.max(1, 7 - Math.floor(i / 8)),
         mode: (i % 3 === 1) ? 'coop' : 'solo'
@@ -9890,8 +10017,28 @@
     missionClaimAllClear: missionClaimAllClear,
     SHOP_STARTER: SHOP_STARTER,
     SHOP_SKIN_SINGLE: SHOP_SKIN_SINGLE,
+    SHOP_FACE_TICKET: SHOP_FACE_TICKET,
+    SHOP_GENDER_TICKET: SHOP_GENDER_TICKET,
     SHOP_PRODUCTS: SHOP_PRODUCTS,
     shopProductById: shopProductById,
+    shopPurchaseGrant: shopPurchaseGrant,
+    /* v54: 얼굴색 8종 프리셋 · 변경권(얼굴/성별) 순수 로직 */
+    FACE_TONES: FACE_TONES,
+    FACE_TONE_REF: FACE_TONE_REF,
+    FACE_TONE_FREE_ID: FACE_TONE_FREE_ID,
+    FACE_TICKET_PRICE: FACE_TICKET_PRICE,
+    GENDER_TICKET_PRICE: GENDER_TICKET_PRICE,
+    faceToneById: faceToneById,
+    isFaceToneId: isFaceToneId,
+    normFaceToneId: normFaceToneId,
+    isFreeFaceTone: isFreeFaceTone,
+    faceToneApply: faceToneApply,
+    faceTicketsAdd: faceTicketsAdd,
+    faceToneConfirmText: faceToneConfirmText,
+    GENDER_TICKET_MODES: GENDER_TICKET_MODES,
+    genderChangeCost: genderChangeCost,
+    genderChangeApply: genderChangeApply,
+    genderTicketsAdd: genderTicketsAdd,
     AD_RULES: AD_RULES,
     adInterstitialAfterRun: adInterstitialAfterRun,
     reviveAvailable: reviveAvailable,
@@ -9907,6 +10054,7 @@
     weeklyPrevSeasonKey: weeklyPrevSeasonKey,
     weeklyCountdown: weeklyCountdown,
     weeklyRangeLabel: weeklyRangeLabel,
+    weeklyRangeShortLabel: weeklyRangeShortLabel,
     weeklyBadgeText: weeklyBadgeText,
     prevSeasonBadges: prevSeasonBadges,
     prevBadgeLabel: prevBadgeLabel,
@@ -9920,7 +10068,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v53',
+    VERSION: 'v54',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,

@@ -14,22 +14,22 @@
 <meta property="og:site_name" content="몽키 점프">
 <meta property="og:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta property="og:description" content="누르는 순간 바로 점프! 오리지널 스킨 10종을 점수로 해금하고, 무한 스테이지에서 거리 점수를 쌓아 월간 시즌 랭킹에 도전! 고무줄 탄성으로 떨어진 친구를 구해주세요.">
-<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v53">
+<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v54">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://jinsoo-ai.github.io/monkey-jump/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
-<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v53">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261224v53">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261224v53">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224v53">
-<link rel="manifest" href="manifest.webmanifest?v=20261224v53">
-<link rel="preload" href="eoi.mp3?v=20261224v53" as="audio">
-<link rel="preload" href="assets/bgm_main.mp3?v=20261224v53" as="audio">
-<link rel="preload" href="assets/bg_jungle.jpg?v=20261224v53" as="image">
-<link rel="stylesheet" href="style.css?v=20261224v53">
+<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v54">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261224v54">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261224v54">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224v54">
+<link rel="manifest" href="manifest.webmanifest?v=20261224v54">
+<link rel="preload" href="eoi.mp3?v=20261224v54" as="audio">
+<link rel="preload" href="assets/bgm_main.mp3?v=20261224v54" as="audio">
+<link rel="preload" href="assets/bg_jungle.jpg?v=20261224v54" as="image">
+<link rel="stylesheet" href="style.css?v=20261224v54">
 </head>
 <body>
 <div id="app">
@@ -175,7 +175,7 @@
       </div>
 
       <header class="lb-head lb32-title">
-        <div class="lb-logo"><img src="assets/icon-192.png?v=20261224v53" alt="몽키 점프 앱 로고" width="48" height="48"></div>
+        <div class="lb-logo"><img src="assets/icon-192.png?v=20261224v54" alt="몽키 점프 앱 로고" width="48" height="48"></div>
         <div class="lb-title-wrap">
           <h1 data-text="몽키 점프">몽키 점프</h1>
           <p class="tagline">누르면 바로 점프 · 1인·2인 협동</p>
@@ -249,6 +249,12 @@
         <button type="button" class="gender-pill" data-gender="m" role="radio" aria-checked="false">♂ 남자</button>
         <button type="button" class="gender-pill" data-gender="f" role="radio" aria-checked="false">♀ 여자</button>
         <button type="button" class="gender-pill active" data-gender="couple" role="radio" aria-checked="true">💑 남·여</button>
+        <span id="gender-ticket-badge" class="gender-ticket-badge" title="성별 변경권 장수">⚥ 변경권 <b>0</b>장</span>
+        <button type="button" id="btn-gender-apply" class="gender-apply-btn hidden">변경권 1장 사용</button>
+      </div>
+      <div id="gender-hint" class="gender-hint hidden">
+        <span id="gender-hint-text"></span>
+        <button type="button" id="btn-gender-goto-shop" class="face-link-btn">상점에서 ₩600 구매</button>
       </div>
       <div id="skin-grid" class="skin-grid"></div>
       <!-- v30/v34: 원숭이 털 색깔 20색 가로 스크롤 팔레트 바 (기본 탭) -->
@@ -260,6 +266,24 @@
         <div id="fur-progress" class="fur-progress">🍌 누적 0 / 1,000</div>
         <div id="fur-palette" class="fur-palette" role="radiogroup" aria-label="털 색깔 팔레트"></div>
         <div id="fur-ladder-hint" class="fur-ladder-hint"></div>
+      </div>
+      <!-- v54: 🎨 얼굴(피부) 색깔 8종 프리셋 + 변경권 (무제한 무료 미리보기 · 적용 시 1장) -->
+      <div id="face-picker" class="face-picker">
+        <div class="face-head">
+          <b>🎨 얼굴 색깔</b>
+          <span id="face-current-name">기본 복숭아</span>
+          <span id="face-ticket-badge" class="face-ticket-badge" title="얼굴색 변경권 장수">🎫 변경권 <b>0</b>장</span>
+        </div>
+        <div id="face-palette" class="face-palette" role="radiogroup" aria-label="얼굴 색깔 프리셋 8종"></div>
+        <div class="face-actions">
+          <span id="face-preview-note" class="face-preview-note">색을 누르면 무료 미리보기 — 적용 전에는 저장되지 않아요</span>
+          <button type="button" id="btn-face-apply" class="face-apply-btn" disabled>적용됨</button>
+        </div>
+        <div id="face-zero" class="face-zero hidden">
+          <span>변경권이 없어요</span>
+          <button type="button" id="btn-face-goto-shop" class="face-link-btn">상점에서 ₩1,100 구매</button>
+          <button type="button" id="btn-face-goto-roulette" class="face-link-btn">룰렛(1.0%) 도전</button>
+        </div>
       </div>
     </div>
   </div>
@@ -369,6 +393,8 @@
       <div class="shop-wallet">
         <span class="shop-chip">🍌 보유 바나나 <b id="shop-bananas">0</b></span>
         <span class="shop-chip">🎟️ 가챠권 <b id="shop-tickets">0</b></span>
+        <span class="shop-chip">🎨 얼굴색 변경권 <b id="shop-face-tickets">0</b>장</span>
+        <span class="shop-chip">⚥ 성별 변경권 <b id="shop-gender-tickets">0</b>장</span>
       </div>
       <div id="shop-list" class="shop-list"></div>
       <div class="shop-ad-rule">
@@ -394,7 +420,7 @@
         <span class="rl-chip mock-chip">출시 준비 중 · 모의 체험</span>
       </div>
       <div class="rl-stage">
-        <div id="roulette-wheel" class="rl-wheel" aria-label="룰렛 8칸"></div>
+        <div id="roulette-wheel" class="rl-wheel" aria-label="룰렛 9칸 (3×3)"></div>
         <div class="rl-pointer" aria-hidden="true">▼</div>
       </div>
       <div id="roulette-result" class="rl-result"><span>가챠권을 사용해 룰렛을 돌려 보세요!</span></div>
@@ -405,7 +431,7 @@
       <div class="rl-prob">
         <div class="rl-prob-head"><b>📊 확률 공개</b><span>합계 <b id="roulette-pct-total">100.0%</b> · 고정 확률 · 천장 없음</span></div>
         <ul id="roulette-prob-list" class="rl-prob-list"></ul>
-        <div class="rl-note">· 매 회전은 위 고정 확률로만 추첨해요 (천장·확률 변동 없음).<br>· 이미 보유한 한정 스킨이 다시 나오면 🍌 300개를 환급해요.<br>· 보상형 광고 가챠권은 하루 최대 2장(매일 00:00 KST 초기화)이에요.</div>
+        <div class="rl-note">· 9칸(3×3) 룰렛 · 합계 100.0% · 매 회전은 위 고정 확률로만 추첨해요 (천장·확률 변동 없음).<br>· 🎨 얼굴색 변경권 1장 당첨(1.0%) 시 얼굴 색깔을 1회 바꿀 수 있어요 (기본 복귀는 무료).<br>· 이미 보유한 한정 스킨이 다시 나오면 🍌 300개를 환급해요.<br>· 보상형 광고 가챠권은 하루 최대 2장(매일 00:00 KST 초기화)이에요.</div>
       </div>
     </div>
   </div>
@@ -422,11 +448,26 @@
       <div id="mission-clear" class="ms-clear"></div>
     </div>
   </div>
+
+  <!-- ================= v54: 변경권 사용 확인 팝업 (얼굴색 · 성별 공용) ================= -->
+  <div id="v54-confirm" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="변경권 사용 확인">
+    <div class="modal-card v53-card v54-confirm-card">
+      <div class="modal-head">
+        <h2>🎫 변경권 사용</h2>
+        <button id="btn-v54-confirm-x" class="modal-close" aria-label="닫기">✕</button>
+      </div>
+      <p id="v54-confirm-text" class="v54-confirm-text"></p>
+      <div class="v54-confirm-btns">
+        <button type="button" id="btn-v54-confirm-cancel" class="btn ghost">취소</button>
+        <button type="button" id="btn-v54-confirm-ok" class="btn primary">변경권 1장 사용</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261224v53" defer></script>
-<script src="bridges.js?v=20261224v53" defer></script>
-<script src="game.js?v=20261224v53" defer></script>
+<script src="engine.js?v=20261224v54" defer></script>
+<script src="bridges.js?v=20261224v54" defer></script>
+<script src="game.js?v=20261224v54" defer></script>
 </body>
 </html>
