@@ -1,4 +1,21 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v45 — 게임 엔진 (진짜 협동 필수형: 스킵 불가 간극 + 초대형 고궁 아크 런치 + 레버/닻/다리 스프링 합류)
+ *
+ *  v45 핵심 — 스킨 PNG·assets/bgm_main.mp3·낙석·사운드 아이콘·워터트랩 꼬르륵/구해줘!!·COOP_TIER_MIN(6) 은 무변경.
+ *   - 사용자 실플레이 지적: "이건 뭐하는거야?? 그냥 지나가는데" — 협동 4종이 정상 점프로 그냥 건너지던 문제 + 텍스트 안내 배지 제거(반짝거림만).
+ *   1) coopBungeeDrop (🪝 번지 드롭 & 구출 도약): 휴식 발판을 '퍼치 정상 점프 최대 도달 + 75px' 너머에 배치 — 레버 없이는 절대 건너갈 수 없다.
+ *      · 레버 선반에 파트너가 서 있으면(무게추) 퍼치 점프가 고정 포물선 슈퍼 번지 아크(정점 ~205px · 비행 0.80초)로 휴식 중앙 착지.
+ *      · 파트너가 휴식에 내려앉으면 레버가 스프링 런치(고정 포물선 0.72초)로 합류 — 소프트락 0.
+ *   2) coopAnchorSling (🪃 닻 & 번지 슬링샷): 먼 발판을 '출발 돔'과 '닻 발판' 양쪽의 정상 점프 최대 도달 + 80px 너머에 배치.
+ *      · 닻 발판은 출발 돔 바로 아래 앞(간격 16~44px) — 닻이 고정되면 출발 돔 점프가 빠른 슬링샷 아크(0.74초)로 먼 발판 중앙 착지.
+ *      · 파트너가 먼 발판에 내려앉으면 닻 해제 스프링 런치(0.78초)로 합류 — 소프트락 0.
+ *   3) coopSeesawPuzzle (⚖️ 압력 패드 & 승강 다리): 휴식 발판을 '패드 정상 점프 최대 도달 + 75px' 너머로 강제(minX) — 다리 없이 못 건넌다.
+ *      · 다리가 다 올라온(upK>=0.9) 상태에서 점프하면 스프링 런치(0.80초)로 휴식 중앙 착지(줄에 끌려 짧아지는 문제 해소).
+ *   4) coopWaterRescue (🌊 물길 보물·구조 루트): 기존 그대로(무사망 · 구조 스냅 · 꼬르륵/구해줘!! 피드백 유지).
+ *   - 협동 초대형 런치는 모두 고정 포물선(누르는 시간과 무관 · coopGrace = 비행시간+0.15초로 줄 스프링·매달림 배제) — 마음놓고·100% 착지.
+ *   - 4종 모두 Lv.6(9,000점~, 10,000 포함) 이상 전용 · Lv.1~5 0%. ?coop=1 테스트 링크 유지(랭킹/최고기록/바나나 누적 차단).
+ *
+ *  (v43 이하 기록)
  *  🐒 몽키 점프 v43 — 게임 엔진 (협동·구출 전용 구간 4종: 번지 드롭 · 닻 슬링샷 · 압력 패드 승강 퍼즐 · 물길 보물 구조 루트)
  *
  *  v43 핵심 — 스킨 PNG·assets/bgm_main.mp3·낙석·사운드 루프 로직은 무변경(사운드 아이콘은 game.js/index.html).
@@ -634,7 +651,26 @@
     COOP_WATER_FWD: 0.72,      // 협동 물길 구조 스냅 전진 비율(파트너 점프 vx 대비)
     COOP_WATER_GRACE: 0.55,    // 협동 물길 구조 스냅 직후 자유 포물선 시간(초) — 줄 스프링·항력 없이 깔끔하게 착지대까지
     WATER_BONUS_DX: 150,       // 첫 물 위 보너스 바나나 x(웹덩이 왼쪽 벽 기준 — 물속에 떠 있는 자리)
-    WATER_BONUS_GAP: 170       // 두 보너스 바나나 간격(px, ≥140 유지)
+    WATER_BONUS_GAP: 170,      // 두 보너스 바나나 간격(px, ≥140 유지)
+
+    /* ── v45: 협동 4종 — 스킵 불가 간극(정상 점프 최대 도달 너머) + 초대형 고궁 아크 런치 ── */
+    COOP_SKIP_MARGIN: 75,      // 번지: 퍼치→휴식 간극 = 정상 점프 최대 도달(오른쪽 끝 바깥 기준) + 75px
+    COOP_SKIP_MARGIN_2: 80,    // 닻: 출발 돔·닻 발판 → 먼 발판 간극 = 정상 점프 최대 도달 + 80px
+    COOP_SEESAW_MARGIN: 75,    // 시소 퍼즐: 패드→휴식 간극 = 정상 점프 최대 도달 + 75px (다리 없이 건너뛰기 불가)
+    BUNGEE_REST_DY: 24,        // 번지 휴식 발판 높이 = 퍼치 + 24px
+    BUNGEE_ARC_T: 0.80,        // 슈퍼 번지(퍼치) 고정 포물선 비행 시간(초) — 초대형 고궁 아크(정점 약 205px)
+    BUNGEE_LEVER_T: 0.72,      // 레버 스프링 도약(파트너 합류) 고정 포물선 비행 시간(초)
+    SLING_ARC_T: 0.74,         // 닻 슬링샷 고정 포물선 비행 시간(초) — 빠른 슬링샷 아크
+    ANCHOR_ARC_T: 0.78,        // 닻 해제 합류 스프링 고정 포물선 비행 시간(초)
+    COOP_AIM_FRAC: 0.46,       // 아크 착지 목표 x = 대상 발판 baseX + w * 0.46 (넓은 발판 중앙)
+    COOP_LAUNCH_GRACE_PAD: 0.15, // 슈퍼 런치 coopGrace = 아크 비행 시간 + 0.15초 (줄 스프링·매달림 없이 자유 포물선)
+    ANCHOR_GAP_MIN: 16,        // 닻 발판 최소 가로 간격(px) — 출발 돔 바로 아래 앞(살짝 디디면 착지)
+    ANCHOR_GAP_MAX: 44,        // 닻 발판 최대 가로 간격(px)
+    SLING_FAR_W_MIN: 150,      // 먼 착지 발판 폭 최소(px)
+    SLING_FAR_W_MAX: 170,      // 먼 착지 발판 폭 최대(px)
+    SLING_FAR_W_2P: 12,        // 온라인 2P 먼 착지 발판 폭 +12px(여유)
+    PAD_ARC_T: 0.80,           // 승강 다리 스프링 런치(다 올라온 다리에서 점프) 고정 포물선 비행 시간(초)
+    PAD_SPRING_UPK: 0.9        // 승강 다리 스프링 런치가 켜지는 upK 임계값
   };
 
   /* ---------------------------------------------------------------------
@@ -2187,7 +2223,8 @@
       dy: o.dy != null ? o.dy : null,   // v27: 뗏목 단락 — 기준선 높이로 정확히 돌아오기
       yMin: o.yMin != null ? o.yMin : 190,
       yMax: o.yMax != null ? o.yMax : 546,
-      tier: tier, role: 'rest', arc: o.arc !== false, attempts: o.attempts || 70, bananas: 'rest'
+      tier: tier, role: 'rest', arc: o.arc !== false, attempts: o.attempts || 70, bananas: 'rest',
+      minX: o.minX   // v45: 협동 시소 퍼즐 — 패드에서 직접 건너뛰지 못하도록 휴식 최소 x 강제
     });
     if (!p) p = secFallback(world, prev, tier, sp.restW, 'rest');
     if (!p) return false;
@@ -3931,6 +3968,45 @@
     var o = world.monkeys[1 - m.idx];
     return coopOnPlat(o, lever, isOnline2P(world) ? CFG.BUNGEE_PAD_2P : 0);
   }
+  /* v45: 정상 점프(부스트 없음)로 높이차 dy 에 닿을 수 있는 '발판 오른쪽 끝 바깥' 최대 거리(px).
+   *  - 홀드 0..45프레임 · 배율 0.9/1.0/1.1(리드·이븐·트레일) 전부 훑어 최댓값을 구한다.
+   *  - 협동 4종의 스킵 불가 간극은 이 값 + 여유(MARGIN)로 배치한다. */
+  function maxNormalReachBeyond(dy) {
+    var best = 0, bh = 0, bm = 1, mults = [0.9, 1.0, 1.1];
+    for (var mi = 0; mi < mults.length; mi++) {
+      var mult = mults[mi];
+      for (var f = 0; f <= 45; f++) {
+        var hold = Math.min(CFG.HOLD_TIME, f / 60);
+        var dx = landingDx(hold, mult, dy);
+        if (dx == null) continue;
+        if (dx - CFG.HALF_W > best) { best = dx - CFG.HALF_W; bh = f; bm = mult; }
+      }
+    }
+    return { beyond: best, hold: bh, mult: bm };
+  }
+  /* v45: 협동 초대형 런치 — 비행 시간 T 의 고정 포물선이 (tx,ty) 에 정확히 착지하는 초기 속도 */
+  function coopArcVelocity(x0, y0, tx, ty, T, dt) {
+    var g = CFG.GRAVITY, dtc = dt || CFG.STEP;
+    return { vx: (tx - x0) / T, vy: (ty - y0 - 0.5 * g * T * (T + dtc)) / T };
+  }
+  function coopAimX(p) { return p.baseX + p.w * CFG.COOP_AIM_FRAC; }
+  function partnerOnCoopPlat(world, m, platId) {
+    var p = platId != null ? platById(world.level, platId) : null;
+    if (!p) return false;
+    return coopOnPlat(world.monkeys[1 - m.idx], p, 4);
+  }
+  /* v45: 협동 아크 위 보너스 바나나 좌표 (실제 고정 포물선 위) */
+  function coopArcPoints(x0, y0, tx, ty, T, n) {
+    var g = CFG.GRAVITY, dt = CFG.STEP;
+    var v = coopArcVelocity(x0, y0, tx, ty, T, dt);
+    var pts = [];
+    for (var i = 0; i < n; i++) {
+      var u = 0.34 + (n > 1 ? 0.42 * i / (n - 1) : 0);   // 0.34, 0.76
+      var t = T * u;
+      pts.push({ x: x0 + v.vx * t, y: y0 + v.vy * t + 0.5 * g * t * (t + dt) - 6 });
+    }
+    return pts;
+  }
   function slingAnchorFor(world, m) {
     var plats = (world && world.level && world.level.platforms) || [];
     for (var i = 0; i < plats.length; i++) {
@@ -4134,17 +4210,26 @@
     /* 레버 선반 위 보너스 바나나 (황금 확률 30%) */
     var lb = secAddBananaAt(world, lever.baseX + lever.w / 2, lever.baseY - 26);
     if (lb) { lb.src = 'bungee'; if (g.rng() < CFG.BUNGEE_GOLD_P) lb.golden = true; }
-    var actualDrop = lever.baseY - perch.baseY;
-    var rise = Math.max(64, actualDrop - 24);
-    var okRest = secFinishRest(world, lever, tier, SECTION_NAME.coopBungeeDrop + ' 휴식', {
-      dy: -rise, gapMin: 108, gapMax: 150, yMin: 180, yMax: 600, arc: false, attempts: 170
+    /* v45: 휴식 발판을 '퍼치 정상 점프 최대 도달 + 75px' 너머에 배치 — 레버를 거치지 않고는 절대 건너갈 수 없다.
+     *   · 레버에 파트너가 서 있으면(무게추) 퍼치 점프가 고정 포물선 슈퍼 번지로 날아가 휴식 중앙에 착지
+     *   · 휴식에 파트너가 내려앉으면 레버가 스프링으로 튀어 올려 휴식으로 합류(둘 다 고정 포물선 — 소프트락 0) */
+    var restW = sectionParams(tier).restW;
+    var restY = Math.round(clampN(perch.baseY + CFG.BUNGEE_REST_DY, 180, 600));
+    var reach = maxNormalReachBeyond(restY - perch.baseY);
+    var restX = Math.round(perch.baseX + perch.w + reach.beyond + CFG.COOP_SKIP_MARGIN);
+    var rest = addGenPlatform(world, {
+      x: restX, y: restY, w: restW, h: 420, kind: 'ground', style: null, type: null, tier: tier, role: 'rest'
     });
-    var rest = g.lastRest;
-    if (okRest && rest) {
-      perch.arcTargetId = rest.id;
-      secAddFloorPool(world, prev, rest, startIdx, 'water');   // 안전 물 웅덩이 — 떨어져도 죽지 않는다
-    }
-    return okRest;
+    if (!rest) return sectionRest(world, lever, tier, SECTION_NAME.coopBungeeDrop + ' 휴식');
+    secFillBananas(world, lever, rest, { bananas: 'rest', arc: false });
+    g.prevId = rest.id; g.nextX = rest.baseX + rest.w; g.steps += 1;
+    secAddCheckpoint(lv, g, rest, SECTION_NAME.coopBungeeDrop + ' 휴식');
+    g.lastRest = rest;
+    perch.bungee.restId = rest.id;
+    lever.bungee.restId = rest.id;
+    perch.arcTargetId = rest.id;
+    secAddFloorPool(world, prev, rest, startIdx, 'water');   // 안전 물 웅덩이 — 떨어져도 죽지 않는다
+    return true;
   }
 
   function buildCoopAnchorSling(world, prev, tier) {
@@ -4157,22 +4242,35 @@
     if (!dock) return sectionRest(world, prev, tier, SECTION_NAME.coopAnchorSling + ' 휴식');
     var aw = CFG.ANCHOR_W + (online2p ? CFG.ANCHOR_W_2P : 0);
     var drop = randInt(g, 96, 120);
+    /* v45: 닻 발판은 출발 돔 바로 아래 앞(간격 44~68px) — 살짝 디디면 낙하 착지해 닻이 고정된다 */
     var anchor = secPlace(world, dock, {
       kind: 'stone', style: 'anchor', w: aw, h: 24,
-      gapMin: 112, gapMax: 142, dy: drop, yMin: 280, yMax: 600, tier: tier, role: 'anchorPlat', bananas: 'none', arc: false, attempts: 200
+      gapMin: CFG.ANCHOR_GAP_MIN, gapMax: CFG.ANCHOR_GAP_MAX, dy: drop, yMin: 280, yMax: 600, tier: tier, role: 'anchorPlat', bananas: 'none', arc: false, attempts: 200
     });
     if (!anchor) return sectionRest(world, dock, tier, SECTION_NAME.coopAnchorSling + ' 휴식');
     anchor.anchor = { locked: false, grace: 0 };
     anchor.kind = 'anchor'; anchor.type = 'anchor'; anchor.style = 'anchor';
-    var far = secPlace(world, anchor, {
-      kind: 'stone', style: 'plank', w: randInt(g, 148, 168), h: 26,
-      gapMin: 104, gapMax: 132, dy: -(anchor.baseY - dock.baseY), yMin: 200, yMax: 600, tier: tier, role: 'slingFar', bananas: 'sparse', arc: false, attempts: 200
+    /* v45: 먼 착지 발판은 '출발 돔'과 '닻 발판' 양쪽의 정상 점프 최대 도달 + 80px 너머에 둔다.
+     *   · 닻이 고정됐을 때만(슬링샷) 고정 포물선으로 건너간다 — 그냥 뛰어 건너뛰기 불가
+     *   · 닻 위에서의 합류는 파트너가 먼 발판에 내려앉은 뒤 '닻 해제 스프링'(고정 포물선)으로만 오른다 */
+    var farY = Math.round(clampN(dock.baseY, 200, 600));
+    var farW = randInt(g, CFG.SLING_FAR_W_MIN, CFG.SLING_FAR_W_MAX) + (online2p ? CFG.SLING_FAR_W_2P : 0);
+    var reachDock = maxNormalReachBeyond(farY - dock.baseY);
+    var reachAnchor = maxNormalReachBeyond(farY - anchor.baseY);
+    var farX = Math.round(Math.max(
+      dock.baseX + dock.w + reachDock.beyond + CFG.COOP_SKIP_MARGIN_2,
+      anchor.baseX + anchor.w + reachAnchor.beyond + CFG.COOP_SKIP_MARGIN_2
+    ));
+    var far = addGenPlatform(world, {
+      x: farX, y: farY, w: farW, h: 26, kind: 'stone', style: 'plank', type: null, tier: tier, role: 'slingFar'
     });
     if (!far) return sectionRest(world, anchor, tier, SECTION_NAME.coopAnchorSling + ' 휴식');
+    secFillBananas(world, anchor, far, { bananas: 'sparse', arc: false });
+    g.prevId = far.id; g.nextX = far.baseX + far.w; g.steps += 1;
     dock.slingAnchorId = anchor.id;
     anchor.slingFarId = far.id;
-    /* 슬링샷 궤적 위 보너스 바나나 2개 (간격 ≥140 · 황금 확률 보너스) */
-    var pts = slingArcPoints(world, dock, far, 2);
+    /* 슬링샷 아크 위 보너스 바나나 2개 (실제 고정 포물선 위 · 간격 ≥140 · 황금 확률 보너스) */
+    var pts = coopArcPoints(dock.baseX + dock.w * 0.5, dock.baseY - CFG.HALF_H, coopAimX(far), far.baseY - CFG.HALF_H, CFG.SLING_ARC_T, 2);
     for (var bi = 0; bi < pts.length; bi++) {
       var bb = secAddBananaAt(world, pts[bi].x, pts[bi].y);
       if (bb) { bb.src = 'sling'; if (g.rng() < CFG.SLING_GOLD_P) bb.golden = true; }
@@ -4204,9 +4302,12 @@
     bridge.kind = 'lift'; bridge.type = 'lift'; bridge.style = 'bridge';
     bridge.y = bridge.baseY + drop; bridge.dy = 0;
     var okRest = secFinishRest(world, bridge, tier, SECTION_NAME.coopSeesawPuzzle + ' 휴식', {
-      gapMin: 96, gapMax: 134, upMax: 26, dropMax: 26, yMin: 190, yMax: 600, arc: false, attempts: 140
+      gapMin: 96, gapMax: 134, upMax: 26, dropMax: 26, yMin: 190, yMax: 600, arc: false, attempts: 160,
+      /* v45: 패드에서 다리를 건너지 않고 휴식으로 바로 건너뛰지 못하도록 최소 x 강제 (정상 점프 최대 도달 + 75px) */
+      minX: Math.round(pad.baseX + pad.w + maxNormalReachBeyond(26).beyond + CFG.COOP_SEESAW_MARGIN)
     });
     if (okRest && g.lastRest) {
+      bridge.lift.restId = g.lastRest.id;   // v45: 다리가 다 올라온 상태(upK>=0.9)에서 점프하면 스프링 런치로 휴식 중앙 착지
       var pool = secAddFloorPool(world, prev, g.lastRest, startIdx, 'water');
       if (pool) {
         var minSy = bridge.baseY + drop + 24;
@@ -5955,6 +6056,9 @@
     // 누군가 홀드(추진) 중이면 그 원숭이가 턴을 쥐고 있다 — 손을 뗄 때까지 상대는 못 뛴다
     if (a.propelling) return 0;
     if (b.propelling) return 1;
+    /* v45: 협동 초대형 런치(coopGrace 비행) 중에는 그 원숭이가 턴을 쥔다 — 날아가는 파트너를 두고 먼저 뛰어 물에 빠지는 누른 실수 방지 */
+    if (!a.onGround && !a.kinematic && (a.coopGrace || 0) > 0) return 0;
+    if (!b.onGround && !b.kinematic && (b.coopGrace || 0) > 0) return 1;
     var e0 = isEligible(a), e1 = isEligible(b);
     if (e0 && e1) return world.lastJumper === 0 ? 1 : 0; // 시작(lastJumper=1) → P1(0)
     if (e0) return 0;
@@ -6269,20 +6373,61 @@
     var fromWater = !!m.inWater;
     if (fromWater) { vy *= CFG.WATER_JUMP_VY_MULT; vx *= CFG.WATER_JUMP_VX_MULT; }
 
-    /* v43: 협동 발판 부스트 — 번지 도약(레버 선반에 파트너가 서 있으면) · 닻 슬링샷(닻이 고정돼 있으면) */
+    /* v45: 협동 초대형 런치 — 고정 포물선(홀드와 무관하게 대상 발판 중앙 착지 · coopGrace 로 줄 스프링·매달림 배제) 
+     *   · 퍼치: 레버 선반에 파트너가 서 있으면(무게추) → 슈퍼 번지 아크로 휴식 발판까지
+     *   · 레버: 파트너가 휴식 발판에 내려앉으면 → 레버 스프링으로 휴식 발판까지 합류
+     *   · 출발 돔: 닻이 고정돼 있으면 → 닻 슬링샷 아크로 먼 발판까지
+     *   · 닻 발판: 파트너가 먼 발판에 내려앉으면 → 닻 해제 스프링으로 먼 발판까지 합류 */
+    var coopLaunched = null, coopArcT = 0;
     if (!fromWater && m.standingPlat >= 0 && dt > 0) {
       var spv = platById(world.level, m.standingPlat);
       if (spv && spv.bungee && spv.bungee.kind === 'perch' && bungeeLeverHeld(world, m, spv)) {
-        var bmul = b.mult * (isOnline2P(world) ? CFG.BUNGEE_2P_MUL : 1);
-        vx += CFG.BUNGEE_BOOST_VX * bmul;
-        vy -= CFG.BUNGEE_BOOST_VY * bmul;
-        world.events.push({ type: 'bungeeLaunch', idx: m.idx, perchId: spv.id, x: m.x, y: m.y });
+        var restB = platById(world.level, spv.bungee.restId);
+        if (restB) {
+          var vB = coopArcVelocity(m.x, m.y, coopAimX(restB), restB.baseY - CFG.HALF_H, CFG.BUNGEE_ARC_T, dt);
+          vx = vB.vx; vy = vB.vy;
+          coopLaunched = 'bungee'; coopArcT = CFG.BUNGEE_ARC_T;
+          world.events.push({ type: 'bungeeLaunch', idx: m.idx, perchId: spv.id, x: m.x, y: m.y });
+        }
       }
-      var slv = slingAnchorFor(world, m);
-      if (slv) {
-        vx = Math.max(vx, CFG.SLING_VX * b.mult) + (isOnline2P(world) ? CFG.SLING_2P_VX : 0);
-        vy -= CFG.SLING_VY;
-        world.events.push({ type: 'slingLaunch', idx: m.idx, anchorId: slv.id, x: m.x, y: m.y });
+      if (!coopLaunched && spv && spv.bungee && spv.bungee.kind === 'lever' && partnerOnCoopPlat(world, m, spv.bungee.restId)) {
+        var restL = platById(world.level, spv.bungee.restId);
+        if (restL) {
+          var vL = coopArcVelocity(m.x, m.y, coopAimX(restL), restL.baseY - CFG.HALF_H, CFG.BUNGEE_LEVER_T, dt);
+          vx = vL.vx; vy = vL.vy;
+          coopLaunched = 'lever'; coopArcT = CFG.BUNGEE_LEVER_T;
+          world.events.push({ type: 'bungeeLaunch', idx: m.idx, lever: true, perchId: spv.id, x: m.x, y: m.y });
+        }
+      }
+      if (!coopLaunched) {
+        var slv = slingAnchorFor(world, m);
+        if (slv) {
+          var farS = platById(world.level, slv.slingFarId);
+          if (farS) {
+            var vS = coopArcVelocity(m.x, m.y, coopAimX(farS), farS.baseY - CFG.HALF_H, CFG.SLING_ARC_T, dt);
+            vx = vS.vx; vy = vS.vy;
+            coopLaunched = 'sling'; coopArcT = CFG.SLING_ARC_T;
+            world.events.push({ type: 'slingLaunch', idx: m.idx, anchorId: slv.id, x: m.x, y: m.y });
+          }
+        }
+      }
+      if (!coopLaunched && spv && spv.lift && (spv.lift.upK || 0) >= CFG.PAD_SPRING_UPK && spv.lift.restId != null) {
+        var restP = platById(world.level, spv.lift.restId);
+        if (restP) {
+          var vP = coopArcVelocity(m.x, m.y, coopAimX(restP), restP.baseY - CFG.HALF_H, CFG.PAD_ARC_T, dt);
+          vx = vP.vx; vy = vP.vy;
+          coopLaunched = 'bridge'; coopArcT = CFG.PAD_ARC_T;
+          world.events.push({ type: 'bridgeLaunch', idx: m.idx, bridgeId: spv.id, x: m.x, y: m.y });
+        }
+      }
+      if (!coopLaunched && spv && spv.anchor && spv.slingFarId != null && partnerOnCoopPlat(world, m, spv.slingFarId)) {
+        var farA = platById(world.level, spv.slingFarId);
+        if (farA) {
+          var vA = coopArcVelocity(m.x, m.y, coopAimX(farA), farA.baseY - CFG.HALF_H, CFG.ANCHOR_ARC_T, dt);
+          vx = vA.vx; vy = vA.vy;
+          coopLaunched = 'anchor'; coopArcT = CFG.ANCHOR_ARC_T;
+          world.events.push({ type: 'slingLaunch', idx: m.idx, anchorId: spv.id, release: true, x: m.x, y: m.y });
+        }
       }
     }
 
@@ -6294,13 +6439,14 @@
     m.airTime = 0;
     m.jumpSeq++;
     m.boostMultApplied = b.mult;
-    m.propelling = true;
+    m.propelling = !coopLaunched;   // v45: 협동 초대형 런치는 고정 포물선 — 누르는 시간과 무관하게 목표 발판 중앙 착지
     m.holdTime = 0;
     m.lastHold = 0;
     m.jumpFromWater = fromWater;   // v24: 물속 탈출 점프 — 벽에 막혀도 전진 의도를 유지(발판 윗면을 넘는 순간 올라탐)
+    if (coopLaunched) m.coopGrace = coopArcT + CFG.COOP_LAUNCH_GRACE_PAD;   // 줄 스프링·매달림 없이 자유 포물선
 
     // v9: 줄이 이미 팽팽하면 그 탄성으로 줄 방향 킥이 붙는다 (뒤처진 쪽은 앞으로·위로 튕겨 오르고, 앞선 쪽은 당겨진다)
-    tautLaunchKick(m, o);
+    if (!coopLaunched) tautLaunchKick(m, o);
 
     world.lastJumper = i;
     world.jumpCount += 1;
@@ -7813,7 +7959,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v44',
+    VERSION: 'v45',
     /* v43: 협동·구출 전용 구간 4종 (테스트/디버그용) */
     COOP_SECTIONS: COOP_SECTIONS,
     isCoopSection: isCoopSection,
@@ -7826,6 +7972,11 @@
     bungeeLeverHeld: bungeeLeverHeld,
     slingAnchorFor: slingAnchorFor,
     coopOnPlat: coopOnPlat,
+    maxNormalReachBeyond: maxNormalReachBeyond,
+    coopArcVelocity: coopArcVelocity,
+    coopAimX: coopAimX,
+    partnerOnCoopPlat: partnerOnCoopPlat,
+    coopArcPoints: coopArcPoints,
     /* v40: 1만 점 이후(Lv.6~8) 신규 인터랙티브 기믹 5종 (테스트/디버그용) */
     GIMMICK_SECTIONS: GIMMICK_SECTIONS,
     GIMMICK_COMBO_SECTIONS: GIMMICK_COMBO_SECTIONS,

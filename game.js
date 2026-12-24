@@ -1,4 +1,14 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v45 — 게임 클라이언트 (협동 4종: 안내 배지·텍스트 전부 제거 → 은은한 '반짝거림' 시그널 · 슈퍼 런치 연출 · 루돌프 여자 코 이중 반전 수정)
+ *
+ *  v45 핵심 —
+ *   1) 협동·구출 4종에서 텍스트 안내 배지·'▼ 밟기/눌림'·화살표·✕ 를 전부 없앴다 → 사용자 지시: "안내 표시글은 없어야할것 같아" /
+ *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
+ *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
+ *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v45.
+ *
+ *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
  *
  *  v42 핵심 —
@@ -215,7 +225,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261224v44',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261224v45',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -599,6 +609,12 @@
       this.toneEx({ f0: 1318.5, dur: 0.34, type: 'triangle', vol: 0.09, atk: 0.006, delay: 0.36 });
       this.noise({ f0: 3800, f1: 7600, dur: 0.24, vol: 0.02, type: 'highpass', delay: 0.34 });
     },
+    /* v45: 협동 스프링 '보잉~' — 레버·승강 다리 스프링 / 번지 슈퍼 런치 */
+    boing: function () {
+      this.toneEx({ f0: 170, f1: 540, dur: 0.26, type: 'triangle', vol: 0.11, atk: 0.004, vibRate: 30, vibDepth: 38, slide: 0.20 });
+      this.toneEx({ f0: 340, f1: 980, dur: 0.20, type: 'sine', vol: 0.06, atk: 0.004, delay: 0.04 });
+      this.noise({ f0: 700, f1: 2400, dur: 0.14, vol: 0.03, type: 'bandpass', q: 1.0, atk: 0.01 });
+    },
     /* v17: 줄이 팽팽해져 친구가 슬링샷처럼 튕겨 날아갈 때 */
     sling: function () {
       this.toneEx({ f0: 240, f1: 880, dur: 0.22, type: 'sawtooth', vol: 0.09, atk: 0.005, lp: 2200, vibRate: 26, vibDepth: 26 });
@@ -652,7 +668,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261224v44');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v45');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -744,7 +760,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v44', 'assets/monkey_p2.png?v=20261224v44'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v45', 'assets/monkey_p2.png?v=20261224v45'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -752,7 +768,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v44', 'assets/skin_' + sid + '_p2.png?v=20261224v44'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v45', 'assets/skin_' + sid + '_p2.png?v=20261224v45'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -762,7 +778,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v44', f: 'assets/' + spbase + '_f.png?v=20261224v44' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v45', f: 'assets/' + spbase + '_f.png?v=20261224v45' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -796,7 +812,7 @@
                 if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderSkinGrid();
               };
               imN.onerror = function () { NATIVE_IMG_OK[sidN][gdN][colN] = false; };
-              imN.src = reg.prefix + '_' + gdN + '_' + colN + '.png?v=20261224v44';
+              imN.src = reg.prefix + '_' + gdN + '_' + colN + '.png?v=20261224v45';
               NATIVE_IMGS[sidN][gdN][colN] = imN;
             })(reg.colors[ci]);
           }
@@ -812,12 +828,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261224v44',
-    maple: 'assets/bg_maple.jpg?v=20261224v44',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261224v44',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v44',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v44',
-    volcano: 'assets/bg_volcano.jpg?v=20261224v44'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v45',
+    maple: 'assets/bg_maple.jpg?v=20261224v45',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v45',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v45',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v45',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v45'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -968,8 +984,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v44', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v44' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v44', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v44' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v45', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v45' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v45', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v45' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -981,8 +997,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v44', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v44' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v44', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v44' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v45', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v45' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v45', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v45' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -3723,26 +3739,119 @@
   }
 
   /* ======================================================================
-   *  v43: 협동·구출 전용 구간 4종 렌더링
+   *  v45: 협동·구출 전용 구간 4종 렌더링 — 텍스트·화살표 없는 '은은한 반짝거림' 시그널
    *    · 번지 퍼치/레버(bungee/lever) · 닻(anchor) · 압력 패드(pad) · 승강 다리(bridge)
-   *    · drawCoopStructures: 점선 가이드 아크 · 안내 배지 · 닻 황금 고리 · 패드→다리 에너지 라인
+   *    · drawCoopStructures: 반짝 아크 · 글린트 · 패드→다리 반짝 점선 · 물가 잔물결 글린트
+   *    · 사용자 지시(2026-12-24): "안내 표시글은 없어야할것 같아" · "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼"
+   *      → 안내 배지·텍스트·화살표·✕ 없음. 반짝거림/은은한 빛무리만으로 상태를 조용히 알린다.
    * ==================================================================== */
-  function coopBadge(g, x, y, text, bg, fg) {
+  function coopStanding(m, p, pad) {
+    if (!m || !p) return false;
+    pad = pad || 0;
+    if (!m.onGround || m.hanging || m.inWater) return false;
+    if (m.x + m.halfW <= p.x - pad || m.x - m.halfW >= p.x + p.w + pad) return false;
+    return Math.abs((m.y + m.halfH) - p.y) <= 8;
+  }
+  function coopAnyStanding(p, pad) {
+    if (!world || !p) return false;
+    return coopStanding(world.monkeys[0], p, pad) || coopStanding(world.monkeys[1], p, pad);
+  }
+  function coopPulse(now, sp, ph) { return 0.5 + 0.5 * Math.sin(now * (sp || 3.2) + (ph || 0)); }
+  /* 4각 잔별 글린트 — 반짝거림의 기본 조각 */
+  function coopGlint(g, x, y, r, alpha, col) {
+    if (alpha <= 0.012) return;
+    var a = Math.max(0, Math.min(1, alpha));
     g.save();
-    g.font = '800 10px ' + FONT;
-    var tw = g.measureText(text).width;
-    var bw = tw + 14, bh = 16;
-    g.fillStyle = bg; roundRectPath(g, x - bw / 2, y - bh, bw, bh, 8); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,0.42)'; g.lineWidth = 1; g.stroke();
-    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, x, y - bh / 2 + 0.5);
+    g.globalAlpha = a;
+    g.fillStyle = 'rgba(' + (col || '255,228,150') + ',1)';
+    g.beginPath();
+    g.moveTo(x, y - r); g.quadraticCurveTo(x + r * 0.16, y - r * 0.16, x + r, y);
+    g.quadraticCurveTo(x + r * 0.16, y + r * 0.16, x, y + r);
+    g.quadraticCurveTo(x - r * 0.16, y + r * 0.16, x - r, y);
+    g.quadraticCurveTo(x - r * 0.16, y - r * 0.16, x, y - r);
+    g.closePath(); g.fill();
+    g.globalAlpha = Math.min(1, a + 0.1) * 0.85;
+    g.fillStyle = 'rgba(255,255,255,1)';
+    g.beginPath(); g.arc(x, y, Math.max(0.6, r * 0.28), 0, 6.283); g.fill();
     g.restore();
+  }
+  /* 부드러운 타원 빛무리 (은은한 숨결 글로우) */
+  function coopGlow(g, x, y, rx, ry, alpha, col) {
+    if (alpha <= 0.01) return;
+    g.save();
+    var c0 = col || '255,220,120';
+    var gr = g.createRadialGradient(x, y, 1, x, y, Math.max(rx, ry));
+    gr.addColorStop(0, 'rgba(' + c0 + ',' + alpha.toFixed(3) + ')');
+    gr.addColorStop(0.55, 'rgba(' + c0 + ',' + (alpha * 0.42).toFixed(3) + ')');
+    gr.addColorStop(1, 'rgba(' + c0 + ',0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.283); g.fill();
+    g.restore();
+  }
+  /* 협동 런치 포물선 샘플 (엔진의 고정 포물선과 같은 식) */
+  function coopArcSamples(x0, y0, tx, ty, T, n) {
+    var v = MJ.coopArcVelocity(x0, y0, tx, ty, T, CFG.STEP);
+    var pts = [];
+    for (var i = 0; i <= n; i++) {
+      var tt = T * i / n;
+      pts.push({ x: x0 + v.vx * tt, y: y0 + v.vy * tt + 0.5 * CFG.GRAVITY * tt * (tt + CFG.STEP) });
+    }
+    return pts;
+  }
+  /* 은은한 금빛 점선 아크 + 아크를 따라 흐르며 반짝이는 점 (텍스트·화살표 없음) */
+  function coopSparkleArc(g, pts, now, o) {
+    o = o || {};
+    if (!pts || pts.length < 3) return;
+    var col = o.col || '255,226,140';
+    var a = o.alpha == null ? 0.45 : o.alpha;
+    g.save();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    // 1) 아주 옅은 빛 띠
+    g.strokeStyle = 'rgba(' + col + ',' + (a * 0.24).toFixed(3) + ')';
+    g.lineWidth = 6;
+    g.beginPath();
+    for (var i = 0; i < pts.length; i++) { if (!i) g.moveTo(pts[i].x, pts[i].y); else g.lineTo(pts[i].x, pts[i].y); }
+    g.stroke();
+    // 2) 천천히 흐르는 점선
+    g.strokeStyle = 'rgba(' + col + ',' + (a * 0.74).toFixed(3) + ')';
+    g.lineWidth = 1.8;
+    g.setLineDash([3, 9]); g.lineDashOffset = -now * 26;
+    g.beginPath();
+    for (var i2 = 0; i2 < pts.length; i2++) { if (!i2) g.moveTo(pts[i2].x, pts[i2].y); else g.lineTo(pts[i2].x, pts[i2].y); }
+    g.stroke();
+    g.setLineDash([]);
+    // 3) 아크를 따라 흐르며 반짝이는 점
+    var nd = o.dots || 3;
+    for (var d = 0; d < nd; d++) {
+      var ph = (now * (o.dotSpeed || 0.30) + d / nd + (o.seed || 0)) % 1;
+      var k = ph * (pts.length - 1);
+      var i0 = Math.floor(k), f = k - i0;
+      var p0 = pts[i0], p1 = pts[Math.min(pts.length - 1, i0 + 1)];
+      var px = p0.x + (p1.x - p0.x) * f, py = p0.y + (p1.y - p0.y) * f;
+      var tw = 0.5 + 0.5 * Math.sin(now * 7.0 + d * 2.1);
+      coopGlint(g, px, py, 4.6 + 2.6 * tw, (a + 0.26) * (0.55 + 0.45 * tw), col);
+    }
+    g.restore();
+  }
+  /* 결정적 잔별 반짝임 — 위치·박자를 고정해 흔들리지 않는다 */
+  function coopTwinkles(g, now, cx, cy, spreadX, spreadY, n, alpha, col, phase) {
+    for (var i = 0; i < n; i++) {
+      var h1 = Math.abs(Math.sin((i + 1) * 12.9898 + (phase || 0) * 78.233) * 43758.5453) % 1;
+      var h2 = Math.abs(Math.sin((i + 1) * 78.233 + (phase || 0) * 12.9898) * 24634.6345) % 1;
+      var h3 = Math.abs(Math.sin((i + 1) * 39.346 + (phase || 0) * 33.123) * 13579.2468) % 1;
+      var per = 1.5 + h3 * 1.7;
+      var tw = Math.max(0, Math.sin((now / per + h1) * 6.2832));
+      if (tw <= 0.05) continue;
+      var x = cx + (h1 - 0.5) * spreadX;
+      var y = cy + (h2 - 0.5) * spreadY - tw * 2.6;
+      coopGlint(g, x, y, 2.6 + h3 * 3.0 * tw, alpha * tw, col);
+    }
   }
   function drawBungeePerch(g, p, t) {
     var now = world ? world.time : t;
     drawPlank(g, p);
     g.save();
-    // 오른쪽 끝 번지 줄 코일(스프링 띠) — 레버에 파트너가 서면 튀어나갈 자리
+    // 오른쪽 끝 번지 줄 코일(스프링 띠)
     var cx = p.x + p.w - 24, cy = p.y - 2;
     g.strokeStyle = '#f0b96e'; g.lineWidth = 2.2; g.lineCap = 'round';
     g.beginPath();
@@ -3750,34 +3859,40 @@
     g.stroke();
     g.fillStyle = '#ffd166'; g.beginPath(); g.arc(cx, cy - 22, 4.2, 0, 6.283); g.fill();
     g.strokeStyle = '#5a3c12'; g.lineWidth = 1.4; g.stroke();
-    // 점선 가이드 아크 → 다음 고지대
-    var tgt = (p.arcTargetId != null && world && world.level && world.level.platforms) ? world.level.platforms[p.arcTargetId] : null;
-    if (tgt) {
-      var x0 = p.x + p.w - 8, y0 = p.y - 8, x1 = tgt.x + 28, y1 = tgt.y - 16;
-      var mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 84;
-      g.strokeStyle = 'rgba(255,236,170,0.62)'; g.lineWidth = 2; g.setLineDash([6, 8]); g.lineDashOffset = -now * 26;
-      g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke();
-      g.setLineDash([]);
-      g.fillStyle = 'rgba(255,236,170,0.85)';
-      g.beginPath(); g.moveTo(x1 + 3, y1 + 3); g.lineTo(x1 - 9, y1 - 3); g.lineTo(x1 - 5, y1 + 7); g.closePath(); g.fill();
+    /* v45: 은은한 반짝임 — 레버에 파트너가 서면(무게추) 코일이 더 밝게 반짝인다 */
+    var hot = false;
+    if (p.bungee && p.bungee.leverId != null && world && world.level && world.level.platMap) {
+      var lp = world.level.platMap[p.bungee.leverId];
+      if (lp) hot = coopStanding(world.monkeys[0], lp, CFG.BUNGEE_PAD_2P) || coopStanding(world.monkeys[1], lp, CFG.BUNGEE_PAD_2P);
     }
+    coopGlow(g, cx, cy - 12, 26, 20, hot ? 0.32 : (0.11 + 0.05 * coopPulse(now, 2.6, p.id)), '255,222,130');
+    coopTwinkles(g, now, cx, cy - 14, 30, 30, hot ? 4 : 2, hot ? 0.9 : 0.5, '255,236,170', p.id);
     g.restore();
   }
   function drawBungeeLever(g, p, t) {
     var now = world ? world.time : t;
-    var held = false;
-    if (world) {
-      for (var i = 0; i < 2; i++) {
-        var mm = world.monkeys[i];
-        if (mm && mm.onGround && !mm.hanging && !mm.inWater && Math.abs(mm.x - (p.x + p.w / 2)) <= p.w / 2 + 12 && Math.abs((mm.y + mm.halfH) - p.y) <= 8) held = true;
-      }
+    var held = coopAnyStanding(p, 12);
+    var ready = false;
+    if (p.bungee && p.bungee.restId != null && world && world.level && world.level.platMap) {
+      var rp = world.level.platMap[p.bungee.restId];
+      if (rp) ready = coopAnyStanding(rp, 4);
     }
     drawPlank(g, p);
     g.save();
-    var sway = held ? Math.sin(now * 9) * 1.4 : 0;
+    // v45: 은은한 금빛 숨결 — 레버 선반을 부드럽게 감싸는 빛 무리 (State 1 은은 → State 2 환하게)
+    var breath = coopPulse(now, 2.5, p.id * 0.7);
+    coopGlow(g, p.x + p.w / 2, p.y - 4, p.w * 0.80, held ? 26 : 20, held ? (0.34 + 0.16 * breath) : (0.11 + 0.09 * breath), '255,214,110');
+    // 스프링 판 몸통
+    var sway = held ? Math.sin(now * 9) * 1.2 : 0;
     g.fillStyle = '#3b4557'; roundRectPath(g, p.x + 8, p.y + 2, p.w - 16, 11, 4); g.fill();
     g.strokeStyle = '#141b28'; g.lineWidth = 1.6; g.stroke();
-    var lx = p.x + p.w / 2 + sway, ly = p.y - 12;
+    // 작은 스프링 코일 (손잡이 아래 지그재그)
+    var sx = p.x + p.w / 2 + sway, sy = p.y - 2;
+    g.strokeStyle = held ? '#ffe9a6' : 'rgba(255,214,130,0.70)'; g.lineWidth = 1.8; g.lineCap = 'round';
+    g.beginPath();
+    for (var c = 0; c < 5; c++) { var yy2 = sy - c * 2.0; var xx2 = sx + ((c % 2) ? 5.2 : -5.2); if (!c) g.moveTo(xx2, yy2); else g.lineTo(xx2, yy2); }
+    g.stroke();
+    var lx = p.x + p.w / 2 + sway, ly = p.y - 14;
     g.fillStyle = held ? '#ffe27a' : '#c9973e';
     g.beginPath(); g.arc(lx, ly, 8, 0, 6.283); g.fill();
     g.strokeStyle = '#4a3210'; g.lineWidth = 1.8; g.stroke();
@@ -3787,11 +3902,26 @@
       g.beginPath(); g.arc(lx, ly, 13, 0, 6.283); g.stroke();
       g.globalAlpha = 1;
     }
+    if (ready) {
+      /* State 3 — 파트너가 휴식에 내려앉아 이 레버의 스프링이 켜진 순간: 잔별이 은은하게 피어오른다 */
+      for (var r2 = 0; r2 < 4; r2++) {
+        var ph = (now * 0.45 + r2 * 0.25) % 1;
+        var rx = lx + Math.sin(now * 2.0 + r2 * 1.7) * 10;
+        var ry = ly - 10 - ph * 30;
+        coopGlint(g, rx, ry, 3.2 + 2.0 * (1 - ph), 0.85 * (1 - ph), '255,238,170');
+      }
+    }
+    coopTwinkles(g, now, p.x + p.w / 2, p.y - 8, p.w + 16, 26, held ? 5 : 3, held ? 0.95 : 0.62, '255,232,160', p.id + 1);
     g.restore();
   }
   function drawAnchor(g, p, t) {
     var now = world ? world.time : t;
     var locked = !!(p.anchor && p.anchor.locked);
+    var releaseReady = false;
+    if (locked && p.slingFarId != null && world && world.level && world.level.platMap) {
+      var fp = world.level.platMap[p.slingFarId];
+      if (fp) releaseReady = coopAnyStanding(fp, 4);
+    }
     g.save();
     // 묵직한 강철 닻 발판
     g.fillStyle = '#39435a'; roundRectPath(g, p.x, p.y, p.w, 26, 8); g.fill();
@@ -3813,6 +3943,28 @@
       g.strokeStyle = '#ffd66b'; g.lineWidth = 2.4;
       g.beginPath(); g.arc(cxm, p.y - 4, 5.6, 0, 6.283); g.stroke();
     }
+    /* v45: 은은한 반짝거림 — State 1: 금빛 고리 실루엣 + 가끔 잔별 / State 2: 환한 금빛 고리 + 잔별 */
+    var cym = p.y + 12;
+    if (!locked) {
+      var br = coopPulse(now, 2.2, p.id * 0.9);
+      coopGlow(g, cxm, cym, 30, 24, 0.11 + 0.08 * br, '255,214,120');
+      g.save();
+      g.strokeStyle = 'rgba(255,224,140,' + (0.24 + 0.20 * br).toFixed(3) + ')';
+      g.lineWidth = 2.2; g.setLineDash([5, 6]); g.lineDashOffset = now * 10;
+      g.beginPath(); g.arc(cxm, cym, 15.5, 0, 6.283); g.stroke();
+      g.restore();
+      coopTwinkles(g, now, cxm, p.y + 2, 46, 30, 2, 0.52, '255,232,160', p.id + 2);
+    } else {
+      coopGlow(g, cxm, cym, 38, 30, 0.28 + 0.14 * coopPulse(now, 6.0, p.id), '255,206,90');
+      coopTwinkles(g, now, cxm, p.y + 2, 52, 34, 4, 0.95, '255,236,170', p.id + 2);
+      if (releaseReady) {
+        /* State 3 — 파트너가 먼 발판에 내려앉아 닻 해제 합류가 열림: 고리 위로 잔별이 은은하게 피어오른다(화살표 없음) */
+        for (var r3 = 0; r3 < 4; r3++) {
+          var ph3 = (now * 0.5 + r3 * 0.25) % 1;
+          coopGlint(g, cxm + Math.sin(now * 2.2 + r3 * 1.9) * 11, cym - 20 - ph3 * 34, 3.2 + 2.2 * (1 - ph3), 0.85 * (1 - ph3), '255,240,180');
+        }
+      }
+    }
     g.restore();
   }
   function drawPad(g, p, t) {
@@ -3820,22 +3972,27 @@
     var pressed = !!(p.pad && p.pad.pressed);
     g.save();
     var dy = pressed ? 3 : 0;
+    /* v45: 숨쉬는 은은한 반짝 빛 — 밟으면 따뜻한 금빛으로 (텍스트 없음) */
+    var br = coopPulse(now, pressed ? 7.0 : 2.4, p.id * 0.6);
+    coopGlow(g, p.x + p.w / 2, p.y + 2, p.w * 0.74, pressed ? 22 : 18, pressed ? (0.32 + 0.18 * br) : (0.10 + 0.08 * br), pressed ? '255,214,110' : '190,226,255');
     g.fillStyle = '#2b3446'; roundRectPath(g, p.x, p.y + 6, p.w, 14, 6); g.fill();
     g.strokeStyle = '#101724'; g.lineWidth = 1.8; g.stroke();
     g.fillStyle = pressed ? '#ffbe4d' : '#8ea2c4';
     roundRectPath(g, p.x + 4, p.y + dy, p.w - 8, 10, 5); g.fill();
     g.strokeStyle = '#1a2230'; g.lineWidth = 1.6; g.stroke();
+    // 밟는 면의 은은한 하이라이트
+    g.fillStyle = 'rgba(255,255,255,' + (pressed ? 0.48 : (0.24 + 0.20 * br)).toFixed(3) + ')';
+    roundRectPath(g, p.x + 12, p.y + dy + 2, p.w - 24, 3, 1.5); g.fill();
     if (pressed) {
-      g.globalAlpha = 0.36 + 0.22 * Math.sin(now * 8);
+      g.globalAlpha = 0.34 + 0.22 * Math.sin(now * 8);
       g.fillStyle = '#ffd66b'; g.beginPath(); g.ellipse(p.x + p.w / 2, p.y + 4, p.w * 0.56, 12, 0, 0, 6.283); g.fill();
       g.globalAlpha = 1;
     }
-    g.fillStyle = pressed ? '#fff3c0' : 'rgba(255,255,255,0.62)';
-    g.font = '900 9.5px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(pressed ? '▼ 눌림' : '▼ 밟기', p.x + p.w / 2, p.y - 9);
+    coopTwinkles(g, now, p.x + p.w / 2, p.y - 4, p.w + 6, 22, pressed ? 4 : 2, pressed ? 0.92 : 0.55, pressed ? '255,232,160' : '205,235,255', p.id + 3);
     g.restore();
   }
   function drawBridge(g, p, t) {
+    var now = world ? world.time : t;
     var lift = p.lift || {};
     var up = lift.upK || 0;
     g.save();
@@ -3849,54 +4006,101 @@
     g.strokeStyle = '#14202e'; g.lineWidth = 2.2; g.stroke();
     g.fillStyle = up > 0.5 ? 'rgba(215,240,255,0.85)' : 'rgba(190,205,228,0.5)';
     roundRectPath(g, p.x + 5, p.y + 3, p.w - 10, 7, 4); g.fill();
-    // 홀드 잔여 시간 게이지
+    // 홀드 잔여 시간 게이지 (가늘고 매끈한 바 — 텍스트 없음)
     if (up > 0.4 && lift.holdT > 0) {
       var frac = Math.max(0, Math.min(1, lift.holdT / 2.6));
-      g.fillStyle = 'rgba(10,18,28,0.55)'; roundRectPath(g, p.x + 14, p.y - 16, p.w - 28, 6, 3); g.fill();
-      g.fillStyle = '#8fe3ff'; roundRectPath(g, p.x + 14, p.y - 16, Math.max(4, (p.w - 28) * frac), 6, 3); g.fill();
+      g.fillStyle = 'rgba(10,18,28,0.55)'; roundRectPath(g, p.x + 14, p.y - 16, p.w - 28, 5, 2.5); g.fill();
+      g.fillStyle = '#8fe3ff'; roundRectPath(g, p.x + 14, p.y - 16, Math.max(4, (p.w - 28) * frac), 5, 2.5); g.fill();
+      g.fillStyle = 'rgba(220,246,255,0.55)'; roundRectPath(g, p.x + 16, p.y - 15, Math.max(2, (p.w - 32) * frac), 1.4, 0.7); g.fill();
     }
+    if (up > 0.5) coopTwinkles(g, now, p.x + p.w / 2, p.y - 4, p.w - 20, 18, 3, 0.72, '190,236,255', p.id + 4);
     g.restore();
   }
-  /* v43: 구조물 주변의 안내 배지·연결 에너지 라인 */
+  /* v45: 협동 구조물 주변의 반짝 아크 · 반짝 점선 (텍스트·화살표 없음) */
   function drawCoopStructures(lv, t, c) {
     if (!lv || !lv.platforms) return;
     var g = ctx;
     var now = world ? world.time : t;
-    for (var i = 0; i < lv.platforms.length; i++) {
-      var p = lv.platforms[i];
-      if (p.x + p.w < c.x - 160 || p.x > c.x + view.w + 160) continue;
+    var plats = lv.platforms;
+    var pm = lv.platMap || {};
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      if (p.x + p.w < c.x - 220 || p.x > c.x + view.w + 220) continue;
       if (p.bungee && p.bungee.kind === 'perch') {
-        coopBadge(g, p.x + p.w / 2, p.y - 78, '🪝 구출 도약', 'rgba(82,54,16,0.78)', '#fff1c2');
+        /* State 2: 레버에 파트너가 서 있으면 퍼치 → 휴식 고궁 아크의 은은한 금빛 반짝 점선
+         * State 3: 파트너가 휴식에 내려앉으면 레버 스프링 → 휴식의 짧은 반짝 아크 */
+        var lvP = p.bungee.leverId != null ? pm[p.bungee.leverId] : null;
+        var restP = p.bungee.restId != null ? pm[p.bungee.restId] : null;
+        if (lvP && restP && world) {
+          var heldAny = coopStanding(world.monkeys[0], lvP, CFG.BUNGEE_PAD_2P) || coopStanding(world.monkeys[1], lvP, CFG.BUNGEE_PAD_2P);
+          var restAny = coopStanding(world.monkeys[0], restP, 4) || coopStanding(world.monkeys[1], restP, 4);
+          if (heldAny && !restAny) {
+            var pts = coopArcSamples(p.baseX + p.w * 0.5, p.baseY - CFG.HALF_H, MJ.coopAimX(restP), restP.baseY - CFG.HALF_H, CFG.BUNGEE_ARC_T, 22);
+            coopSparkleArc(g, pts, now, { alpha: 0.52, dots: 3, col: '255,226,138', seed: 0 });
+          } else if (heldAny && restAny) {
+            var pts2 = coopArcSamples(lvP.baseX + lvP.w * 0.5, lvP.baseY - CFG.HALF_H, MJ.coopAimX(restP), restP.baseY - CFG.HALF_H, CFG.BUNGEE_LEVER_T, 16);
+            coopSparkleArc(g, pts2, now, { alpha: 0.58, dots: 2, col: '255,232,150', seed: 0.4 });
+          }
+        }
       } else if (p.anchor) {
         var locked = !!(p.anchor && p.anchor.locked);
-        if (locked) coopBadge(g, p.x + p.w / 2, p.y - 78, '🪃 닻 고정! 슬링샷 준비', 'rgba(120,84,10,0.86)', '#fff3b8');
-        else coopBadge(g, p.x + p.w / 2, p.y - 78, '🪃 닻 발판 · 여기 서면 고정', 'rgba(34,44,64,0.72)', '#dfe8f8');
-      } else if (p.pad) {
-        // 패드 → 다리로 이어지는 빛나는 에너지 라인(밝은 점선 + 진행 점)
-        var br = (lv.platMap && lv.platMap[p.pad.bridgeId]) || null;
-        if (br && br.lift) {
-          var upK = br.lift.upK || 0;
-          var a = upK > 0.08 ? 0.85 : 0.3;
-          var x0 = p.x + p.w / 2, y0 = p.y - 12, x1 = br.x + br.w / 2, y1 = br.y - 12;
-          g.save();
-          g.strokeStyle = 'rgba(143,227,255,' + a.toFixed(2) + ')'; g.lineWidth = 2.6; g.setLineDash([7, 7]); g.lineDashOffset = -now * 60;
-          g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-          g.setLineDash([]);
-          for (var d = 0; d < 3; d++) {
-            var ph = ((now * 0.9 + d / 3) % 1);
-            g.globalAlpha = a;
-            g.fillStyle = '#c9f2ff'; g.beginPath(); g.arc(x0 + (x1 - x0) * ph, y0 + (y1 - y0) * ph, 3, 0, 6.283); g.fill();
+        var farA = p.slingFarId != null ? pm[p.slingFarId] : null;
+        if (locked && farA && world) {
+          var farAny = coopStanding(world.monkeys[0], farA, 4) || coopStanding(world.monkeys[1], farA, 4);
+          if (!farAny) {
+            /* State 2: 닻 고정 — 출발 돔 → 먼 발판을 가로지르는 슬링샷 반짝 아크 + 팽팽한 은은한 슬링 밴드 */
+            var dk = null;
+            for (var di = 0; di < plats.length; di++) { if (plats[di].slingAnchorId === p.id) { dk = plats[di]; break; } }
+            if (dk) {
+              var ptsS = coopArcSamples(dk.baseX + dk.w * 0.5, dk.baseY - CFG.HALF_H, MJ.coopAimX(farA), farA.baseY - CFG.HALF_H, CFG.SLING_ARC_T, 24);
+              coopSparkleArc(g, ptsS, now, { alpha: 0.55, dots: 3, col: '255,224,132', seed: 0.2 });
+              var x0 = dk.baseX + dk.w - 6, y0 = dk.baseY - 4, x1 = p.baseX + p.w / 2, y1 = p.baseY + 12;
+              var taut = 0.40 + 0.18 * coopPulse(now, 7.5, p.id);
+              g.save();
+              g.lineCap = 'round';
+              g.strokeStyle = 'rgba(255,196,92,' + (taut * 0.32).toFixed(3) + ')'; g.lineWidth = 5;
+              g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+              g.strokeStyle = 'rgba(255,226,150,' + taut.toFixed(3) + ')'; g.lineWidth = 1.8;
+              g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+              g.restore();
+            }
           }
-          g.globalAlpha = 1;
+        }
+      } else if (p.pad) {
+        /* 패드 → 다리로 이어지는 은은한 반짝 점선 (누르면 또렷한 청록 점이 흐른다) */
+        var br2 = (pm && p.pad.bridgeId != null) ? pm[p.pad.bridgeId] : null;
+        if (br2 && br2.lift) {
+          var upK = br2.lift.upK || 0;
+          var a = upK > 0.08 ? 0.78 : (0.18 + 0.12 * coopPulse(now, 2.2, p.id));
+          var sx0 = p.x + p.w / 2, sy0 = p.y - 6, sx1 = br2.x + br2.w / 2, sy1 = br2.y - 6;
+          g.save();
+          g.strokeStyle = 'rgba(143,227,255,' + a.toFixed(3) + ')'; g.lineWidth = upK > 0.08 ? 2.2 : 1.4;
+          g.setLineDash([4, 8]); g.lineDashOffset = -now * (upK > 0.08 ? 52 : 16);
+          g.beginPath(); g.moveTo(sx0, sy0); g.lineTo(sx1, sy1); g.stroke();
+          g.setLineDash([]);
+          if (upK > 0.08) {
+            for (var d2 = 0; d2 < 3; d2++) {
+              var ph2 = ((now * 0.9 + d2 / 3) % 1);
+              coopGlint(g, sx0 + (sx1 - sx0) * ph2, sy0 + (sy1 - sy0) * ph2, 3.6, 0.85, '190,238,255');
+            }
+          }
           g.restore();
         }
-        coopBadge(g, p.x + p.w / 2, p.y - 80, '⚖️ 밟으면 다리 상승', 'rgba(16,48,66,0.80)', '#d8f3ff');
       } else if (p.role === 'waterRescueLedge') {
-        coopBadge(g, p.x + p.w / 2, p.y - 78, '🌊 물속 구출 착지대', 'rgba(10,54,82,0.80)', '#d3f2ff');
+        /* 물가 구조 착지 판자 가장자리의 잔잔한 물빛 반짝임 (배지·화살표 없음) */
+        g.save();
+        var br3 = coopPulse(now, 1.8, p.id * 0.8);
+        coopGlow(g, p.x + p.w / 2, p.y - 2, p.w * 0.62, 16, 0.09 + 0.08 * br3, '150,230,255');
+        for (var w2 = 0; w2 < 3; w2++) {
+          var wph = (now * 0.35 + w2 / 3) % 1;
+          var wx2 = p.x + 10 + (p.w - 20) * wph;
+          var wenv = Math.sin(wph * 3.1416);
+          coopGlint(g, wx2, p.y + 5 + Math.sin(now * 2.6 + w2 * 1.9) * 1.6, 2.8 + 1.6 * wenv, 0.62 * wenv, '190,240,255');
+        }
+        g.restore();
       }
     }
   }
-
   /* ======================================================================
    *  v23: 위험 지형 렌더링 — 용암/물 웅덩이 · 불덩이 간헐천 · 낙석
    * ==================================================================== */
@@ -4892,7 +5096,8 @@
    *   · 진홍빛 광택 원형 코 + 작은 흰 하이라이트 + sin(t×4.5) 맥동 루비 후광 + 1.5초마다 4각 별 글린트.
    *   · 코 좌표는 스프라이트 실측(158.5, 130.5 / 256px) — 눈·입은 가리지 않는다.
    * ==================================================================== */
-  var RUDOLPH_NOSE = { m: [0.6191, 0.5098], f: [0.6191, 0.5098] };
+  /* v45: 코 좌표 재실측 — sp_rudolph_m/f(256px) 둘 다 코(콧등·콧구멍) 중심 = (159, 134.5)px → 0.6211, 0.5254 (기존 0.5098은 콧등 위라 살짝 높았다) */
+  var RUDOLPH_NOSE = { m: [0.6211, 0.5254], f: [0.6211, 0.5254] };
   function drawRudolphNose(g, gd, sz, t, flip) {
     var uv = RUDOLPH_NOSE[gd === 'f' ? 'f' : 'm'];
     var nx = (uv[0] - 0.5) * sz, ny = (uv[1] - 0.5) * sz;
@@ -6367,8 +6572,9 @@
         g.imageSmoothingEnabled = true; try { g.imageSmoothingQuality = 'high'; } catch (e) {}
         if (flip) g.scale(-1, 1);
         g.drawImage(im, -mSize * 0.5, -mSize * 0.5, mSize, mSize);
-        /* v37: 루돌프 커플 — 반짝이는 빨간 코(둘째 원숭이는 반전된 스프라이트에 맞춰 코 위치도 반전) */
-        if (noseGd) drawRudolphNose(g, noseGd, mSize, noseT || t, flip);
+        /* v37: 루돌프 커플 — 반짝이는 빨간 코. v45: g.scale(-1,1) 이 이미 켜져 있으므로 flip 인자는 항상 false
+         *      (flip=true 를 또 넘겨 이중 반전 → 여자 루돌프 코가 오른쪽 볼·귀에 붙던 버그 수정) */
+        if (noseGd) drawRudolphNose(g, noseGd, mSize, noseT || t, false);
       } else {
         g.font = Math.round(mSize * 0.55) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillText(emoji || '🐵', 0, 0);
@@ -7344,16 +7550,24 @@
         // v17: 매달린 친구가 고무줄 슬링샷으로 튕겨 오를 때
         Audio.sling();
         break;
-      /* v43: 협동·구출 이벤트 연출 */
+      /* v43/v45: 협동·구출 이벤트 연출 — 초대형 스프링·슬링샷 런치 */
       case 'bungeeLaunch':
-        Audio.sling();
-        spawnBurst(e.x, e.y - 10, 12, '#ffe9a8');
+        if (e.lever) Audio.boing(); else Audio.sling();
+        spawnBurst(e.x, e.y - 10, 18, '#ffe9a8');
         spawnRing(e.x, e.y - 6, 'rgba(255,220,120,0.9)');
+        State.camShake = Math.max(State.camShake, e.lever ? 4 : 6);
         break;
       case 'slingLaunch':
-        Audio.sling();
-        spawnBurst(e.x, e.y - 10, 14, '#ffd66b');
+        if (e.release) Audio.boing(); else Audio.sling();
+        spawnBurst(e.x, e.y - 10, 20, '#ffd66b');
         spawnRing(e.x, e.y - 6, 'rgba(255,214,107,0.9)');
+        State.camShake = Math.max(State.camShake, e.release ? 4 : 6);
+        break;
+      case 'bridgeLaunch':
+        Audio.boing();
+        spawnBurst(e.x, e.y - 10, 14, '#8fe3ff');
+        spawnRing(e.x, e.y - 6, 'rgba(143,227,255,0.9)');
+        State.camShake = Math.max(State.camShake, 3);
         break;
       case 'anchorLock':
         Audio.beatOn();
