@@ -1,4 +1,26 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v43 — 게임 엔진 (협동·구출 전용 구간 4종: 번지 드롭 · 닻 슬링샷 · 압력 패드 승강 퍼즐 · 물길 보물 구조 루트)
+ *
+ *  v43 핵심 — 스킨 PNG·assets/bgm_main.mp3·낙석·사운드 루프 로직은 무변경(사운드 아이콘은 game.js/index.html).
+ *   1) coopBungeeDrop (🪝 번지 드롭 & 끌어올리기): 상단 번지 퍼치 + 아래 레버 선반.
+ *      파트너가 레버 선반에 올라서 있으면(무게추) 퍼치에서 점프하는 원숭이가 번지 도약 부스트(BUNGEE_BOOST_VX/VY)로
+ *      다음 고지대 휴식까지 단번에 날아간다. 레버에 보너스 바나나(황금 확률 30%). 2P 온라인은 부스트 ×1.12 · 레버 판정 +12px.
+ *      아래에는 물 웅덩이 안전망 — 떨어져도 죽지 않고 물속 구출/무하트 체크포인트 리셋.
+ *   2) coopAnchorSling (🪃 닻 & 번지 슬링샷): 출발 돔 → 묵직한 닻 발판(높이 낮음) → 먼 착지 발판.
+ *      한 쪽이 닻 발판에 착지해 줄을 고정(anchor.locked: 황금 고리 점등)하면 출발 돔에서 점프하는 원숭이가
+ *      슬링샷 부스트(SLING_VX/VY)로 닻 위를 넘어 먼 착지 발판에 착지(보너스 바나나 아크). 1인은 교대 턴으로
+ *      A 착지(자동 고정) → B 슬링샷 → A 따라오기. 2P 는 고정 유예 +0.25초 · 판정 +10px · 닻 발판 폭 +12px.
+ *   3) coopSeesawPuzzle (⚖️ 시소·발판 합류 퍼즐): 압력 패드(pad) + 승강 다리 발판(lift).
+ *      한 명이 패드를 밟고 있으면 다리가 올라오고(pad → bridge 에너지 라인), 파트너가 그 위로 건너온다.
+ *      발판 상태는 턴 교대 뒤에도 2.0초(+2P +0.6초) 유지 후 천천히 내려오며, 다리 위에 누가 서 있으면 유지·되올라간다.
+ *      호스트 권위 상태를 스냅샷 pd 로 동기화.
+ *   4) coopWaterRescue (🌊 아래 물길 보물·구조 루트): 위쪽 안전한 좁은 판자 길 vs 아래 얕은 물길 보너스 루트.
+ *      물에 들어간 원숭이(물속 매달림·꼬르륵 구해줘!!)를 위 발판의 파트너가 점프로 끌어올려 다음 발판까지 구조.
+ *      물 위 보너스 바나나 2개(간격 ≥140px 유지 · 황금 확률 보너스 35%). 온라인 구출 스냅(rescueSnap) 보강.
+ *   - 4종 모두 Lv.6(9,000점~, 10,000 포함) 이상 전용 · Lv.1~5 0%. COOP_SECTIONS / COOP_TIER_MIN=6.
+ *   - ?coop=1 테스트 링크: 14,000점(랭킹·최고기록·바나나 누적 차단)에서 4종을 차례로 바로 체험.
+ *
+ *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 엔진 (실플레이 밸런스: 측풍 강화 · 시소 끝단 미끄러짐 이탈 · 박자 교집합 +0.5초 · 기믹 믹스 + 2P 네트워크 여유 배율)
  *
  *  v42 핵심 — 스킨 레이어·composeFurLayer·FUR_REF·낙석 수정은 무변경.
@@ -571,7 +593,48 @@
     GOLDEN_EVERY: 45,          // v34: 황금 바나나 주기 — id % 45 === 44 (약 2%, 아주 드문 잭팟)
     GOLDEN_HEAL_MULT: 3,       // 황금 바나나 하트 회복 3배(최대 하트 cap)
     FEVER_TIME: 5.0,           // 황금 바나나 피버 지속(초)
-    GOLDEN_BONUS_SCORE: 50     // 황금 바나나 보너스 점수(+50)
+    GOLDEN_BONUS_SCORE: 50,    // 황금 바나나 보너스 점수(+50)
+
+    /* ── v43: 협동·구출 전용 구간 4종 (Lv.6~8 전용) ── */
+    COOP_TIER_MIN: 6,          // 협동 4종은 Lv.6(9,000점~, 10,000점 포함) 이상에서만 · Lv.1~5 절대 미출현
+    /* 1) coopBungeeDrop — 번지 퍼치 & 레버 선반 */
+    BUNGEE_PERCH_W: 122,       // 상단 번지 퍼치 폭(px)
+    BUNGEE_LEVER_W_MIN: 58,    // 아래 레버 선반 폭 최소(px)
+    BUNGEE_LEVER_W_MAX: 70,    // 아래 레버 선반 폭 최대(px)
+    BUNGEE_DROP_MIN: 96,       // 퍼치 → 레버 선반 낙차 최소(px)
+    BUNGEE_DROP_MAX: 128,      // 퍼치 → 레버 선반 낙차 최대(px)
+    BUNGEE_BOOST_VX: 250,      // 번지 도약 부스트 — 전진 속도 추가(px/s)
+    BUNGEE_BOOST_VY: 150,      // 번지 도약 부스트 — 상승 속도 추가(px/s)
+    BUNGEE_2P_MUL: 1.12,       // 온라인 2P 번지 부스트 배율(여유)
+    BUNGEE_PAD_2P: 12,         // 온라인 2P 레버 선반 판정 여유(px, 좌우)
+    BUNGEE_GOLD_P: 0.30,       // 레버 선반 보너스 바나나 황금 확률
+    /* 2) coopAnchorSling — 닻 & 번지 슬링샷 */
+    ANCHOR_W: 118,             // 닻 발판 기본 폭(px)
+    ANCHOR_W_2P: 12,           // 온라인 2P 닻 착지 발판 폭 +12px
+    ANCHOR_LOCK_GRACE: 0.35,   // 닻 고정 유예(초) — 원숭이가 닻을 떠난 뒤 이만큼 유지
+    ANCHOR_LOCK_GRACE_2P: 0.25, // 온라인 2P 닻 고정 유예 추가(총 0.60초)
+    ANCHOR_PAD_2P: 10,         // 온라인 2P 닻 착지 판정 여유(px)
+    SLING_VX: 680,             // 닻 슬링샷 최소 전진 속도(px/s) — v43 실측으로 640→680: 닻 위 어느 자리·틈 104~132px 모두에서 홀드 약 0.37초~0.5초에 먼 발판 안쪽 착지
+    SLING_VY: 150,             // 닻 슬링샷 추가 상승 속도(px/s)
+    SLING_2P_VX: 24,           // 온라인 2P 슬링샷 추가 전진 속도(px/s)
+    SLING_GOLD_P: 0.35,        // 슬링 보너스 바나나 황금 확률
+    /* 3) coopSeesawPuzzle — 압력 패드 & 승강 다리 발판 */
+    PAD_W: 88,                 // 압력 패드 폭(px)
+    PAD_H: 22,                 // 압력 패드 두께(px)
+    PAD_DROP_MAX: 120,         // 승강 다리 발판이 내려앉는 최대 거리(px)
+    PAD_DROP_MIN: 90,          // 승강 다리 발판이 내려앉는 최소 거리(px) — 60px 초과(직접 점프 불가·아래 Rope 한계)
+    PAD_GRACE: 2.0,            // 패드에서 발을 떼도 다리가 유지되는 시간(초) — 1인 모드
+    PAD_GRACE_2P: 0.6,         // 온라인 2P 유지 시간 추가(총 2.6초)
+    PAD_RISE_TIME: 0.35,       // 다리가 올라오는 시간(초)
+    PAD_LOWER_TIME: 0.55,      // 다리가 내려가는 시간(초)
+    PAD_PAD_2P: 10,            // 온라인 2P 패드 밟기 판정 여유(px)
+    /* 4) coopWaterRescue — 물길 보물·구조 루트 */
+    WATER_GOLD_BONUS_P: 0.35,  // 물 위 보너스 바나나 황금 확률(기본 2.2% 대비 보너스)
+    COOP_WATER_SNAP: 860,      // 협동 물길 구조 스냅 상승 속도(px/s) — 물 밖으로 솟아 구조 착지대까지 날아가게
+    COOP_WATER_FWD: 0.72,      // 협동 물길 구조 스냅 전진 비율(파트너 점프 vx 대비)
+    COOP_WATER_GRACE: 0.55,    // 협동 물길 구조 스냅 직후 자유 포물선 시간(초) — 줄 스프링·항력 없이 깔끔하게 착지대까지
+    WATER_BONUS_DX: 150,       // 첫 물 위 보너스 바나나 x(웹덩이 왼쪽 벽 기준 — 물속에 떠 있는 자리)
+    WATER_BONUS_GAP: 170       // 두 보너스 바나나 간격(px, ≥140 유지)
   };
 
   /* ---------------------------------------------------------------------
@@ -887,7 +950,8 @@
   function isSafeStatic(p) {
     /* v27: 뗏목(raft)은 수면/용암 위에 뜬 일방통행 발판 — 부활 스폰·패트롤 기둥으로 쓰지 않는다 */
     /* v40: 진자 그네(pend)·시소(seesaw)·박자 점멸 발판(beat)도 안전한 고정 발판이 아니다 */
-    return !!(p && !p.move && !p.pend && p.type !== 'seesaw' && p.type !== 'beat' && p.type !== 'crumble' && p.type !== 'mushroom' && p.kind !== 'crumble' && p.kind !== 'mushroom' && p.kind !== 'raft' && p.type !== 'raft' && p.kind !== 'seesaw' && p.kind !== 'beat');
+    /* v43: 닻(anchor)·압력 패드(pad)·승강 다리(lift/bridge)·번지 퍼치/레버(bungee)도 안전한 고정 발판이 아니다 */
+    return !!(p && !p.move && !p.pend && !p.anchor && !p.pad && !p.lift && !p.bungee && p.type !== 'seesaw' && p.type !== 'beat' && p.type !== 'crumble' && p.type !== 'mushroom' && p.kind !== 'crumble' && p.kind !== 'mushroom' && p.kind !== 'raft' && p.type !== 'raft' && p.kind !== 'seesaw' && p.kind !== 'beat');
   }
   /* v27: 수면·용암 뗏목 발판인가? */
   function isRaftPlat(p) {
@@ -1244,6 +1308,18 @@
     if (spec.beat) {
       p.beat = spec.beat; p.type = 'beat'; p.kind = 'beat'; p.style = 'beat';
       p.beatSolid = beatStateAt(p, 0).solid; p.beatState = beatStateAt(p, 0);
+    }
+    /* v43: 협동·구출 메타 — 번지 퍼치/레버(bungee) · 닻(anchor) · 압력 패드(pad) · 승강 다리(lift) */
+    if (spec.bungee) {
+      p.bungee = spec.bungee;
+      if (spec.bungee.kind === 'perch') { p.kind = 'bungee'; p.style = 'bungee'; p.type = 'bungeePerch'; }
+      else { p.kind = 'lever'; p.style = 'lever'; p.type = 'bungeeLever'; }
+    }
+    if (spec.anchor) { p.anchor = { locked: false, grace: 0 }; p.kind = 'anchor'; p.type = 'anchor'; p.style = 'anchor'; }
+    if (spec.pad) { p.pad = spec.pad; p.kind = 'pad'; p.type = 'pad'; p.style = 'pad'; }
+    if (spec.lift) {
+      p.lift = spec.lift; p.kind = 'lift'; p.type = 'lift'; p.style = 'bridge';
+      p.y = p.baseY + (1 - (p.lift.upK || 0)) * (p.lift.drop || 0);
     }
     if (p.kind === 'crumble') p.type = 'crumble';
     else if (p.kind === 'mushroom') p.type = 'mushroom';
@@ -1621,13 +1697,15 @@
    *  - 바나나는 발판 위 중앙 일렬(2~4개) · 무빙 발판 중앙 포인트(1개) · 점프 포물선 아치(3개) ·
    *    버섯 바운스 궤적 아치(4개+상승 전조) 로만 정렬 배치한다.
    * ===================================================================== */
-  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo', 'zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain', 'pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline', 'seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo'];
+  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo', 'zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain', 'pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline', 'seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo', 'coopBungeeDrop', 'coopAnchorSling', 'coopSeesawPuzzle', 'coopWaterRescue'];
+  /* v43: 협동·구출 전용 구간 4종 — Lv.6(9,000점~, 10,000점 포함) 이상 전용 · Lv.1~5 미출현 */
+  var COOP_SECTIONS = ['coopBungeeDrop', 'coopAnchorSling', 'coopSeesawPuzzle', 'coopWaterRescue'];
   /* v38: 10,000점+(Lv.6+) · 13,000점+(Lv.8+) 전용 신규 구도 5종 — 초소형 '반마리' 발판이 주인공 */
   var MICRO_SECTIONS = ['zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain'];
   /* v40: 10,000점+(Lv.6+) 전용 신규 인터랙티브 기믹 5종 단일 구간 + 3종 콤보 구간(2종 이상 결합) */
   var GIMMICK_SECTIONS = ['pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline'];
   var GIMMICK_COMBO_SECTIONS = ['seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo'];
-  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4, zigzagClimb: 1.7, rollerMicroLaunch: 1.7, elevatorSteps: 1.7, skyDropShaft: 1.7, hazardMicroChain: 1.7, pendulumSwing: 1.7, seesawBridge: 1.7, windZone: 1.7, beatPlatform: 1.7, zipline: 1.7, seesawBeatCombo: 1.15, windZipCombo: 1.15, pendulumSeesawCombo: 1.15 };
+  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4, zigzagClimb: 1.7, rollerMicroLaunch: 1.7, elevatorSteps: 1.7, skyDropShaft: 1.7, hazardMicroChain: 1.7, pendulumSwing: 1.7, seesawBridge: 1.7, windZone: 1.7, beatPlatform: 1.7, zipline: 1.7, seesawBeatCombo: 1.15, windZipCombo: 1.15, pendulumSeesawCombo: 1.15, coopBungeeDrop: 1.7, coopAnchorSling: 1.7, coopSeesawPuzzle: 1.7, coopWaterRescue: 1.7 };
   var SECTION_NAME = {
     warmup: '기본 도약', mushroom: '버섯 바운스', smallMoving: '작은 무빙', crumble: '사라지는 발판',
     mushMoving: '버섯→무빙 콤보', crumbleMush: '크럼블→버섯 탈출', stairs: '고저차 계단 도약',
@@ -1637,14 +1715,17 @@
     raftCrossing: '수면 뗏목 건너기', doubleDeckPlanks: '2층 판자 다리', thinPillarRun: '좁은 기둥→웅덩이', skyRaftCombo: '하늘 발판→뗏목 콤보',
     zigzagClimb: '수직 지그재그 타워', rollerMicroLaunch: '롤러 → 반마리 도약', elevatorSteps: '엇박자 상하 미니 스텝', skyDropShaft: '하늘 낙하 샤프트', hazardMicroChain: '위험물 위 징검다리',
     pendulumSwing: '진자 그네 발판', seesawBridge: '물리 시소 발판', windZone: '바람·상승 기류', beatPlatform: '박자 점멸 발판', zipline: '짚라인 레일',
-    seesawBeatCombo: '시소 → 박자 발판 콤보', windZipCombo: '상승 기류 → 짚라인 콤보', pendulumSeesawCombo: '그네 → 시소 콤보'
+    seesawBeatCombo: '시소 → 박자 발판 콤보', windZipCombo: '상승 기류 → 짚라인 콤보', pendulumSeesawCombo: '그네 → 시소 콤보',
+    coopBungeeDrop: '번지 드롭 & 구출 도약', coopAnchorSling: '닻 & 번지 슬링샷', coopSeesawPuzzle: '압력 패드 승강 다리', coopWaterRescue: '물길 보물 구조 루트'
   };
   function isMicroSection(type) { return MICRO_SECTIONS.indexOf(type) >= 0; }
   function isGimmickSection(type) { return GIMMICK_SECTIONS.indexOf(type) >= 0 || GIMMICK_COMBO_SECTIONS.indexOf(type) >= 0; }
   function isGimmickCombo(type) { return GIMMICK_COMBO_SECTIONS.indexOf(type) >= 0; }
+  function isCoopSection(type) { return COOP_SECTIONS.indexOf(type) >= 0; }   // v43
   function sectionAvailable(type, tier) {
     if (isMicroSection(type)) return (tier || 1) >= CFG.MICRO_TIER_MIN;   // v38: Lv.6(9,000점~ · 10,000점 포함) 전용
     if (isGimmickSection(type)) return (tier || 1) >= CFG.GIMMICK_TIER_MIN;   // v40: Lv.6(9,000점~ · 10,000점 포함) 전용 — Lv.1~5 는 절대 미출현
+    if (isCoopSection(type)) return (tier || 1) >= CFG.COOP_TIER_MIN;   // v43: 협동·구출 4종도 Lv.6 이상 전용
     if (type === 'mixedHazard' || type === 'gauntlet') return (tier || 1) >= 2;   // Lv.2+ 전용
     return true;
   }
@@ -1662,6 +1743,19 @@
         else if (type === 'elevatorSteps' && (biome === 'pinkpeaks' || biome === 'maple')) w *= 1.12;
         else if (type === 'skyDropShaft' && (biome === 'snowglacier' || biome === 'pinkpeaks')) w *= 1.12;
         else if (type === 'hazardMicroChain' && (biome === 'volcano' || biome === 'graveyard')) w *= 1.18;
+      }
+      return w;
+    }
+    /* v43: 협동·구출 구간 4종 — Lv.6부터 등장, Lv.8부터 더 자주. 기존 구간 비중을 크게 잠식하지 않게 완만하게. */
+    if (isCoopSection(type)) {
+      if (t < CFG.COOP_TIER_MIN) return 0;
+      var cm = (t >= CFG.MICRO_TIER_PEAK ? 2.55 : 1.65) + 0.10 * (g01 || 0);
+      w = w * cm;
+      if (biome) {
+        if (type === 'coopWaterRescue' && (biome === 'jungle' || biome === 'volcano')) w *= 1.15;
+        else if (type === 'coopBungeeDrop' && (biome === 'maple' || biome === 'graveyard')) w *= 1.12;
+        else if (type === 'coopAnchorSling' && (biome === 'pinkpeaks' || biome === 'maple')) w *= 1.12;
+        else if (type === 'coopSeesawPuzzle' && (biome === 'snowglacier' || biome === 'graveyard')) w *= 1.12;
       }
       return w;
     }
@@ -1701,6 +1795,7 @@
   function sectionFamily(t) {
     if (isMicroSection(t)) return 'micro:' + t;   // v38: 신규 구도끼리는 서로 다른 계열(연속 중복 완화는 같은 타입 규칙으로)
     if (isGimmickSection(t)) return 'gimmick:' + t;   // v40: 기믹 구간끼리도 서로 다른 계열
+    if (isCoopSection(t)) return 'coop:' + t;   // v43: 협동 4종도 서로 다른 계열
     if (t === 'waterPool' || t === 'swimmerCrossing') return 'water';
     if (t === 'lavaCrossing' || t === 'fireGeyser') return 'lava';
     if (t === 'ghostGap') return 'ghost';
@@ -1741,6 +1836,13 @@
           if (sameSpec >= 2) wt *= 0.10;
           else if (sameSpec === 1) wt *= 0.6;
         }
+      }
+      /* v43: 협동·구출 구간도 연달아 몰리지 않게 — 최근 단락이 협동이면 비중을 낮춰 기존 구간·기믹과 번갈아 나오게 */
+      if (wt > 0 && isCoopSection(ty) && recent.length) {
+        var sameCoop = 0;
+        for (var rc = recent.length - 1; rc >= 0 && isCoopSection(recent[rc]); rc--) sameCoop++;
+        if (sameCoop >= 2) wt *= 0.06;
+        else if (sameCoop === 1) wt *= 0.40;
       }
       w.push(wt); total += wt;
     }
@@ -2010,7 +2112,8 @@
       var p = addGenPlatform(world, {
         x: x, y: ny, w: w, h: h, kind: spec.kind, style: spec.style || null, type: spec.type || null,
         move: spec.move || null, conveyor: spec.conveyor || 0, tier: spec.tier, role: spec.role || null,
-        beat: spec.beat || null, pend: spec.pend || null, seesaw: spec.seesaw || null   // v40: 신규 기믹 메타
+        beat: spec.beat || null, pend: spec.pend || null, seesaw: spec.seesaw || null,   // v40: 신규 기믹 메타
+        bungee: spec.bungee || null, anchor: spec.anchor || null, pad: spec.pad || null, lift: spec.lift || null   // v43: 협동·구출 메타
       });
       secFillBananas(world, prev, p, spec);
       g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
@@ -3714,9 +3817,23 @@
       var gap = secPlaceWindGap(world, cur, tier, { role: 'windGap' });
       if (gap) cur = gap.plat;
     } else {
-      /* 절벽을 못 놓으면 측풍 긴 틈 하나로 대신한다 */
-      var g2 = secPlaceWindGap(world, cur, tier, { role: 'windGap' });
-      if (g2) cur = g2.plat;
+      /* v43: 현재 발판이 너무 높아 상승 기류 절벽(상승 170~180px)을 바로 못 놓으면, 한 단 내려오는 디딤 판자 뒤에 절벽을 둔다 */
+      var gd = world.level.gen;
+      var down = secPlace(world, cur, {
+        kind: 'stone', style: 'plank', w: randInt(gd, 110, 136), h: 26,
+        gapMin: 88, gapMax: 112, dy: randInt(gd, 64, 92), yMin: 200, yMax: 545, tier: tier, role: 'windStep', bananas: 'sparse', arc: false, attempts: 90
+      });
+      var step2 = down ? secPlaceWindCliff(world, down, tier, { role: 'windCliff' }) : null;
+      if (step2) {
+        cur = step2.plat;
+        var gap3 = secPlaceWindGap(world, cur, tier, { role: 'windGap' });
+        if (gap3) cur = gap3.plat;
+      } else {
+        if (down) cur = down;
+        /* 절벽을 못 놓으면 측풍 긴 틈 하나로 대신한다 */
+        var g2 = secPlaceWindGap(world, cur, tier, { role: 'windGap' });
+        if (g2) cur = g2.plat;
+      }
     }
     return sectionRest(world, cur, tier, SECTION_NAME.windZone + ' 휴식');
   }
@@ -3788,6 +3905,352 @@
     return secFinishRest(world, seesawRightObj(ss), tier, SECTION_NAME.pendulumSeesawCombo + ' 휴식', { gapMin: 82, gapMax: 112, upMax: 26, dropMax: 36, yMin: 190, yMax: 545, arc: false, attempts: 90 });
   }
 
+  /* =====================================================================
+   *  v43: 협동·구출 전용 구간 4종 (Lv.6~8 전용)
+   *   36) coopBungeeDrop   : 번지 퍼치 & 레버 선반(무게추) — 레버에 파트너가 서 있으면 퍼치 점프가 번지 도약 부스트
+   *   37) coopAnchorSling  : 슬링 출발 돔 → 닻 발판(고정하면 황금 고리) → 먼 착지 발판 — 닻 고정 시 슬링샷 부스트
+   *   38) coopSeesawPuzzle : 압력 패드(누름판) → 승강 다리 발판 — 패드를 밟으면 다리가 올라와 파트너가 건넌다
+   *   39) coopWaterRescue  : 위쪽 좁은 안전 판자 길 vs 아래 물길 보너스 루트(물속 구출로 다음 발판까지)
+   *   - 모든 연속 발판은 secPlace/secFinishRest 의 canReachRect 검증을 거쳐 생성된다.
+   *   - 4종 모두 아래 물 웅덩이(무사망) 안전망을 둔다 — 떨어져도 억울한 즉사 없음(물속 구출 또는 무하트 체크포인트 리셋).
+   * ===================================================================== */
+  /* ── 상태 머신 도우미 ── */
+  function coopOnPlat(m, p, pad) {
+    if (!m || !p) return false;
+    pad = pad || 0;
+    if (!m.onGround || m.hanging || m.zip || m.inWater) return false;
+    if (m.x + m.halfW <= p.x - pad || m.x - m.halfW >= p.x + p.w + pad) return false;
+    return Math.abs((m.y + m.halfH) - p.y) <= 8;
+  }
+  function anchorGraceMax(world) { return CFG.ANCHOR_LOCK_GRACE + (isOnline2P(world) ? CFG.ANCHOR_LOCK_GRACE_2P : 0); }
+  function padGraceMax(world) { return CFG.PAD_GRACE + (isOnline2P(world) ? CFG.PAD_GRACE_2P : 0); }
+  function bungeeLeverHeld(world, m, perch) {
+    if (!perch || !perch.bungee || perch.bungee.kind !== 'perch') return false;
+    var lever = platById(world.level, perch.bungee.leverId);
+    if (!lever) return false;
+    var o = world.monkeys[1 - m.idx];
+    return coopOnPlat(o, lever, isOnline2P(world) ? CFG.BUNGEE_PAD_2P : 0);
+  }
+  function slingAnchorFor(world, m) {
+    var plats = (world && world.level && world.level.platforms) || [];
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      if (!p.anchor || !p.anchor.locked) continue;
+      if (m.standingPlat === p.id) continue;   // 닻 위에서 뛰는 건 슬링샷이 아니다
+      var cx = p.baseX + p.w / 2;
+      var dx = cx - m.x;
+      if (dx < 40 || dx > 340) continue;
+      if (p.baseY < m.y - 70 || p.baseY > m.y + 260) continue;
+      return p;
+    }
+    return null;
+  }
+  function resetCoopStates(world) {
+    var lv = world && world.level, plats = (lv && lv.platforms) || [];
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      if (p.anchor) { p.anchor.locked = false; p.anchor.grace = 0; }
+      if (p.pad) p.pad.pressed = false;
+      if (p.lift) { p.lift.upK = 0; p.lift.holdT = 0; p.y = p.baseY + (p.lift.drop || 0); p.dy = 0; }
+    }
+  }
+  function updateCoopStates(world) {
+    if (!world || !world.level || world.mode === 'guest') return;
+    var lv = world.level, plats = lv.platforms || [];
+    var dt = world.lastDt || CFG.STEP;
+    var ms = world.monkeys, ev = world.events;
+    var online2p = isOnline2P(world);
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      if (p.anchor) {
+        var an = p.anchor, aPad = online2p ? CFG.ANCHOR_PAD_2P : 0;
+        var on = coopOnPlat(ms[0], p, aPad) || coopOnPlat(ms[1], p, aPad);
+        if (on) {
+          if (!an.locked) ev.push({ type: 'anchorLock', id: p.id, x: p.x + p.w / 2, y: p.y });
+          an.locked = true; an.grace = 0;
+        } else if (an.locked) {
+          an.grace = (an.grace || 0) + dt;
+          if (an.grace > anchorGraceMax(world)) { an.locked = false; an.grace = 0; ev.push({ type: 'anchorRelease', id: p.id, x: p.x + p.w / 2, y: p.y }); }
+        }
+      }
+      if (p.pad) {
+        var br = platById(lv, p.pad.bridgeId);
+        if (!br || !br.lift) continue;
+        var pPad = online2p ? CFG.PAD_PAD_2P : 0;
+        var pressed = coopOnPlat(ms[0], p, pPad) || coopOnPlat(ms[1], p, pPad);
+        var holder = coopOnPlat(ms[0], br, 4) || coopOnPlat(ms[1], br, 4);
+        p.pad.pressed = pressed;
+        var wants = pressed || holder;
+        var wasUp = (br.lift.upK || 0) > 0.001;
+        if (wants) {
+          br.lift.holdT = padGraceMax(world);
+          br.lift.upK = Math.min(1, (br.lift.upK || 0) + dt / CFG.PAD_RISE_TIME);
+          if (!wasUp) ev.push({ type: 'bridgeUp', id: br.id, padId: p.id, x: br.x + br.w / 2, y: br.y });
+        } else {
+          br.lift.holdT = Math.max(0, (br.lift.holdT || 0) - dt);
+          if (br.lift.holdT <= 0 && (br.lift.upK || 0) > 0) {
+            br.lift.upK = Math.max(0, br.lift.upK - dt / CFG.PAD_LOWER_TIME);
+            if (br.lift.upK < 0.001) br.lift.upK = 0;   // v43: 부동소수 잔여값 정리 — 완전히 내려왔을 때 bridgeDown 이벤트가 반드시 한 번 발생
+            if (br.lift.upK <= 0 && wasUp) ev.push({ type: 'bridgeDown', id: br.id, padId: p.id, x: br.x + br.w / 2, y: br.y });
+          }
+        }
+        var ny = br.baseY + (1 - (br.lift.upK || 0)) * (br.lift.drop || 0);
+        br.dy = ny - br.y; br.x = br.baseX; br.y = ny;
+      }
+    }
+  }
+  function anchorSnapshot(world) {
+    var out = [], plats = (world && world.level && world.level.platforms) || [];
+    for (var i = 0; i < plats.length; i++) if (plats[i].anchor) out.push([plats[i].id, plats[i].anchor.locked ? 1 : 0, Math.round((plats[i].anchor.grace || 0) * 100) / 100]);
+    return out;
+  }
+  function padSnapshot(world) {
+    var out = [], plats = (world && world.level && world.level.platforms) || [];
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      if (!p.pad) continue;
+      var br = platById(world.level, p.pad.bridgeId);
+      if (!br || !br.lift) continue;
+      out.push([p.id, p.pad.pressed ? 1 : 0, Math.round((br.lift.holdT || 0) * 100) / 100, p.pad.bridgeId, Math.round((br.lift.upK || 0) * 1000) / 1000]);
+    }
+    return out;
+  }
+  /* 게스트 미러: 호스트 권위 닻·패드/승강 다리 상태 적용 */
+  function applyCoopSnapshot(world, snap) {
+    var lv = world && world.level;
+    if (!lv) return;
+    if (snap.ac && snap.ac.length) {
+      for (var ai = 0; ai < snap.ac.length; ai++) {
+        var ae = snap.ac[ai], ap = platById(lv, ae[0]);
+        if (!ap || !ap.anchor) continue;
+        var wasL = ap.anchor.locked;
+        ap.anchor.locked = !!ae[1]; ap.anchor.grace = ae[2] || 0;
+        if (ap.anchor.locked && !wasL) world.events.push({ type: 'anchorLock', id: ap.id, x: ap.x + ap.w / 2, y: ap.y });
+        else if (!ap.anchor.locked && wasL) world.events.push({ type: 'anchorRelease', id: ap.id, x: ap.x + ap.w / 2, y: ap.y });
+      }
+    }
+    if (snap.pd && snap.pd.length) {
+      for (var pi = 0; pi < snap.pd.length; pi++) {
+        var pe = snap.pd[pi], pp = platById(lv, pe[0]), bp = platById(lv, pe[3]);
+        if (!pp || !pp.pad) continue;
+        pp.pad.pressed = !!pe[1];
+        if (!bp || !bp.lift) continue;
+        var wasUp = (bp.lift.upK || 0) > 0.001;
+        bp.lift.holdT = pe[2] || 0;
+        bp.lift.upK = clampN(pe[4] || 0, 0, 1);
+        var ny = bp.baseY + (1 - bp.lift.upK) * (bp.lift.drop || 0);
+        bp.dy = ny - bp.y; bp.x = bp.baseX; bp.y = ny;
+        if (bp.lift.upK > 0.001 && !wasUp) world.events.push({ type: 'bridgeUp', id: bp.id, padId: pp.id, x: bp.x + bp.w / 2, y: bp.y });
+        else if (bp.lift.upK <= 0.001 && wasUp) world.events.push({ type: 'bridgeDown', id: bp.id, padId: pp.id, x: bp.x + bp.w / 2, y: bp.y });
+      }
+    }
+  }
+  /* v43: 협동 물길(coopWaterRescue) 웅덩이인가 — 구조 스냅이 착지대까지 깔끔하게 날아가도록 여유 보정 */
+  function isCoopWaterAt(world, m) {
+    var lv = world && world.level;
+    if (!lv || !lv.pools || !m) return false;
+    for (var i = 0; i < lv.pools.length; i++) { var p = lv.pools[i]; if (p.coopWater && p.id === m.waterId) return true; }
+    return false;
+  }
+  /* v43: 원격 구출자의 점프가 내 매달린(물속/공중) 원숭이를 튕겨 올리는 스냅 — 온라인에서 로컬 피구출자에게 적용 */
+  function rescueSnap(world, victimIdx, rescuerVx) {
+    var o = world && world.monkeys && world.monkeys[victimIdx];
+    var m = world && world.monkeys && world.monkeys[1 - victimIdx];
+    if (!o || !m || !o.hanging) return false;
+    if (!(o.y > m.y - 10)) return false;
+    var vx = (typeof rescuerVx === 'number' && isFinite(rescuerVx)) ? rescuerVx : CFG.JUMP_VX;
+    var oTrap = !!o.inWater;
+    var oCoop = oTrap && isCoopWaterAt(world, o);
+    var snapV = oCoop ? CFG.COOP_WATER_SNAP : (oTrap ? CFG.WATER_TRAP_SNAP : CFG.HANG_SNAP);
+    var fwdShare = oCoop ? CFG.COOP_WATER_FWD : (oTrap ? CFG.WATER_TRAP_FWD_SHARE : CFG.HANG_FORWARD_SHARE);
+    if (o.vy > -snapV) o.vy = -snapV;
+    o.vx += vx * fwdShare;
+    if (o.vx > CFG.SLING_MAX_V) o.vx = CFG.SLING_MAX_V;
+    if (oTrap) o.trapExitGrace = CFG.WATER_TRAP_EXIT_GRACE;
+    if (oCoop) o.coopGrace = CFG.COOP_WATER_GRACE;
+    world.events.push({ type: 'hangSnap', idx: o.idx, x: o.x, y: o.y });
+    return true;
+  }
+
+  /* ── 슬링샷 궤적 위 보너스 바나나 좌표 (부스트 점프 시뮬) ── */
+  function slingArcPoints(world, dock, far, n) {
+    var dt = CFG.STEP, hw = CFG.HALF_W, hh = CFG.HALF_H;
+    var online2p = isOnline2P(world);
+    var mult = 1.1;
+    for (var hold = 0.22; hold <= 0.44; hold += 0.02) {
+      var vx = Math.max(CFG.JUMP_VX * mult, CFG.SLING_VX * mult) + (online2p ? CFG.SLING_2P_VX : 0);
+      var vy = -CFG.JUMP_VY * mult - CFG.SLING_VY;
+      var x = dock.baseX + dock.w - hw, y = dock.baseY - hh;
+      var steps = Math.max(1, Math.round(hold / dt));
+      var released = false, traj = [], landed = false;
+      for (var s = 0; s < 240; s++) {
+        var py0 = y;
+        if (s < steps) { vy = Math.min(CFG.HOLD_MAX_VY, vy + CFG.HOLD_GRAVITY * dt); }
+        else {
+          if (!released) { released = true; vx *= CFG.RELEASE_VX_MULT; if (vy < 0) vy = Math.max(vy * CFG.RELEASE_VY_MULT, CFG.RELEASE_VY_MIN); }
+          vy = Math.min(CFG.MAX_FALL, vy + CFG.GRAVITY * dt);
+        }
+        x += vx * dt; y += vy * dt;
+        traj.push({ x: x, y: y });
+        if (vy > 0 && py0 + hh < far.baseY && y + hh >= far.baseY && x >= far.baseX + 2 && x <= far.baseX + far.w - 2) { landed = true; break; }
+        if (y > far.baseY + 260) break;
+      }
+      if (!landed) continue;
+      var pts = [];
+      var f1 = 0.36, f2 = 0.74;
+      var x0 = dock.baseX + dock.w, x1 = far.baseX + far.w * 0.5;
+      var tx1 = x0 + (x1 - x0) * f1, tx2 = x0 + (x1 - x0) * f2;
+      var p1 = null, p2 = null;
+      for (var k = 0; k < traj.length; k++) {
+        var t = traj[k];
+        if (!p1 && t.x >= tx1 && t.y > 70) p1 = t;
+        if (!p2 && t.x >= tx2 && t.y > 70) p2 = t;
+      }
+      if (p1) pts.push({ x: p1.x, y: p1.y - 6 });
+      if (p2) pts.push({ x: p2.x, y: p2.y - 6 });
+      if (pts.length) return pts;
+    }
+    return [];
+  }
+
+  function buildCoopBungeeDrop(world, prev, tier) {
+    var g = world.level.gen, lv = world.level;
+    var startIdx = lv.platforms.length;
+    var perch = secPlace(world, prev, {
+      kind: 'stone', style: 'bungee', w: CFG.BUNGEE_PERCH_W, h: 24,
+      gapMin: 88, gapMax: 118, dy: -24, yMin: 210, yMax: 470, tier: tier, role: 'bungeePerch', bananas: 'none', arc: false, attempts: 140
+    });
+    if (!perch) return sectionRest(world, prev, tier, SECTION_NAME.coopBungeeDrop + ' 휴식');
+    var drop = randInt(g, CFG.BUNGEE_DROP_MIN, CFG.BUNGEE_DROP_MAX);
+    var lever = secPlace(world, perch, {
+      kind: 'stone', style: 'lever', w: randInt(g, CFG.BUNGEE_LEVER_W_MIN, CFG.BUNGEE_LEVER_W_MAX), h: 20,
+      gapMin: 100, gapMax: 124, dy: drop, yMin: 280, yMax: 600, tier: tier, role: 'bungeeLever', bananas: 'none', arc: false, attempts: 180
+    });
+    if (!lever) return sectionRest(world, perch, tier, SECTION_NAME.coopBungeeDrop + ' 휴식');
+    perch.bungee = { kind: 'perch', leverId: lever.id };
+    lever.bungee = { kind: 'lever', perchId: perch.id };
+    perch.kind = 'bungee'; perch.type = 'bungeePerch'; perch.style = 'bungee';
+    lever.kind = 'lever'; lever.type = 'bungeeLever'; lever.style = 'lever';
+    /* 레버 선반 위 보너스 바나나 (황금 확률 30%) */
+    var lb = secAddBananaAt(world, lever.baseX + lever.w / 2, lever.baseY - 26);
+    if (lb) { lb.src = 'bungee'; if (g.rng() < CFG.BUNGEE_GOLD_P) lb.golden = true; }
+    var actualDrop = lever.baseY - perch.baseY;
+    var rise = Math.max(64, actualDrop - 24);
+    var okRest = secFinishRest(world, lever, tier, SECTION_NAME.coopBungeeDrop + ' 휴식', {
+      dy: -rise, gapMin: 108, gapMax: 150, yMin: 180, yMax: 600, arc: false, attempts: 170
+    });
+    var rest = g.lastRest;
+    if (okRest && rest) {
+      perch.arcTargetId = rest.id;
+      secAddFloorPool(world, prev, rest, startIdx, 'water');   // 안전 물 웅덩이 — 떨어져도 죽지 않는다
+    }
+    return okRest;
+  }
+
+  function buildCoopAnchorSling(world, prev, tier) {
+    var g = world.level.gen, lv = world.level, online2p = isOnline2P(world);
+    var startIdx = lv.platforms.length;
+    var dock = secPlace(world, prev, {
+      kind: 'stone', style: 'plank', w: 132, h: 26,
+      gapMin: 84, gapMax: 112, dy: -10, yMin: 210, yMax: 475, tier: tier, role: 'slingLaunch', bananas: 'none', arc: false, attempts: 120
+    });
+    if (!dock) return sectionRest(world, prev, tier, SECTION_NAME.coopAnchorSling + ' 휴식');
+    var aw = CFG.ANCHOR_W + (online2p ? CFG.ANCHOR_W_2P : 0);
+    var drop = randInt(g, 96, 120);
+    var anchor = secPlace(world, dock, {
+      kind: 'stone', style: 'anchor', w: aw, h: 24,
+      gapMin: 112, gapMax: 142, dy: drop, yMin: 280, yMax: 600, tier: tier, role: 'anchorPlat', bananas: 'none', arc: false, attempts: 200
+    });
+    if (!anchor) return sectionRest(world, dock, tier, SECTION_NAME.coopAnchorSling + ' 휴식');
+    anchor.anchor = { locked: false, grace: 0 };
+    anchor.kind = 'anchor'; anchor.type = 'anchor'; anchor.style = 'anchor';
+    var far = secPlace(world, anchor, {
+      kind: 'stone', style: 'plank', w: randInt(g, 148, 168), h: 26,
+      gapMin: 104, gapMax: 132, dy: -(anchor.baseY - dock.baseY), yMin: 200, yMax: 600, tier: tier, role: 'slingFar', bananas: 'sparse', arc: false, attempts: 200
+    });
+    if (!far) return sectionRest(world, anchor, tier, SECTION_NAME.coopAnchorSling + ' 휴식');
+    dock.slingAnchorId = anchor.id;
+    anchor.slingFarId = far.id;
+    /* 슬링샷 궤적 위 보너스 바나나 2개 (간격 ≥140 · 황금 확률 보너스) */
+    var pts = slingArcPoints(world, dock, far, 2);
+    for (var bi = 0; bi < pts.length; bi++) {
+      var bb = secAddBananaAt(world, pts[bi].x, pts[bi].y);
+      if (bb) { bb.src = 'sling'; if (g.rng() < CFG.SLING_GOLD_P) bb.golden = true; }
+    }
+    var okRest = secFinishRest(world, far, tier, SECTION_NAME.coopAnchorSling + ' 휴식', {
+      gapMin: 96, gapMax: 140, upMax: 26, dropMax: 24, yMin: 190, yMax: 600, arc: false, attempts: 140
+    });
+    if (okRest && g.lastRest) secAddFloorPool(world, prev, g.lastRest, startIdx, 'water');
+    return okRest;
+  }
+
+  function buildCoopSeesawPuzzle(world, prev, tier) {
+    var g = world.level.gen, lv = world.level;
+    var startIdx = lv.platforms.length;
+    var pad = secPlace(world, prev, {
+      kind: 'stone', style: 'pad', w: CFG.PAD_W, h: CFG.PAD_H,
+      gapMin: 46, gapMax: 70, dy: -6, yMin: 220, yMax: 545, tier: tier, role: 'padPlat', bananas: 'none', arc: false, attempts: 120
+    });
+    if (!pad) return sectionRest(world, prev, tier, SECTION_NAME.coopSeesawPuzzle + ' 휴식');
+    var drop = Math.round(clampN(620 - pad.baseY, 84, CFG.PAD_DROP_MAX));
+    var bridge = secPlace(world, pad, {
+      kind: 'lift', style: 'bridge', w: randInt(g, 128, 148), h: 24,
+      gapMin: 96, gapMax: 114, dy: 0, yMin: 200, yMax: 545, tier: tier, role: 'liftBridge', bananas: 'none', arc: false, attempts: 180
+    });
+    if (!bridge) return sectionRest(world, pad, tier, SECTION_NAME.coopSeesawPuzzle + ' 휴식');
+    pad.pad = { bridgeId: bridge.id, pressed: false };
+    pad.kind = 'pad'; pad.type = 'pad'; pad.style = 'pad';
+    bridge.lift = { padId: pad.id, bridgeId: bridge.id, drop: drop, upK: 0, holdT: 0 };
+    bridge.kind = 'lift'; bridge.type = 'lift'; bridge.style = 'bridge';
+    bridge.y = bridge.baseY + drop; bridge.dy = 0;
+    var okRest = secFinishRest(world, bridge, tier, SECTION_NAME.coopSeesawPuzzle + ' 휴식', {
+      gapMin: 96, gapMax: 134, upMax: 26, dropMax: 26, yMin: 190, yMax: 600, arc: false, attempts: 140
+    });
+    if (okRest && g.lastRest) {
+      var pool = secAddFloorPool(world, prev, g.lastRest, startIdx, 'water');
+      if (pool) {
+        var minSy = bridge.baseY + drop + 24;
+        if (pool.y < minSy) { pool.y = Math.min(CFG.POOL_MAX_Y, minSy); pool.h = Math.max(60, (lv.deathY || CFG.DEATH_Y) + 120 - pool.y); }
+      }
+    }
+    return okRest;
+  }
+
+  function buildCoopWaterRescue(world, prev, tier) {
+    var g = world.level.gen, lv = world.level;
+    var startIdx = lv.platforms.length;
+    var cur = prev;
+    var n = (tier >= 8 ? 3 : 2);
+    for (var i = 0; i < n; i++) {
+      var p = secPlace(world, cur, {
+        kind: 'stone', style: 'plank', w: i === 0 ? 112 : randInt(g, 88, 106), h: 24,
+        /* v43: 첫 안전 판자(구조 착지대)는 물속 구출 팝업 바이(rest.right+114~193) 바로 바깥 — 머리 막힘·스프링 되끌림 없이
+         *      물속 파트너를 끌어올려 착지하기 좋은 거리(실측: g1 190~205, 폭 112, 높이 rest-8) */
+        gapMin: i === 0 ? 196 : 102, gapMax: i === 0 ? 216 : 126,
+        dy: i === 0 ? -8 : null, upMax: 14, dropMax: 14, yMin: 250, yMax: 511, tier: tier, role: i === 0 ? 'waterRescueLedge' : 'waterSafeStep', bananas: 'sparse', arc: i > 0, attempts: 130
+      });
+      if (!p) break;
+      cur = p;
+    }
+    var okRest = secFinishRest(world, cur, tier, SECTION_NAME.coopWaterRescue + ' 휴식', {
+      dy: -8, gapMin: 84, gapMax: 126, yMin: 190, yMax: 545, arc: false, attempts: 140
+    });
+    if (!okRest || !g.lastRest) return okRest;
+    var rest = g.lastRest;
+    var pool = secAddFloorPool(world, prev, rest, startIdx, 'water');
+    if (pool) {
+      pool.coopWater = true;
+      var bx1 = pool.x + CFG.WATER_BONUS_DX, bx2 = pool.x + CFG.WATER_BONUS_DX + CFG.WATER_BONUS_GAP;
+      var by = Math.min(640, pool.y + 16);
+      var wb1 = secAddBananaAt(world, bx1, by);
+      if (wb1) { wb1.src = 'water'; if (g.rng() < CFG.WATER_GOLD_BONUS_P) wb1.golden = true; }
+      var wb2 = secAddBananaAt(world, bx2, by);
+      if (wb2) { wb2.src = 'water'; if (g.rng() < CFG.WATER_GOLD_BONUS_P * 0.6) wb2.golden = true; }
+      prev.coopPoolId = pool.id;
+    }
+    return okRest;
+  }
+
   /* v26: 밤 묘지·고난도 구간의 일반 단락에도 틈 위 공중 부유 방해물을 가끔(1마리) 추가한다 */
   function maybeAddAmbientFloaters(world, prev, type, tier) {
     if (!world || !world.level || !world.level.gen) return 0;
@@ -3795,6 +4258,7 @@
     if (type === 'ghostGap' || type === 'swimmerCrossing' || type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'gauntlet' || type === 'raftCrossing' || type === 'doubleDeckPlanks' || type === 'thinPillarRun' || type === 'skyRaftCombo') return 0;
     if (isMicroSection(type)) return 0;   // v38: 후반 시그니처 구도 5종은 전용 위험물 배치만 쓴다
     if (isGimmickSection(type)) return 0;   // v40: 신규 인터랙티브 기믹 구간은 전용 구성만 쓴다(도깨비불이 그네·짚라인·바람을 방해하지 않게)
+    if (isCoopSection(type)) return 0;   // v43: 협동·구출 구간은 전용 구성만 쓴다
     var g = world.level.gen, lv = world.level;
     if (!g.lastRest) return 0;
     var x = g.lastRest.baseX;
@@ -3855,6 +4319,10 @@
     else if (type === 'seesawBeatCombo') ok = buildSeesawBeatCombo(world, prev, tier);
     else if (type === 'windZipCombo') ok = buildWindZipCombo(world, prev, tier);
     else if (type === 'pendulumSeesawCombo') ok = buildPendulumSeesawCombo(world, prev, tier);
+    else if (type === 'coopBungeeDrop') ok = buildCoopBungeeDrop(world, prev, tier);
+    else if (type === 'coopAnchorSling') ok = buildCoopAnchorSling(world, prev, tier);
+    else if (type === 'coopSeesawPuzzle') ok = buildCoopSeesawPuzzle(world, prev, tier);
+    else if (type === 'coopWaterRescue') ok = buildCoopWaterRescue(world, prev, tier);
     else ok = buildWarmup(world, prev, tier);
     if (ok) maybeAddAmbientFloaters(world, prev, type, tier);
     sanitizeFloaters(world.level);   // v28: 단락 생성 뒤 버섯 바운스 궤적과 겹치는 도깨비불 제거(무한 구간)
@@ -4208,11 +4676,13 @@
      *   · 10,000점대(?start=10000): 첫 5개 단락이 신규 기믹 5종을 하나씩 차례로 맛보는 순서
      *   · 13,000점 이상(?start=13000): 2종 이상이 결합된 콤보 구간으로 시작 */
     if (tier >= CFG.GIMMICK_TIER_MIN) {
-      g.sigSeq = (startScore >= 13000)
-        ? ['seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo'].slice()
-        /* v42: 10,000점대 시그니처 — 신규 기믹 5종이 연속으로 몰리지 않도록 기존 구간·초소형 구도와 번갈아 배치
-         *   기존(smallMoving) → 그네 → 초소형(zigzagClimb) → 시소 → 기존(mushroom) → 바람 → 초소형(elevatorSteps) → 박자 → 기존(stairs) → 짚라인 */
-        : ['smallMoving', 'pendulumSwing', 'zigzagClimb', 'seesawBridge', 'mushroom', 'windZone', 'elevatorSteps', 'beatPlatform', 'stairs', 'zipline'];
+      g.sigSeq = world.coopDemo
+        ? COOP_SECTIONS.slice()   // v43: ?coop=1 — 협동·구출 4종을 차례로 바로 체험
+        : (startScore >= 13000
+          ? ['seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo'].slice()
+          /* v42: 10,000점대 시그니처 — 신규 기믹 5종이 연속으로 몰리지 않도록 기존 구간·초소형 구도와 번갈아 배치
+           *   기존(smallMoving) → 그네 → 초소형(zigzagClimb) → 시소 → 기존(mushroom) → 바람 → 초소형(elevatorSteps) → 박자 → 기존(stairs) → 짚라인 */
+          : ['smallMoving', 'pendulumSwing', 'zigzagClimb', 'seesawBridge', 'mushroom', 'windZone', 'elevatorSteps', 'beatPlatform', 'stairs', 'zipline']);
       g.sigIdx = 0;
     } else { g.sigSeq = null; g.sigIdx = 0; }
     /* 안전한 평평한 시작 발판 — 고정된 넓은 흙 기둥(움직임·크럼블·버섯 아님) · 주변에 위험물 0 */
@@ -4262,6 +4732,8 @@
       zip: null, zipCooldown: 0, zipGrace: 0,
       /* v42: 박자 발판이 꺼진 직후 코요테 점프 유예 타이머(온라인 2인 전용 0.12초) */
       beatCoyote: 0,
+      /* v43: 협동 물길 구조 스냅 직후 자유 포물선 유예(초) */
+      coopGrace: 0,
       /* 홀드 점프 상태 */
       propelling: false, holdTime: 0, lastHold: 0, prevHold: false, eoiCooldown: 0
     };
@@ -4309,6 +4781,7 @@
       scoreMult: scoreMultForMode(mode),
       /* v37: ?start=<점수> 테스트 시작 모드 — 0이면 일반 시작(v36과 100% 동일) */
       testStartScore: 0,
+      coopDemo: !!opts.coopDemo,   // v43: ?coop=1 — 협동·구출 4종을 바로 체험하는 테스트 시퀀스
       runSerial: 0,
       slingGrace: 0,
       monkeys: [createMonkey(0, opts.name0, opts.skin0, opts.fur0, opts.g0), createMonkey(1, opts.name1, opts.skin1, opts.fur1, opts.g1)],
@@ -4347,6 +4820,7 @@
     world.testStartScore = startScore;
     if (startScore > 0) buildTestStart(world, startScore);
     updatePlatforms(world);
+    updateCoopStates(world);
     resetPositions(world, world.checkpoint);
     if (startScore > 0) {
       world.maxX = Math.max(world.monkeys[0].x, world.monkeys[1].x);
@@ -4397,11 +4871,13 @@
         m.trapExitGrace = 0;   // v36: 물속 매달림 탈출 유예 초기화
         m.zip = null; m.zipCooldown = 0; m.zipGrace = 0;   // v40: 짚라인 탑승 상태 초기화
         m.beatCoyote = 0;   // v42: 박자 코요테 유예 초기화
+        m.coopGrace = 0;    // v43: 협동 물길 구조 스냅 유예 초기화
       }
     }
     world.fellLatch = false;
     world.hazardLatch = false;   // v23: 위험 지형 피격 레치 초기화
     world.bothWaterTime = 0;     // v36: 둘 다 물 빠짐 타이머 초기화
+    resetCoopStates(world);      // v43: 닻·압력 패드·승강 다리 초기화
     restoreAllHazards(world);    // v23: 낙석을 모두 원래 자리로 되돌린다(부활 직후 재피격 방지)
     world.slingGrace = 0;
     world.lastJumper = 1; // P1(호스트/플레이어)부터 시작
@@ -4703,8 +5179,7 @@
       }
     }
     /* v40: 짚라인 탑승 상태 동기화 — 원격(kinematic) 원숭이의 케이블 탑승 모양·위치 보정 */
-    if (snap.zp) {
-      var zMap = {};
+    if (snap.zp) {      var zMap = {};
       for (var zpi = 0; zpi < snap.zp.length; zpi++) zMap[snap.zp[zpi][0]] = snap.zp[zpi];
       for (var zmj = 0; zmj < 2; zmj++) {
         var zmm = world.monkeys[zmj];
@@ -4719,6 +5194,8 @@
         }
       }
     }
+    /* v43: 협동·구출 상태 동기화 — 닻 고정(ac) · 압력 패드/승강 다리(pd) (호스트 권위) */
+    if (snap.ac || snap.pd) applyCoopSnapshot(world, snap);
     // v15: 호스트 권위 생명력·게임오버·감소 속도 동기화
     if (typeof snap.hp === 'number') world.hp = Math.max(0, Math.min(CFG.MAX_HP, snap.hp));
     // v31: 황금 바나나 보너스 점수·피버 동기화 (호스트 권위)
@@ -5531,6 +6008,7 @@
     updatePlatforms(world);
     updateCrumbles(world);   // v16: 사라지는 발판 타이머(흔들림 → 부서짐 → 재생)
     updateSeesaws(world);    // v40: 물리 시소 기울기·각속도·미끄러짐
+    updateCoopStates(world); // v43: 닻 고정 · 압력 패드/승강 다리 상태(호스트/1인 권위)
     world.turnOwner = computeTurn(world);
 
     // 구 연습 모드(AI 파트너): 'solo' 1인 플레이에서는 AI를 돌리지 않는다
@@ -5547,6 +6025,7 @@
       if (m.onGround && m.standingPlat >= 0) {
         var sp = platById(world.level, m.standingPlat);
         if (sp && (sp.move || sp.pend)) { m.x += sp.dx; m.y += sp.dy; }   // v40: 진자 그네 위에서도 함께 이동
+        else if (sp && sp.lift) { m.y = sp.y - m.halfH; }   // v43: 승강 다리 발판 위에 서면 발판 높이를 그대로 따라간다
       }
     }
 
@@ -5580,6 +6059,7 @@
       if (m.hangCooldown > 0) m.hangCooldown -= dt;
       if (m.zipCooldown > 0) m.zipCooldown -= dt;
       if (m.zipGrace > 0) m.zipGrace -= dt;
+      if (m.coopGrace > 0) m.coopGrace = Math.max(0, m.coopGrace - dt);   // v43: 협동 물길 구조 스냅 유예 감소
       if (m.beatCoyote > 0) m.beatCoyote = Math.max(0, m.beatCoyote - dt);   // v42: 박자 코요테 유예 감소
       if (m.eoiCooldown > 0) m.eoiCooldown -= dt;
       if (m.propelling) {
@@ -5789,6 +6269,23 @@
     var fromWater = !!m.inWater;
     if (fromWater) { vy *= CFG.WATER_JUMP_VY_MULT; vx *= CFG.WATER_JUMP_VX_MULT; }
 
+    /* v43: 협동 발판 부스트 — 번지 도약(레버 선반에 파트너가 서 있으면) · 닻 슬링샷(닻이 고정돼 있으면) */
+    if (!fromWater && m.standingPlat >= 0 && dt > 0) {
+      var spv = platById(world.level, m.standingPlat);
+      if (spv && spv.bungee && spv.bungee.kind === 'perch' && bungeeLeverHeld(world, m, spv)) {
+        var bmul = b.mult * (isOnline2P(world) ? CFG.BUNGEE_2P_MUL : 1);
+        vx += CFG.BUNGEE_BOOST_VX * bmul;
+        vy -= CFG.BUNGEE_BOOST_VY * bmul;
+        world.events.push({ type: 'bungeeLaunch', idx: m.idx, perchId: spv.id, x: m.x, y: m.y });
+      }
+      var slv = slingAnchorFor(world, m);
+      if (slv) {
+        vx = Math.max(vx, CFG.SLING_VX * b.mult) + (isOnline2P(world) ? CFG.SLING_2P_VX : 0);
+        vy -= CFG.SLING_VY;
+        world.events.push({ type: 'slingLaunch', idx: m.idx, anchorId: slv.id, x: m.x, y: m.y });
+      }
+    }
+
     m.vx = vx;
     m.vy = vy;
     m.onGround = false;
@@ -5814,11 +6311,14 @@
       // v17: 매달린 친구를 고무줄 슬링샷처럼 앞·위로 크게 튕겨 보낸다 (구출 호가 더 길고 높아진다)
       /* v36: 물속 매달림은 더 힘차게 위로 튀어나오고 앞으로도 더 실어 보낸다(물 저항을 뚫고 물 밖으로) */
       var oTrap = !!o.inWater;
-      var snapV = oTrap ? CFG.WATER_TRAP_SNAP : CFG.HANG_SNAP;
+      var oCoop = oTrap && isCoopWaterAt(world, o);
+      var snapV = oCoop ? CFG.COOP_WATER_SNAP : (oTrap ? CFG.WATER_TRAP_SNAP : CFG.HANG_SNAP);
+      var fwdShare = oCoop ? CFG.COOP_WATER_FWD : (oTrap ? CFG.WATER_TRAP_FWD_SHARE : CFG.HANG_FORWARD_SHARE);
       if (o.vy > -snapV) o.vy = -snapV;
-      o.vx += vx * (oTrap ? CFG.WATER_TRAP_FWD_SHARE : CFG.HANG_FORWARD_SHARE);
+      o.vx += vx * fwdShare;
       if (o.vx > CFG.SLING_MAX_V) o.vx = CFG.SLING_MAX_V;
       if (oTrap) o.trapExitGrace = CFG.WATER_TRAP_EXIT_GRACE;
+      if (oCoop) o.coopGrace = CFG.COOP_WATER_GRACE;
       world.events.push({ type: 'hangSnap', idx: o.idx, x: o.x, y: o.y });
     }
 
@@ -5898,6 +6398,7 @@
        *  대신 줄이 380px를 넘으면 applyRopeCap 위치 보정으로만 부드럽게 당겨진다 */
       if (m.onGround || m.inWater) continue;
       if (m.zip || (m.zipGrace || 0) > 0) continue;   // v40: 짚라인 탑승·발사 직후 유예 중에는 줄 스프링에 끌려가지 않는다
+      if ((m.coopGrace || 0) > 0) continue;   // v43: 협동 물길 구조 스냅 직후 자유 포물선 - 줄 스프링 없음
       var isFollower = i !== leadIdx;
       // v17: 팽팽해지만 앞선 주자는 덜 당겨지고, 뒤처진 주자가 줄에 크게 끌려온다(공중 스윙)
       if (tautT > 0.3) {
@@ -5936,7 +6437,7 @@
        *   · 둘 다 onGround → 둘 다 0 (아무도 끌려가지 않는다 — 줄은 느슨하게 처진 채 유지)
        *   · 둘 다 공중 → 기존 슬링샷 분배(뒤처진 쪽 SLING_FOLLOW_CARRY) 유지 */
       /* v24: 물속(inWater) 원숭이도 지면 원숭이처럼 줄 위치 보정에서 고정 — 수영 중 파트너 쪽으로 끌려가지 않는다 */
-      var afix = a.onGround || a.inWater || !!a.zip || (a.zipGrace || 0) > 0, bfix = b.onGround || b.inWater || !!b.zip || (b.zipGrace || 0) > 0;
+      var afix = a.onGround || a.inWater || !!a.zip || (a.zipGrace || 0) > 0 || (a.coopGrace || 0) > 0, bfix = b.onGround || b.inWater || !!b.zip || (b.zipGrace || 0) > 0 || (b.coopGrace || 0) > 0;
       if (afix && bfix) { wa = 0; wb = 0; }
       else if (afix) { wa = 0; wb = 1; }
       else if (bfix) { wb = 0; wa = 1; }
@@ -6178,20 +6679,24 @@
 
       if (m.hanging) {
         m.hangTime += dt;
-        // 펜듈럼 최대 줄 길이 유지 (v21: 지면에 닿은 원숭이는 끌어당기지 않는다)
-        var dx = m.x - o.x, dy = m.y - o.y;
-        var d = Math.hypot(dx, dy) || 1;
-        if (d > CFG.HANG_LEN && !m.onGround) {
-          m.x = o.x + dx / d * CFG.HANG_LEN;
-          m.y = o.y + dy / d * CFG.HANG_LEN;
-          var nx = dx / d, ny = dy / d;
-          var rad = m.vx * nx + m.vy * ny;
-          if (rad > 0) { m.vx -= nx * rad; m.vy -= ny * rad; }
+        /* v43: 협동 물길 구조 스냅 직후(coopGrace)에는 줄 펜듈럼·진동 감쇠 없이 자유 포물선으로 착지대까지 난아간다 */
+        var cg = (m.coopGrace || 0) > 0;
+        if (!cg) {
+          // 펜듈럼 최대 줄 길이 유지 (v21: 지면에 닿은 원숭이는 끌어당기지 않는다)
+          var dx = m.x - o.x, dy = m.y - o.y;
+          var d = Math.hypot(dx, dy) || 1;
+          if (d > CFG.HANG_LEN && !m.onGround) {
+            m.x = o.x + dx / d * CFG.HANG_LEN;
+            m.y = o.y + dy / d * CFG.HANG_LEN;
+            var nx = dx / d, ny = dy / d;
+            var rad = m.vx * nx + m.vy * ny;
+            if (rad > 0) { m.vx -= nx * rad; m.vy -= ny * rad; }
+          }
+          // 고무줄 댐핑
+          var dampF = Math.max(0, 1 - CFG.HANG_DAMP * dt);
+          m.vx *= dampF; m.vy *= dampF;
+          if (m.y > dm + 220) { m.y = dm + 220; if (m.vy > 0) m.vy = 0; }
         }
-        // 고무줄 댐핑
-        var dampF = Math.max(0, 1 - CFG.HANG_DAMP * dt);
-        m.vx *= dampF; m.vy *= dampF;
-        if (m.y > dm + 220) { m.y = dm + 220; if (m.vy > 0) m.vy = 0; }
 
         // 발판과의 충돌: 위에서 끌려 올라오면 착지, 옆벽이면 밀어내기
         // (moveBody와 같은 0.5px 안쪽 여유를 써서 모서리에 걸친 채 '착지→다음 스텝에 추락'하지 않게 한다)
@@ -6245,7 +6750,7 @@
         var below = m.y > o.y + 60;
         var hangByDist = dist > CFG.HANG_LEN && !(world.slingGrace > 0);
         /* v24: 물속에서는 매달리지 않는다(수영·부력으로 안전하고 언제든 점프 탈출 가능) */
-        var catchNow = !m.onGround && !m.inWater && !m.zip && (m.zipGrace || 0) <= 0 && below && partnerSafe && (m.y > dm || hangByDist) && m.vy > -150;
+        var catchNow = !m.onGround && !m.inWater && !m.zip && (m.zipGrace || 0) <= 0 && (m.coopGrace || 0) <= 0 && below && partnerSafe && (m.y > dm || hangByDist) && m.vy > -150;
         if (catchNow) {
           m.hanging = true;
           m.hangTime = 0;
@@ -6876,6 +7381,8 @@
       cr: crumbleSnapshot(world),     // v16: 사라지는 발판 상태 [[id, 1=shake|2=gone|3=revive, breakAt, reviveAt], ...]
       ss: seesawSnapshot(world),       // v40: 시소 기울기·각속도 [[id, ang, angVel], ...] (호스트 권위)
       zp: zipSnapshot(world),          // v40: 짚라인 탑승 상태 [[idx, zid, dist, speed], ...] (호스트 권위)
+      ac: anchorSnapshot(world),       // v43: 닻 고정 상태 [[id, locked, grace], ...] (호스트 권위)
+      pd: padSnapshot(world),          // v43: 압력 패드·승강 다리 [[padId, pressed, holdT, bridgeId, upK], ...] (호스트 권위)
       rk: rockSnapshot(world),         // v23: 낙석 상태 [[id, 1=wobble|2=fall|3=gone, wobbleAt, wobbleDur, fallAt, recycleAt, respawnDelay], ...]
       sk: [skinById(world.monkeys[0].skinId).id, skinById(world.monkeys[1].skinId).id],   // v18: 플레이어별 장착 스킨 동기화
       fur: [normFurId(world.monkeys[0].furId), normFurId(world.monkeys[1].furId)],   // v30: 플레이어별 털 색 동기화
@@ -7268,7 +7775,19 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v42',
+    VERSION: 'v43',
+    /* v43: 협동·구출 전용 구간 4종 (테스트/디버그용) */
+    COOP_SECTIONS: COOP_SECTIONS,
+    isCoopSection: isCoopSection,
+    updateCoopStates: updateCoopStates,
+    resetCoopStates: resetCoopStates,
+    anchorSnapshot: anchorSnapshot,
+    padSnapshot: padSnapshot,
+    applyCoopSnapshot: applyCoopSnapshot,
+    rescueSnap: rescueSnap,
+    bungeeLeverHeld: bungeeLeverHeld,
+    slingAnchorFor: slingAnchorFor,
+    coopOnPlat: coopOnPlat,
     /* v40: 1만 점 이후(Lv.6~8) 신규 인터랙티브 기믹 5종 (테스트/디버그용) */
     GIMMICK_SECTIONS: GIMMICK_SECTIONS,
     GIMMICK_COMBO_SECTIONS: GIMMICK_COMBO_SECTIONS,
