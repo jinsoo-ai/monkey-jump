@@ -1318,3 +1318,219 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .lobby-card.v32 h1 { font-size: 42px; }
   .lobby-card.v32 .lb-preview-wrap { height: auto; }
 }
+
+/* =========================================================
+   v53 — 바나나 경제 · 20색 사다리 해금 · 가챠 룰렛 · 일일 미션 · 상점/광고 · 주간 TOP50 포디움
+   ========================================================= */
+
+/* ── 로비 HUD 바 (보유 바나나 · 미션 · 룰렛 · 상점) ── */
+.lb53-bar {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: 5px;
+  margin: 7px 0 0; flex-wrap: nowrap; width: 100%;
+}
+.lb53-chip {
+  height: 28px; padding: 0 9px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  font-size: 11px; font-weight: 800; white-space: nowrap; color: #fff8e4;
+  background: rgba(8, 28, 17, 0.46); border: 1px solid rgba(255, 255, 255, 0.30);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.lb53-chip b { color: #ffe15a; font-weight: 900; font-variant-numeric: tabular-nums; }
+.lb53-wallet {
+  background: linear-gradient(180deg, rgba(255, 214, 90, 0.42), rgba(172, 104, 20, 0.50));
+  border-color: rgba(255, 232, 160, 0.62); color: #fff9e6;
+}
+.lb53-btn { padding: 0 10px; cursor: pointer; }
+.lb53-btn:active { transform: scale(0.95); }
+@media (max-width: 380px) {
+  .lb53-chip { height: 26px; padding: 0 7px; font-size: 10px; gap: 2px; }
+  .lb53-bar { gap: 4px; }
+}
+
+/* ── v53 모달 공통 ── */
+.v53-card { width: min(440px, 100%); }
+.v53-card .modal-sub { margin-bottom: 7px; }
+
+/* ── 20색 사다리 해금 팔레트 ── */
+.fur-lad-item { flex: 0 0 auto; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.fur-cost { font-size: 8.5px; font-weight: 900; line-height: 1; white-space: nowrap; color: #ffe08a; text-shadow: 0 1px 2px rgba(0,0,0,0.65); font-variant-numeric: tabular-nums; }
+.fur-cost.free, .fur-cost.done { color: #9fe6bd; }
+.fur-cost.next { color: #fff3b0; }
+.fur-swatch.locked.can { filter: none; border-color: #ffd84d; box-shadow: 0 0 0 2px rgba(255, 216, 77, 0.45), inset -2px -3px 4px rgba(0,0,0,0.25); }
+.fur-swatch.locked.can .fur-lock { font-size: 9px; }
+.fur-swatch.just-unlocked { animation: furUnlockPop .55s cubic-bezier(.2,1.7,.4,1) both; }
+@keyframes furUnlockPop {
+  0% { transform: scale(0.6); box-shadow: 0 0 0 0 rgba(255,216,77,0.9); }
+  55% { transform: scale(1.28); box-shadow: 0 0 0 8px rgba(255,216,77,0.35); }
+  100% { transform: scale(1.06); box-shadow: 0 0 0 2px #1a2e22, 0 0 0 4px #ffd84d; }
+}
+.fur-ladder-hint { margin-top: 4px; font-size: 9.5px; line-height: 1.4; color: #a9d6bb; font-weight: 700; }
+
+/* ── 가챠 룰렛 ── */
+.rl-top { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 8px; }
+.rl-chip {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 800; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color: #e9fff1;
+}
+.rl-chip b { color: #ffe15a; font-weight: 900; font-variant-numeric: tabular-nums; }
+.rl-chip.mock-chip { background: rgba(120,140,255,0.16); border-color: rgba(170,190,255,0.4); color: #dbe4ff; }
+.rl-stage { position: relative; }
+.rl-wheel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.rl-cell {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-height: 60px; padding: 4px 2px; border-radius: 12px; text-align: center;
+  background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.12);
+  transition: background .08s, border-color .08s, transform .08s;
+}
+.rl-cell .rl-emo { font-size: 19px; line-height: 1; }
+.rl-cell .rl-lbl { font-size: 8.5px; font-weight: 800; color: #eafff2; line-height: 1.15; }
+.rl-cell .rl-pct { font-size: 9px; font-weight: 900; color: #ffe08a; font-variant-numeric: tabular-nums; }
+.rl-cell.hot { background: rgba(255, 216, 90, 0.26); border-color: #ffe58a; transform: scale(1.03); }
+.rl-cell.win {
+  background: linear-gradient(180deg, rgba(255, 228, 120, 0.68), rgba(255, 150, 40, 0.55));
+  border-color: #fff6c4; box-shadow: 0 0 0 2px rgba(255, 216, 77, 0.5), 0 0 18px rgba(255, 200, 60, 0.6);
+}
+.rl-cell.win .rl-lbl, .rl-cell.win .rl-pct { color: #2c1404; text-shadow: none; }
+.rl-pointer { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); font-size: 12px; color: #ffe15a; text-shadow: 0 1px 3px rgba(0,0,0,.7); pointer-events: none; }
+.rl-result {
+  min-height: 40px; margin: 9px 0 6px; padding: 7px 10px; border-radius: 12px;
+  background: rgba(255,255,255,0.06); border: 1px dashed rgba(255,255,255,0.18); text-align: center;
+  font-size: 12px; font-weight: 800; color: #fff3d0; display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.rl-result.win { background: linear-gradient(180deg, rgba(255, 224, 120, 0.28), rgba(255, 150, 40, 0.18)); border-style: solid; border-color: rgba(255, 224, 120, 0.6); }
+.rl-actions { display: flex; flex-direction: column; gap: 6px; }
+.rl-spin-btn, .rl-ad-btn { height: 44px; font-size: 14px; border-radius: 13px; margin: 0; }
+.rl-spin-btn small, .rl-ad-btn small { font-size: 10.5px; font-weight: 800; opacity: .85; margin-left: 4px; }
+.rl-spin-btn:disabled, .rl-ad-btn:disabled { opacity: .55; }
+.rl-prob { margin-top: 9px; padding: 8px 10px; border-radius: 13px; background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.1); }
+.rl-prob-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 800; color: #fff3d0; margin-bottom: 4px; }
+.rl-prob-head b { color: #ffe15a; }
+.rl-prob-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; }
+.rl-prob-list li { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10.5px; font-weight: 700; color: #d9f2e2; }
+.rl-prob-list li b { color: #ffe08a; font-weight: 900; font-variant-numeric: tabular-nums; }
+.rl-note { margin-top: 5px; font-size: 9.5px; line-height: 1.45; color: #a9d6bb; }
+
+/* ── 일일 미션 ── */
+.ms-list { display: flex; flex-direction: column; gap: 6px; }
+.ms-item { display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 13px; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.12); }
+.ms-item.done { border-color: rgba(255, 216, 77, 0.5); background: rgba(255, 216, 77, 0.10); }
+.ms-emo { font-size: 22px; flex: none; width: 30px; text-align: center; }
+.ms-info { flex: 1 1 auto; min-width: 0; }
+.ms-info b { display: block; font-size: 12px; font-weight: 900; color: #fff8e0; }
+.ms-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.16); margin-top: 4px; overflow: hidden; }
+.ms-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffe066, #ffa62e); }
+.ms-info small { display: block; margin-top: 2px; font-size: 9.5px; font-weight: 800; color: #b6e0c6; }
+.ms-btn { flex: none; height: 32px; padding: 0 10px; border-radius: 10px; font-size: 11px; font-weight: 900; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: #fff; white-space: nowrap; }
+.ms-btn.claim { background: linear-gradient(180deg, #ffe58a, #ffb347); border-color: #fff1c4; color: #3a1a00; }
+.ms-btn:disabled { opacity: .55; cursor: default; }
+.ms-clear { margin-top: 8px; padding: 8px 10px; border-radius: 13px; background: linear-gradient(180deg, rgba(255, 224, 120, 0.22), rgba(255, 150, 40, 0.10)); border: 1px solid rgba(255, 224, 120, 0.4); display: flex; align-items: center; gap: 8px; }
+.ms-clear b { font-size: 11.5px; color: #fff3d0; flex: 1 1 auto; }
+.ms-clear.done { border-color: rgba(130, 230, 170, 0.5); }
+.ms-clear .ms-cticket { font-size: 10.5px; font-weight: 900; color: #ffe15a; white-space: nowrap; }
+.ms-clear .ms-btn { height: 34px; }
+
+/* ── 상점 ── */
+.shop-wallet { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 8px; }
+.shop-chip { display: inline-flex; align-items: center; gap: 3px; padding: 4px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 800; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color: #e9fff1; }
+.shop-chip b { color: #ffe15a; font-weight: 900; font-variant-numeric: tabular-nums; }
+.shop-list { display: flex; flex-direction: column; gap: 8px; }
+.shop-item { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.12); }
+.shop-item.starter { border-color: rgba(255, 216, 120, 0.55); background: linear-gradient(180deg, rgba(255, 216, 90, 0.16), rgba(255, 150, 40, 0.06)); }
+.shop-item.owned { opacity: .88; border-color: rgba(130, 230, 170, 0.5); }
+.shop-ico { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 26px; background: radial-gradient(circle at 50% 35%, rgba(150, 120, 255, 0.3), rgba(16, 12, 36, 0.6)); border: 1px solid rgba(255,255,255,0.12); overflow: hidden; }
+.shop-ico canvas { width: 42px; height: 42px; display: block; }
+.shop-info { flex: 1 1 auto; min-width: 0; }
+.shop-info b { display: block; font-size: 13px; font-weight: 900; color: #fff8e0; }
+.shop-info .shop-price { font-size: 13px; font-weight: 900; color: #ffe15a; font-variant-numeric: tabular-nums; }
+.shop-info small { display: block; font-size: 10px; line-height: 1.4; color: #b6e0c6; margin-top: 2px; font-weight: 700; }
+.shop-buy { flex: none; height: 38px; padding: 0 12px; border-radius: 12px; font-size: 12px; font-weight: 900; white-space: nowrap; background: linear-gradient(180deg, #ffe58a, #ffb347); border: 1px solid #fff1c4; color: #3a1a00; }
+.shop-buy.owned { background: rgba(255,255,255,0.1); border-color: rgba(130, 230, 170, 0.5); color: #bff3d4; }
+.shop-buy:disabled { opacity: .7; cursor: default; }
+.shop-ad-rule { margin-top: 9px; padding: 8px 10px; border-radius: 13px; background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 2px; }
+.shop-ad-rule b { font-size: 11px; color: #ffe15a; }
+.shop-ad-rule span { font-size: 10px; line-height: 1.4; color: #cdecd9; font-weight: 700; }
+.shop-ad-rule span b { font-size: 10px; color: #fff3b0; }
+.shop-note { margin-top: 7px; text-align: center; font-size: 9.5px; font-weight: 800; color: #c9d8ff; }
+
+/* ── 게임오버 부활 버튼 ── */
+.go-revive-btn {
+  width: 100%; height: 48px; margin: 8px 0 0; border-radius: 13px;
+  font-size: 14.5px; font-weight: 900; line-height: 1.15;
+  background: linear-gradient(180deg, #86dcff, #2f9fe0); border: 1.5px solid #d6f1ff; color: #062033;
+  box-shadow: 0 3px 0 #17618f; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+}
+.go-revive-btn small { font-size: 9.5px; font-weight: 800; opacity: .88; }
+.go-revive-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #17618f; }
+
+/* ── 주간 TOP50 포디움 + 전 시즌 배지 ── */
+.rank-podium { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin: 2px 0 9px; min-height: 158px; }
+.podium-slot { flex: 1 1 0; max-width: 134px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.podium-slot.empty { opacity: .42; }
+.podium-char { position: relative; width: 82px; height: 82px; flex: none; }
+.podium-char canvas { width: 100%; height: 100%; display: block; }
+.podium-slot.p1 .podium-char { width: 94px; height: 94px; }
+.podium-badge { min-height: 14px; display: flex; align-items: center; justify-content: center; }
+.podium-ped {
+  width: 100%; border-radius: 10px 10px 6px 6px; padding: 5px 4px 5px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px;
+  box-shadow: 0 5px 12px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.45);
+}
+.podium-slot.p1 .podium-ped { height: 76px; background: linear-gradient(180deg, #ffe58a, #c8891a); border: 1px solid #fff1c4; color: #3a1a00; }
+.podium-slot.p2 .podium-ped { height: 62px; background: linear-gradient(180deg, #e8eef5, #8e9aa8); border: 1px solid #fff; color: #1e2833; }
+.podium-slot.p3 .podium-ped { height: 52px; background: linear-gradient(180deg, #f0b27a, #9c5a24); border: 1px solid #ffd9b0; color: #2e1504; }
+.podium-pos { font-size: 15px; font-weight: 900; line-height: 1; }
+.podium-nick { font-size: 11px; font-weight: 900; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.podium-pts { font-size: 10.5px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.podium-skin { font-size: 8.5px; font-weight: 800; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rank-row .rank-ava canvas { width: 36px; height: 36px; display: block; margin-top: 2px; }
+.prev-badge {
+  display: inline-flex; align-items: center; margin-left: 4px; padding: 1px 5px; border-radius: 999px;
+  font-size: 8px; font-weight: 900; vertical-align: middle; white-space: nowrap; letter-spacing: -0.2px;
+}
+.prev-badge.p1 { background: linear-gradient(180deg, #ffe58a, #ffb347); color: #3a1a00; }
+.prev-badge.p2 { background: linear-gradient(180deg, #eef2f7, #a8b3c0); color: #1d2833; }
+.prev-badge.p3 { background: linear-gradient(180deg, #f3c08c, #b06a2c); color: #2c1404; }
+.rank-demo-flag { margin-left: 6px; padding: 2px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 900; background: rgba(120, 140, 255, 0.22); border: 1px solid rgba(170, 190, 255, 0.45); color: #dbe4ff; }
+
+@media (max-width: 400px) {
+  .podium-char { width: 70px; height: 70px; }
+  .podium-slot.p1 .podium-char { width: 80px; height: 80px; }
+  .rank-podium { min-height: 140px; gap: 5px; }
+  .podium-nick { font-size: 10px; }
+  .podium-pts { font-size: 9.5px; }
+  .podium-skin { display: none; }
+  .rl-cell { min-height: 54px; }
+  .rl-cell .rl-lbl { font-size: 8px; }
+  .prev-badge { font-size: 7.5px; padding: 1px 4px; }
+}
+@media (max-height: 700px) {
+  .rank-podium { min-height: 136px; margin-bottom: 6px; }
+  .podium-char { width: 64px; height: 64px; }
+  .podium-slot.p1 .podium-char { width: 72px; height: 72px; }
+  .podium-slot.p1 .podium-ped { height: 66px; }
+  .podium-slot.p2 .podium-ped { height: 54px; }
+  .podium-slot.p3 .podium-ped { height: 46px; }
+}
+
+/* v53: 온라인 2P 상대 끊김 → AI 대타 HUD 배지 */
+.hud-peer-ai {
+  margin-top: 3px; padding: 3px 10px; border-radius: 999px;
+  background: rgba(40, 16, 8, 0.72); border: 1px solid rgba(255, 170, 90, 0.75);
+  color: #ffe3c4; font-size: 10.5px; font-weight: 900; white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(10, 10, 10, 0.8);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  box-shadow: 0 0 12px rgba(255, 130, 60, 0.25);
+  animation: hudPeerPulse 1.4s ease-in-out infinite;
+}
+@keyframes hudPeerPulse { 0%, 100% { box-shadow: 0 0 8px rgba(255, 130, 60, 0.2); } 50% { box-shadow: 0 0 16px rgba(255, 140, 70, 0.45); } }
+@media (max-width: 400px) { .hud-peer-ai { font-size: 9.5px; padding: 2px 8px; } }
+
+/* v53 후속: 단상 2·3위좌는 높이가 낮아 스킨 라벨이 넘치므로 1위좌에만 표기 · 미션 리셋 문구는 단어 중간 줄바꿈 방지 */
+.podium-slot.p2 .podium-skin, .podium-slot.p3 .podium-skin { display: none; }
+#mission-reset { display: inline-block; white-space: nowrap; }
+
+
+/* v53 (#27014): 2인 협동 최종 점수 2배 산식 안내 (게임오버) */
+.go-mult { margin: 2px 0 4px; text-align: center; font-size: 11.5px; font-weight: 900; color: #ffe082; text-shadow: 0 1px 0 rgba(20, 10, 4, 0.65); letter-spacing: -0.01em; }

@@ -480,9 +480,10 @@
     MICRO_W_MAX: 48,           // v38: 초소형 정밀 발판 최대 폭(px) — 스프라이트의 약 0.69배(~0.8배 이내)
     MICRO_TIER_MIN: 6,         // v38: 초소형 발판·신규 구도는 Lv.6(9,000점~, 10,000점 포함) 이상에서만 등장
     MICRO_TIER_PEAK: 8,        // v38: Lv.8(13,000점~)부터 신규 구도 비중이 더 커진다
-    /* v19: 2인 협동(온라인 host/guest · 로컬 2인)은 거리 점수 1.25배 — 1인은 그대로 1.0배 */
+    /* v53 (#27014·#27034): 난이도·바이옴·구간 해금은 1인과 완전히 동일한 1.0× — 2인 협동은 '최종 점수'만 2배 */
     SOLO_SCORE_MULT: 1.0,
-    COOP_SCORE_MULT: 1.25,
+    COOP_SCORE_MULT: 1.0,
+    COOP_FINAL_SCORE_MULT: 2.0,
     TIER1_END_SCORE: 1000,     // 0~1,000점 = Lv.1 (v16 손제작 구간)
     TIER_STEP_SCORE: 2000,     // 1,000점 이후 2,000점마다 Lv.2 → Lv.3 → ...
     GEN_AHEAD: 3200,           // 현재 최대 x보다 이만큼 앞까지 무한 발판을 미리 생성
@@ -849,9 +850,18 @@
     if (tier <= 1) return 0;
     return CFG.TIER1_END_SCORE + (tier - 2) * CFG.TIER_STEP_SCORE;
   }
-  /* v19: 모드별 거리 점수 배율 — 1인(solo) 1.0배, 2인 협동(host/guest/practice) 1.25배 */
+  /* v53 (#27014·#27034): 진행 중 점수 배율은 모든 모드 1.0× (맵 난이도·바이옴·해금 속도가 1인과 동일) */
   function scoreMultForMode(mode) {
     return mode === 'solo' ? CFG.SOLO_SCORE_MULT : CFG.COOP_SCORE_MULT;
+  }
+  /* v53: 최종 점수 — 1인(solo)은 그대로, 2인 협동(host/guest/practice)은 최종 점수만 정확히 2배 (중복 곱하기 금지) */
+  function finalScoreForMode(rawScore, mode) {
+    var raw = Math.max(0, Math.round(Number(rawScore) || 0));
+    if (mode === 'solo') return raw;
+    return Math.round(raw * CFG.COOP_FINAL_SCORE_MULT);
+  }
+  function finalScoreMultForMode(mode) {
+    return mode === 'solo' ? 1 : CFG.COOP_FINAL_SCORE_MULT;
   }
   /* v42: 온라인 2인 모드(호스트/게스트) 여부 — 2P 전용 네트워크 지연 여유 배율을 적용할지 판단 */
   function isOnline2P(world) {
@@ -6168,6 +6178,7 @@
       monkeys: [createMonkey(0, opts.name0, opts.skin0, opts.fur0, opts.g0), createMonkey(1, opts.name1, opts.skin1, opts.fur1, opts.g1)],
       events: [],
       ai: createAI(),
+      aiSubIdx: null,   // v53: 온라인 2P 상대 끊김 → AI 대타로 조종 중인 원숭이 인덱스(null=없음)
       rope: { dist: 0, stretchPx: 0, ratio: 0, pct: 0, taut: false, tautT: 0, tension: 0, hanging: false },
       respawnCooldown: 0,
       fellLatch: false,
@@ -7466,6 +7477,14 @@
     if (world.mode === 'practice' && world.aiEnabled && !world.isSolo) {
       if (!inputs) inputs = [{}, {}];
       inputs[1] = stepAI(world, dt);
+    }
+    /* v53: 온라인 2P 상대 끊김 → AI 대타. 로컬 클라이언트가 끊긴 상대 원숭이를 직접 시뮬레이션한다 */
+    if (world.aiSubIdx === 0 || world.aiSubIdx === 1) {
+      var asub = world.monkeys[world.aiSubIdx];
+      if (asub && !asub.kinematic) {
+        if (!inputs) inputs = [{}, {}];
+        inputs[world.aiSubIdx] = stepAI(world, dt, world.aiSubIdx);
+      }
     }
     if (!inputs) inputs = [{}, {}];
 
@@ -8794,9 +8813,10 @@
     return null;
   }
 
-  function stepAI(world, dt) {
+  function stepAI(world, dt, aiIdx) {
+    var idx = (aiIdx === 0 || aiIdx === 1) ? aiIdx : 1;   // v53: 온라인 상대 끊김 대타는 상대 원숭이(0 또는 1)를 조종
     var input = { hold: false };
-    var p = world.monkeys[0], ai = world.monkeys[1], a = world.ai;
+    var p = world.monkeys[1 - idx], ai = world.monkeys[idx], a = world.ai;
     if (world.cleared || ai.kinematic) return input;
 
     // AI가 홀드(추진) 중이면 목표 홀드 시간까지 누르고 있다가 손을 뗀다
@@ -8809,11 +8829,11 @@
 
     a.holding = false;
     if (!isEligible(ai)) { a.stuckT = 0; return input; }
-    if (world.turnOwner !== 1) { a.stuckT = 0; return input; }
+    if (world.turnOwner !== idx) { a.stuckT = 0; return input; }
     // 플레이어가 공중이면 착지/매달림을 기다린 뒤 계획한다
     if (!(p.onGround || p.hanging)) { a.stuckT = 0; return input; }
 
-    var plan = planJump(world, 1);
+    var plan = planJump(world, idx);
     if (!plan) {
       // 안전장치: 플랜이 비어도 일정 시간이 지나면 기본 홀드로 반드시 점프(영원히 멈춤 방지)
       a.stuckT = (a.stuckT || 0) + dt;
@@ -8828,12 +8848,97 @@
     return input;
   }
 
+  /* ======================================================================
+   *  v53: 온라인 2P 상대 끊김 → AI 대타 (끊김 진입/해제) + 광고·다시하기/부활 동시 대기 배리어
+   * ==================================================================== */
+  /* 상대 원숭이 idx 를 로컬 AI 대타로 전환(on=true)하거나 원래 kinematic 미러로 되돌린다(on=false) */
+  function setAiSubstitute(world, idx, on) {
+    if (!world || !world.monkeys || (idx !== 0 && idx !== 1)) return false;
+    var m = world.monkeys[idx];
+    if (!m) return false;
+    if (on) {
+      m.kinematic = false;
+      world.aiSubIdx = idx;
+      world.ai = createAI();
+      m.propelling = false; m.holdTime = 0; m.prevHold = false;
+      return true;
+    }
+    world.aiSubIdx = null;
+    m.kinematic = true;
+    m.propelling = false; m.holdTime = 0; m.prevHold = false; m.prevHold = false;
+    return false;
+  }
+  function isAiSubActive(world) { return !!(world && (world.aiSubIdx === 0 || world.aiSubIdx === 1)); }
+
+  /* 온라인 2인 광고·다시하기/부활 동시 대기 배리어 (순수 상태 전이)
+   *  self / remote : { want: 'retry'|'revive'|null, adWatching: boolean, ready: boolean, ts: number(ms) }
+   *  opts : { now, timeoutMs = 45000, connected = true, remoteSeenAt }
+   *  반환 : { phase, start, label, disconnected, bothReady }
+   *    phase = 'idle' | 'local-ad' | 'wait-remote-ad' | 'wait-remote' | 'both-ready' | 'disconnected'
+   *  · 한쪽이 광고 시청 중(adWatching)이면 반대쪽은 '상대 광고 시청 중…' 으로 대기
+   *  · 준비 완료(광고제거 포함) 쪽은 '상대 광고 끝나는 대로 함께 시작해요…' 로 대기
+   *  · 양쪽 ready && !adWatching && 같은 want → start:true (동시 출발/동시 부활)
+   *  · 상대가 45초 이상 응답 없거나 연결이 끊기면 phase 'disconnected' (혼자 진행/로비 복귀 가능) */
+  function coopAdBarrier(self, remote, opts) {
+    opts = opts || {};
+    var now = (typeof opts.now === 'number') ? opts.now : Date.now();
+    var timeoutMs = (typeof opts.timeoutMs === 'number') ? opts.timeoutMs : 45000;
+    self = self || {}; remote = remote || {};
+    var want = self.want || null;
+    var rWant = remote.want || null;
+    var selfW = !!self.adWatching;
+    var selfR = !!self.ready;
+    var rW = !!remote.adWatching;
+    var rR = !!remote.ready;
+    if (!want && !rWant) return { phase: 'idle', start: false, label: '', disconnected: false, bothReady: false };
+    /* 상대 무응답/연결 끊김 — 내가 요청을 걸어 둔 상태에서만 판정(대기 프리징 방지) */
+    if (want) {
+      var rTs = (typeof remote.ts === 'number' && remote.ts > 0) ? remote.ts : 0;
+      var myTs = (typeof self.ts === 'number' && self.ts > 0) ? self.ts : now;
+      var base = rTs > 0 ? rTs : ((typeof opts.remoteSeenAt === 'number' && opts.remoteSeenAt > 0) ? opts.remoteSeenAt : myTs);
+      var stale = (now - base) > timeoutMs && !rWant;
+      if (opts.connected === false || stale) {
+        return { phase: 'disconnected', start: false, label: '상대 연결 끊김', disconnected: true, bothReady: false };
+      }
+    }
+    /* 상대만 먼저 요청함(내 want 없음) — 상대 광고가 끝나도 내가 누르기 전에는 출발하지 않는다 */
+    if (!want && rWant) {
+      if (rW) return { phase: 'wait-remote-ad', start: false, label: '상대 광고 시청 중…', disconnected: false, bothReady: false };
+      return { phase: 'wait-remote', start: false, label: '상대가 ' + (rWant === 'revive' ? '이어하기' : '다시하기') + '를 요청했어요', disconnected: false, bothReady: false };
+    }
+    /* 내가 요청함, 상대 아직 없음 */
+    if (want && !rWant) {
+      return { phase: selfW ? 'local-ad' : 'wait-remote', start: false, label: selfW ? '광고 시청 중…' : '상대 확인 대기 중…', disconnected: false, bothReady: false };
+    }
+    /* 서로 다른 요청 */
+    if (want !== rWant) {
+      return { phase: 'wait-remote', start: false, label: '상대 요청과 맞추는 중…', disconnected: false, bothReady: false };
+    }
+    /* 같은 요청 — 광고 시청 상태 먼저 확인 */
+    if (selfW && rW) return { phase: 'local-ad', start: false, label: '광고 시청 중…', disconnected: false, bothReady: false };
+    if (selfW && !rW) return { phase: 'local-ad', start: false, label: '광고 시청 중…', disconnected: false, bothReady: false };
+    if (!selfW && rW) {
+      return { phase: 'wait-remote-ad', start: false, label: selfR ? '상대 광고 끝나는 대로 함께 시작해요…' : '상대 광고 시청 중…', disconnected: false, bothReady: false };
+    }
+    if (selfR && rR) return { phase: 'both-ready', start: true, label: '함께 시작!', disconnected: false, bothReady: true };
+    if (selfR && !rR) return { phase: 'wait-remote', start: false, label: '상대 광고 끝나는 대로 함께 시작해요…', disconnected: false, bothReady: false };
+    /* 내가 아직 준비 안 됨(상대는 준비됨) — 내 광고/준비를 진행해야 한다 */
+    return { phase: 'local-ad', start: false, label: '광고 시청 중…', disconnected: false, bothReady: false };
+  }
+
   /* ---------------------------------------------------------------------
    *  유틸
    * ------------------------------------------------------------------- */
   function getStats(world) {
     var lv = world.level || STAGES[0];
+    /* v53: rawScore = 진행 중 점수(항상 1.0×) · finalScore = 1인 rawScore / 2인 협동 rawScore × 2 */
+    var rawScore = scoreFor(world);
+    var fMult = finalScoreMultForMode(world.mode);
+    var fScore = finalScoreForMode(rawScore, world.mode);
     return {
+      rawScore: rawScore,
+      finalScoreMult: fMult,
+      finalScore: fScore,
       time: world.cleared ? world.finishedTime : (world.started ? Math.max(0, world.time - world.startAt) : 0),
       bananas: (world.bananasCollected != null ? world.bananasCollected : world.bananaSet.size),
       goldenBananas: world.goldenCollected || 0,
@@ -8841,7 +8946,7 @@
       fever: goldenFeverLeft(world),
       feverActive: goldenFeverActive(world),
       totalBananas: lv.infinite ? null : stageTotalBananas(world.startStage || 1),
-      infinite: !!lv.infinite, score: scoreFor(world), scoreMult: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode), tier: world.tier || 1, tierStartScore: tierStartScore(world.tier || 1), maxX: world.maxX || 0, startX: world.startX == null ? CFG.START_X : world.startX, seed: world.seed || 0, testStart: world.testStartScore || 0,
+      infinite: !!lv.infinite, score: rawScore, scoreMult: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode), tier: world.tier || 1, tierStartScore: tierStartScore(world.tier || 1), maxX: world.maxX || 0, startX: world.startX == null ? CFG.START_X : world.startX, seed: world.seed || 0, testStart: world.testStartScore || 0,
       rescues: world.rescues,
       falls: world.falls,
       checkpoint: world.checkpoint,
@@ -9120,63 +9225,137 @@
    *   · 실제 픽셀 리컬러링(명암 보존 HSL)은 game.js tintSkinCanvas 가 털 마스크로 수행한다.
    *   · colors 의 hex 는 UI 스와치·리컬러 기준색. normFurId() 로 미지값은 'auto' 로 안전 폴백.
    * ------------------------------------------------------------------- */
-  /* v34: 털 색 20색 — brown(갈색)은 언제나 무료, 나머지는 누적 바나나 1,000개마다 어두운 계열부터 해금 */
-  var FUR_UNLOCK_TEST_MODE = true;    // v35: 테스트 기간 전체 20색 해금(출시 시 false 한 줄이면 1,000개당 누적 해금 복귀)
-  var FUR_UNLOCK_STEP = 1000;
+  /* v53: 털 색 20색 — 순차 사다리 해금. 왼쪽 1번(클래식 브라운) 무료, 이전 색을 해금해야 다음 색이 열리고
+   *  오른쪽으로 갈수록 요구 바나나가 커진다. unlockBananas = 사다리 단가(지갑에서 차감). */
+  var FUR_UNLOCK_TEST_MODE = false;   // v53: 실제 플레이는 사다리 규칙(전체 해금 확인은 ?unlock=1)
+  var FUR_UNLOCK_STEP = 50;
+  var FUR_LADDER_COSTS = [0, 50, 80, 120, 160, 220, 300, 400, 520, 650, 800, 1000, 1250, 1550, 1900, 2300, 2800, 3400, 4100, 5000];
   var FUR_COLORS = [
     { id: 'auto',     name: '스킨 기본',     hex: null,      unlockBananas: 0 },
     { id: 'brown',    name: '클래식 브라운', hex: '#c87838', unlockBananas: 0 },
-    /* 어두운 계열 7 */
     /* 어두운 계열 6 */
-    { id: 'charcoal', name: '차콜 블랙',     hex: '#33363f', unlockBananas: 1000 },
-    { id: 'espresso', name: '에스프레소',   hex: '#4a2f24', unlockBananas: 2000 },
-    { id: 'midnight', name: '미드나잇 네이비', hex: '#2c3550', unlockBananas: 3000 },
-    { id: 'forest',   name: '딥 포레스트',   hex: '#2f4a3a', unlockBananas: 4000 },
-    { id: 'cocoa',    name: '다크 코코아',   hex: '#6b4226', unlockBananas: 5000 },
-    { id: 'wine',     name: '와인 버건디',   hex: '#5e2433', unlockBananas: 6000 },
+    { id: 'charcoal', name: '차콜 블랙',     hex: '#33363f', unlockBananas: 50 },
+    { id: 'espresso', name: '에스프레소',   hex: '#4a2f24', unlockBananas: 80 },
+    { id: 'midnight', name: '미드나잇 네이비', hex: '#2c3550', unlockBananas: 120 },
+    { id: 'forest',   name: '딥 포레스트',   hex: '#2f4a3a', unlockBananas: 160 },
+    { id: 'cocoa',    name: '다크 코코아',   hex: '#6b4226', unlockBananas: 220 },
+    { id: 'wine',     name: '와인 버건디',   hex: '#5e2433', unlockBananas: 300 },
     /* 진한 중간색 6 */
-    { id: 'chestnut', name: '체스트넛',     hex: '#8c5a2b', unlockBananas: 7000 },
-    { id: 'sapphire', name: '로열 블루',     hex: '#2f5d9e', unlockBananas: 8000 },
-    { id: 'ruby',     name: '루비 레드',     hex: '#b23a48', unlockBananas: 9000 },
-    { id: 'emerald',  name: '에메랄드',     hex: '#2f7d5b', unlockBananas: 10000 },
-    { id: 'gold',     name: '골든 허니',     hex: '#f3b43a', unlockBananas: 11000 },
-    { id: 'berry',    name: '베리 마젠타',   hex: '#c45a8e', unlockBananas: 12000 },
+    { id: 'chestnut', name: '체스트넛',     hex: '#8c5a2b', unlockBananas: 400 },
+    { id: 'sapphire', name: '로열 블루',     hex: '#2f5d9e', unlockBananas: 520 },
+    { id: 'ruby',     name: '루비 레드',     hex: '#b23a48', unlockBananas: 650 },
+    { id: 'emerald',  name: '에메랄드',     hex: '#2f7d5b', unlockBananas: 800 },
+    { id: 'gold',     name: '골든 허니',     hex: '#f3b43a', unlockBananas: 1000 },
+    { id: 'berry',    name: '베리 마젠타',   hex: '#c45a8e', unlockBananas: 1250 },
     /* 파스텔·밝은 계열 7 */
-    { id: 'peach',    name: '피치 오렌지',   hex: '#ff9a66', unlockBananas: 13000 },
-    { id: 'pink',     name: '딸기 핑크',     hex: '#ff8db4', unlockBananas: 14000 },
-    { id: 'lavender', name: '라벤더 퍼플',   hex: '#b79af0', unlockBananas: 15000 },
-    { id: 'sky',      name: '스카이 블루',   hex: '#6fc3f2', unlockBananas: 16000 },
-    { id: 'mint',     name: '민트 그린',     hex: '#7fdcab', unlockBananas: 17000 },
-    { id: 'cream',    name: '밀크 크림',     hex: '#f8e6c8', unlockBananas: 18000 },
-    { id: 'pearl',    name: '펄 화이트',     hex: '#f2ede0', unlockBananas: 19000 },
+    { id: 'peach',    name: '피치 오렌지',   hex: '#ff9a66', unlockBananas: 1550 },
+    { id: 'pink',     name: '딸기 핑크',     hex: '#ff8db4', unlockBananas: 1900 },
+    { id: 'lavender', name: '라벤더 퍼플',   hex: '#b79af0', unlockBananas: 2300 },
+    { id: 'sky',      name: '스카이 블루',   hex: '#6fc3f2', unlockBananas: 2800 },
+    { id: 'mint',     name: '민트 그린',     hex: '#7fdcab', unlockBananas: 3400 },
+    { id: 'cream',    name: '밀크 크림',     hex: '#f8e6c8', unlockBananas: 4100 },
+    { id: 'pearl',    name: '펄 화이트',     hex: '#f2ede0', unlockBananas: 5000 },
     /* v44: 네이티브 완성 컬러 스킨 전용 2색(일반 20색 팔레트 UI에는 표시하지 않는다) */
     { id: 'hotpink',  name: '핫핑크',       hex: '#FF69B4', unlockBananas: 0, nativeOnly: true },
     { id: 'white',    name: '크림 화이트',   hex: '#F4F1EC', unlockBananas: 0, nativeOnly: true }
   ];
-  function furUnlocked(id, totalBananas) {
+  /* v53: 사다리 순서(왼쪽→오른쪽 20색) — auto·nativeOnly 제외 */
+  var FUR_LADDER_IDS = (function () {
+    var out = [];
+    for (var fli = 0; fli < FUR_COLORS.length; fli++) {
+      var flc = FUR_COLORS[fli];
+      if (flc.id === 'auto' || flc.nativeOnly) continue;
+      flc.ladderIndex = out.length;
+      out.push(flc.id);
+    }
+    return out;
+  })();
+  /* ctx: undefined/null → 레거시 누적 수치, number → 레거시 문턱값, Array → 해금된 색 목록, { all:true } / { list:[...] } → 사다리 */
+  function furUnlocked(id, ctx) {
     var c = furById(id);
     if (c.id === 'auto') return true;
+    if (c.nativeOnly) return true;                 // v44 네이티브 전용 2색(일반 20색 팔레트에는 미표시)
     if (FUR_UNLOCK_TEST_MODE) return true;
-    return (Number(totalBananas) || 0) >= (c.unlockBananas || 0);
+    if (ctx && typeof ctx === 'object') {
+      if (Object.prototype.toString.call(ctx) === '[object Array]') return furLadderIsUnlocked(c.id, ctx);
+      if (ctx.all) return true;
+      return furLadderIsUnlocked(c.id, ctx.list || ctx.unlocked || []);
+    }
+    if (ctx == null) return furLadderIsUnlocked(c.id, ['brown']);
+    return (Number(ctx) || 0) >= (c.unlockBananas || 0);
   }
   /* 잠긴 색이면 'brown'(무료 기본색)으로 안전 폴백 */
-  function effectiveFurId(id, totalBananas) {
+  function effectiveFurId(id, ctx) {
     var nid = normFurId(id);
     if (nid === 'auto') return 'auto';
-    if (furUnlocked(nid, totalBananas)) return nid;
+    if (furUnlocked(nid, ctx)) return nid;
     return 'brown';
   }
-  /* 다음에 해금할 색(모두 해금/체험모드면 null) */
+  /* 다음에 해금할 색(체험모드면 null) — 레거시 문턱값 기준(v53 UI는 furLadderNextLocked 사용) */
   function nextFurLocked(totalBananas) {
     if (FUR_UNLOCK_TEST_MODE) return null;
     var t = Number(totalBananas) || 0;
     for (var fi3 = 0; fi3 < FUR_COLORS.length; fi3++) {
       var fc = FUR_COLORS[fi3];
-      if (fc.id !== 'auto' && (fc.unlockBananas || 0) > t) return fc;
+      if (fc.id !== 'auto' && !fc.nativeOnly && (fc.unlockBananas || 0) > t) return fc;
     }
     return null;
   }
   function furUnlockAfter(id) { return furById(id).unlockBananas || 0; }
+
+  /* ---------- v53: 20색 순차 사다리 해금 (순수 로직) ---------- */
+  function furLadderIndex(id) {
+    var nid = normFurId(id);
+    for (var i = 0; i < FUR_LADDER_IDS.length; i++) if (FUR_LADDER_IDS[i] === nid) return i;
+    return -1;
+  }
+  function furLadderCost(id) {
+    var i = furLadderIndex(id);
+    return i >= 0 ? FUR_LADDER_COSTS[i] : 0;
+  }
+  function furLadderIsUnlocked(id, unlockedList) {
+    var nid = normFurId(id);
+    if (nid === 'auto' || nid === 'hotpink' || nid === 'white') return true;
+    var i = furLadderIndex(nid);
+    if (i <= 0) return true;                       // 왼쪽 1번 클래식 브라운 무료
+    var lst = unlockedList || [];
+    for (var k = 0; k < lst.length; k++) if (lst[k] === nid) return true;
+    return false;
+  }
+  function furLadderPrev(id) {
+    var i = furLadderIndex(id);
+    return i > 0 ? FUR_LADDER_IDS[i - 1] : null;
+  }
+  function furLadderNextLocked(unlockedList) {
+    for (var i = 0; i < FUR_LADDER_IDS.length; i++) if (!furLadderIsUnlocked(FUR_LADDER_IDS[i], unlockedList)) return FUR_LADDER_IDS[i];
+    return null;
+  }
+  /* 잠금 상태 요약: { id, index, cost, unlocked, prevId, prevUnlocked, canUnlock, needMore } */
+  function furLadderInfo(id, unlockedList, wallet) {
+    var nid = normFurId(id);
+    var i = furLadderIndex(nid);
+    var unlocked = furLadderIsUnlocked(nid, unlockedList);
+    var prevId = furLadderPrev(nid);
+    var prevUnlocked = prevId ? furLadderIsUnlocked(prevId, unlockedList) : true;
+    var cost = i >= 0 ? FUR_LADDER_COSTS[i] : 0;
+    var w = Math.max(0, Math.floor(Number(wallet) || 0));
+    return {
+      id: nid, index: i, cost: cost, unlocked: unlocked, prevId: prevId, prevUnlocked: prevUnlocked,
+      canUnlock: !unlocked && prevUnlocked && w >= cost,
+      needMore: (!unlocked && prevUnlocked) ? Math.max(0, cost - w) : 0
+    };
+  }
+  /* 순차 해금(순수): 이전 색을 해금해야 다음 색이 열린다. 성공 시 새 목록·새 지갑을 돌려준다 */
+  function unlockFurColor(id, unlockedList, wallet) {
+    var info = furLadderInfo(id, unlockedList, wallet);
+    var list = (unlockedList || []).slice();
+    var w = Math.max(0, Math.floor(Number(wallet) || 0));
+    if (info.unlocked) return { ok: false, reason: 'already', unlocked: list, wallet: w, cost: 0, id: info.id };
+    if (!info.prevUnlocked) return { ok: false, reason: 'prev', unlocked: list, wallet: w, cost: info.cost, prevId: info.prevId, id: info.id };
+    if (w < info.cost) return { ok: false, reason: 'funds', unlocked: list, wallet: w, cost: info.cost, needMore: info.cost - w, id: info.id };
+    list.push(info.id);
+    return { ok: true, reason: 'ok', unlocked: list, wallet: w - info.cost, cost: info.cost, id: info.id };
+  }
   function normFurId(id) {
     if (typeof id !== 'string' || !id) return 'auto';
     for (var fi = 0; fi < FUR_COLORS.length; fi++) if (FUR_COLORS[fi].id === id) return id;
@@ -9191,13 +9370,13 @@
     return normFurId((skinById(skinId) || SKINS[0]).defaultFur || 'brown');
   }
   /* 스킨 + 선택 털 id → 실제 적용 색 엔트리 ('auto' 는 그 스킨의 고유 defaultFur 로 해석) */
-  function resolveFurColor(skinId, furId, totalBananas) {
+  function resolveFurColor(skinId, furId, ctx) {
     var fid = normFurId(furId);
     if (DIFF_COLOR_SKINS[skinId]) {
       /* v52: 스페셜 6테마는 20색(+화이트·핫핑크) 전부 — 'auto' 는 스킨 기본색(brown) */
       if (fid === 'auto') fid = defaultFurForSkin(skinId);
       if (fid === 'auto') fid = 'brown';
-      if (totalBananas != null && !furUnlocked(fid, totalBananas)) fid = 'brown';
+      if (ctx != null && !furUnlocked(fid, ctx)) fid = 'brown';
       return furById(fid);
     }
     if (fid === 'hotpink' || fid === 'white') fid = normalFurForSkin(fid);   // v44: 네이티브 전용색 → 일반 팔레트 폴백
@@ -9206,7 +9385,7 @@
       if (fid === 'auto') fid = 'brown';
       return furById(fid);   /* 'auto' = 스킨 고유 기본색(잠금 대상 아님) */
     }
-    if (totalBananas != null && !furUnlocked(fid, totalBananas)) fid = 'brown';
+    if (ctx != null && !furUnlocked(fid, ctx)) fid = 'brown';
     return furById(fid);
   }
 
@@ -9260,6 +9439,343 @@
     if (mode === 'solo' || mode === '1' || mode === 'solo1') return 'solo';
     if (mode === 'coop' || mode === 'online' || mode === '2') return 'coop';
     return null;
+  }
+
+  /* ======================================================================
+   *  v53 — 출시 상용화 5축 순수 로직
+   *   1) 바나나 지갑·20색 사다리 해금(위 furLadder*)   2) 가챠 룰렛(고정 확률 100.0% · 천장 없음)
+   *   3) 일일 미션(KST 00:00 리셋)                     4) 상점·보상형/전면광고 규칙·판당 부활 1회
+   *   5) 주간 TOP50 시즌(월요일 00:00 KST)·전 시즌 1~3위 배지
+   * ==================================================================== */
+
+  /* ---------- v53: KST 날짜 키 ---------- */
+  function kstDayKey(ts) {
+    var p = _kstParts(ts);
+    return p.y + '-' + (p.m < 10 ? '0' : '') + p.m + '-' + (p.d < 10 ? '0' : '') + p.d;
+  }
+
+  /* ---------- 2) 가챠 룰렛 — 고정 확률 합 100.0% (천장 없음) · 중복 스킨은 바나나 페이백 ---------- */
+  var GACHA_DUP_PAYBACK_BANANAS = 300;
+  var GACHA_SKIN_ID = 'sp_roulette_limited';   // 룰렛 전용 한정 스킨 슬롯(추후 전용 아트로 교체하기 쉬운 상수)
+  var GACHA_AD_DAILY_LIMIT = 2;                // 보상형 광고로 받는 가챠권: 하루 최대 2장(KST 00:00 리셋)
+  /* v53(#26661·#26674): 매 회전은 항상 이 고정 확률로만 추첨한다 — 천장/변동 확률 없음.
+   *  weight = 0.1% 단위 (합 1000 = 100.0%) · 희귀도 단조: 화폐 소액이 더 잦고 한정 스킨이 가장 희귀. */
+  /* #26686 최종: 한정 스킨 0.1%(weight 1) — roll === 0 일 때만 당첨. 합계 1000 = 100.0% */
+  var GACHA_POOL = [
+    { id: 'skin',       emoji: '🌟', label: '룰렛 한정 스킨',   kind: 'skin',   amount: 1,    pct: 0.1,  weight: 1, skinId: GACHA_SKIN_ID },
+    { id: 'banana_s',   emoji: '🍌', label: '바나나 20개',      kind: 'banana', amount: 20,   pct: 30.9, weight: 309 },
+    { id: 'banana_m',   emoji: '🍌', label: '바나나 50개',      kind: 'banana', amount: 50,   pct: 24.0, weight: 240 },
+    { id: 'banana_l',   emoji: '🍌', label: '바나나 100개',     kind: 'banana', amount: 100,  pct: 18.0, weight: 180 },
+    { id: 'ticket',     emoji: '🎟️', label: '가챠권 1장 환급', kind: 'ticket', amount: 1,    pct: 12.0, weight: 120 },
+    { id: 'banana_xl',  emoji: '🍌', label: '바나나 200개',     kind: 'banana', amount: 200,  pct: 9.0,  weight: 90 },
+    { id: 'banana_xxl', emoji: '🍌', label: '바나나 500개',     kind: 'banana', amount: 500,  pct: 4.5,  weight: 45 },
+    { id: 'jackpot',    emoji: '💎', label: '바나나 1,000개',   kind: 'banana', amount: 1000, pct: 1.5,  weight: 15 }
+  ];
+  function gachaSlotById(id) {
+    for (var gi = 0; gi < GACHA_POOL.length; gi++) if (GACHA_POOL[gi].id === id) return GACHA_POOL[gi];
+    return null;
+  }
+  /* 확률 합계(0.1% 단위 정수 합 ÷ 10) — 정확히 100.0 이어야 한다 */
+  function gachaPctTotal() {
+    var s = 0;
+    for (var gi2 = 0; gi2 < GACHA_POOL.length; gi2++) s += Math.round(GACHA_POOL[gi2].pct * 10);
+    return Math.round(s) / 10;
+  }
+  function gachaWeightTotal() {
+    var s = 0;
+    for (var gi3 = 0; gi3 < GACHA_POOL.length; gi3++) s += GACHA_POOL[gi3].weight;
+    return s;
+  }
+  /* roll: 0 <= roll < 1000 (0.1% 단위 균일 난수). state: { ownedSkin: bool }
+   *  천장 없음 — 몇 번째 회전이든 항상 고정 확률(누적 weight 구간)로만 추첨한다.
+   *  roll === 0 일 때만 스킨(0.1% · weight 1) — roll >= 1 이면 스킨이 절대 나오지 않는다.
+   *  이미 보유한 한정 스킨이 또 나오면 바나나 300개 페이백(중복 당첨). */
+  function gachaResolve(roll, state) {
+    state = state || {};
+    var owned = !!state.ownedSkin;
+    var total = gachaWeightTotal();
+    var r = Math.floor(Number(roll) || 0) % total;
+    if (r < 0) r += total;
+    var acc = 0, slot = null;
+    for (var gi4 = 0; gi4 < GACHA_POOL.length; gi4++) {
+      acc += GACHA_POOL[gi4].weight;
+      if (r < acc) { slot = GACHA_POOL[gi4]; break; }
+    }
+    if (!slot) slot = GACHA_POOL[GACHA_POOL.length - 1];
+    var out = {
+      slotId: slot.id, kind: slot.kind, emoji: slot.emoji, label: slot.label, amount: slot.amount, skinId: slot.skinId || null,
+      roll: r, pct: slot.pct, duplicate: false, paybackBananas: 0, grant: {}, ticketUsed: 1
+    };
+    if (slot.kind === 'skin') {
+      if (owned) { out.duplicate = true; out.paybackBananas = GACHA_DUP_PAYBACK_BANANAS; out.grant = { bananas: GACHA_DUP_PAYBACK_BANANAS, skin: null }; }
+      else out.grant = { bananas: 0, skin: slot.skinId };
+    } else if (slot.kind === 'ticket') {
+      out.grant = { tickets: slot.amount, bananas: 0 };
+    } else {
+      out.grant = { bananas: slot.amount, tickets: 0 };
+    }
+    out.ownedAfter = owned || (slot.kind === 'skin' && !out.duplicate);
+    return out;
+  }
+  /* 보상형 광고 → 가챠권 하루 최대 2장(KST 00:00 리셋). state: { day, adsUsed } */
+  function gachaDailyAdState(state, ts) {
+    var day = kstDayKey(ts);
+    var used = (state && state.day === day) ? Math.max(0, Math.floor(Number(state.adsUsed) || 0)) : 0;
+    return { day: day, adsUsed: used, remaining: Math.max(0, GACHA_AD_DAILY_LIMIT - used), limit: GACHA_AD_DAILY_LIMIT };
+  }
+  function gachaAdGrant(state, ts) {
+    var cur = gachaDailyAdState(state, ts);
+    if (cur.remaining <= 0) return { ok: false, reason: 'limit', state: { day: cur.day, adsUsed: cur.adsUsed }, tickets: 0, remaining: 0 };
+    var used = cur.adsUsed + 1;
+    return { ok: true, reason: 'ok', state: { day: cur.day, adsUsed: used }, tickets: 1, remaining: Math.max(0, GACHA_AD_DAILY_LIMIT - used) };
+  }
+
+  /* ---------- 3) 일일 미션 (KST 00:00 리셋) ---------- */
+  var DAILY_MISSIONS = [
+    { id: 'play2',     emoji: '🎮', title: '오늘 2판 플레이',              goal: 2,    unit: '판', rewardBananas: 30 },
+    { id: 'collect15', emoji: '🍌', title: '바나나 15개 수집',              goal: 15,   unit: '개', rewardBananas: 40 },
+    { id: 'score1500', emoji: '🏁', title: '1,500점 달성 (협동 도전 포함)', goal: 1500, unit: '점', rewardBananas: 50 }
+  ];
+  var DAILY_ALL_CLEAR_TICKETS = 1;   // 3/3 올클리어 보너스: 가챠권 1장
+  function dailyMissionById(id) {
+    for (var mi = 0; mi < DAILY_MISSIONS.length; mi++) if (DAILY_MISSIONS[mi].id === id) return DAILY_MISSIONS[mi];
+    return null;
+  }
+  function missionEmptyState(ts) {
+    return { day: kstDayKey(ts), plays: 0, bananas: 0, bestScore: 0, claimed: {}, allClearClaimed: false };
+  }
+  function normMissionState(st, ts) {
+    var day = kstDayKey(ts);
+    if (!st || typeof st !== 'object' || st.day !== day) return missionEmptyState(ts);
+    return {
+      day: day,
+      plays: Math.max(0, Math.floor(Number(st.plays) || 0)),
+      bananas: Math.max(0, Math.floor(Number(st.bananas) || 0)),
+      bestScore: Math.max(0, Math.floor(Number(st.bestScore) || 0)),
+      claimed: (st.claimed && typeof st.claimed === 'object') ? st.claimed : {},
+      allClearClaimed: !!st.allClearClaimed
+    };
+  }
+  /* 판 종료 1회 기록 — 오늘 KST 날짜가 바뀌었으면 자동 리셋 후 반영. run: { score, bananas } */
+  function missionRecordRun(st, ts, run) {
+    var s = normMissionState(st, ts);
+    run = run || {};
+    s.plays += 1;
+    s.bananas += Math.max(0, Math.floor(Number(run.bananas) || 0));
+    s.bestScore = Math.max(s.bestScore, Math.max(0, Math.floor(Number(run.score) || 0)));
+    return s;
+  }
+  function missionValue(st, id, ts) {
+    var s = normMissionState(st, ts);
+    var m = dailyMissionById(id);
+    if (!m) return 0;
+    if (id === 'play2') return Math.min(m.goal, s.plays);
+    if (id === 'collect15') return Math.min(m.goal, s.bananas);
+    if (id === 'score1500') return Math.min(m.goal, s.bestScore);
+    return 0;
+  }
+  function missionStatus(st, ts) {
+    var s = normMissionState(st, ts);
+    var out = [];
+    for (var mi2 = 0; mi2 < DAILY_MISSIONS.length; mi2++) {
+      var m = DAILY_MISSIONS[mi2];
+      var v = missionValue(s, m.id, ts);
+      out.push({ id: m.id, emoji: m.emoji, title: m.title, goal: m.goal, unit: m.unit, value: v, done: v >= m.goal,
+        claimed: !!s.claimed[m.id], rewardBananas: m.rewardBananas });
+    }
+    return out;
+  }
+  function missionAllDone(st, ts) {
+    var list = missionStatus(st, ts);
+    for (var mi3 = 0; mi3 < list.length; mi3++) if (!list[mi3].done) return false;
+    return true;
+  }
+  function missionClaim(st, ts, id) {
+    var s = normMissionState(st, ts);
+    var list = missionStatus(s, ts);
+    var t = null;
+    for (var mi4 = 0; mi4 < list.length; mi4++) if (list[mi4].id === id) t = list[mi4];
+    if (!t) return { ok: false, reason: 'unknown', bananas: 0, state: s };
+    if (!t.done) return { ok: false, reason: 'not-done', bananas: 0, state: s };
+    if (t.claimed) return { ok: false, reason: 'already', bananas: 0, state: s };
+    s.claimed = s.claimed || {};
+    s.claimed[id] = true;
+    return { ok: true, reason: 'ok', bananas: t.rewardBananas, tickets: 0, state: s };
+  }
+  function missionAllClearAvailable(st, ts) {
+    var s = normMissionState(st, ts);
+    return missionAllDone(s, ts) && !s.allClearClaimed;
+  }
+  function missionClaimAllClear(st, ts) {
+    var s = normMissionState(st, ts);
+    if (!missionAllDone(s, ts)) return { ok: false, reason: 'not-done', tickets: 0, state: s };
+    if (s.allClearClaimed) return { ok: false, reason: 'already', tickets: 0, state: s };
+    s.allClearClaimed = true;
+    return { ok: true, reason: 'ok', tickets: DAILY_ALL_CLEAR_TICKETS, state: s };
+  }
+
+  /* ---------- 4) 상점 · 보상형/전면광고 규칙 · 판당 부활 1회 ---------- */
+  /* 스타터 번들(1회 구매)의 스페셜 스킨 슬롯 — 컨셉 확정 시 이 상수만 교체하면 된다 */
+  var SHOP_STARTER = { id: 'starter_bundle', title: '스타터 번들', price: 4900, priceLabel: '₩4,900', once: true, removeAds: true, skinId: 'sp_astro_sp', tickets: 3 };
+  var SHOP_SKIN_SINGLE = { id: 'skin_single', title: '스페셜 스킨 단품', price: 3300, priceLabel: '₩3,300', once: false, skinId: 'sp_dracula', tickets: 0 };
+  var SHOP_PRODUCTS = [SHOP_STARTER, SHOP_SKIN_SINGLE];
+  var AD_RULES = { revivePerRun: 1, gachaDaily: GACHA_AD_DAILY_LIMIT, interstitialStartGraceRuns: 1, interstitialEveryRuns: 3, reviveHp: 1.0 };
+  function shopProductById(id) {
+    for (var pi = 0; pi < SHOP_PRODUCTS.length; pi++) if (SHOP_PRODUCTS[pi].id === id) return SHOP_PRODUCTS[pi];
+    return null;
+  }
+  /* 전면광고 판정(게임오버→결과 전환 시점에만 호출). state: { runsCompleted, runsSinceAd, ownedRemoveAds }
+   *  · 앱 시작/로딩 시에는 절대 호출하지 않는다.
+   *  · 첫 1판(런 완료 1회)은 무조건 생략, 그 뒤 3판마다 1회.
+   *  · ₩4,900 스타터 번들 구매자는 전면광고 영구 0회. */
+  function adInterstitialAfterRun(st) {
+    st = st || {};
+    var runsCompleted = Math.max(0, Math.floor(Number(st.runsCompleted) || 0)) + 1;
+    if (st.ownedRemoveAds) return { show: false, reason: 'no-ads-owner', state: { runsCompleted: runsCompleted, runsSinceAd: 0 } };
+    if (runsCompleted <= AD_RULES.interstitialStartGraceRuns) return { show: false, reason: 'first-run-grace', state: { runsCompleted: runsCompleted, runsSinceAd: 0 } };
+    var since = Math.max(0, Math.floor(Number(st.runsSinceAd) || 0)) + 1;
+    if (since >= AD_RULES.interstitialEveryRuns) return { show: true, reason: 'every-3-runs', state: { runsCompleted: runsCompleted, runsSinceAd: 0 } };
+    return { show: false, reason: 'cooldown', state: { runsCompleted: runsCompleted, runsSinceAd: since } };
+  }
+  /* 판당 보상형 부활 1회 — 한 판에서 두 번째 부활은 불가 */
+  function reviveAvailable(runState, isTestSession) {
+    var used = Math.max(0, Math.floor(Number(runState && runState.reviveUsed) || 0));
+    if (isTestSession) return { available: false, reason: 'test-session', remaining: 0 };
+    if (used >= AD_RULES.revivePerRun) return { available: false, reason: 'limit', remaining: 0 };
+    return { available: true, reason: 'ok', remaining: AD_RULES.revivePerRun - used };
+  }
+  /* 보상형 광고 부활 적용 — 직전 안전 발판(체크포인트)에서 하트 1개로 부활 */
+  function applyAdRevive(world, runState) {
+    var av = reviveAvailable(runState, false);
+    if (!av.available) return { ok: false, reason: av.reason, runState: runState };
+    if (!world || !world.gameOver) return { ok: false, reason: 'not-gameover', runState: runState };
+    world.gameOver = false;
+    world.gameOverReason = '';
+    world.hp = AD_RULES.reviveHp;
+    world.epoch += 1;
+    world.slingGrace = 0;
+    world.fellLatch = false;
+    resetPositions(world, world.checkpoint);
+    world.respawnCooldown = 0.6;
+    world.respawnProtect = CFG.RESPAWN_PROTECT;
+    world.events.push({ type: 'adRevive', hp: world.hp });
+    return { ok: true, reason: 'ok', runState: { reviveUsed: ((runState && runState.reviveUsed) || 0) + 1 } };
+  }
+
+  /* ---------- 5) 주간 TOP50 시즌 (월요일 00:00 KST 리셋) ---------- */
+  var WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+  var DAY_MS = 24 * 60 * 60 * 1000;
+  /* KST 기준 일 번호(1970-01-01 KST = 0) — 1970-01-01 은 목요일 */
+  function _kstDayNum(ts) {
+    var t = (ts == null) ? Date.now() : (typeof ts === 'number' ? ts : new Date(ts).getTime());
+    return Math.floor((t + KST_OFFSET_MS) / DAY_MS);
+  }
+  /* 이번 주 월요일 00:00 KST (UTC ms) */
+  function weeklySeasonStart(ts) {
+    var day = _kstDayNum(ts);
+    var dow = (day + 3) % 7;            // 0=월요일 … 6=일요일
+    if (dow < 0) dow += 7;
+    return (day - dow) * DAY_MS - KST_OFFSET_MS;
+  }
+  function weeklySeasonEnd(ts) { return weeklySeasonStart(ts) + WEEK_MS; }
+  /* ISO 주차 기반 주간 시즌 키: 'YYYY-Www' (KST 월요일 시작 주, 그 주 목요일이 속한 해 기준) */
+  function weeklySeasonKey(ts) {
+    var start = weeklySeasonStart(ts);
+    var d = new Date(start + KST_OFFSET_MS);
+    var y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, dd = d.getUTCDate();
+    var thu = new Date(Date.UTC(y, m - 1, dd + 3));
+    var ty = thu.getUTCFullYear();
+    var jan1 = Date.UTC(ty, 0, 1);
+    var week = Math.floor((thu.getTime() - jan1) / WEEK_MS) + 1;
+    return ty + '-W' + (week < 10 ? '0' : '') + week;
+  }
+  function weeklyPrevSeasonKey(ts) { return weeklySeasonKey(weeklySeasonStart(ts) - 1); }
+  /* 카운트다운 'D-N HH:MM' (N일 HH시간 MM분 남음) */
+  function weeklyCountdown(ts) {
+    var t = (ts == null) ? Date.now() : ts;
+    var rem = Math.max(0, weeklySeasonEnd(t) - t);
+    var days = Math.floor(rem / DAY_MS);
+    var hrs = Math.floor((rem % DAY_MS) / 3600000);
+    var mins = Math.floor((rem % 3600000) / 60000);
+    return 'D-' + days + ' ' + (hrs < 10 ? '0' : '') + hrs + ':' + (mins < 10 ? '0' : '') + mins;
+  }
+  function weeklyRangeLabel(ts) {
+    var s = new Date(weeklySeasonStart(ts) + KST_OFFSET_MS), e = new Date(weeklySeasonEnd(ts) - 1 + KST_OFFSET_MS);
+    return (s.getUTCMonth() + 1) + '월 ' + s.getUTCDate() + '일 ~ ' + (e.getUTCMonth() + 1) + '월 ' + e.getUTCDate() + '일';
+  }
+  function weeklyBadgeText(ts) {
+    var k = weeklySeasonKey(ts);
+    var w = parseInt(k.slice(k.indexOf('-W') + 2), 10);
+    return '🏆 W' + w + ' · ' + weeklyCountdown(ts);
+  }
+  /* 이전 시즌 TOP3(rows 순위순 1~3) → 닉네임(소문자)별 배지 맵 */
+  function prevSeasonBadges(prevRows) {
+    var map = {};
+    var arr = (Object.prototype.toString.call(prevRows) === '[object Array]') ? prevRows : [];
+    for (var i = 0; i < arr.length && i < 3; i++) {
+      var r = arr[i] || {};
+      var nm = String(r.nickname || '').trim().toLowerCase();
+      if (nm && !map[nm]) map[nm] = { rank: i + 1, nickname: String(r.nickname || ''), score: Number(r.score) || 0 };
+    }
+    return map;
+  }
+  function prevBadgeLabel(rank) {
+    if (rank === 1) return '👑 전 시즌 1위';
+    if (rank === 2) return '🥈 전 시즌 2위';
+    if (rank === 3) return '🥉 전 시즌 3위';
+    return '';
+  }
+  function normFurIdOrAuto(id) {
+    var n = normFurId(id);
+    return n === 'auto' ? 'auto' : n;
+  }
+
+  /* ---------- ?v53demo=1 시각 검수용 데모 데이터 (프로덕션 쓰기 0) ---------- */
+  var DEMO_PREV_TOP3 = [
+    { nickname: '정글대장', score: 12840, tier: 6, mode: 'solo', skin_id: 'explorer', fur_id: 'gold' },
+    { nickname: '바나나요정', score: 11920, tier: 6, mode: 'coop', skin_id: 'sp_hanbok', fur_id: 'pink' },
+    { nickname: '고무줄장인', score: 11350, tier: 6, mode: 'solo', skin_id: 'ninja', fur_id: 'sky' }
+  ];
+  function demoPrevRows() {
+    var out = [];
+    for (var i = 0; i < DEMO_PREV_TOP3.length; i++) out.push({ rank: i + 1, nickname: DEMO_PREV_TOP3[i].nickname, score: DEMO_PREV_TOP3[i].score, tier: DEMO_PREV_TOP3[i].tier, mode: DEMO_PREV_TOP3[i].mode, skin_id: DEMO_PREV_TOP3[i].skin_id, fur_id: DEMO_PREV_TOP3[i].fur_id });
+    return out;
+  }
+  function demoWeeklyRows() {
+    /* 1~3위: 금·은·동 단상용 실제 스킨+털색 */
+    var rows = [
+      { nickname: '몽키왕',      skin_id: 'royal',      fur_id: 'gold',     score: 18420, tier: 7, mode: 'solo' },
+      { nickname: '별빛여왕',    skin_id: 'sp_astro_sp',fur_id: 'lavender', score: 17380, tier: 7, mode: 'coop' },
+      { nickname: '정글불꽃',    skin_id: 'sp_dracula', fur_id: 'ruby',     score: 16850, tier: 7, mode: 'solo' }
+    ];
+    var names = ['바나나헌터', '줄넘기신동', '구름원숭이', '황금손', '땅콩버터', '정글의밤', '스프링보이', '하늘다람쥐', '루돌프코', '한복소녀',
+      '신사원숭이', '백작님', '우주비행', '꼬리말린', '두번째하트', '수풀지기', '포도송이', '바람의손', '밀림대장', '코코넛킹',
+      '달빛유적', '고릴라춤', '원숭이왕자', '체리블라썸', '동글동글', '민트초코', '바나나김밥', '점프장인', '용암피하기', '골든허니',
+      '스카이점프', '별따러가', '꿀꺽바나나', '룰렛운빨', '정글탐험가', '사다리꼴', '주간챔피언', '파도타기', '노을속으로', '행운의별',
+      '흔들흔들', '용감한꼬리', '뿅뿅점프', '초보원숭이', '바나나부자', '고무줄요정', '협동달인', '하트세개', '오늘의도전', '마지막발판'];
+    var skins = ['explorer', 'pirate', 'frog', 'chef', 'ninja', 'wizard', 'strawhat', 'knight', 'santa', 'royal', 'sp_hanbok', 'sp_dracula', 'sp_astro_sp', 'sp_rudolph', 'sp_gentleman', 'sp_royal'];
+    var furs = ['brown', 'charcoal', 'sapphire', 'ruby', 'emerald', 'gold', 'pink', 'lavender', 'sky', 'mint', 'cream', 'pearl', 'peach', 'chestnut'];
+    /* 이전 시즌 TOP3 는 이번 주에는 17·23·41위 — 순위와 무관하게 닉네임 옆 배지가 붙는지 검수 */
+    var prevRanks = { '정글대장': 17, '바나나요정': 23, '고무줄장인': 41 };
+    var s = 15420;
+    for (var i = 0; i < 47; i++) {
+      var rank = i + 4;
+      var prevNm = null;
+      for (var pn in prevRanks) if (prevRanks[pn] === rank) prevNm = pn;
+      var nm = prevNm || names[i];
+      var pv = null;
+      for (var pj = 0; pj < DEMO_PREV_TOP3.length; pj++) if (DEMO_PREV_TOP3[pj].nickname === nm) pv = DEMO_PREV_TOP3[pj];
+      rows.push({
+        nickname: nm,
+        skin_id: pv ? pv.skin_id : skins[(i * 7 + 3) % skins.length],
+        fur_id: pv ? pv.fur_id : furs[(i * 5 + 1) % furs.length],
+        score: prevNm ? (s - i * 185 + 40) : (s - i * 185 - (i % 3) * 37),
+        tier: Math.max(1, 7 - Math.floor(i / 8)),
+        mode: (i % 3 === 1) ? 'coop' : 'solo'
+      });
+    }
+    for (var r = 0; r < rows.length; r++) rows[r].rank = r + 1;
+    return rows;
   }
 
   var MJ = {
@@ -9338,6 +9854,65 @@
     furById: furById,
     defaultFurForSkin: defaultFurForSkin,
     resolveFurColor: resolveFurColor,
+    /* v53: 20색 순차 사다리 해금 (테스트/디버그용) */
+    FUR_LADDER_COSTS: FUR_LADDER_COSTS,
+    FUR_LADDER_IDS: FUR_LADDER_IDS,
+    furLadderIndex: furLadderIndex,
+    furLadderCost: furLadderCost,
+    furLadderIsUnlocked: furLadderIsUnlocked,
+    furLadderPrev: furLadderPrev,
+    furLadderNextLocked: furLadderNextLocked,
+    furLadderInfo: furLadderInfo,
+    unlockFurColor: unlockFurColor,
+    /* v53: 가챠 룰렛 · 일일 미션 · 상점/광고/부활 · 주간 시즌 */
+    kstDayKey: kstDayKey,
+    GACHA_DUP_PAYBACK_BANANAS: GACHA_DUP_PAYBACK_BANANAS,
+    GACHA_SKIN_ID: GACHA_SKIN_ID,
+    GACHA_AD_DAILY_LIMIT: GACHA_AD_DAILY_LIMIT,
+    GACHA_POOL: GACHA_POOL,
+    gachaSlotById: gachaSlotById,
+    gachaPctTotal: gachaPctTotal,
+    gachaWeightTotal: gachaWeightTotal,
+    gachaResolve: gachaResolve,
+    gachaDailyAdState: gachaDailyAdState,
+    gachaAdGrant: gachaAdGrant,
+    DAILY_MISSIONS: DAILY_MISSIONS,
+    DAILY_ALL_CLEAR_TICKETS: DAILY_ALL_CLEAR_TICKETS,
+    dailyMissionById: dailyMissionById,
+    missionEmptyState: missionEmptyState,
+    normMissionState: normMissionState,
+    missionRecordRun: missionRecordRun,
+    missionValue: missionValue,
+    missionStatus: missionStatus,
+    missionAllDone: missionAllDone,
+    missionClaim: missionClaim,
+    missionAllClearAvailable: missionAllClearAvailable,
+    missionClaimAllClear: missionClaimAllClear,
+    SHOP_STARTER: SHOP_STARTER,
+    SHOP_SKIN_SINGLE: SHOP_SKIN_SINGLE,
+    SHOP_PRODUCTS: SHOP_PRODUCTS,
+    shopProductById: shopProductById,
+    AD_RULES: AD_RULES,
+    adInterstitialAfterRun: adInterstitialAfterRun,
+    reviveAvailable: reviveAvailable,
+    applyAdRevive: applyAdRevive,
+    /* v53: 온라인 2P 상대 끊김 AI 대타 · 광고/다시하기·부활 동시 대기 배리어 (테스트/디버그용) */
+    stepAI: stepAI,
+    setAiSubstitute: setAiSubstitute,
+    isAiSubActive: isAiSubActive,
+    coopAdBarrier: coopAdBarrier,
+    weeklySeasonStart: weeklySeasonStart,
+    weeklySeasonEnd: weeklySeasonEnd,
+    weeklySeasonKey: weeklySeasonKey,
+    weeklyPrevSeasonKey: weeklyPrevSeasonKey,
+    weeklyCountdown: weeklyCountdown,
+    weeklyRangeLabel: weeklyRangeLabel,
+    weeklyBadgeText: weeklyBadgeText,
+    prevSeasonBadges: prevSeasonBadges,
+    prevBadgeLabel: prevBadgeLabel,
+    demoWeeklyRows: demoWeeklyRows,
+    demoPrevRows: demoPrevRows,
+    DEMO_PREV_TOP3: DEMO_PREV_TOP3,
     seasonKey: seasonKey,
     seasonLabel: seasonLabel,
     seasonDaysLeft: seasonDaysLeft,
@@ -9345,7 +9920,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v52',
+    VERSION: 'v53',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,
@@ -9443,6 +10018,8 @@
     BIOME_LABELS: BIOME_LABELS,
     biomeLabel: function (nm) { return BIOME_LABELS[nm] || nm; },
     scoreMultForMode: scoreMultForMode,
+    finalScoreForMode: finalScoreForMode,
+    finalScoreMultForMode: finalScoreMultForMode,
     xForScore: xForScore,
     THEME_CYCLE: THEME_CYCLE,
     PREFIX_THEME_SEQ: PREFIX_THEME_SEQ,

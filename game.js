@@ -1,10 +1,10 @@
 /* =========================================================================
- *  🐒 몽키 점프 v51 — 게임 클라이언트 (🔗 동기화 이동 단차 대개편: 교대 `_ - _ -` 단차 · 넓은 간격 · 상대 속도 · 2단계 3/6발판 · ?sync=1 · ?v=20261224v52)
+ *  🐒 몽키 점프 v51 — 게임 클라이언트 (🔗 동기화 이동 단차 대개편: 교대 `_ - _ -` 단차 · 넓은 간격 · 상대 속도 · 2단계 3/6발판 · ?sync=1 · ?v=20261224v53)
  *
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261224v52.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261224v53.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -32,7 +32,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v52.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v53.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -251,7 +251,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261224v52',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261224v53',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -702,7 +702,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261224v52');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v53');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -775,7 +775,22 @@
     twinDemo: false,              // v48: ?twin=1 / ?start=twin — 🌋 쌍둥이 기둥 용암 협곡 체험(테스트 세션 · 6,900점 · 노을 화산 · 랭킹/최고기록 차단)
     twinRockSide: null,           // v49: ?twin=1&rock=L|R — 낙석을 왼쪽/오른쪽 기둥 위로 강제(기본 R · 기동 검수용)
     syncDemo: false,              // v49: ?sync=1 / ?start=sync — 🔗 동기화 이동 단차 체험(테스트 세션 · 3,100점 · 랭킹/최고기록 차단)
-    elevDemo: false               // v50: ?elev=1 / ?start=elev — 엇박자 상하 미니 스텝 체험(테스트 세션 · 6,200점 · 랭킹/최고기록 차단)
+    elevDemo: false,              // v50: ?elev=1 / ?start=elev — 엇박자 상하 미니 스텝 체험(테스트 세션 · 6,200점 · 랭킹/최고기록 차단)
+    /* v53: 바나나 경제 · 20색 사다리 · 가챠 룰렛 · 일일 미션 · 상점/광고/부활 · 주간 시즌 */
+    bananas: 0,                   // 보유 바나나 지갑 (localStorage mj_bananas_v53)
+    furUnlockedList: ['brown'],   // v53: 사다리로 해금한 색 id 목록 — 왼쪽 1번 브라운은 무료
+    unlockAll: false,             // ?unlock=1 — 전체 해금 확인용 테스트 파라미터(실제 지갑·해금 기록 미변경)
+    tickets: 0,                   // 가챠권 (mj_tickets_v53)
+    gachaSkinOwned: false,        // 룰렛 한정 스킨 보유 (mj_gacha_skin_v53)
+    gachaAd: { day: '', adsUsed: 0 },   // 보상형 광고로 받은 가챠권 횟수 (mj_gacha_ad_v53 · KST 00:00 리셋)
+    missions: null,               // 일일 미션 상태 (mj_missions_v53)
+    shop: { starterPurchased: false, ownedSkins: [] },   // 상점 모의 구매 기록 (mj_shop_v53)
+    adState: { runsCompleted: 0, runsSinceAd: 0 },        // 전면광고 판 수 (mj_ad_state_v53)
+    reviveUsed: 0,                // 이번 판 보상형 부활 사용 횟수 (판당 1회)
+    runBanked: 0,                 // 이번 판 지갑에 이미 반영한 바나나 수(부활 후 중복 누적 방지)
+    runCounted: false,            // 이번 판 미션/전면광고 판 수를 이미 기록했는지
+    rankDemo: false,              // ?v53demo=1 — 가득 찬 주간 TOP50 + 포디움 + 전 시즌 배지 시각 검수(프로덕션 쓰기 0)
+    adBusy: false                 // 광고·결제 모의 진행 중 중복 클릭 방지
   };
   var particles = [];
   var floatTexts = [];
@@ -800,7 +815,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v52', 'assets/monkey_p2.png?v=20261224v52'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v53', 'assets/monkey_p2.png?v=20261224v53'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -808,7 +823,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v52', 'assets/skin_' + sid + '_p2.png?v=20261224v52'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v53', 'assets/skin_' + sid + '_p2.png?v=20261224v53'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -818,7 +833,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v52', f: 'assets/' + spbase + '_f.png?v=20261224v52' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v53', f: 'assets/' + spbase + '_f.png?v=20261224v53' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -835,8 +850,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261224v52',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261224v52'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261224v53',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261224v53'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -878,12 +893,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261224v52',
-    maple: 'assets/bg_maple.jpg?v=20261224v52',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261224v52',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v52',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v52',
-    volcano: 'assets/bg_volcano.jpg?v=20261224v52'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v53',
+    maple: 'assets/bg_maple.jpg?v=20261224v53',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v53',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v53',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v53',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v53'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1034,8 +1049,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v52', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v52' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v52', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v52' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v53', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v53' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v53', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v53' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1047,8 +1062,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v52', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v52' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v52', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v52' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v53', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v53' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v53', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v53' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -1790,12 +1805,13 @@
     if (Math.abs(tg - cam.anchor) < 0.05) cam.anchor = tg;
   }
 
-  /* v52: 모바일 세로 화면(예: 390×844)에서 syncMoveSteps(동기화 이동 단차) 구간을 지날 때만
-   *  부드럽게 줌 아웃(0.72)＋선두를 왼쪽 34%에 두어 '출발 발판 + 점프해 갈 다음 발판'이 폰 화면에 함께 보이게 한다.
-   *  데스크톱 가로 화면은 그대로(줌 1.0) — 구간을 벗어나면 천천히 기본 시야로 돌아온다. */
-  var SYNC_MOBILE_ZOOM = 0.72;
-  var SYNC_MOBILE_LEAD_FRAC = 0.34;
-  var SYNC_ZOOM_FADE = 4.2;   // 1/s — 약 0.35초에 걸쳐 부드럽게
+  /* v53 (#26587 · #26600): 모바일 세로 sync 자동 줌아웃을 끄고 기존 1.0 고정 시야로 복귀.
+   *  · SYNC_MOBILE_ZOOM = 1.0 고정 · syncK 는 항상 0 → view.w/h(현장 시야)는 데스크톱·모바일 동일.
+   *  · SYNC_MOBILE_LEAD_FRAC 도 기본 카메라 기준(CAM_X_FRAC)으로 원복 → 구간 진입·이탈 시 급격한 시야·리드 변화 없음.
+   *  · syncZoomSectionAt() 은 검수 훅(구간 판정)용으로만 남긴다. */
+  var SYNC_MOBILE_ZOOM = 1.0;
+  var SYNC_MOBILE_LEAD_FRAC = CAM_X_FRAC;
+  var SYNC_ZOOM_FADE = 4.2;   // 1/s (미사용 — 호환 상수)
   function isPortraitView() { return view.cssW > 0 && view.cssW < view.cssH; }
   function syncZoomSectionAt() {
     var lv = world && world.level;
@@ -1843,13 +1859,13 @@
     view.zoomK = k; view.zoomedByGame = true;
   }
   function updateSyncZoom(dt, snap) {
+    /* v53: 자동 줌아웃 비활성 — 어느 뷰포트에서도 want = 0(줌 1.0 고정) */
     var want = 0;
-    if (world && State.screen === 'game' && isPortraitView() && syncZoomSectionAt()) want = 1;
-    if (snap) cam.syncK = want;
+    if (snap) cam.syncK = 0;
     else {
       var kk = 1 - Math.exp(-Math.max(0, dt) * SYNC_ZOOM_FADE);
       cam.syncK += (want - cam.syncK) * kk;
-      if (Math.abs(want - cam.syncK) < 0.003) cam.syncK = want;
+      if (Math.abs(cam.syncK) < 0.003) cam.syncK = 0;
     }
     applyViewZoom();
   }
@@ -5606,7 +5622,7 @@
     dracula:   { trail: ['rgba(200,16,46,0.60)', 'rgba(40,8,18,0)'],   m: { a: '#c8102e', b: '#2a0a12', c: '#ff4d6d' }, f: { a: '#d64a7a', b: '#4a0f22', c: '#ff9ab8' } },
     hanbok:    { trail: ['rgba(255,214,90,0.55)', 'rgba(47,75,143,0)'], m: { a: '#f7d046', b: '#2f4b8f', c: '#7fe0c4' }, f: { a: '#ffb3cc', b: '#d6334f', c: '#fff0f5' } },
     rudolph:   { trail: ['rgba(80,235,175,0.60)', 'rgba(255,215,94,0)'], m: { a: '#41e0a3', b: '#ffd75e', c: '#eafff7' }, f: { a: '#e23a4e', b: '#fff1e0', c: '#41e0a3' } },
-    gentleman: { trail: ['rgba(255,214,110,0.55)', 'rgba(61,99,184,0)'], m: { a: '#3d63b8', b: '#f3c84b', c: '#ffe7a8' }, f: { a: '#9b2d45', b: '#f2e3cf', c: '#ffd9e0' } },
+    gentleman: { trail: ['rgba(255,214,110,0.55)', 'rgba(61,99,184,0)'], m: { a: '#3d63b8', b: '#f3c84b', c: '#ffe7a8' }, f: { a: '#fff8ee', b: '#f5dca4', c: '#7ce8c4' } },   // v53 (#26871): 여캐 순백 드레스 — 순백 깃털 + 샴페인 골드 + 에메랄드 반짝임
     royal:     { trail: ['rgba(255,225,150,0.60)', 'rgba(40,80,190,0)'], m: { a: '#c2202e', b: '#e9f2ff', c: '#4f8cff' }, f: { a: '#2748a8', b: '#dbe9ff', c: '#7fb4ff' } },
     astro_sp:  { trail: ['rgba(80,225,255,0.65)', 'rgba(180,120,255,0)'], m: { a: '#35e0ff', b: '#ffffff', c: '#8ff2ff' }, f: { a: '#ff9ad4', b: '#ffd7a8', c: '#bfe9ff' } }
   };
@@ -5616,7 +5632,7 @@
     dracula:   { m: { a: '200,32,58',  b: '86,14,28',   c: '20,5,12',   glow: '255,96,122' }, f: { a: '214,74,122', b: '118,30,68',  c: '42,10,28',  glow: '255,164,198' } },
     hanbok:    { m: { a: '61,99,184',  b: '127,224,196', c: '28,48,104', glow: '168,228,255' }, f: { a: '255,182,204', b: '224,85,111', c: '150,40,70', glow: '255,206,224' } },
     rudolph:   { m: { a: '65,224,163', b: '255,215,94', c: '43,212,200', glow: '130,255,224' }, f: { a: '226,58,78',  b: '255,241,224', c: '255,176,160', glow: '255,220,190' } },
-    gentleman: { m: { a: '61,99,184',  b: '243,200,75', c: '24,34,72',  glow: '255,222,130' }, f: { a: '176,80,112', b: '255,240,224', c: '120,36,56', glow: '255,235,220' } },
+    gentleman: { m: { a: '61,99,184',  b: '243,200,75', c: '24,34,72',  glow: '255,222,130' }, f: { a: '255,250,242', b: '245,220,164', c: '124,232,196', glow: '255,244,214' } },   // v53 (#26894): 여캐 순백 실크 → 샴페인 골드 → 에메랄드 끝자락 + 진주빛 광채
     royal:     { m: { a: '194,32,46',  b: '255,215,106', c: '110,14,26', glow: '255,210,126' }, f: { a: '39,72,168',  b: '219,233,255', c: '86,132,220', glow: '170,206,255' } },
     astro_sp:  { m: { a: '53,224,255', b: '44,70,255',  c: '10,20,80',  glow: '108,236,255' }, f: { a: '255,176,216', b: '255,122,208', c: '150,52,140', glow: '255,188,238' } }
   };
@@ -6049,7 +6065,7 @@
     if (fallK > 0.03) drawFallAirFx(m, t, fallK);
 
     var skIdNow = monkeySkinId(m.idx), gdNow = monkeyGender(m.idx);
-    var skIm = spriteForMonkeyAt(skIdNow, m.idx, gdNow, monkeyFurId(m.idx), State.totalBananas);
+    var skIm = spriteForMonkeyAt(skIdNow, m.idx, gdNow, monkeyFurId(m.idx), furCtx());
     /* v34: 스페셜 스킨 전용 성별 일치 오라·점프 궤적 VFX (원숭이 뒤에 그린다) */
     if (MJ.isSpecialSkin(skIdNow) && skIm) {
       var airNow = (m.onGround || m.hanging) ? 0 : clamp(Math.abs(m.vy || 0) / 420, 0.35, 1);
@@ -6219,6 +6235,23 @@
       g.strokeText(label, tx, py + 0.5);
       g.fillStyle = txtCol; g.fillText(label, tx, py + 0.5);
       g.restore();
+      /* v53: 상대 끊김 → AI 대타 중인 원숭이 머리 위 작은 '📡 AI' 칩 (반투명 다크 + 은은한 주황/빨강 점) */
+      if (world && world.aiSubIdx === m.idx) {
+        var cw2 = 46, ch2 = 17, cx2 = px - cw2 / 2, cy2 = py - 19;
+        g.save();
+        g.globalAlpha = 0.92;
+        g.fillStyle = 'rgba(10, 16, 22, 0.72)';
+        rr(g, cx2, cy2 - ch2 / 2, cw2, ch2, 9); g.fill();
+        g.lineWidth = 1; g.strokeStyle = 'rgba(255, 170, 90, 0.62)'; g.stroke();
+        var pulse = 0.5 + 0.5 * Math.sin(t * 6);
+        g.fillStyle = 'rgba(255,' + Math.round(110 + 70 * pulse) + ',70,' + (0.5 + 0.5 * pulse).toFixed(2) + ')';
+        g.beginPath(); g.arc(cx2 + 8.5, cy2, 2.6, 0, 6.283); g.fill();
+        g.font = '900 10.5px ' + FONT;
+        g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillStyle = '#fff3e0';
+        g.fillText('📡 AI', cx2 + 13.5, cy2 + 0.5);
+        g.restore();
+      }
       g.textAlign = 'center'; g.textBaseline = 'middle';
     }
     if (m.hanging) {
@@ -6726,7 +6759,8 @@
   /* 이번 세션이 테스트 시작 모드인가 — URL 에 ?start>0 이거나 현재 월드가 테스트 시작으로 시작됐는가.
    *  테스트 세션에서는 랭킹 제출 · 최고 기록(localStorage) · 누적 바나나 저장을 절대 건드리지 않는다. */
   function isTestStartSession() {
-    return (State.testStart || 0) > 0 || !!(world && world.testStartScore > 0);
+    /* v53: ?v53demo=1 시각 검수 모드도 실제 기록·랭킹·광고 카운터를 건드리지 않는다 */
+    return (State.testStart || 0) > 0 || !!(world && world.testStartScore > 0) || !!State.rankDemo;
   }
   function saveBestScore(score) {
     if (isTestStartSession()) return;   // v37: 테스트 시작 모드 — 실제 최고 기록·해금 토스트를 건드리지 않는다
@@ -6745,13 +6779,14 @@
   function updateHud() {
     if (!world) return;
     var s = MJ.getStats(world);
-    // v19: 2인 협동 1.25× 점수 배지 (온라인 2인일 때만 표시)
+    // v53 (#27014·#27034): 2인 협동 = 진행 중 점수는 1인과 동일(1.0×) · 최종 점수만 ×2 배지 (온라인 2인일 때만 표시)
     if (elHudMult) {
       var online = State.mode === 'online';
       if (elHudMult.classList.contains('hidden') !== !online) elHudMult.classList.toggle('hidden', !online);
       if (online) {
-        var mTxt = (s.scoreMult && s.scoreMult !== 1 ? '2인 ' + s.scoreMult + '×' : '');
+        var mTxt = '2인 최종 ' + (s.finalScoreMult || 2) + '×';
         if (elHudMult.textContent !== mTxt) elHudMult.textContent = mTxt;
+        elHudMult.setAttribute('title', '2인 협동 최종점수 ' + (s.finalScoreMult || 2) + '배');
       }
     }
     // v17: 거리 점수(크게) · 난이도 구간 · 최고 기록 · 바나나/시간 · 하트 3개
@@ -6783,7 +6818,7 @@
       var scTxt = fmtNum(s.score);
       if (elScore.textContent !== scTxt) elScore.textContent = scTxt;
       if (elScore.getAttribute('data-score') !== String(s.score)) elScore.setAttribute('data-score', String(s.score));
-      if (s.score > State.bestScore) saveBestScore(s.score);
+      if (s.finalScore > State.bestScore) saveBestScore(s.finalScore);   // v53: 최고 기록·스킨 해금은 최종 점수 기준
     }
     /* v37: 🧪 테스트 시작 모드 알약 — HUD 아래 작은 안내(테스트가 아니면 숨김) */
     if (elHudTest) {
@@ -6859,11 +6894,12 @@
 
   function loadSkinState() {
     var id = 'explorer';
-    /* v34: 누적 바나나 복원 (털 색 20색 해금 판정 전에 먼저 읽는다) */
+    /* v34: 누적 바나나 복원 (v53: 지갑 마이그레이션에 쓰인다) */
     try {
       var tb = parseInt(localStorage.getItem('mj_total_bananas_v34') || '0', 10);
       if (isFinite(tb) && tb > 0) State.totalBananas = tb;
     } catch (e0) {}
+    loadV53State();   // v53: 바나나 지갑 · 사다리 해금 목록 · 가챠권/스킨 보유 · 미션 · 상점/광고 상태 복원
     try {
       var saved = localStorage.getItem('mj_skin_v18');
       /* v32: 'astro' 는 스페셜 스킨 예약으로 무료 사다리에서 빠졌다 — 저장돼 있으면 탐험가로 안전 폴백 */
@@ -6871,10 +6907,10 @@
       if (saved && MJ.skinUnlocked(saved, State.bestScore)) id = MJ.skinById(saved).id;
     } catch (e) {}
     State.skinId = id;
-    /* v30/v34: 저장된 털 색 복원 — 미지값·미해금(잠김) 색은 'brown'으로 안전 폴백 */
+    /* v30/v34/v53: 저장된 털 색 복원 — 미해금(잠김) 색은 'brown'으로 안전 폴백 */
     try {
       var savedFur = localStorage.getItem('mj_fur_v30');
-      State.furId = MJ.effectiveFurId(MJ.normFurId(savedFur || 'auto'), State.totalBananas);
+      State.furId = MJ.effectiveFurId(MJ.normFurId(savedFur || 'auto'), furCtx());
     } catch (e2) { State.furId = 'auto'; }
     /* v44: 장착 스킨에 맞게 털 색 정규화 — 네이티브 스킨은 4색 중 가장 가까운 색, 일반 스킨은 전용색을 일반 팔레트로 */
     var nfLoad = furForSkinId(State.skinId, State.furId);
@@ -6890,10 +6926,25 @@
     if (elLobbyBest) elLobbyBest.textContent = fmtNum(State.bestScore);
   }
   function updateLobbySeason() {
-    var txt = '🏆 ' + MJ.seasonBadgeText(Date.now());
+    /* v53: 주간 시즌(매주 월요일 00:00 KST 리셋) 배지 + 카운트다운(D-N HH:MM) */
+    var txt = MJ.weeklyBadgeText(Date.now());
     if (elSeasonBadge) elSeasonBadge.textContent = txt;
-    if (elRankSeason) elRankSeason.textContent = txt;
+    if (elRankSeason) {
+      elRankSeason.innerHTML = '🏆 ' + MJ.weeklySeasonKey(Date.now()) + ' 주간 · ' + MJ.weeklyRangeLabel(Date.now()) + ' · <b>' + MJ.weeklyCountdown(Date.now()) + '</b>' + (State.rankDemo ? ' <span class="rank-demo-flag">DEMO</span>' : '');
+    }
+    updateLobbyHud();
   }
+  function updateLobbyHud() {
+    if (elLobbyBananas) elLobbyBananas.textContent = fmtNum(State.bananas || 0);
+    if (elLobbyTickets) elLobbyTickets.textContent = String(State.tickets || 0);
+    if (elLobbyMissionCount) {
+      var ms = MJ.missionStatus(State.missions, Date.now());
+      var doneN = 0;
+      for (var i = 0; i < ms.length; i++) if (ms[i].done) doneN++;
+      elLobbyMissionCount.textContent = doneN + '/' + ms.length;
+    }
+  }
+  function updateLobbyUI() { updateLobbyBest(); updateLobbySeason(); updateLobbySkinTag(); updateLobbyHud(); }
   function updateLobbySkinTag() {
     var sk = MJ.skinById(State.skinId);
     if (elLobbySkinEmoji) elLobbySkinEmoji.textContent = sk.emoji;
@@ -6907,7 +6958,6 @@
       elLobbyUnlockBar.style.width = nx ? Math.round(MJ.skinProgress(nx.id, State.bestScore) * 100) + '%' : '100%';
     }
   }
-  function updateLobbyUI() { updateLobbyBest(); updateLobbySeason(); updateLobbySkinTag(); }
 
   function showUnlockToast(sk) {
     if (!sk || State.unlockShown[sk.id]) return;
@@ -6948,36 +6998,22 @@
     return true;
   }
 
-  /* v34: 누적 바나나 — 털 색 20색 해금 진행 (localStorage mj_total_bananas_v34) */
+  /* v34: 누적 바나나(평생 수집량 — 통계·호환용) — v53부터 털 색 해금은 '보유 지갑 + 사다리' 규칙 */
   var TOTAL_BANANAS_KEY = 'mj_total_bananas_v34';
   function addTotalBananas(n) {
     n = Math.max(0, Math.floor(n || 0));
     if (!n) return State.totalBananas;
-    var prev = State.totalBananas || 0;
-    var next = prev + n;
-    State.totalBananas = next;
-    try { localStorage.setItem(TOTAL_BANANAS_KEY, String(next)); } catch (e) {}
-    /* 1,000개 단위로 새로 해금된 털 색 토스트 */
-    var fresh = [];
-    for (var fi = 0; fi < MJ.FUR_COLORS.length; fi++) {
-      var fc = MJ.FUR_COLORS[fi];
-      if (fc.id === 'auto') continue;
-      var need = fc.unlockBananas || 0;
-      if (need > 0 && need > prev && need <= next) fresh.push(fc);
-    }
-    if (fresh.length && !MJ.FUR_UNLOCK_TEST_MODE) {
-      toast('🎉 누적 바나나 ' + fmtNum(next) + '개 달성! 새 털 색 「' + fresh[fresh.length - 1].name + '」 해금!', 'gold', 2600);
-      if (Audio.unlock) Audio.unlock();
-    }
+    State.totalBananas = (State.totalBananas || 0) + n;
+    try { localStorage.setItem(TOTAL_BANANAS_KEY, String(State.totalBananas)); } catch (e) {}
     if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderFurPalette();
     else updateFurProgress();
-    return next;
+    return State.totalBananas;
   }
   function setTotalBananas(total) {   /* 복원·검수용 */
     State.totalBananas = Math.max(0, Math.floor(Number(total) || 0));
     try { localStorage.setItem(TOTAL_BANANAS_KEY, String(State.totalBananas)); } catch (e) {}
-    if (MJ.normFurId(State.furId) !== 'auto' && !MJ.furUnlocked(State.furId, State.totalBananas)) {
-      State.furId = MJ.effectiveFurId(State.furId, State.totalBananas);
+    if (MJ.normFurId(State.furId) !== 'auto' && !MJ.furUnlocked(State.furId, furCtx())) {
+      State.furId = MJ.effectiveFurId(State.furId, furCtx());
       try { localStorage.setItem('mj_fur_v30', State.furId); } catch (e2) {}
     }
     if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderFurPalette(); else updateFurProgress();
@@ -6985,13 +7021,98 @@
   }
   function updateFurProgress() {
     if (!elFurProgress) return;
-    /* v52: 스페셜 6테마도 20색 자유 팔레트를 그대로 쓴다 — '전용 완성 컬러 4종' 배지 제거 */
-    var total = State.totalBananas || 0;
-    if (MJ.FUR_UNLOCK_TEST_MODE) { elFurProgress.textContent = '🧪 테스트 전체 해금 · 출시 시 바나나 1,000개당 해금'; return; }
-    var nx = MJ.nextFurLocked(total);
-    if (!nx) { elFurProgress.textContent = '🍌 누적 ' + fmtNum(total) + ' · 모든 털 색 해금!'; return; }
-    var need = nx.unlockBananas || 0;
-    elFurProgress.textContent = '🍌 누적 ' + fmtNum(total) + ' / ' + fmtNum(need) + ' · 다음 ' + nx.name;
+    if (State.unlockAll) { elFurProgress.textContent = '🧪 전체 해금 테스트(?unlock=1) — 실제 플레이는 왼쪽부터 순차 사다리 해금'; return; }
+    var nxId = MJ.furLadderNextLocked(State.furUnlockedList);
+    if (!nxId) { elFurProgress.textContent = '🍌 보유 ' + fmtNum(State.bananas) + ' · 모든 털 색 해금!'; return; }
+    var nx = MJ.furById(nxId);
+    elFurProgress.textContent = '🍌 보유 ' + fmtNum(State.bananas) + ' / 다음 ' + nx.name + ' ' + fmtNum(MJ.furLadderCost(nxId)) + '개';
+  }
+  function updateFurLadderHint() {
+    if (!elFurLadderHint) return;
+    elFurLadderHint.textContent = '· 왼쪽부터 순서대로 — 이전 색을 해금해야 다음 색이 열려요 · 잠긴 색을 누르면 바로 해금!';
+  }
+
+  /* ======================================================================
+   *  v53 — 바나나 경제 · 가챠 룰렛 · 일일 미션 · 상점/광고/부활 (로컬 저장·UI)
+   * ==================================================================== */
+  var K_BANANAS = 'mj_bananas_v53', K_FUR_UNLOCK = 'mj_fur_unlocked_v53', K_TICKETS = 'mj_tickets_v53',
+      K_GACHA_SKIN = 'mj_gacha_skin_v53', K_GACHA_AD = 'mj_gacha_ad_v53',
+      K_MISSIONS = 'mj_missions_v53', K_SHOP = 'mj_shop_v53', K_AD_STATE = 'mj_ad_state_v53',
+      K_WEEKLY_LOCAL = 'mj_local_weekly_v53';
+  var KST_MS = 9 * 60 * 60 * 1000, DAY_MS_V53 = 24 * 60 * 60 * 1000;
+  /* 털 색 해금 문맥 — ?unlock=1 이면 전체 해금({all:true}), 평소엔 해금 목록 배열 */
+  function furCtx() { return State.unlockAll ? { all: true } : (State.furUnlockedList || ['brown']); }
+  function readJSONKey(key, fb) {
+    try { var raw = localStorage.getItem(key); if (!raw) return fb; var v = JSON.parse(raw); return v == null ? fb : v; } catch (e) { return fb; }
+  }
+  function writeJSONKey(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+  function loadV53State() {
+    /* 지갑 — 키가 없으면(첫 v53 실행) 기존 누적 바나나를 보유 재화로 이어받는다 */
+    try {
+      var rawB = localStorage.getItem(K_BANANAS);
+      if (rawB != null && isFinite(parseInt(rawB, 10))) State.bananas = Math.max(0, parseInt(rawB, 10));
+      else State.bananas = Math.max(0, Math.floor(State.totalBananas || 0));
+    } catch (e1) { State.bananas = 0; }
+    var lst = readJSONKey(K_FUR_UNLOCK, ['brown']);
+    if (Object.prototype.toString.call(lst) !== '[object Array]') lst = ['brown'];
+    var clean = ['brown'];
+    for (var i = 0; i < lst.length; i++) {
+      if (typeof lst[i] === 'string' && clean.indexOf(lst[i]) < 0 && MJ.furLadderIndex(lst[i]) >= 0) clean.push(lst[i]);
+    }
+    State.furUnlockedList = clean;
+    State.tickets = Math.max(0, parseInt(localStorage.getItem(K_TICKETS) || '0', 10) || 0);
+    State.gachaSkinOwned = localStorage.getItem(K_GACHA_SKIN) === '1';
+    var ga = readJSONKey(K_GACHA_AD, null);
+    State.gachaAd = (ga && typeof ga === 'object') ? { day: String(ga.day || ''), adsUsed: Math.max(0, parseInt(ga.adsUsed, 10) || 0) } : { day: '', adsUsed: 0 };
+    State.missions = MJ.normMissionState(readJSONKey(K_MISSIONS, null), Date.now());
+    var sh = readJSONKey(K_SHOP, null);
+    State.shop = { starterPurchased: !!(sh && sh.starterPurchased), ownedSkins: (sh && Object.prototype.toString.call(sh.ownedSkins) === '[object Array]') ? sh.ownedSkins.slice() : [] };
+    var ads = readJSONKey(K_AD_STATE, null);
+    State.adState = { runsCompleted: Math.max(0, parseInt(ads && ads.runsCompleted, 10) || 0), runsSinceAd: Math.max(0, parseInt(ads && ads.runsSinceAd, 10) || 0) };
+    saveBananas(); saveFurUnlocked(); saveTickets(); saveGachaState(); saveGachaAd(); saveMissions(); saveShop(); saveAdState();
+  }
+  function saveBananas() { try { localStorage.setItem(K_BANANAS, String(Math.max(0, Math.floor(State.bananas || 0)))); } catch (e) {} }
+  function saveFurUnlocked() { writeJSONKey(K_FUR_UNLOCK, State.furUnlockedList || ['brown']); }
+  function saveTickets() { try { localStorage.setItem(K_TICKETS, String(Math.max(0, Math.floor(State.tickets || 0)))); } catch (e) {} }
+  function saveGachaState() { try { localStorage.setItem(K_GACHA_SKIN, State.gachaSkinOwned ? '1' : '0'); } catch (e) {} }
+  function saveGachaAd() { writeJSONKey(K_GACHA_AD, State.gachaAd); }
+  function saveMissions() { writeJSONKey(K_MISSIONS, State.missions); }
+  function saveShop() { writeJSONKey(K_SHOP, State.shop); }
+  function saveAdState() { writeJSONKey(K_AD_STATE, State.adState); }
+  function addBananas(n) {
+    n = Math.max(0, Math.floor(Number(n) || 0));
+    if (!n) return State.bananas;
+    State.bananas = Math.max(0, Math.floor(State.bananas || 0)) + n;
+    saveBananas(); updateLobbyHud();
+    return State.bananas;
+  }
+  function setBananas(n) { State.bananas = Math.max(0, Math.floor(Number(n) || 0)); saveBananas(); updateLobbyHud(); return State.bananas; }
+  function addTickets(n) {
+    State.tickets = Math.max(0, Math.floor(State.tickets || 0)) + Math.max(0, Math.floor(Number(n) || 0));
+    saveTickets(); updateLobbyHud();
+    return State.tickets;
+  }
+  function setTickets(n) { State.tickets = Math.max(0, Math.floor(Number(n) || 0)); saveTickets(); updateLobbyHud(); return State.tickets; }
+  function setFurUnlockedList(lst) {
+    var clean = ['brown'];
+    (lst || []).forEach(function (id) { if (clean.indexOf(id) < 0 && MJ.furLadderIndex(id) >= 0) clean.push(id); });
+    State.furUnlockedList = clean; saveFurUnlocked(); updateFurProgress();
+    return clean;
+  }
+  /* KST 00:00 일일 리셋 — 미션 3종 · 보상형 광고 가챠권(하루 2장) */
+  function updateDailyRollover() {
+    var now = Date.now();
+    var ms = MJ.normMissionState(State.missions, now);
+    if (!State.missions || State.missions.day !== ms.day) { State.missions = ms; saveMissions(); }
+    var ga = MJ.gachaDailyAdState(State.gachaAd, now);
+    if (!State.gachaAd || State.gachaAd.day !== ga.day) { State.gachaAd = { day: ga.day, adsUsed: 0 }; saveGachaAd(); }
+  }
+  function dailyResetLeftText() {
+    var now = Date.now();
+    var next = (Math.floor((now + KST_MS) / DAY_MS_V53) + 1) * DAY_MS_V53 - KST_MS;
+    var left = Math.max(0, next - now);
+    var h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
   }
 
   /* v52: 스킨 종류에 맞는 털 색 정규화 — 스페셜 6테마(차이 키잉)도 일반 20색(+화이트·핫핑크) 그대로 쓴다 */
@@ -6999,7 +7120,7 @@
     if (MJ.isDiffColorSkin(skinId)) return MJ.normFurId(furId);
     return MJ.normalFurForSkin(furId);
   }
-  /* v30/v34: 털 색 팔레트 — '스킨 기본' 칩 + 20색 스와치(가로 스크롤·잠금 배지) */
+  /* v30/v34/v53: 털 색 팔레트 — '스킨 기본' 칩 + 20색 사다리 스와치(가로 스크롤·잠금 배지·단가표시) */
   function furLabelFor(skinId, fid) {
     var nid = MJ.normFurId(fid);
     if (nid === 'auto') {
@@ -7011,21 +7132,30 @@
   }
   function renderFurPalette() {
     updateFurProgress();
+    updateFurLadderHint();
     if (!elFurPalette) return;
-    var total = State.totalBananas || 0;
-    /* v52: 스페셜 6테마(차이 키잉)도 기본 스킨과 같은 20색 전체 팔레트를 그대로 보여준다 */
-    var cur = MJ.effectiveFurId(State.furId, total);
+    var cur = MJ.effectiveFurId(State.furId, furCtx());
     var html = '<button type="button" class="fur-chip' + (cur === 'auto' ? ' active' : '') + '" data-fur="auto" title="스킨 기본 — 스킨마다 어울리는 고유 털 색" role="radio" aria-checked="' + (cur === 'auto') + '">✨ 스킨 기본</button>';
-    for (var i = 0; i < MJ.FUR_COLORS.length; i++) {
-      var c = MJ.FUR_COLORS[i];
-      if (c.id === 'auto') continue;
-      if (c.nativeOnly) continue;   // v44: 네이티브 전용 2색은 일반 20색 팔레트에 표시하지 않는다
+    for (var li = 0; li < MJ.FUR_LADDER_IDS.length; li++) {
+      var id = MJ.FUR_LADDER_IDS[li];
+      var c = MJ.furById(id);
       var on = cur === c.id;
-      var unlocked = MJ.furUnlocked(c.id, total);
-      var need = c.unlockBananas || 0;
-      var tip = unlocked ? c.name : (c.name + ' — 누적 바나나 ' + fmtNum(need) + '개 달성 시 해금');
-      html += '<button type="button" class="fur-swatch' + (on ? ' active' : '') + (unlocked ? '' : ' locked') + '" data-fur="' + c.id + '" data-locked="' + (unlocked ? '0' : '1') + '" data-need="' + need + '" style="background:' + c.hex + '" title="' + tip + '" aria-label="' + tip + '" aria-checked="' + on + '" role="radio">' +
-        (unlocked ? '' : '<span class="fur-lock" aria-hidden="true">🔒</span>') + '</button>';
+      var unlocked = State.unlockAll || MJ.furLadderIsUnlocked(c.id, State.furUnlockedList);
+      var cost = MJ.furLadderCost(id);
+      var info = MJ.furLadderInfo(id, State.furUnlockedList, State.bananas);
+      var can = !unlocked && !State.unlockAll && info.canUnlock;
+      var tip;
+      if (unlocked) tip = c.name + (li === 0 ? ' — 무료 기본색' : ' — 해금됨');
+      else if (State.unlockAll) tip = c.name + ' — 전체 해금 테스트';
+      else if (!info.prevUnlocked) tip = c.name + ' — 이전 색 「' + MJ.furById(info.prevId).name + '」을 먼저 해금해야 열려요';
+      else if (can) tip = c.name + ' — 🍌 ' + fmtNum(cost) + '개로 지금 해금하기!';
+      else tip = c.name + ' — 🍌 ' + fmtNum(cost) + '개 필요 (' + fmtNum(info.needMore) + '개 더 모으세요)';
+      var costCls = li === 0 ? 'free' : (unlocked ? 'done' : (can ? 'next' : ''));
+      var costTxt = li === 0 ? '무료' : (unlocked ? '✓' : fmtNum(cost));
+      html += '<div class="fur-lad-item" data-lad="' + li + '">' +
+        '<button type="button" class="fur-swatch' + (on ? ' active' : '') + (unlocked ? '' : ' locked') + (can ? ' can' : '') + '" data-fur="' + c.id + '" data-locked="' + (unlocked ? '0' : '1') + '" data-need="' + cost + '" data-cost="' + cost + '" data-can="' + (can ? '1' : '0') + '" data-step="' + li + '" style="background:' + c.hex + '" title="' + tip + '" aria-label="' + tip + '" aria-checked="' + on + '" role="radio">' +
+        (unlocked ? '' : '<span class="fur-lock" aria-hidden="true">' + (can ? '✨' : '🔒') + '</span>') + '</button>' +
+        '<span class="fur-cost ' + costCls + '">' + costTxt + '</span></div>';
     }
     elFurPalette.innerHTML = html;
     var btns = elFurPalette.querySelectorAll('[data-fur]');
@@ -7040,12 +7170,45 @@
       try { elFurPalette.scrollTo({ left: Math.max(0, target), behavior: 'smooth' }); } catch (e3) { elFurPalette.scrollLeft = Math.max(0, target); }
     }
   }
+  /* v53: 털 색 선택 + 순차 사다리 해금(원클릭 해금 + 축하 이펙트) */
   function equipFur(id) {
-    var fid = furForSkinId(State.skinId, MJ.normFurId(id));
-    if (fid !== 'auto' && !MJ.furUnlocked(fid, State.totalBananas)) {
-      var need = MJ.furUnlockAfter(fid), nm = MJ.furById(fid).name;
-      toast('🔒 누적 바나나 ' + fmtNum(need) + '개 달성 시 해금! (' + nm + ' · 현재 ' + fmtNum(State.totalBananas) + '개)', 'warn', 2400);
-      return false;
+    var nid = MJ.normFurId(id);
+    var fid = furForSkinId(State.skinId, nid);
+    if (fid !== 'auto' && !MJ.furUnlocked(fid, furCtx())) {
+      if (State.unlockAll) return false;
+      var finfo = MJ.furLadderInfo(fid, State.furUnlockedList, State.bananas);
+      var fname = MJ.furById(fid).name;
+      if (!finfo.prevUnlocked) {
+        Audio.eoi ? Audio.eoi() : null;
+        toast('🔒 이전 색 「' + MJ.furById(finfo.prevId).name + '」을 먼저 해금해야 「' + fname + '」이 열려요!', 'warn', 2600);
+        return false;
+      }
+      if (finfo.needMore > 0) {
+        Audio.eoi ? Audio.eoi() : null;
+        toast('🍌 「' + fname + '」 해금까지 바나나 ' + fmtNum(finfo.needMore) + '개 더 필요해요! (' + fmtNum(finfo.cost) + '개 · 보유 ' + fmtNum(State.bananas) + '개)', 'warn', 2600);
+        return false;
+      }
+      /* 원클릭 해금 */
+      var res = MJ.unlockFurColor(fid, State.furUnlockedList, State.bananas);
+      if (!res.ok) return false;
+      State.furUnlockedList = res.unlocked;
+      State.bananas = res.wallet;
+      saveFurUnlocked(); saveBananas();
+      State.furId = fid;
+      try { localStorage.setItem('mj_fur_v30', fid); } catch (e) {}
+      if (world && world.monkeys) {
+        for (var mi = 0; mi < world.monkeys.length; mi++) {
+          if (State.mode === 'online' && mi !== State.localIndex) continue;
+          if (world.monkeys[mi]) world.monkeys[mi].furId = fid;
+        }
+      }
+      if (Audio.unlock) Audio.unlock();
+      Audio.click();
+      toast('🎉 새 털 색 「' + fname + '」 해금! 🍌 -' + fmtNum(res.cost), 'gold', 2600);
+      renderFurPalette(); renderSkinGrid(); updateLobbyHud();
+      var nel = elFurPalette.querySelector('[data-fur="' + fid + '"]');
+      if (nel) nel.classList.add('just-unlocked');
+      return true;
     }
     if (State.furId === fid) { Audio.click(); return true; }
     State.furId = fid;
@@ -7053,14 +7216,427 @@
     Audio.click();
     if (world && world.monkeys) {
       /* v37: 내가 조종하는 원숭이(들)에 즉시 적용 — 1인 모드는 P1·P2 둘 다 */
-      for (var mi = 0; mi < world.monkeys.length; mi++) {
-        if (State.mode === 'online' && mi !== State.localIndex) continue;
-        if (world.monkeys[mi]) world.monkeys[mi].furId = fid;
+      for (var mi2 = 0; mi2 < world.monkeys.length; mi2++) {
+        if (State.mode === 'online' && mi2 !== State.localIndex) continue;
+        if (world.monkeys[mi2]) world.monkeys[mi2].furId = fid;
       }
     }
     renderFurPalette();
     renderSkinGrid();
     return true;
+  }
+
+  /* ======================================================================
+   *  v53: 가챠 룰렛 모달 (고정 확률 100.0% 공개 · 천장 없음 · 하루 광고 가챠권 2장)
+   * ==================================================================== */
+  var elRouletteModal = $('roulette-modal'), elRouletteWheel = $('roulette-wheel'), elRouletteTickets = $('roulette-tickets'),
+      elRouletteResult = $('roulette-result'), elBtnRouletteSpin = $('btn-roulette-spin'),
+      elBtnRouletteAd = $('btn-roulette-ad'), elRouletteAdLeft = $('roulette-ad-left'), elRouletteProbList = $('roulette-prob-list'),
+      elRoulettePctTotal = $('roulette-pct-total');
+  var elMissionModal = $('mission-modal'), elMissionList = $('mission-list'), elMissionClear = $('mission-clear'), elMissionReset = $('mission-reset');
+  var elShopModal = $('shop-modal'), elShopList = $('shop-list'), elShopBananas = $('shop-bananas'), elShopTickets = $('shop-tickets');
+  var elLobbyBananas = $('lobby-bananas'), elLobbyTickets = $('lobby-tickets'), elLobbyMissionCount = $('lobby-mission-count');
+  var elBtnGoRevive = $('btn-go-revive'), elGoReviveNote = $('go-revive-note');
+  var elFurLadderHint = $('fur-ladder-hint');
+  var ROUL = { open: false, spinning: false, lastResult: null, highlight: -1, timer: null };
+
+  function rouletteSlotIndex(slotId) {
+    for (var i = 0; i < MJ.GACHA_POOL.length; i++) if (MJ.GACHA_POOL[i].id === slotId) return i;
+    return 0;
+  }
+  function renderRouletteWheel() {
+    if (!elRouletteWheel) return;
+    var html = '';
+    for (var i = 0; i < MJ.GACHA_POOL.length; i++) {
+      var c = MJ.GACHA_POOL[i];
+      var cls = 'rl-cell' + (ROUL.highlight === i ? ' hot' : '') + (ROUL.lastResult && ROUL.lastResult.slotId === c.id ? ' win' : '');
+      html += '<div class="' + cls + '" data-slot="' + c.id + '" data-idx="' + i + '">' +
+        '<span class="rl-emo">' + c.emoji + '</span><span class="rl-lbl">' + c.label + '</span><span class="rl-pct">' + c.pct.toFixed(1) + '%</span></div>';
+    }
+    elRouletteWheel.innerHTML = html;
+  }
+  function renderRouletteProbList() {
+    if (!elRouletteProbList) return;
+    var html = '';
+    for (var i = 0; i < MJ.GACHA_POOL.length; i++) {
+      var c = MJ.GACHA_POOL[i];
+      html += '<li data-slot="' + c.id + '"><span>' + c.emoji + ' ' + c.label + '</span><b>' + c.pct.toFixed(1) + '%</b></li>';
+    }
+    elRouletteProbList.innerHTML = html;
+    if (elRoulettePctTotal) elRoulettePctTotal.textContent = MJ.gachaPctTotal().toFixed(1) + '%';
+  }
+  function rouletteResultHtml(res) {
+    if (!res) return '<span>가챠권을 사용해 룰렛을 돌려 보세요!</span>';
+    var extra = '';
+    if (res.duplicate) extra = ' · 중복 → 🍌 ' + fmtNum(res.paybackBananas) + '개 페이백';
+    else if (res.kind === 'skin') extra = ' · 🌟 한정 스킨 획득!';
+    else if (res.kind === 'ticket') extra = ' · 🎟️ +1';
+    else extra = ' · 🍌 +' + fmtNum(res.amount);
+    return '<b>' + res.emoji + ' ' + res.label + '</b><span>' + extra + '</span>';
+  }
+  function renderRoulette() {
+    updateDailyRollover();
+    if (!elRouletteModal) return;
+    if (elRouletteTickets) elRouletteTickets.textContent = String(State.tickets || 0);
+    var adSt = MJ.gachaDailyAdState(State.gachaAd, Date.now());
+    if (elRouletteAdLeft) elRouletteAdLeft.textContent = '오늘 ' + adSt.remaining + '/' + adSt.limit;
+    if (elBtnRouletteAd) elBtnRouletteAd.disabled = ROUL.spinning || State.adBusy || adSt.remaining <= 0;
+    if (elBtnRouletteSpin) elBtnRouletteSpin.disabled = ROUL.spinning || (State.tickets || 0) <= 0;
+    if (elRouletteResult) {
+      elRouletteResult.innerHTML = rouletteResultHtml(ROUL.lastResult || null);
+      elRouletteResult.classList.toggle('win', !!ROUL.lastResult);
+    }
+    renderRouletteWheel();
+    renderRouletteProbList();
+  }
+  function openRouletteModal() {
+    Audio.init(); Audio.click();
+    if (!elRouletteModal) return;
+    ROUL.open = true;
+    updateDailyRollover();
+    elRouletteModal.classList.remove('hidden');
+    renderRoulette();
+  }
+  function closeRouletteModal() { ROUL.open = false; if (elRouletteModal) elRouletteModal.classList.add('hidden'); }
+
+  /* 룰렛 1회전 — roll(0..999)을 주면 결정적(검수용), 없으면 Math.random */
+  function gachaSpin(roll, opts) {
+    opts = opts || {};
+    if (ROUL.spinning) return null;
+    if ((State.tickets || 0) <= 0) {
+      if (!opts.silent) { toast('🎟️ 가챠권이 없어요 — 광고를 보거나 미션 올클리어로 받아 보세요!', 'warn', 2400); renderRoulette(); }
+      return null;
+    }
+    State.tickets = Math.max(0, State.tickets - 1); saveTickets();
+    var useRoll = (typeof roll === 'number' && isFinite(roll)) ? roll : Math.floor(Math.random() * MJ.gachaWeightTotal());
+    /* v53(#26661·#26686): 천장 없음 — 매 회전 고정 확률(GACHA_POOL) */
+    var res = MJ.gachaResolve(useRoll, { ownedSkin: State.gachaSkinOwned });
+    function finish() {
+      ROUL.lastResult = res;
+      ROUL.highlight = rouletteSlotIndex(res.slotId);
+      if (res.kind === 'skin' && !res.duplicate) State.gachaSkinOwned = true;
+      if (res.duplicate) addBananas(res.paybackBananas);
+      else if (res.grant && res.grant.bananas) addBananas(res.grant.bananas);
+      if (res.grant && res.grant.tickets) addTickets(res.grant.tickets);
+      saveGachaState(); saveBananas(); saveTickets();
+      ROUL.spinning = false;
+      if (res.kind === 'skin' && Audio.unlock) Audio.unlock();
+      renderRoulette(); updateLobbyHud();
+      if (ROUL.open) {
+        var extra = res.duplicate ? ' (중복 🍌 +' + res.paybackBananas + ')' : (res.kind === 'banana' ? ' (🍌 +' + res.amount + ')' : (res.kind === 'ticket' ? ' (🎟️ +1)' : ''));
+        toast(res.emoji + ' ' + res.label + extra, res.kind === 'skin' ? 'gold' : 'pink', 2200);
+      }
+    }
+    if (opts.instant) { finish(); return res; }
+    /* 회전 애니메이션 — 8칸 하이라이트가 점점 느려지며 결과 칸에 멈춘다 */
+    ROUL.spinning = true; ROUL.lastResult = null;
+    var targetIdx = rouletteSlotIndex(res.slotId);
+    var steps = 11 + ((targetIdx - (ROUL.highlight < 0 ? 0 : ROUL.highlight) + MJ.GACHA_POOL.length * 2) % MJ.GACHA_POOL.length);
+    var cur = ROUL.highlight < 0 ? 0 : ROUL.highlight;
+    var step = 0;
+    if (elBtnRouletteSpin) elBtnRouletteSpin.disabled = true;
+    if (elBtnRouletteAd) elBtnRouletteAd.disabled = true;
+    function tick() {
+      cur = (cur + 1) % MJ.GACHA_POOL.length;
+      ROUL.highlight = cur;
+      step++;
+      renderRouletteWheel();
+      if (step >= steps && cur === targetIdx) { finish(); return; }
+      var delay = 55 + Math.round(160 * Math.pow(step / Math.max(1, steps), 2));
+      ROUL.timer = setTimeout(tick, delay);
+    }
+    ROUL.timer = setTimeout(tick, 55);
+    return res;
+  }
+  /* 보상형 광고 → 가챠권 1장 (하루 최대 2장 · KST 00:00 리셋 · 구매자 포함 누구나) */
+  function rouletteAdTicket() {
+    if (State.adBusy || ROUL.spinning) return;
+    updateDailyRollover();
+    var cur = MJ.gachaDailyAdState(State.gachaAd, Date.now());
+    if (cur.remaining <= 0) { toast('📺 오늘 광고 가챠권을 모두 받았어요 (하루 2장 · 00:00 KST 초기화)', 'warn', 2400); renderRoulette(); return; }
+    State.adBusy = true; if (elBtnRouletteAd) elBtnRouletteAd.disabled = true;
+    var bridge = (typeof window !== 'undefined' && window.AdBridge) ? window.AdBridge : null;
+    var pr = bridge ? bridge.rewarded({ placement: 'gacha_ticket' }) : Promise.resolve({ ok: true, rewarded: true, mock: true });
+    pr.then(function (res) {
+      State.adBusy = false;
+      if (!res || !res.ok || !res.rewarded) { toast('광고 시청이 완료되지 않았어요', 'warn', 2000); renderRoulette(); return; }
+      var g = MJ.gachaAdGrant(State.gachaAd, Date.now());
+      if (!g.ok) { renderRoulette(); return; }
+      State.gachaAd = g.state; saveGachaAd();
+      addTickets(g.tickets);
+      toast('🎟️ 광고 보상으로 가챠권 1장을 받았어요! (오늘 ' + (g.state.adsUsed) + '/' + MJ.GACHA_AD_DAILY_LIMIT + ')', 'gold', 2200);
+      renderRoulette(); updateLobbyHud();
+    }, function () { State.adBusy = false; toast('광고를 불러오지 못했어요', 'warn', 2000); renderRoulette(); });
+  }
+
+  /* ======================================================================
+   *  v53: 일일 미션 모달 (매일 00:00 KST 리셋 · 3종 + 올클리어 가챠권 1장)
+   * ==================================================================== */
+  function openMissionModal() {
+    Audio.init(); Audio.click();
+    if (!elMissionModal) return;
+    updateDailyRollover();
+    elMissionModal.classList.remove('hidden');
+    renderMissionModal();
+  }
+  function closeMissionModal() { if (elMissionModal) elMissionModal.classList.add('hidden'); }
+  function renderMissionModal() {
+    updateDailyRollover();
+    if (!elMissionModal) return;
+    var now = Date.now();
+    var list = MJ.missionStatus(State.missions, now);
+    var html = '', doneN = 0;
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (m.done) doneN++;
+      var pct = Math.round(Math.min(1, m.value / m.goal) * 100);
+      var btn;
+      if (m.claimed) btn = '<button type="button" class="ms-btn" disabled>✓ 수령됨</button>';
+      else if (m.done) btn = '<button type="button" class="ms-btn claim" data-mid="' + m.id + '">받기 🍌' + m.rewardBananas + '</button>';
+      else btn = '<button type="button" class="ms-btn" disabled>진행 중</button>';
+      html += '<div class="ms-item' + (m.done ? ' done' : '') + '" data-mid="' + m.id + '">' +
+        '<div class="ms-emo">' + m.emoji + '</div>' +
+        '<div class="ms-info"><b>' + m.title + '</b>' +
+        '<div class="ms-bar"><i style="width:' + pct + '%"></i></div>' +
+        '<small>' + fmtNum(m.value) + ' / ' + fmtNum(m.goal) + m.unit + ' · 보상 🍌 ' + m.rewardBananas + '개</small></div>' + btn + '</div>';
+    }
+    elMissionList.innerHTML = html;
+    var btns = elMissionList.querySelectorAll('[data-mid]');
+    for (var b = 0; b < btns.length; b++) {
+      if (btns[b].tagName === 'BUTTON') btns[b].addEventListener('click', function () { claimMission(this.getAttribute('data-mid')); });
+    }
+    if (elMissionClear) {
+      var allDone = MJ.missionAllDone(State.missions, now);
+      var cleared = !!(State.missions && State.missions.allClearClaimed);
+      var cbtn;
+      if (cleared) cbtn = '<button type="button" class="ms-btn" disabled>✓ 수령됨</button>';
+      else if (allDone) cbtn = '<button type="button" class="ms-btn claim" id="btn-mission-clear-claim">가챠권 받기 🎟️</button>';
+      else cbtn = '<button type="button" class="ms-btn" disabled>3/3 달성 시</button>';
+      elMissionClear.className = 'ms-clear' + (allDone ? ' done' : '');
+      elMissionClear.innerHTML = '<b>🏆 올클리어 보너스 · 가챠권 ' + MJ.DAILY_ALL_CLEAR_TICKETS + '장 <span class="ms-cticket">(' + doneN + '/3)</span></b>' + cbtn;
+      var cb = $('btn-mission-clear-claim');
+      if (cb) cb.addEventListener('click', function () { claimMissionAllClear(); });
+    }
+    if (elMissionReset) elMissionReset.textContent = '오늘 미션 · 초기화까지 ' + dailyResetLeftText();
+  }
+  function claimMission(id) {
+    var res = MJ.missionClaim(State.missions, Date.now(), id);
+    if (!res.ok) return;
+    State.missions = res.state; saveMissions();
+    addBananas(res.bananas);
+    Audio.click(); if (Audio.unlock) Audio.unlock();
+    toast('🎯 미션 완료! 🍌 ' + res.bananas + '개 받았어요', 'gold', 2200);
+    renderMissionModal(); updateLobbyHud();
+  }
+  function claimMissionAllClear() {
+    var res = MJ.missionClaimAllClear(State.missions, Date.now());
+    if (!res.ok) return;
+    State.missions = res.state; saveMissions();
+    addTickets(res.tickets);
+    Audio.click(); if (Audio.unlock) Audio.unlock();
+    toast('🏆 오늘의 미션 올클리어! 🎟️ 가챠권 ' + res.tickets + '장을 받았어요', 'gold', 2600);
+    renderMissionModal(); updateLobbyHud();
+  }
+  /* 판 종료 기록(비테스트): ① 바나나 지갑(증분) ② 일일 미션 ③ 전면광고 빈도(판 수) */
+  function bankRunAndProgress() {
+    if (!world || isTestStartSession() || State.rankDemo || State.unlockAll) return;
+    var s = MJ.getStats(world);
+    var delta = Math.max(0, Math.floor((s.bananas || 0) - (State.runBanked || 0)));
+    if (delta > 0) {
+      State.runBanked = s.bananas;
+      addBananas(delta);
+    }
+    var now = Date.now();
+    if (!State.runCounted) {
+      State.runCounted = true;
+      State.missions = MJ.missionRecordRun(State.missions, now, { score: s.finalScore, bananas: Math.max(0, Math.floor(s.bananas || 0)) });
+      saveMissions();
+      maybeShowInterstitialAfterRun();
+    } else if (delta > 0 || (s.finalScore || 0) > ((State.missions && State.missions.bestScore) || 0)) {
+      var ms = MJ.normMissionState(State.missions, now);
+      ms.bananas += delta;
+      ms.bestScore = Math.max(ms.bestScore, Math.max(0, Math.floor(s.finalScore || 0)));
+      State.missions = ms; saveMissions();
+    }
+    if (elMissionModal && !elMissionModal.classList.contains('hidden')) renderMissionModal();
+    updateLobbyHud();
+  }
+  function bankRunOnLeave() {
+    if (!world || isTestStartSession() || State.rankDemo || State.unlockAll) return;
+    var s = MJ.getStats(world);
+    var delta = Math.max(0, Math.floor((s.bananas || 0) - (State.runBanked || 0)));
+    if (delta > 0) {
+      State.runBanked = s.bananas;
+      addBananas(delta);
+    }
+  }
+
+  /* ======================================================================
+   *  v53: 전면광고 규칙 (앱 시작/로딩 금지 · 첫 1판 스킵 · 이후 3판당 1회 · ₩4,900 영구 0회)
+   *  게임오버 → 결과 전환 시점에만 호출한다.
+   * ==================================================================== */
+  function maybeShowInterstitialAfterRun() {
+    if (isTestStartSession() || State.rankDemo) return null;
+    var dec = MJ.adInterstitialAfterRun({
+      runsCompleted: State.adState.runsCompleted, runsSinceAd: State.adState.runsSinceAd,
+      ownedRemoveAds: !!State.shop.starterPurchased
+    });
+    State.adState = dec.state; saveAdState();
+    RANK.lastAdDecision = dec;
+    if (!dec.show) return dec;
+    /* v53 온라인 2인: 전면광고 차례면 '다시하기'를 눌렀을 때 상대와 동시 대기 배리어 안에서 시청한다
+     *  (광고제거 구매자 ↔ 일반 유저가 섞여도 한쪽이 먼저 출발하지 않도록) */
+    if (State.mode === 'online') { net.pendingInterstitial = true; return dec; }
+    if (State.adBusy) return dec;
+    var bridge = (typeof window !== 'undefined' && window.AdBridge) ? window.AdBridge : null;
+    if (!bridge) return dec;
+    State.adBusy = true;
+    bridge.interstitial({ placement: 'gameover_result' }).then(function () { State.adBusy = false; }, function () { State.adBusy = false; });
+    return dec;
+  }
+
+  /* ======================================================================
+   *  v53: 보상형 광고 부활 — 판당 1회, 직전 안전 발판(체크포인트)에서 하트 1개로
+   * ==================================================================== */
+  function updateGameOverReviveUI() {
+    if (!elBtnGoRevive) return;
+    var testS = isTestStartSession() || State.rankDemo;
+    var av = MJ.reviveAvailable({ reviveUsed: State.reviveUsed }, testS);
+    var show = av.available && !!world && !!world.gameOver;
+    elBtnGoRevive.classList.toggle('hidden', !show);
+    elBtnGoRevive.disabled = !show || State.adBusy;
+    var main = '📺 광고 보고 이어하기', note = '';
+    if (show) {
+      if (State.mode === 'online') {
+        var b = evalCoopBarrier();
+        var myWant = net.adLocal.want, rWant = net.adRemote.want;
+        if (myWant === 'revive') {
+          if (b && b.phase === 'both-ready') { main = '❤️ 함께 부활!'; note = '둘 다 준비 완료 — 잠시 후 함께 부활해요…'; }
+          else if (b && b.phase === 'disconnected') { main = '📺 혼자 이어하기 (AI 대타)'; note = '📡 상대 연결 끊김 · 혼자 진행할 수 있어요'; }
+          else if (b && b.phase === 'local-ad') { main = '📺 광고 시청 중…'; note = '광고가 끝나면 상대와 함께 부활해요'; }
+          else { main = '❤️ 함께 이어하기 대기 중…'; note = (b && b.label) || '상대 확인 대기 중…'; }
+        } else if (rWant === 'revive') {
+          main = '📺 광고 보고 함께 이어하기';
+          note = net.adRemote.adWatching ? '📺 상대 광고 시청 중…' : '🙋 상대가 이어하기를 요청했어요 — 눌러서 함께 부활해요';
+        } else {
+          note = '직전 안전 발판에서 ❤️ 1개로 부활 · 이번 판 1회 (둘 다 준비되면 함께)';
+        }
+      } else {
+        note = '직전 안전 발판에서 ❤️ 1개로 부활 · 이번 판 1회';
+      }
+    }
+    elBtnGoRevive.innerHTML = main + ' <small id="go-revive-note">' + note + '</small>';
+    elGoReviveNote = $('go-revive-note');
+    if (!show) {
+      if (av.reason === 'limit' && elGoRematch && State.screen === 'gameover' && State.mode !== 'online') elGoRematch.textContent = '📺 이번 판 부활을 이미 사용했어요 (판당 1회)';
+    }
+  }
+  function doAdRevive() {
+    if (!world || State.screen !== 'gameover' || !world.gameOver) return;
+    if (isTestStartSession() || State.rankDemo) return;
+    var av0 = MJ.reviveAvailable({ reviveUsed: State.reviveUsed }, false);
+    if (!av0.available) { toast('이번 판 부활은 이미 사용했어요 (판당 1회)', 'warn', 2200); updateGameOverReviveUI(); return; }
+    /* v53: 온라인 2인 — 양쪽 광고 완료를 기다리는 동시 대기 배리어로 진입 */
+    if (State.mode === 'online') {
+      var bb = evalCoopBarrier();
+      if (net.adLocal.want === 'revive' && bb && bb.phase === 'disconnected') { doSoloProceedOnline('revive'); return; }
+      startOnlineAdBarrier('revive');
+      return;
+    }
+    if (State.adBusy) return;
+    State.adBusy = true; if (elBtnGoRevive) elBtnGoRevive.disabled = true;
+    var bridge = (typeof window !== 'undefined' && window.AdBridge) ? window.AdBridge : null;
+    var pr = bridge ? bridge.rewarded({ placement: 'revive' }) : Promise.resolve({ ok: true, rewarded: true, mock: true });
+    pr.then(function (res) {
+      State.adBusy = false;
+      if (!res || !res.ok || !res.rewarded) { toast('광고 시청이 완료되지 않았어요', 'warn', 2000); updateGameOverReviveUI(); return; }
+      var r = MJ.applyAdRevive(world, { reviveUsed: State.reviveUsed });
+      if (!r.ok) { toast('부활할 수 없어요 (' + r.reason + ')', 'warn', 2000); updateGameOverReviveUI(); return; }
+      State.reviveUsed = r.runState.reviveUsed;
+      State.gameOverShown = false; State.gameOverReason = '';
+      State.scoreSubmitted = false; State.gameOverRankMsg = ''; if (elGoRank) elGoRank.textContent = '';
+      State.screen = 'game'; State.resultShown = false;
+      if (elGameOver) elGameOver.classList.add('hidden');
+      State.hpShown = null; State.heartHealUntil = performance.now() + 520;
+      State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
+      State.lastTime = performance.now();
+      resetTrails(); updateCamera(0, true); updateHud(); updateGameOverReviveUI();
+      respawnFx();
+      toast('📺 광고 보고 이어하기! ❤️ 하트 1개로 부활 (이번 판 부활 사용)', 'gold', 2400);
+      if (State.mode === 'online' && net.role === 'host') { sendSnapshotNow(); sendEvt({ type: 'adRevive', hp: world.hp }); }
+    }, function () { State.adBusy = false; updateGameOverReviveUI(); });
+  }
+
+  /* ======================================================================
+   *  v53: 상점 모달 (스타터 번들 ₩4,900 1회 · 스페셜 스킨 단품 ₩3,300 — 웹 모의 체험)
+   * ==================================================================== */
+  function shopSkinName(skinId) { var sk = MJ.skinById(skinId); return sk.emoji + ' ' + sk.name; }
+  function openShopModal() {
+    Audio.init(); Audio.click();
+    if (!elShopModal) return;
+    elShopModal.classList.remove('hidden');
+    renderShopModal();
+  }
+  function closeShopModal() { if (elShopModal) elShopModal.classList.add('hidden'); }
+  function renderShopModal() {
+    if (!elShopModal) return;
+    if (elShopBananas) elShopBananas.textContent = fmtNum(State.bananas || 0);
+    if (elShopTickets) elShopTickets.textContent = String(State.tickets || 0);
+    if (!elShopList) return;
+    var html = '';
+    var prod = MJ.SHOP_STARTER;
+    var starterOwned = !!State.shop.starterPurchased;
+    html += '<div class="shop-item starter' + (starterOwned ? ' owned' : '') + '" data-product="' + prod.id + '">' +
+      '<div class="shop-ico"><canvas width="96" height="96" data-shop-skin="' + prod.skinId + '" aria-hidden="true"></canvas></div>' +
+      '<div class="shop-info"><b>' + prod.title + ' <span class="shop-price">' + prod.priceLabel + '</span> <small style="display:inline;font-size:9px;opacity:.8">1회 구매</small></b>' +
+      '<small>영구 전면광고 제거 + 스페셜 스킨 1종(' + shopSkinName(prod.skinId) + ') + 보너스 가챠권 ' + prod.tickets + '장</small></div>' +
+      '<button type="button" class="shop-buy' + (starterOwned ? ' owned' : '') + '" data-buy="' + prod.id + '"' + (starterOwned ? ' disabled' : '') + '>' + (starterOwned ? '✓ 구매 완료' : prod.priceLabel + ' 구매') + '</button></div>';
+    var sp = MJ.SHOP_SKIN_SINGLE;
+    var singleOwned = State.shop.ownedSkins.indexOf(sp.skinId) >= 0;
+    html += '<div class="shop-item' + (singleOwned ? ' owned' : '') + '" data-product="' + sp.id + '">' +
+      '<div class="shop-ico"><canvas width="96" height="96" data-shop-skin="' + sp.skinId + '" aria-hidden="true"></canvas></div>' +
+      '<div class="shop-info"><b>' + sp.title + ' <span class="shop-price">' + sp.priceLabel + '</span></b>' +
+      '<small>스페셜 스킨 1종(' + shopSkinName(sp.skinId) + ') · 추가 스킨 단품</small></div>' +
+      '<button type="button" class="shop-buy' + (singleOwned ? ' owned' : '') + '" data-buy="' + sp.id + '"' + (singleOwned ? ' disabled' : '') + '>' + (singleOwned ? '✓ 보유 중' : sp.priceLabel + ' 구매') + '</button></div>';
+    elShopList.innerHTML = html;
+    var buyBtns = elShopList.querySelectorAll('[data-buy]');
+    for (var b = 0; b < buyBtns.length; b++) buyBtns[b].addEventListener('click', function () { buyShopProduct(this.getAttribute('data-buy')); });
+    var cvs = elShopList.querySelectorAll('canvas[data-shop-skin]');
+    for (var c = 0; c < cvs.length; c++) {
+      (function (cv) {
+        var sid = cv.getAttribute('data-shop-skin');
+        var img = specialImgForFur(sid, 'm', 'auto', { all: true }) || specialImgFor(sid, 'm');
+        if (img) { var g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = true; g.drawImage(img, 0, 0, cv.width, cv.height); }
+      })(cvs[c]);
+    }
+  }
+  function buyShopProduct(id) {
+    if (State.adBusy) return;
+    var prod = MJ.shopProductById(id);
+    if (!prod) return;
+    if (prod.id === 'starter_bundle' && State.shop.starterPurchased) { toast('이미 구매한 1회 한정 번들이에요', 'warn', 2000); return; }
+    if (prod.id === 'skin_single' && State.shop.ownedSkins.indexOf(prod.skinId) >= 0) { toast('이미 보유한 스킨이에요', 'warn', 2000); return; }
+    State.adBusy = true;
+    var bridge = (typeof window !== 'undefined' && window.StoreBridge) ? window.StoreBridge : null;
+    var pr = bridge ? bridge.purchase(prod.id) : Promise.resolve({ ok: true, productId: prod.id, mock: true });
+    pr.then(function (res) {
+      State.adBusy = false;
+      if (!res || !res.ok) { toast('결제가 완료되지 않았어요 (모의 체험)', 'warn', 2200); renderShopModal(); return; }
+      if (prod.id === 'starter_bundle') {
+        State.shop.starterPurchased = true;
+        if (State.shop.ownedSkins.indexOf(prod.skinId) < 0) State.shop.ownedSkins.push(prod.skinId);
+        if (prod.tickets) addTickets(prod.tickets);
+        saveShop();
+        if (Audio.unlock) Audio.unlock();
+        toast('🎉 스타터 번들 구매 완료(모의)! 전면광고 영구 제거 · 스페셜 스킨 · 가챠권 ' + prod.tickets + '장', 'gold', 2800);
+      } else {
+        if (State.shop.ownedSkins.indexOf(prod.skinId) < 0) State.shop.ownedSkins.push(prod.skinId);
+        saveShop();
+        if (Audio.unlock) Audio.unlock();
+        toast('🎉 ' + shopSkinName(prod.skinId) + ' 단품 구매 완료(모의)!', 'gold', 2200);
+      }
+      renderShopModal(); updateLobbyHud();
+    }, function () { State.adBusy = false; toast('결제를 불러오지 못했어요', 'warn', 2000); renderShopModal(); });
   }
 
   /* 스킨 선택 모달 — v34: 기본(10종) | ✨ 스페셜(6종) 탭 + 성별 선택 */
@@ -7118,8 +7694,8 @@
         var sid = item.getAttribute('data-skin');
         var c1 = item.querySelector('canvas.sp1'), c2 = item.querySelector('canvas.sp2');
         var im1, im2;
-        if (MJ.isSpecialSkin(sid)) { im1 = specialImgForFur(sid, 'm', State.furId, State.totalBananas); im2 = specialImgForFur(sid, 'f', State.furId, State.totalBananas); }
-        else { im1 = skinImgForFur(sid, 0, State.furId, State.totalBananas); im2 = skinImgForFur(sid, 1, State.furId, State.totalBananas); }
+        if (MJ.isSpecialSkin(sid)) { im1 = specialImgForFur(sid, 'm', State.furId, furCtx()); im2 = specialImgForFur(sid, 'f', State.furId, furCtx()); }
+        else { im1 = skinImgForFur(sid, 0, State.furId, furCtx()); im2 = skinImgForFur(sid, 1, State.furId, furCtx()); }
         function paint(cv, src) {
           if (!cv || !src) return;
           var cg = cv.getContext('2d');
@@ -7216,9 +7792,9 @@
     var lgPrev = MJ.soloGenders(State.spGender);
     var im1, im2;
     if (sk.isSpecial) {
-      im1 = specialImgForFur(sk.id, lgPrev[0], State.furId, State.totalBananas); im2 = specialImgForFur(sk.id, lgPrev[1], State.furId, State.totalBananas);
+      im1 = specialImgForFur(sk.id, lgPrev[0], State.furId, furCtx()); im2 = specialImgForFur(sk.id, lgPrev[1], State.furId, furCtx());
     } else {
-      im1 = skinImgForFur(sk.id, 0, State.furId, State.totalBananas); im2 = skinImgForFur(sk.id, 1, State.furId, State.totalBananas);
+      im1 = skinImgForFur(sk.id, 0, State.furId, furCtx()); im2 = skinImgForFur(sk.id, 1, State.furId, furCtx());
     }
 
     var mSize = Math.max(92, Math.min(ch * 0.88, cw * 0.46, 190));
@@ -7309,7 +7885,7 @@
   }
 
   /* ---------- 월간 시즌 랭킹 (Supabase RPC + 로컬 폴백) ---------- */
-  var RANK = { open: false, mode: 'all', loading: false, rows: [], serverOk: null, serverCheckedAt: 0, seq: 0 };
+  var RANK = { open: false, mode: 'all', loading: false, rows: [], serverOk: null, weeklyOk: null, serverCheckedAt: 0, seq: 0, prevBadges: {}, season: '', prevSeason: '', lastAdDecision: null };
   var LOCAL_SCORES_KEY = 'mj_local_scores_v18';
   function sbHeaders() { return { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }; }
   function fetchWithTimeout(url, opts, ms) {
@@ -7418,7 +7994,55 @@
       localStorage.setItem(LOCAL_SCORES_KEY, JSON.stringify(arr));
     } catch (e) {}
   }
-  /* 서버 제출 — Supabase RPC submit_monkey_score. 실패(테이블 없음 포함)해도 조용히 로컬 기록만 남긴다 */
+  var elRankPodium = $('rank-podium');
+  /* v53: 주간 랭킹 로컬 기록 (프로덕션 주간 테이블이 아직 없어도 안전 폴백) */
+  function loadLocalWeeklyScores() {
+    try {
+      var arr = readJSONKey(K_WEEKLY_LOCAL, []);
+      return Object.prototype.toString.call(arr) === '[object Array]' ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveLocalWeeklyScore(rec) {
+    try {
+      var arr = loadLocalWeeklyScores();
+      var found = null;
+      for (var i = 0; i < arr.length; i++) {
+        var r = arr[i];
+        if (r.season === rec.season && r.mode === rec.mode && String(r.nickname).toLowerCase() === String(rec.nickname).toLowerCase()) { found = r; break; }
+      }
+      if (found) {
+        if (rec.score >= found.score) {
+          found.score = rec.score; found.tier = rec.tier; found.bananas = rec.bananas; found.skin_id = rec.skin_id; found.fur_id = rec.fur_id; found.updated_at = rec.updated_at;
+        }
+      } else arr.push(rec);
+      arr.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+      if (arr.length > 400) arr = arr.slice(0, 400);
+      writeJSONKey(K_WEEKLY_LOCAL, arr);
+    } catch (e) {}
+  }
+  /* v53 주간 테이블/ RPC 존재 확인 — 없으면(404) 조용히 로컬 폴백 */
+  function checkWeeklyServer(force) {
+    var now = Date.now();
+    if (!force && RANK.weeklyOk != null && now - RANK.serverCheckedAt < 30000) return Promise.resolve(RANK.weeklyOk);
+    return lbRequest(SB_URL + '/rest/v1/monkey_weekly_scores?select=id&limit=1', { method: 'GET', headers: sbHeaders() }, 5000)
+      .then(function (r) { RANK.weeklyOk = !!r.ok; RANK.serverCheckedAt = Date.now(); return RANK.weeklyOk; },
+            function () { RANK.weeklyOk = false; RANK.serverCheckedAt = Date.now(); return false; });
+  }
+  function submitWeeklyRecord(rec) {
+    saveLocalWeeklyScore(rec);
+    checkWeeklyServer().then(function (ok) {
+      if (!ok) return;
+      lbRequest(SB_URL + '/rest/v1/rpc/submit_monkey_weekly_score', {
+        method: 'POST', headers: sbHeaders(),
+        body: JSON.stringify({ p_season: rec.season, p_mode: rec.mode, p_nickname: rec.nickname, p_skin_id: rec.skin_id, p_fur_id: rec.fur_id, p_score: rec.score, p_tier: rec.tier, p_bananas: rec.bananas })
+      }, 6000).then(function (r) {
+        RANK.weeklyOk = !!r.ok; RANK.serverCheckedAt = Date.now();
+      }, function () {
+        RANK.weeklyOk = false; RANK.serverCheckedAt = Date.now();
+      });
+    });
+  }
+  /* 서버 제출 — Supabase RPC submit_monkey_score (기존 월간 테이블 호환 유지). 실패(테이블 없음 포함)해도 조용히 로컬 기록만 남긴다 */
   function submitScoreRecord(rec) {
     saveLocalScore(rec);
     lbRequest(SB_URL + '/rest/v1/rpc/submit_monkey_score', {
@@ -7430,7 +8054,8 @@
       RANK.serverOk = false; RANK.serverCheckedAt = Date.now();
     });
   }
-  /* 게임 오버 시 현재 시즌 랭킹에 자동 등록 (동일 닉네임·모드·시즌은 최고 점수만 갱신) */
+  /* 게임 오버 시 현재 주간 시즌 랭킹에 자동 등록 (동일 닉네임·모드·시즌은 최고 점수만 갱신)
+   *  v53: 주간 시즌 키 'YYYY-Www' 로 주간 테이블/RPC에 제출 + 기존 월간 RPC에도 호환 제출. */
   function submitGameOverScore() {
     if (State.scoreSubmitted || !world) return;
     /* v37: 테스트 시작 모드 — 시즌 랭킹 submit_monkey_score RPC · 로컬 랭킹 기록 모두 건너뛴다 */
@@ -7442,17 +8067,25 @@
     }
     var mode = State.mode === 'solo' ? 'solo' : 'coop';
     var nick = State.mode === 'solo' ? String(State.gameNick || '').trim() : String(net.nick || '').trim();
-    if (!nick) { if (elGoRank) elGoRank.textContent = '닉네임을 입력하면 시즌 랭킹에 기록돼요!'; return; }
+    if (!nick) { if (elGoRank) elGoRank.textContent = '닉네임을 입력하면 주간 랭킹에 기록돼요!'; return; }
     var s = MJ.getStats(world);
-    if (s.score <= 0) return;
-    var rec = {
-      season: currentSeasonKey(), mode: mode, nickname: nick.slice(0, 10),
-      skin_id: monkeySkinId(State.localIndex), score: s.score, tier: s.tier || 1, bananas: s.bananas || 0,
+    if (s.finalScore <= 0) return;
+    var now = Date.now();
+    var weekKey = MJ.weeklySeasonKey(now);
+    var wrec = {
+      season: weekKey, mode: mode, nickname: nick.slice(0, 10),
+      skin_id: monkeySkinId(State.localIndex), fur_id: MJ.normFurId(State.furId), score: s.finalScore, tier: s.tier || 1, bananas: s.bananas || 0,
       updated_at: new Date().toISOString()
     };
     State.scoreSubmitted = true;
-    submitScoreRecord(rec);
-    State.gameOverRankMsg = '🏆 ' + MJ.seasonLabel(rec.season) + ' 랭킹에 등록했어요! (' + (mode === 'solo' ? '1인' : '2인 협동 1.25×') + ' · ' + fmtNum(s.score) + '점)';
+    submitWeeklyRecord(wrec);
+    var mrec = {
+      season: MJ.seasonKey(now), mode: mode, nickname: nick.slice(0, 10),
+      skin_id: monkeySkinId(State.localIndex), score: s.finalScore, tier: s.tier || 1, bananas: s.bananas || 0,
+      updated_at: new Date().toISOString()
+    };
+    submitScoreRecord(mrec);
+    State.gameOverRankMsg = '🏆 ' + weekKey + ' 주간 랭킹에 등록했어요! (' + (mode === 'solo' ? '1인' : '2인 협동 최종 2×') + ' · ' + fmtNum(s.finalScore) + '점)';
     if (elGoRank) elGoRank.textContent = State.gameOverRankMsg;
   }
   function myNickNow() {
@@ -7461,80 +8094,196 @@
     return n.slice(0, 10);
   }
   function rankSkin(skinId) { return MJ.skinById(skinId); }
+  function rankNormSkinId(skinId) { var sk = MJ.skinById(String(skinId || '')); return sk ? sk.id : 'explorer'; }
+  /* 랭킹 행의 실제 스킨+털색 캐릭터 (남의 색은 내 해금 목록과 무관하게 전부 허용 → {all:true}) */
+  function rankCharImage(skinId, furId, gender) {
+    var sid = rankNormSkinId(skinId);
+    var fid = MJ.normFurId(furId || 'auto');
+    var ctxAll = { all: true };
+    var gd = gender === 'f' ? 'f' : 'm';
+    if (MJ.isSpecialSkin(sid)) return specialImgForFur(sid, gd, fid, ctxAll) || specialImgFor(sid, gd);
+    return skinImgForFur(sid, 0, fid, ctxAll) || skinImgFor(sid, 0);
+  }
+  function paintRankChar(cv, row) {
+    if (!cv || !row) return;
+    var cg = cv.getContext('2d'); if (!cg) return;
+    cg.clearRect(0, 0, cv.width, cv.height);
+    var sid = rankNormSkinId(row.skin_id);
+    var gd = row.mode === 'coop' ? 'f' : 'm';
+    var img = rankCharImage(sid, row.fur_id, gd);
+    if (img) {
+      cg.imageSmoothingEnabled = true; try { cg.imageSmoothingQuality = 'high'; } catch (e) {}
+      cg.drawImage(img, 0, 0, cv.width, cv.height);
+    }
+    if (sid === 'sp_rudolph') { cg.save(); cg.translate(cv.width / 2, cv.height / 2); drawRudolphNose(cg, gd, cv.width, 0.21, false); cg.restore(); }
+  }
+  function prevBadgeFor(nickname) {
+    var key = String(nickname || '').trim().toLowerCase();
+    var pb = RANK.prevBadges && RANK.prevBadges[key];
+    if (!pb) return '';
+    return '<span class="prev-badge p' + pb.rank + '" title="지난 주 ' + pb.rank + '위">' + MJ.prevBadgeLabel(pb.rank) + '</span>';
+  }
+  function filterRankRows(rows, mode) {
+    var out = [];
+    for (var i = 0; i < (rows || []).length; i++) {
+      var r = rows[i];
+      if (!r) continue;
+      if (mode && mode !== 'all' && r.mode !== mode) continue;
+      var cp = {};
+      for (var k in r) if (Object.prototype.hasOwnProperty.call(r, k)) cp[k] = r[k];
+      cp.rank = out.length + 1;
+      out.push(cp);
+    }
+    return out;
+  }
+  /* 금·은·동 3단 단상 — 2위·1위·3위 순서로 배치 */
+  function renderRankPodium(rows) {
+    if (!elRankPodium) return;
+    var myNick = myNickNow().toLowerCase();
+    var medals = ['🥇', '🥈', '🥉'];
+    var order = [2, 1, 3];
+    var html = '';
+    for (var oi = 0; oi < order.length; oi++) {
+      var pos = order[oi];
+      var r = rows[pos - 1];
+      if (!r) {
+        html += '<div class="podium-slot p' + pos + ' empty" data-rank="' + pos + '"><div class="podium-badge"></div><div class="podium-char"></div><div class="podium-ped"><div class="podium-pos">' + medals[pos - 1] + ' ' + pos + '</div><div class="podium-nick">—</div></div></div>';
+        continue;
+      }
+      var nm = String(r.nickname || '플레이어');
+      var isMe = myNick && nm.toLowerCase() === myNick;
+      var sk = rankSkin(r.skin_id);
+      html += '<div class="podium-slot p' + pos + (isMe ? ' me' : '') + '" data-rank="' + pos + '" data-nick="' + escHtml(nm) + '">' +
+        '<div class="podium-badge">' + prevBadgeFor(nm) + '</div>' +
+        '<div class="podium-char"><canvas width="128" height="128" aria-hidden="true"></canvas></div>' +
+        '<div class="podium-ped"><div class="podium-pos">' + medals[pos - 1] + ' ' + pos + '</div>' +
+        '<div class="podium-nick">' + escHtml(nm) + (isMe ? ' · 나' : '') + '</div>' +
+        '<div class="podium-pts">' + fmtNum(r.score) + '점</div>' +
+        '<div class="podium-skin">' + sk.emoji + ' ' + sk.name + ' · ' + (r.mode === 'solo' ? '1인' : '2인 협동') + '</div></div></div>';
+    }
+    elRankPodium.innerHTML = html;
+    var slots = elRankPodium.querySelectorAll('.podium-slot');
+    for (var i = 0; i < slots.length; i++) {
+      var posN = parseInt(slots[i].getAttribute('data-rank'), 10);
+      var row = rows[posN - 1];
+      var cv = slots[i].querySelector('canvas');
+      if (row && cv) paintRankChar(cv, row);
+    }
+  }
+  /* v53: 상단 3단 단상 + 하단 4~50위 스크롤 리스트 (내 순위 강조 · 전 시즌 1~3위 배지) */
   function renderRankRows(rows, serverAvail) {
     RANK.rows = rows || [];
-    if (!elRankList) return;
     var myNick = myNickNow().toLowerCase();
+    renderRankPodium(RANK.rows);
+    if (!elRankList) { updateRankMe(); return; }
     if (!RANK.rows.length) {
-      elRankList.innerHTML = '<div class="rank-empty"><b>🐒</b>' + MJ.seasonLabel(currentSeasonKey()) + '의 첫 기록을 남겨 보세요!<br>닉네임을 입력하고 게임 오버하면 자동으로 등록됩니다.</div>';
+      elRankList.innerHTML = '<div class="rank-empty"><b>🐒</b>' + (RANK.season || '') + ' 주간의 첫 기록을 남겨 보세요!<br>닉네임을 입력하고 게임 오버하면 자동으로 등록됩니다.</div>';
     } else {
       var html = '';
       var medals = ['🥇', '🥈', '🥉'];
       for (var i = 0; i < RANK.rows.length; i++) {
+        if (i < 3) continue;   // 1~3위는 단상(포디움)에 표시
         var r = RANK.rows[i] || {};
         var sk = rankSkin(r.skin_id);
         var nm = String(r.nickname || '플레이어');
         var isMe = myNick && nm.toLowerCase() === myNick;
-        var topCls = i === 0 ? ' top1' : (i === 1 ? ' top2' : (i === 2 ? ' top3' : ''));
-        html += '<div class="rank-row' + topCls + (isMe ? ' me' : '') + '" data-rank="' + (i + 1) + '" data-nick="' + nm.replace(/"/g, '&quot;') + '">' +
-          '<div class="rank-no' + (i < 3 ? ' medal' : '') + '">' + (i < 3 ? medals[i] : (i + 1)) + '</div>' +
-          '<div class="rank-ava"><img src="' + SKIN_IMG_SRC[sk.id][0] + '" alt="" draggable="false"></div>' +
-          '<div class="rank-who"><b>' + nm.replace(/</g, '&lt;') + (isMe ? ' · 나' : '') + '</b><small>' + sk.emoji + ' ' + sk.name + ' · ' + (r.mode === 'solo' ? '1인' : '2인 협동') + '</small></div>' +
+        var rankNo = r.rank || (i + 1);
+        var topCls = rankNo <= 3 ? ' top' + rankNo : '';
+        html += '<div class="rank-row' + topCls + (isMe ? ' me' : '') + '" data-rank="' + rankNo + '" data-nick="' + escHtml(nm) + '">' +
+          '<div class="rank-no' + (rankNo <= 3 ? ' medal' : '') + '">' + (rankNo <= 3 ? medals[rankNo - 1] : rankNo) + '</div>' +
+          '<div class="rank-ava"><canvas width="72" height="72" aria-hidden="true"></canvas></div>' +
+          '<div class="rank-who"><b>' + escHtml(nm) + prevBadgeFor(nm) + (isMe ? ' · 나' : '') + '</b><small>' + sk.emoji + ' ' + sk.name + ' · ' + (r.mode === 'solo' ? '1인' : '2인 협동') + '</small></div>' +
           '<div class="rank-pts"><b>' + fmtNum(r.score) + '점</b><small>Lv.' + (r.tier || 1) + '</small></div>' +
           '</div>';
       }
-      elRankList.innerHTML = html;
+      elRankList.innerHTML = html || '<div class="rank-empty"><b>🐒</b>4위 이하 기록이 아직 없어요!</div>';
+      var cvs = elRankList.querySelectorAll('canvas');
+      for (var c = 0; c < cvs.length; c++) {
+        var rowEl = cvs[c].parentNode.parentNode;
+        var rowIdx = parseInt(rowEl.getAttribute('data-rank'), 10) - 1;
+        paintRankChar(cvs[c], RANK.rows[rowIdx]);
+      }
     }
     updateRankMe();
   }
   function updateRankMe() {
     if (!elRankMe) return;
-    var season = currentSeasonKey(), mode = RANK.mode;
+    var season = RANK.season || MJ.weeklySeasonKey(Date.now());
+    var mode = RANK.mode;
     var nick = myNickNow();
-    if (!nick) { elRankMe.innerHTML = '닉네임을 입력하면 내 최고 기록이 여기에 표시돼요.'; return; }
+    if (!nick) { elRankMe.innerHTML = '닉네임을 입력하면 이번 주 내 순위가 여기에 표시돼요.'; return; }
     var best = null;
-    var src = loadLocalScores();
-    // 서버 목록(RANK.rows)과 로컬 기록 중 가장 높은 내 점수
+    var src = loadLocalWeeklyScores();
     var pool = src.concat(RANK.rows || []);
     for (var i = 0; i < pool.length; i++) {
       var r = pool[i];
       if (!r || r.season !== season) continue;
-      if (mode !== 'all' && r.mode !== mode) continue;
+      if (mode && mode !== 'all' && r.mode !== mode) continue;
       if (String(r.nickname || '').toLowerCase() !== nick.toLowerCase()) continue;
       if (!best || (r.score || 0) > (best.score || 0)) best = r;
     }
-    if (best) elRankMe.innerHTML = '내 최고 기록 <b>' + fmtNum(best.score) + '점</b> · Lv.' + (best.tier || 1) + ' <span>(' + nick + ')</span>';
-    else elRankMe.innerHTML = '아직 이번 시즌 기록이 없어요 — <b>' + nick + '</b> 님의 첫 기록을 남겨 보세요!';
+    var myRank = 0;
+    for (var j = 0; j < (RANK.rows || []).length; j++) {
+      if (String(RANK.rows[j].nickname || '').toLowerCase() === nick.toLowerCase()) { myRank = j + 1; break; }
+    }
+    if (best) elRankMe.innerHTML = '이번 주 내 기록 <b>' + fmtNum(best.score) + '점</b>' + (myRank ? ' · <b>' + myRank + '위</b>' : '') + ' · Lv.' + (best.tier || 1) + ' <span>(' + escHtml(nick) + ')</span>';
+    else elRankMe.innerHTML = '아직 이번 주 기록이 없어요 — <b>' + escHtml(nick) + '</b> 님의 첫 기록을 남겨 보세요!';
   }
-  function showLocalRanking(season, mode, seq) {
+  function showLocalRanking(season, prevSeason, mode, seq) {
     if (seq !== RANK.seq) return;
+    var arr = loadLocalWeeklyScores();
     var rows = [];
-    var arr = loadLocalScores();
     for (var i = 0; i < arr.length; i++) {
       var r = arr[i];
       if (!r || r.season !== season) continue;
-      if (mode !== 'all' && r.mode !== mode) continue;
+      if (mode && mode !== 'all' && r.mode !== mode) continue;
       rows.push(r);
     }
     rows.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+    var top = rows.slice(0, 50);
+    for (var k = 0; k < top.length; k++) {
+      var cp = {}; for (var key in top[k]) if (Object.prototype.hasOwnProperty.call(top[k], key)) cp[key] = top[k][key];
+      cp.rank = k + 1; top[k] = cp;
+    }
+    var prevArr = [];
+    for (var j = 0; j < arr.length; j++) if (arr[j] && arr[j].season === prevSeason) prevArr.push(arr[j]);
+    prevArr.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
     RANK.loading = false;
-    renderRankRows(rows.slice(0, 50), false);
+    RANK.prevBadges = MJ.prevSeasonBadges(prevArr.slice(0, 3));
+    renderRankRows(top, false);
     if (elRankStatus) {
       elRankStatus.className = 'rank-status';
-      elRankStatus.textContent = '⏳ 서버 랭킹 동기화 대기 중 — 이 기기에 저장된 기록을 보여드려요. (Supabase 랭킹 SQL이 실행되면 모두의 순위가 실시간으로 표시됩니다)';
+      elRankStatus.textContent = '⏳ 주간 서버 랭킹 동기화 대기 중 — 이 기기에 저장된 기록을 보여드려요. (Supabase v53 주간 SQL이 실행되면 모두의 순위가 실시간으로 표시됩니다)';
     }
   }
   function loadRanking(mode) {
-    var season = currentSeasonKey();
+    var season = MJ.weeklySeasonKey(Date.now());
+    var prevSeason = MJ.weeklyPrevSeasonKey(Date.now());
     var seq = ++RANK.seq;
     RANK.loading = true;
-    if (elRankList) elRankList.innerHTML = '<div class="rank-empty"><b>⏳</b>이번 달 랭킹을 불러오는 중…</div>';
+    RANK.season = season; RANK.prevSeason = prevSeason;
+    RANK.rows = []; RANK.prevBadges = {};
+    if (elRankPodium) elRankPodium.innerHTML = '';
+    if (elRankList) elRankList.innerHTML = '<div class="rank-empty"><b>⏳</b>이번 주 랭킹을 불러오는 중…</div>';
     if (elRankStatus) { elRankStatus.className = 'rank-status'; elRankStatus.textContent = ''; }
     updateRankMe();
-    checkRankingServer().then(function (ok) {
+    /* ?v53demo=1 — 가득 찬 50위 + 1~3위 스킨 단상 + 전 시즌 배지 시각 검수(프로덕션 쓰기·네트워크 0) */
+    if (State.rankDemo) {
+      RANK.loading = false;
+      RANK.prevBadges = MJ.prevSeasonBadges(MJ.demoPrevRows());
+      var dRows = filterRankRows(MJ.demoWeeklyRows(), mode);
+      for (var di = 0; di < dRows.length; di++) dRows[di].season = season;
+      renderRankRows(dRows, true);
+      if (elRankStatus) {
+        elRankStatus.className = 'rank-status ok';
+        elRankStatus.textContent = '🧪 v53demo=1 · 데모 데이터 — 주간 TOP50 · 금·은·동 단상(실제 스킨+털색) · 전 시즌 1~3위 배지 · 프로덕션 쓰기 0';
+      }
+      return;
+    }
+    checkWeeklyServer().then(function (ok) {
       if (seq !== RANK.seq) return;
-      if (!ok) { showLocalRanking(season, mode, seq); return; }
-      lbRequest(SB_URL + '/rest/v1/rpc/get_monkey_leaderboard', {
+      if (!ok) { showLocalRanking(season, prevSeason, mode, seq); return; }
+      lbRequest(SB_URL + '/rest/v1/rpc/get_monkey_weekly_leaderboard', {
         method: 'POST', headers: sbHeaders(),
         body: JSON.stringify({ p_season: season, p_mode: mode === 'all' ? null : mode, p_limit: 50 })
       }, 6000).then(function (r) {
@@ -7542,15 +8291,25 @@
         var data = [];
         try { data = JSON.parse(r.text); } catch (e) { data = []; }
         if (seq !== RANK.seq) return;
-        RANK.loading = false;
-        renderRankRows(Object.prototype.toString.call(data) === '[object Array]' ? data : [], true);
-        if (elRankStatus) {
-          elRankStatus.className = 'rank-status ok';
-          elRankStatus.textContent = '🌐 실시간 월간 랭킹 · ' + MJ.seasonLabel(season) + ' · 매월 1일 00:00(KST) 새 시즌 시작';
-        }
+        /* 지난 주 1~3위(전 시즌 배지) 조회 — 실패해도 배지만 비우고 랭킹은 표시 */
+        return lbRequest(SB_URL + '/rest/v1/rpc/get_monkey_weekly_leaderboard', {
+          method: 'POST', headers: sbHeaders(),
+          body: JSON.stringify({ p_season: prevSeason, p_mode: null, p_limit: 3 })
+        }, 6000).then(function (r2) {
+          if (seq !== RANK.seq) return;
+          var prev = [];
+          try { prev = r2.ok ? JSON.parse(r2.text) : []; } catch (e2) { prev = []; }
+          RANK.loading = false;
+          RANK.prevBadges = MJ.prevSeasonBadges(prev);
+          renderRankRows(Object.prototype.toString.call(data) === '[object Array]' ? data : [], true);
+          if (elRankStatus) {
+            elRankStatus.className = 'rank-status ok';
+            elRankStatus.textContent = '🌐 실시간 주간 랭킹 · ' + season + ' (' + MJ.weeklyRangeLabel(Date.now()) + ') · 매주 월요일 00:00(KST) 새 시즌';
+          }
+        });
       }).catch(function () {
-        RANK.serverOk = false; RANK.serverCheckedAt = Date.now();
-        showLocalRanking(season, mode, seq);
+        RANK.weeklyOk = false; RANK.serverCheckedAt = Date.now();
+        showLocalRanking(season, prevSeason, mode, seq);
       });
     });
   }
@@ -7590,7 +8349,9 @@
     State.gameOverShown = false;
     State.scoreSubmitted = false;
     State.gameOverRankMsg = '';
+    State.reviveUsed = 0; State.runBanked = 0; State.runCounted = false;   // v53: 새 판 — 부활 1회·바나나 누적·판 카운트 초기화
     if (elGoRank) elGoRank.textContent = '';
+    if (elBtnGoRevive) elBtnGoRevive.classList.add('hidden');
     State.hpShown = null;
     State.heartHealUntil = 0;
     State.acc = 0;
@@ -7636,10 +8397,13 @@
   }
 
   function goHome() {
+    bankRunOnLeave();   // v53: 게임 도중 나가도 그때까지 모은 바나나는 지갑에 넣는다(테스트 모드 제외)
     leaveNet();
     leaveMM();
     world = null; State.mode = null; State.screen = 'lobby';
     State.resultShown = false; State.gameOverShown = false; State.scoreSubmitted = false; State.gameOverRankMsg = '';
+    State.reviveUsed = 0; State.runBanked = 0; State.runCounted = false;
+    if (elBtnGoRevive) elBtnGoRevive.classList.add('hidden');
     if (elGoRank) elGoRank.textContent = '';
     State.hpShown = null; State.heartHealUntil = 0;
     State.keyHold = false; State.keyDir = 0; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
@@ -7753,11 +8517,17 @@
     State.keyHold = false; State.keyDir = 0; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
     var s = MJ.getStats(world);
     // v17: 무한 모드 게임 오버 — 최종 거리 점수 · 최고 기록 · 달성 난이도 · 바나나 · 생존 시간
-    saveBestScore(s.score);
+    // v53 (#27014): 표시·기록·제출 모두 finalScore 기준(2인 협동 = raw × 2) · 산식 한 줄 안내
+    saveBestScore(s.finalScore);
     var elSc = $('gameover-score'), elBest = $('gameover-best'), elTr = $('gameover-tier');
-    var elB = $('gameover-bananas'), elT = $('gameover-time'), elF = $('gameover-falls'), elSub = $('gameover-sub');
-    if (elSc) elSc.textContent = fmtNum(s.score) + '점';
+    var elB = $('gameover-bananas'), elT = $('gameover-time'), elF = $('gameover-falls'), elSub = $('gameover-sub'), elMult = $('gameover-mult');
+    if (elSc) elSc.textContent = fmtNum(s.finalScore) + '점';
     if (elBest) elBest.textContent = fmtNum(State.bestScore) + '점';
+    if (elMult) {
+      var coopFx = s.finalScoreMult > 1;
+      elMult.classList.toggle('hidden', !coopFx);
+      elMult.textContent = coopFx ? ('🤝 ' + fmtNum(s.rawScore) + ' × ' + s.finalScoreMult + ' = ' + fmtNum(s.finalScore) + '점 (협동 보너스)') : '';
+    }
     if (elTr) elTr.textContent = 'Lv.' + (s.tier || 1) + (s.score >= (MJ.tierStartScore(s.tier || 1)) ? ' · ' + fmtNum(MJ.tierStartScore(s.tier || 1)) + '점 구간' : '');
     if (elB) elB.textContent = fmtNum(s.bananas);
     if (elT) elT.textContent = fmtTime(s.time);
@@ -7770,8 +8540,11 @@
     if (elGameOver) elGameOver.classList.remove('hidden');
     Audio.gameOver();
     State.camShake = Math.max(State.camShake, 14);
+    /* v53: 판 종료 — ① 바나나 지갑 누적(증분) ② 일일 미션 기록 ③ 전면광고 빈도(첫 1판 스킵·3판당 1회) */
+    bankRunAndProgress();
     // v18: 게임 오버 → 닉네임이 있으면 현재 시즌 랭킹에 자동 등록 (동일 닉네임·모드·시즌은 최고 점수 갱신)
     submitGameOverScore();
+    updateGameOverReviveUI();
     updateLobbyUI();
     updateRematchUI();   // v19: 2인 온라인은 상대와 둘 다 눌러야 다시 시작
   }
@@ -7791,6 +8564,8 @@
     State.lastBiome = '';
     State.screen = 'game'; State.resultShown = false; State.gameOverShown = false; State.gameOverReason = '';
     State.scoreSubmitted = false; State.gameOverRankMsg = ''; if (elGoRank) elGoRank.textContent = '';
+    State.reviveUsed = 0; State.runBanked = 0; State.runCounted = false;   // v53: 새 판
+    if (elBtnGoRevive) elBtnGoRevive.classList.add('hidden');
     State.hpShown = null; State.heartHealUntil = 0;
     State.mushAnim = {}; State.crumbleSoundAt = {};
     State.eoiBubbles.length = 0;
@@ -7803,50 +8578,265 @@
     var r = net.rematch || { my: false, their: false };
     var both = !!(r.my && r.their);
     var label = '🔁 다시 도전', disabled = false, cls = '';
+    var note = '';
     if (online) {
-      if (both) { label = '🚀 다시 시작 중… (2/2)'; disabled = true; cls = 'wait'; }
-      else if (r.my) { label = '⏳ 상대방 확인 대기 중 (1/2)'; disabled = true; cls = 'wait'; }
-      else if (r.their) { label = '✅ 다시하기 동의 (2/2)'; disabled = false; cls = 'ready'; }
+      var b = evalCoopBarrier();
+      var myWant = net.adLocal.want, rWant = net.adRemote.want;
+      if (myWant === 'retry') {
+        if (b && b.phase === 'both-ready') { label = '🚀 함께 다시 시작!'; disabled = true; cls = 'wait'; }
+        else if (b && b.phase === 'disconnected') { label = '🔁 혼자 다시 도전 (AI 대타)'; disabled = false; cls = 'ready'; }
+        else if (b && b.phase === 'local-ad') { label = '📺 광고 시청 중…'; disabled = true; cls = 'wait'; }
+        else { label = '⏳ ' + ((b && b.label) || '상대 확인 대기 중…'); disabled = true; cls = 'wait'; }
+      } else if (rWant === 'retry') {
+        label = '✅ 함께 다시하기'; disabled = false; cls = 'ready';
+      }
+      if (b && b.phase !== 'idle') {
+        if (b.phase === 'both-ready') note = '🤝 둘 다 준비 완료! 함께 시작해요…';
+        else if (b.phase === 'disconnected') note = '📡 상대 연결 끊김 — 혼자 진행하거나 🏠 로비로 돌아갈 수 있어요';
+        else if (myWant === 'retry') note = (b.phase === 'local-ad' ? '📺 광고 시청 중…' : ('⏳ ' + b.label));
+        else if (rWant === 'retry') note = (net.adRemote.adWatching ? '📺 상대 광고 시청 중…' : '🙋 상대가 다시하기를 요청했어요 — 다시하기를 눌러 함께 시작해요!');
+        else note = b.label;
+      } else if (rWant === 'revive') {
+        note = net.adRemote.adWatching ? '📺 상대 광고 시청 중…' : '🙋 상대가 이어하기를 요청했어요 — 📺 광고 보고 이어하기를 눌러 함께 부활해요!';
+      } else if (rWant && rWant !== 'retry' && rWant !== 'revive') {
+        note = '';
+      } else {
+        note = '🤝 2인 협동은 두 사람 모두 준비되면 함께 시작돼요';
+      }
     }
     var btns = [$('btn-retry'), $('btn-go-retry')];
     for (var i = 0; i < btns.length; i++) {
-      var b = btns[i]; if (!b) continue;
-      if (b.textContent !== label) b.textContent = label;
-      if (b.disabled !== disabled) b.disabled = disabled;
-      b.classList.toggle('wait', cls === 'wait');
-      b.classList.toggle('ready', cls === 'ready');
-      b.setAttribute('data-rematch', online ? (both ? '2/2' : (r.my ? 'my-wait' : (r.their ? 'their-wait' : 'none'))) : 'solo');
-    }
-    var note = '';
-    if (online) {
-      if (both) note = '🤝 둘 다 준비 완료! 곧 다시 시작해요… (2/2)';
-      else if (r.their) note = '🙋 상대방이 다시하기를 요청했어요 (1/2) — 다시하기를 눌러 동의해 주세요!';
-      else if (r.my) note = '⏳ 상대방 확인 대기 중 (1/2) — 상대가 다시하기를 누르면 함께 시작해요';
-      else note = '🤝 2인 협동은 두 사람 모두 다시하기를 눌러야 다시 시작돼요';
+      var btn = btns[i]; if (!btn) continue;
+      if (btn.textContent !== label) btn.textContent = label;
+      if (btn.disabled !== disabled) btn.disabled = disabled;
+      btn.classList.toggle('wait', cls === 'wait');
+      btn.classList.toggle('ready', cls === 'ready');
+      btn.setAttribute('data-rematch', online ? (both ? '2/2' : (net.adLocal.want === 'retry' ? 'my-wait' : (net.adRemote.want === 'retry' ? 'their-wait' : 'none'))) : 'solo');
     }
     var notes = [elResultRematch, elGoRematch];
     for (var j = 0; j < notes.length; j++) {
       var n = notes[j]; if (!n) continue;
       if (n.textContent !== note) n.textContent = note;
-      n.classList.toggle('hot', online && !both && (r.their || r.my));
+      n.classList.toggle('hot', online && !!note && note.indexOf('요청') >= 0);
     }
   }
+  /* ======================================================================
+   *  v53 (#26624): 온라인 2P 광고·다시하기/부활 동시 대기 배리어 + 상대 끊김 AI 대타
+   *  · 광고제거 구매자(₩4,900) ↔ 일반 유저가 섞여도 한쪽이 먼저 출발하지 않는다.
+   *  · 광고 시청 중이면 상대 화면에 '상대 광고 시청 중…' / 준비 완료 쪽은
+   *    '상대 광고 끝나는 대로 함께 시작해요…' 로 대기 → 둘 다 ready 되는 순간 동시 전환.
+   *  · 45초 무응답·연결 끊김이면 '상대 연결 끊김' 안내 + 혼자 진행/로비 복귀 선택.
+   * ==================================================================== */
+  var COOP_AD_TIMEOUT_MS = 45000;
+  var PEER_SILENT_MS = 4500;   // 상태 메시지는 50ms마다 오므로 4.5초 무소식이면 끊김으로 본다
+  function adStatePayload() {
+    return { want: net.adLocal.want, adWatching: !!net.adLocal.adWatching, ready: !!net.adLocal.ready, ts: net.adLocal.ts || Date.now() };
+  }
+  function sendAdStateNow() {
+    if (!net.channel) return;
+    net.adLocal.ts = Date.now();
+    send('ad', { i: State.localIndex, adState: adStatePayload() });
+  }
+  function storeRemoteAdState(a) {
+    net.adRemote = {
+      want: (a.want === 'retry' || a.want === 'revive') ? a.want : null,
+      adWatching: !!a.adWatching, ready: !!a.ready,
+      ts: (typeof a.ts === 'number' && a.ts > 0) ? a.ts : Date.now()
+    };
+    net.adRemoteAt = Date.now();
+  }
+  function onRemoteAdState(p) {
+    net.lastPeerMsgAt = Date.now();
+    storeRemoteAdState(p.adState || p || {});
+    if (net.aiSub) exitAiSubstitute('ad');
+    updateCoopAdBarrierUI();
+  }
+  function clearAdLocal() {
+    net.adLocal = { want: null, adWatching: false, ready: false, ts: Date.now() };
+    net.adRemote = { want: null, adWatching: false, ready: false, ts: 0 };
+    net.adRemoteAt = 0;
+    net.rematch = { my: false, their: false };
+    sendAdStateNow();
+  }
+  function barrierSelf() {
+    return { want: net.adLocal.want, adWatching: !!net.adLocal.adWatching, ready: !!net.adLocal.ready, ts: net.adLocal.ts || Date.now() };
+  }
+  function evalCoopBarrier() {
+    if (State.mode !== 'online') return null;
+    var connected = !!(net.channel && net.peer) && !net.aiSub;
+    return MJ.coopAdBarrier(barrierSelf(), net.adRemote, { now: Date.now(), timeoutMs: COOP_AD_TIMEOUT_MS, connected: connected, remoteSeenAt: net.lastPeerMsgAt || 0 });
+  }
+  /* ── 상대 끊김 → AI 대타 ── */
+  function updatePeerBadgeUI() {
+    var el = $('hud-peer-ai');
+    if (el) el.classList.toggle('hidden', !(net.aiSub && State.mode === 'online'));
+  }
+  function enterAiSubstitute(reason) {
+    if (!world || State.mode !== 'online' || net.aiSub) return;
+    var ridx = 1 - State.localIndex;
+    if (!MJ.setAiSubstitute(world, ridx, true)) return;
+    net.aiSub = true; net.aiSubIdx = ridx; net.aiSubAt = Date.now();
+    net.remote = null;
+    toast('📡 상대 연결이 끊겼어요 — AI가 대신 뛰어요!', 'warn', 2600);
+    updatePeerBadgeUI();
+    updateCoopAdBarrierUI();
+  }
+  function exitAiSubstitute(reason) {
+    if (!net.aiSub) return;
+    var ridx = net.aiSubIdx;
+    if (world) MJ.setAiSubstitute(world, ridx, false);
+    net.aiSub = false; net.aiSubIdx = -1;
+    net.remote = null; net.lastPeerMsgAt = Date.now();
+    toast('📡 상대가 다시 연결됐어요! 이제 함께 뛰어요', 'gold', 2200);
+    updatePeerBadgeUI();
+    if (net.role === 'host' && world && State.mode === 'online') { sendStart(); sendSnapshotNow(); }
+  }
+  function onlinePeerWatch(dt) {
+    if (State.mode !== 'online' || !world) return;
+    if (State.screen !== 'game' && State.screen !== 'gameover' && State.screen !== 'result') return;
+    var now = Date.now();
+    if (!net.aiSub && State.screen === 'game' && net.lastPeerMsgAt && (now - net.lastPeerMsgAt) > PEER_SILENT_MS) enterAiSubstitute('timeout');
+  }
+  /* v53: 온라인 주기 동기화 — 250ms 광고 신호 / 500ms 대기 UI 갱신 */
+  function onlineCoopAdTick(dt) {
+    if (State.mode !== 'online' || !net.channel) return;
+    net.adSendAcc += dt;
+    if (net.adSendAcc >= 0.25) { net.adSendAcc = 0; sendAdStateNow(); }
+    net.adUiAcc += dt;
+    if (net.adUiAcc >= 0.5) { net.adUiAcc = 0; if (State.screen === 'gameover' || State.screen === 'result') { updateRematchUI(); updateGameOverReviveUI(); } }
+    onlinePeerWatch(dt);
+  }
+  /* ── 다시하기/부활 요청 + 내 광고 시청 ── */
+  function startOnlineAdBarrier(want) {
+    if (State.mode !== 'online' || !world) return;
+    if (net.adLocal.want === want) return;
+    Audio.click();
+    net.rematch.my = true;
+    net.adLocal.want = want; net.adLocal.ready = false; net.adLocal.adWatching = false; net.adLocal.ts = Date.now();
+    sendAdStateNow();
+    var needAd = (want === 'revive') ? true : !!net.pendingInterstitial;   // 부활=보상형 광고 / 다시하기=전면광고 차례면 시청
+    if (!needAd) {
+      net.adLocal.ready = true; net.adLocal.ts = Date.now(); sendAdStateNow();
+      updateCoopAdBarrierUI();
+      return;
+    }
+    net.adLocal.adWatching = true; net.adLocal.ts = Date.now(); sendAdStateNow();
+    updateCoopAdBarrierUI();
+    var bridge = (typeof window !== 'undefined' && window.AdBridge) ? window.AdBridge : null;
+    var pr = bridge
+      ? (want === 'revive' ? bridge.rewarded({ placement: 'revive' }) : bridge.interstitial({ placement: 'gameover_result' }))
+      : Promise.resolve({ ok: true, rewarded: true, shown: true, mock: true });
+    pr.then(function (res) {
+      net.adLocal.adWatching = false;
+      if (res && res.ok) { net.adLocal.ready = true; if (want === 'retry') net.pendingInterstitial = false; }
+      net.adLocal.ts = Date.now();
+      sendAdStateNow();
+      updateCoopAdBarrierUI();
+    }, function () {
+      net.adLocal.adWatching = false; net.adLocal.ts = Date.now();
+      sendAdStateNow();
+      updateCoopAdBarrierUI();
+    });
+  }
+  function updateCoopAdBarrierUI() {
+    if (State.mode !== 'online') return;
+    updateRematchUI();
+    updateGameOverReviveUI();
+    evaluateCoopBarrierStart();
+  }
+  function evaluateCoopBarrierStart() {
+    if (State.mode !== 'online' || !world) return;
+    if (State.screen !== 'gameover' && State.screen !== 'result') return;
+    if (!net.adLocal.want || net.adLocal.want !== net.adRemote.want) return;
+    var b = evalCoopBarrier();
+    if (!b || b.phase !== 'both-ready' || !b.start) return;
+    var want = net.adLocal.want;
+    if (want === 'retry') {
+      if (net.role === 'host') {
+        broadcastRematchState();   // 기존 rematchState 이벤트 호환
+        startRematch();
+      }
+      /* 게스트: 호스트의 rematchStart 이벤트·스냅샷 도착 시 함께 전환 */
+    } else if (want === 'revive') {
+      if (net.role === 'host') performOnlineRevive(true);
+      /* 게스트: 호스트의 adRevive 이벤트·스냅샷으로 함께 부활 */
+    }
+  }
+  /* 호스트: 온라인 동시 부활 적용 → 스냅샷·이벤트 전파 (withPeer=false 면 혼자 진행) */
+  function performOnlineRevive(withPeer) {
+    if (!world || !world.gameOver) return false;
+    var r = MJ.applyAdRevive(world, { reviveUsed: State.reviveUsed });
+    if (!r.ok) return false;
+    State.reviveUsed = r.runState.reviveUsed;
+    State.gameOverShown = false; State.gameOverReason = '';
+    State.scoreSubmitted = false; State.gameOverRankMsg = ''; if (elGoRank) elGoRank.textContent = '';
+    State.screen = 'game'; State.resultShown = false;
+    if (elGameOver) elGameOver.classList.add('hidden');
+    State.hpShown = null; State.heartHealUntil = performance.now() + 520;
+    State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
+    State.lastTime = performance.now();
+    clearAdLocal();
+    resetTrails(); updateCamera(0, true); updateHud(); updateGameOverReviveUI();
+    respawnFx();
+    toast(withPeer ? '📺 광고 보고 함께 이어하기! ❤️ 하트 1개로 부활' : '📺 광고 보고 이어하기! ❤️ 하트 1개로 부활 (AI 대타)', 'gold', 2400);
+    if (withPeer && net.role === 'host') { sendSnapshotNow(); sendEvt({ type: 'adRevive', hp: world.hp, by: 0 }); }
+    return true;
+  }
+  /* 게스트: 연결 끊김 상태에서 혼자 부활(로컬) */
+  function performGuestLocalRevive() {
+    if (!world || !world.gameOver) return false;
+    var r = MJ.applyAdRevive(world, { reviveUsed: State.reviveUsed });
+    if (!r.ok) return false;
+    State.reviveUsed = r.runState.reviveUsed;
+    State.gameOverShown = false; State.gameOverReason = '';
+    State.scoreSubmitted = false; State.gameOverRankMsg = ''; if (elGoRank) elGoRank.textContent = '';
+    State.screen = 'game'; State.resultShown = false;
+    if (elGameOver) elGameOver.classList.add('hidden');
+    State.hpShown = null; State.heartHealUntil = performance.now() + 520;
+    State.lastTime = performance.now();
+    clearAdLocal();
+    resetTrails(); updateCamera(0, true); updateHud(); updateGameOverReviveUI();
+    respawnFx();
+    toast('📺 광고 보고 이어하기! ❤️ 하트 1개로 부활 (AI 대타)', 'gold', 2400);
+    return true;
+  }
+  /* 상대 연결 끊김 시 '혼자 진행' — AI 대타와 함께 다시 시작/부활 */
+  function doSoloProceedOnline(want) {
+    if (!world || State.mode !== 'online') return false;
+    if (!net.aiSub) enterAiSubstitute('solo-proceed');
+    if (want === 'revive') {
+      if (net.role === 'host') return performOnlineRevive(false);
+      return performGuestLocalRevive();
+    }
+    if (want === 'retry') {
+      var newSeed = ((Math.random() * 0xFFFFFFFF) >>> 0);
+      if (newSeed === (world.seed >>> 0)) newSeed = (newSeed + 1) >>> 0;
+      net.remote = null;
+      clearAdLocal();
+      applyRestartUI();
+      MJ.resetRun(world, { stage: 1, seed: newSeed });
+      if (net.aiSub && (world.aiSubIdx === 0 || world.aiSubIdx === 1)) world.monkeys[world.aiSubIdx].kinematic = false;
+      State.lastTime = performance.now();
+      resetTrails(); updateCamera(0, true); updateHud();
+      if (net.role === 'host') { sendSnapshotNow(); sendEvt({ type: 'rematchStart', seed: newSeed, rs: world.runSerial || 0, ep: world.epoch }); }
+      toast('📡 상대 연결 끊김 — AI와 함께 혼자 다시 도전!', 'warn', 2400);
+      return true;
+    }
+    return false;
+  }
+
   function requestRematch() {
     if (!world) return;
     if (State.mode !== 'online') { doRetry(1); return; }
     if (State.screen !== 'gameover' && State.screen !== 'result') return;
-    if (net.rematch.my) return;
     Audio.init();
-    if (!net.peer) { toast('⚡ 상대와 연결이 끊겼어요. 🏠 로비로 돌아가 다시 매칭해 주세요.', 'warn', 2600); return; }
-    Audio.click();
-    net.rematch.my = true;
-    if (net.role === 'host') {
-      broadcastRematchState();
-      tryStartRematch();
-    } else {
-      updateRematchUI();
-      sendClaim({ kind: 'rematch' });
+    if (net.adLocal.want === 'retry') {
+      /* 이미 요청함 — 연결 끊김 상태라면 '혼자 다시 도전' */
+      var bb = evalCoopBarrier();
+      if (bb && bb.phase === 'disconnected') doSoloProceedOnline('retry');
+      return;
     }
+    startOnlineAdBarrier('retry');
   }
   function broadcastRematchState() {
     send('evt', { type: 'rematchState', v: [!!net.rematch.my, !!net.rematch.their], rs: world ? (world.runSerial || 0) : 0 });
@@ -8383,7 +9373,14 @@
     remote: null,
     seed: 0,          // v17: 방 시드 — 호스트가 만들고 게스트와 공유해 같은 무한 맵을 만든다
     auto: false,      // v19: 자동매칭으로 연결된 판인지
-    rematch: { my: false, their: false }   // v19: 상호 동의 다시하기 투표 (내 투표 / 상대 투표)
+    rematch: { my: false, their: false },   // v19: 상호 동의 다시하기 투표 (내 투표 / 상대 투표)
+    /* v53: 온라인 2P 광고/다시하기·부활 동시 대기 배리어 + 상대 끊김 AI 대타 */
+    adLocal: { want: null, adWatching: false, ready: false, ts: 0 },
+    adRemote: { want: null, adWatching: false, ready: false, ts: 0 },
+    adRemoteAt: 0, adSendAcc: 0, adUiAcc: 0,
+    lastPeerMsgAt: 0,
+    aiSub: false, aiSubIdx: -1, aiSubAt: 0,
+    pendingInterstitial: false
   };
 
   function genCode() {
@@ -8423,7 +9420,8 @@
       zd: m.zip ? Math.round(m.zip.dist) : 0,
       zs: m.zip ? Math.round(m.zip.speed) : 0,
       sp: m.standingPlat,                              // v49: 서 있는 발판 id — 호스트가 원격 원숭이의 쌍둥이 기둥 낙석 트리거(점프 이륙·끝단)를 판정
-      ep: world.epoch || 0   // v19: 내 월드의 epoch — 상대가 옛 epoch의 위치를 반영하지 않도록
+      ep: world.epoch || 0,  // v19: 내 월드의 epoch — 상대가 옛 epoch의 위치를 반영하지 않도록
+      adState: { want: net.adLocal.want, adWatching: !!net.adLocal.adWatching, ready: !!net.adLocal.ready, ts: net.adLocal.ts || Date.now() }   // v53: 경량 광고 대기 신호
     });
   }
 
@@ -8440,6 +9438,11 @@
     net.auto = false;
     net.rematch = { my: false, their: false };
     net.sendAcc = 0; net.snapAcc = 0;
+    net.adLocal = { want: null, adWatching: false, ready: false, ts: 0 };
+    net.adRemote = { want: null, adWatching: false, ready: false, ts: 0 };
+    net.adRemoteAt = 0; net.adSendAcc = 0; net.adUiAcc = 0; net.lastPeerMsgAt = 0;
+    net.aiSub = false; net.aiSubIdx = -1; net.aiSubAt = 0; net.pendingInterstitial = false;
+    updatePeerBadgeUI();
   }
 
   function bindChannel(ch) {
@@ -8448,6 +9451,7 @@
     ch.on('broadcast', { event: 'evt' }, function (msg) { onRemoteEvent(msg.payload || {}); });
     ch.on('broadcast', { event: 'claim' }, function (msg) { onClaim(msg.payload || {}); });
     ch.on('broadcast', { event: 'start' }, function (msg) { onStart(msg.payload || {}); });
+    ch.on('broadcast', { event: 'ad' }, function (msg) { onRemoteAdState(msg.payload || {}); });   // v53: 광고·다시하기/부활 동시 대기 신호
     ch.on('broadcast', { event: 'hello' }, function (msg) { onHello(msg.payload || {}); });
     ch.on('presence', { event: 'sync' }, function () { onPresence(); });
   }
@@ -8730,15 +9734,20 @@
     if (others.length) {
       var prevId = net.peer && net.peer.id;
       net.peer = others[0];
+      if (net.aiSub) exitAiSubstitute('presence');   // v53: 재연결 → AI 대타 즉시 해제
       if (net.role === 'host') {
         if (!net.started) startOnlineMatch();
         else if (State.screen === 'game' && prevId !== net.peer.id) { sendStart(); sendSnapshotNow(); }
       } else if (net.role === 'guest') {
-        if (!net.started) send('hello', { id: net.myId, nick: net.nick, skin: MJ.skinById(State.skinId).id, fur: MJ.normFurId(State.furId), gd: MJ.onlineGenderFor(State.spGender, 1) });
+        if (!net.started || net.aiSub || State.mode === 'online') send('hello', { id: net.myId, nick: net.nick, skin: MJ.skinById(State.skinId).id, fur: MJ.normFurId(State.furId), gd: MJ.onlineGenderFor(State.spGender, 1) });
       }
     } else if (net.peer) {
       net.peer = null;
-      if (State.screen === 'game' && State.mode === 'online') toast('⚡ 상대와 연결이 끊겼어요… 다시 들어오길 기다리는 중', 'warn', 3200);
+      /* v53: 상대가 방을 떠남 → 온라인 게임 중이면 즉시 AI 대타로 전환 + 배리어 연결 끊김 안내 */
+      if (State.mode === 'online' && world && (State.screen === 'game' || State.screen === 'gameover' || State.screen === 'result')) {
+        enterAiSubstitute('left');
+        updateCoopAdBarrierUI();
+      }
     }
   }
 
@@ -8807,6 +9816,10 @@
   function onRemoteState(p) {
     if (!world || State.mode !== 'online') return;
     if (p.i === State.localIndex) return;
+    net.lastPeerMsgAt = Date.now();
+    if (p.adState) storeRemoteAdState(p.adState);
+    /* v53: AI 대타 중에 상대가 다시 말을 걸어오면 즉시 재연결 해제 */
+    if (net.aiSub) exitAiSubstitute('state');
     /* v19: 상대가 보낸 위치가 지금 내 월드와 다른 epoch(부활·재시작 직전)의 것이면 무시한다 —
      *  재시작 직후 옛 위치로 끌려가는(공중에 뜨는) 현상을 막는다. */
     if (typeof p.ep === 'number' && p.ep !== world.epoch) return;
@@ -8869,6 +9882,7 @@
 
   function onWorldSnapshot(snap) {
     if (!world || State.mode !== 'online' || net.role !== 'guest') return;
+    net.lastPeerMsgAt = Date.now();
     var prevEp = world.epoch, prevRun = world.runSerial || 0, prevSeed = world.seed;
     MJ.applySnapshot(world, snap);
     var runChanged = (world.runSerial || 0) !== prevRun;
@@ -8901,14 +9915,21 @@
       showGameOver(snap.gr || State.gameOverReason || 'fell');
     }
     if (!world.gameOver && State.screen === 'gameover' && !runChanged) {
+      /* v53: 온라인 동시 부활 — reviveUsed 유지 + 배리어 신호 초기화 */
+      var keepRev = Math.max(State.reviveUsed || 0, (net.adLocal.want === 'revive' || net.adRemote.want === 'revive') ? 1 : 0);
+      var wasRevive = keepRev > 0;
       applyRestartUI();
+      State.reviveUsed = keepRev;
       State.lastTime = performance.now();
       updateCamera(0, true);
+      clearAdLocal();
+      if (wasRevive) respawnFx();
     }
   }
 
   function onClaim(p) {
     if (net.role !== 'host' || !world) return;
+    net.lastPeerMsgAt = Date.now();
     if (p.kind === 'banana') {
       if (p.sg != null && p.sg !== world.stage) return;   // v11: 다른 스테이지의 바나나 주장은 무시
       var bn = MJ.bananaById ? MJ.bananaById(world, p.id) : world.bananas[p.id];
@@ -8947,6 +9968,8 @@
 
   function onRemoteEvent(e) {
     if (!world) return;
+    net.lastPeerMsgAt = Date.now();
+    if (net.aiSub) exitAiSubstitute('evt');   // v53: 상대 이벤트가 오면 재연결 해제
     var m = world.monkeys[e.idx != null ? e.idx : (1 - State.localIndex)];
     switch (e.type) {
       case 'jump':
@@ -9007,6 +10030,21 @@
         break;
       case 'respawn':
         respawnFx();
+        break;
+      case 'adRevive':
+        /* v53: 온라인 동시 부활 — 게스트도 화면을 게임으로 되돌린다(스냅샷 경로와 중복 안전) */
+        if (net.role === 'guest' && State.screen === 'gameover') {
+          State.reviveUsed = Math.max(State.reviveUsed || 0, 1);
+          State.gameOverShown = false; State.gameOverReason = '';
+          State.scoreSubmitted = false; State.gameOverRankMsg = ''; if (elGoRank) elGoRank.textContent = '';
+          State.screen = 'game'; State.resultShown = false;
+          if (elGameOver) elGameOver.classList.add('hidden');
+          State.hpShown = null; State.heartHealUntil = performance.now() + 520;
+          State.lastTime = performance.now();
+          clearAdLocal(); resetTrails(); updateCamera(0, true); updateHud();
+          respawnFx();
+          toast('📺 광고 보고 함께 이어하기! ❤️ 하트 1개로 부활', 'gold', 2400);
+        }
         break;
       case 'reset':
         resetTrails();
@@ -9278,6 +10316,19 @@
   var elBtnGoRetry = $('btn-go-retry'), elBtnGoHome = $('btn-go-home');
   if (elBtnGoRetry) elBtnGoRetry.addEventListener('click', function () { doRetry(1); });
   if (elBtnGoHome) elBtnGoHome.addEventListener('click', function () { Audio.click(); goHome(); });
+  /* v53: 로비 HUD(미션·룰렛·상점) + 모달 + 보상형 부활 버튼 */
+  if ($('btn-missions')) $('btn-missions').addEventListener('click', openMissionModal);
+  if ($('btn-roulette')) $('btn-roulette').addEventListener('click', openRouletteModal);
+  if ($('btn-shop')) $('btn-shop').addEventListener('click', openShopModal);
+  if ($('btn-mission-close')) $('btn-mission-close').addEventListener('click', function () { Audio.click(); closeMissionModal(); });
+  if ($('btn-roulette-close')) $('btn-roulette-close').addEventListener('click', function () { Audio.click(); closeRouletteModal(); });
+  if ($('btn-shop-close')) $('btn-shop-close').addEventListener('click', function () { Audio.click(); closeShopModal(); });
+  if (elMissionModal) elMissionModal.addEventListener('click', function (e) { if (e.target === elMissionModal) closeMissionModal(); });
+  if (elRouletteModal) elRouletteModal.addEventListener('click', function (e) { if (e.target === elRouletteModal) closeRouletteModal(); });
+  if (elShopModal) elShopModal.addEventListener('click', function (e) { if (e.target === elShopModal) closeShopModal(); });
+  if (elBtnRouletteSpin) elBtnRouletteSpin.addEventListener('click', function () { Audio.init(); gachaSpin(); });
+  if (elBtnRouletteAd) elBtnRouletteAd.addEventListener('click', function () { Audio.init(); rouletteAdTicket(); });
+  if (elBtnGoRevive) elBtnGoRevive.addEventListener('click', function () { Audio.init(); doAdRevive(); });
 
   /* ======================================================================
    *  메인 루프
@@ -9449,6 +10500,7 @@
       updateCamera(dt, false);
       updateHearts();
     } else if (State.acc !== 0) State.acc = 0;
+    if (State.mode === 'online' && net.channel) onlineCoopAdTick(dt);   // v53: 광고/다시하기·부활 동시 대기 신호 + 상대 끊김 감시
     render(now);
   }
 
@@ -9524,6 +10576,13 @@
       var elevQ = (q.get('elev') || '').trim().toLowerCase();
       if (elevQ === '1' || elevQ === 'true' || elevQ === 'on' || startQ === 'elev') State.elevDemo = true;
       if (State.elevDemo && !(State.testStart > 0)) State.testStart = 6200;
+      /* v53: ?unlock=1 — 20색 전체 해금 확인용 테스트 파라미터(기존 v52 회귀용) · 실제 지갑·해금 기록 미변경 */
+      var unlockQ = (q.get('unlock') || '').trim().toLowerCase();
+      if (unlockQ === '1' || unlockQ === 'true' || unlockQ === 'on') State.unlockAll = true;
+      /* v53: ?v53demo=1 — 가득 찬 주간 TOP50 + 1~3위 스킨 단상 + 전 시즌 1~3위 배지 시각 검수(프로덕션 쓰기 0) */
+      var demoQ = (q.get('v53demo') || '').trim().toLowerCase();
+      if (demoQ === '1' || demoQ === 'true' || demoQ === 'on') State.rankDemo = true;
+      if (State.unlockAll || State.rankDemo) { renderFurPalette(); updateLobbyUI(); }
       if (State.coopDemo) {
         lobbyMsg('🤝 협동·구출 4종 체험: 번지 → 닻 → 압력 패드 → 물길 구조 (테스트 모드 · 랭킹/최고기록 미반영)');
       } else if (State.syncDemo) {
@@ -9536,6 +10595,8 @@
         lobbyMsg('🌋 투석기 용암 협곡 체험: A는 숟가락 · B는 빨간 버튼 → 줄 반동 동반 비행 (테스트 모드 · 랭킹 미반영)');
       } else if (State.colorDemo) {
         lobbyMsg('🔴🔵 색 선택 스위치 체험: ' + (State.colorDemo === 'blue' ? '물 단서 → 파랑' : '불 단서 → 빨강') + ' (테스트 모드 · 랭킹/최고기록 미반영)');
+      } else if (State.rankDemo) {
+        lobbyMsg('🧪 v53demo=1 데모 모드 — 🏆 랭킹에서 주간 TOP50 포디움·전 시즌 배지 확인 (프로덕션 쓰기 0)');
       } else if (State.testStart > 0 && !/^[A-Z0-9]{4}$/.test(room)) {
         lobbyMsg('🧪 테스트 모드: ' + fmtNum(State.testStart) + '점부터 시작 (랭킹·최고기록 미반영)');
       }
@@ -9645,6 +10706,46 @@
     goHome: goHome,
     showResult: showResult,
     showGameOver: showGameOver,
+    /* v53: 바나나 경제·사다리·가챠·미션·상점·광고·부활·주간 랭킹 검수용 훅 */
+    get v53() {
+      var adSt = MJ.gachaDailyAdState(State.gachaAd, Date.now());
+      return {
+        bananas: State.bananas || 0, tickets: State.tickets || 0, skinOwned: !!State.gachaSkinOwned,
+        furUnlocked: (State.furUnlockedList || []).slice(), unlockAll: !!State.unlockAll,
+        gachaAd: adSt, missions: State.missions, shop: State.shop, adState: State.adState, reviveUsed: State.reviveUsed,
+        rankDemo: !!State.rankDemo, weeklyKey: MJ.weeklySeasonKey(Date.now()), prevWeeklyKey: MJ.weeklyPrevSeasonKey(Date.now()),
+        lastAdDecision: RANK.lastAdDecision, dailyKey: MJ.kstDayKey(Date.now())
+      };
+    },
+    setBananas: setBananas, addBananas: addBananas, addTickets: addTickets, setTickets: setTickets,
+    setFurUnlockedList: setFurUnlockedList, furCtx: furCtx,
+    openRouletteModal: openRouletteModal, closeRouletteModal: closeRouletteModal, gachaSpin: gachaSpin, rouletteAdTicket: rouletteAdTicket, renderRoulette: renderRoulette,
+    openMissionModal: openMissionModal, closeMissionModal: closeMissionModal, renderMissionModal: renderMissionModal, claimMission: claimMission, claimMissionAllClear: claimMissionAllClear,
+    openShopModal: openShopModal, closeShopModal: closeShopModal, renderShopModal: renderShopModal, buyShopProduct: buyShopProduct,
+    doAdRevive: doAdRevive, updateGameOverReviveUI: updateGameOverReviveUI,
+    bankRunAndProgress: bankRunAndProgress, claimMissionAllClear: claimMissionAllClear,
+    setGachaSkinOwned: function (v) { State.gachaSkinOwned = !!v; saveGachaState(); return State.gachaSkinOwned; },
+    setShopStarter: function (v) { State.shop.starterPurchased = !!v; saveShop(); renderShopModal(); return State.shop.starterPurchased; },
+    fillRankDemo: function (rows) { /* v53: 임의 50행으로 랭킹 렌더 검수 */ RANK.prevBadges = MJ.prevSeasonBadges(MJ.demoPrevRows()); renderRankRows(rows, true); return RANK.rows.length; },
+    /* v53: 온라인 2P 끊김→AI 대타 · 광고 동시 대기 배리어 검수용 로컬 시뮬 훅 (실제 네트워크 없음) */
+    simOnlineGameForTest: function () {
+      leaveNet(true); leaveMM();
+      State.mode = 'online'; State.localIndex = 0;
+      net.role = 'host'; net.nick = '';   // 검수 훅: 온라인 닉네임 비움 → 게임오버 랭킹 제출(RPC) 0건 보장
+      net.peer = { id: 'peer-test', nick: '친구', role: 'guest', skin: 'explorer', fur: 'sky', gd: 'f' };
+      net.channel = null; net.started = true; net.lastPeerMsgAt = Date.now(); net.remote = null;
+      world = MJ.createWorld({ mode: 'host', localIndex: 0, name0: '진수', name1: '친구', seed: 424242, skin0: 'explorer', skin1: 'explorer', fur0: 'auto', fur1: 'sky', g0: 'm', g1: 'f' });
+      enterGame();
+      world.started = true; world.startAt = world.time;
+      updateHud();
+      return { online: State.mode === 'online', screen: State.screen, kinematic1: !!world.monkeys[1].kinematic };
+    },
+    simPeerDisconnect: function () { enterAiSubstitute('test'); return { aiSub: net.aiSub, aiSubIdx: net.aiSubIdx, kinematic1: !!(world && world.monkeys[1].kinematic), badge: !$('hud-peer-ai').classList.contains('hidden') }; },
+    simPeerReconnect: function () { exitAiSubstitute('test'); return { aiSub: net.aiSub, aiSubIdx: net.aiSubIdx, kinematic1: !!(world && world.monkeys[1].kinematic), badge: !$('hud-peer-ai').classList.contains('hidden') }; },
+    get coopBarrier() { return evalCoopBarrier(); },
+    setAdRemoteForTest: function (o) { storeRemoteAdState(o || {}); updateCoopAdBarrierUI(); return net.adRemote; },
+    startOnlineAdBarrier: startOnlineAdBarrier,
+    updateCoopAdBarrierUI: updateCoopAdBarrierUI,
     showEoi: showEoi,
     doRetry: doRetry,
     showStageBanner: showStageBanner,
