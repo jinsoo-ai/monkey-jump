@@ -1,12 +1,19 @@
 /* =========================================================================
- *  🐒 몽키 점프 v45 — 게임 클라이언트 (협동 4종: 안내 배지·텍스트 전부 제거 → 은은한 '반짝거림' 시그널 · 슈퍼 런치 연출 · 루돌프 여자 코 이중 반전 수정)
+ *  🐒 몽키 점프 v46 — 게임 클라이언트 (첫 가시몹 튜토리얼 · 2,000점부터 점진 학습 커브 · 🔴🔵 빨강/파랑 선택 스위치 · ?start=2000/4000/6000 · ?color=1/blue)
  *
+ *  v46 핵심 —
+ *   1) 첫 가시몹(groundPatrol) 첫 등장은 넓은 기둥 1개(304~348px)에서 느린 가시몹 1마리로만 학습(연속 2기둥 제거).
+ *   2) 기믹·마이크로·협동·콤보를 9,000점 몰아서 해금하던 것을 2,000점부터 단계별 해금(zipline·wind → seesaw·pendulum → beat·micro·coop → 콤보 → 10,000+ 풀믹스).
+ *   3) 🔴🔵 빨강/파랑 선택 스위치(colorSwitchGate): 땅 위 두 패드 중 마지막으로 밟은 색만 계속 켜짐 — 최근 원소 단서(불=빨강·물=파랑)와 다른 색을 고르면 건널 수 없다(안내 문구 0).
+ *   4) 테스트 링크: ?start=2000 · ?start=4000 · ?start=6000 · ?color=1 · ?color=blue · ?start=color (전부 랭킹 차단).
+ *
+ *  (v45 기록)
  *  v45 핵심 —
  *   1) 협동·구출 4종에서 텍스트 안내 배지·'▼ 밟기/눌림'·화살표·✕ 를 전부 없앴다 → 사용자 지시: "안내 표시글은 없어야할것 같아" /
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v45.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v46.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -225,7 +232,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261224v45',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261224v46',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -668,7 +675,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261224v45');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v46');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -735,7 +742,8 @@
     gameOverRankMsg: '',
     lastBiome: '',                // v31: 바이옴 진입 토스트용 마지막 바이옴 id
     testStart: 0,                 // v37: ?start=<점수> 테스트 시작 모드 값(0 = 일반)
-    coopDemo: false               // v43: ?coop=1 — 협동·구출 4종을 차례로 바로 체험(테스트 세션 · 랭킹/최고기록 차단)
+    coopDemo: false,              // v43: ?coop=1 — 협동·구출 4종을 차례로 바로 체험(테스트 세션 · 랭킹/최고기록 차단)
+    colorDemo: null               // v46: ?color=1(빨강) / ?color=blue(파랑) — 원소 단서 → 빨강/파랑 선택 스위치 체험(테스트 세션 · 랭킹/최고기록 차단)
   };
   var particles = [];
   var floatTexts = [];
@@ -760,7 +768,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v45', 'assets/monkey_p2.png?v=20261224v45'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v46', 'assets/monkey_p2.png?v=20261224v46'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -768,7 +776,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v45', 'assets/skin_' + sid + '_p2.png?v=20261224v45'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v46', 'assets/skin_' + sid + '_p2.png?v=20261224v46'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -778,7 +786,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v45', f: 'assets/' + spbase + '_f.png?v=20261224v45' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v46', f: 'assets/' + spbase + '_f.png?v=20261224v46' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -812,7 +820,7 @@
                 if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderSkinGrid();
               };
               imN.onerror = function () { NATIVE_IMG_OK[sidN][gdN][colN] = false; };
-              imN.src = reg.prefix + '_' + gdN + '_' + colN + '.png?v=20261224v45';
+              imN.src = reg.prefix + '_' + gdN + '_' + colN + '.png?v=20261224v46';
               NATIVE_IMGS[sidN][gdN][colN] = imN;
             })(reg.colors[ci]);
           }
@@ -828,12 +836,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261224v45',
-    maple: 'assets/bg_maple.jpg?v=20261224v45',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261224v45',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v45',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v45',
-    volcano: 'assets/bg_volcano.jpg?v=20261224v45'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v46',
+    maple: 'assets/bg_maple.jpg?v=20261224v46',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v46',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v46',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v46',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v46'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -984,8 +992,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v45', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v45' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v45', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v45' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v46', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v46' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v46', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v46' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -997,8 +1005,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v45', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v45' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v45', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v45' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v46', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v46' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v46', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v46' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -3366,6 +3374,7 @@
     if (p.pend) { drawPendulum(g, p, t); return; }                     // v40: 진자 그네 발판
     if (p.type === 'seesaw') { drawSeesaw(g, p, t); return; }          // v40: 물리 시소 발판
     if (p.type === 'beat') { drawBeatPlatform(g, p, t); return; }      // v40: 박자 점멸 발판
+    if (p.csGateId != null) { drawColorSwitchBridge(g, p, t); return; }   // v46: 🔴🔵 색 선택 스위치 다리(고체/유령)
     if (p.type === 'crumble') { drawCrumble(g, p, t); return; }
     if (p.type === 'mushroom') { drawMushroom(g, p, t); return; }
     if (p.kind === 'raft' || p.type === 'raft') {
@@ -3584,6 +3593,147 @@
     g.fillStyle = st.on ? '#fff3d0' : '#d7e6e6';
     g.font = '900 12px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(col.label, rx, ry + 0.8);
+    g.restore();
+  }
+
+  /* ======================================================================
+   *  v46: 🔴🔵 빨강/파랑 선택 스위치 게이트 렌더링 — 안내 문구·화살표·X 없음
+   *    · 진입 발판 위 두 패드: 빨강(불꽃 무늬) / 파랑(물방울 무늬). 마지막으로 밟은 패드가 환하게 켜진다.
+   *    · 켜진 색의 다리 발판은 또렷한 고체(발광·반짝 테두리), 꺼진 색은 유령(점선 윤곽)만 보인다.
+   *    · 상태는 텍스트가 아니라 빛·반짝임·고체/유령 실루엣으로만 읽힌다.
+   * ====================================================================== */
+  var CS_LOOK = {
+    red: { a: '#fff0e6', b: '#ff6a52', c: '#b7281f', ink: '#3c0d08', glow: '255,104,78', spark: '255,220,196' },
+    blue: { a: '#e6f7ff', b: '#3eb5ff', c: '#145fc6', ink: '#07243f', glow: '84,190,255', spark: '204,240,255' }
+  };
+  function csGateById(lv, id) {
+    var gs = (lv && lv.colorGates) || [];
+    for (var i = 0; i < gs.length; i++) if (gs[i].id === id) return gs[i];
+    return null;
+  }
+  /* 패드 위 무늬 — 빨강: 작은 불꽃 / 파랑: 물방울 (글자 없음) */
+  function csPadIcon(g, kind, cx, cy, s, col) {
+    g.save();
+    g.translate(cx, cy);
+    g.fillStyle = col;
+    g.strokeStyle = 'rgba(20,14,10,0.55)'; g.lineWidth = Math.max(1, s * 0.12); g.lineJoin = 'round';
+    g.beginPath();
+    if (kind === 'red') {
+      // 불꽃 실루엣
+      g.moveTo(0, -s * 1.05);
+      g.bezierCurveTo(s * 0.55, -s * 0.45, s * 0.78, -s * 0.05, s * 0.62, s * 0.42);
+      g.bezierCurveTo(s * 0.48, s * 0.9, -s * 0.48, s * 0.9, -s * 0.62, s * 0.42);
+      g.bezierCurveTo(-s * 0.78, -s * 0.02, -s * 0.36, -s * 0.32, -s * 0.28, -s * 0.72);
+      g.bezierCurveTo(-s * 0.16, -s * 0.5, -s * 0.06, -s * 0.4, 0, -s * 1.05);
+    } else {
+      // 물방울 실루엣
+      g.moveTo(0, -s * 1.0);
+      g.bezierCurveTo(s * 0.62, -s * 0.18, s * 0.78, s * 0.2, s * 0.52, s * 0.62);
+      g.bezierCurveTo(s * 0.26, s * 1.0, -s * 0.26, s * 1.0, -s * 0.52, s * 0.62);
+      g.bezierCurveTo(-s * 0.78, s * 0.2, -s * 0.62, -s * 0.18, 0, -s * 1.0);
+    }
+    g.closePath(); g.fill(); g.stroke();
+    // 작은 하이라이트
+    g.fillStyle = 'rgba(255,255,255,0.72)';
+    g.beginPath(); g.ellipse(-s * 0.2, kind === 'red' ? s * 0.32 : s * 0.36, s * 0.14, s * 0.24, -0.4, 0, 6.283); g.fill();
+    g.restore();
+  }
+  function drawColorSwitchPad(g, gate, kind, now) {
+    var col = CS_LOOK[kind];
+    var pd = kind === 'red' ? gate.redPad : gate.bluePad;
+    if (!pd) return;
+    var x = pd.x0, w = pd.x1 - pd.x0, y = gate.padY;
+    var lit = (gate.active === kind);
+    var dim = !!gate.active && !lit;
+    var breath = 0.5 + 0.5 * Math.sin(now * (lit ? 5.2 : 2.3) + (kind === 'red' ? 0 : 1.7));
+    var alpha = lit ? 1 : (dim ? 0.52 : 0.9);
+    g.save();
+    g.globalAlpha = alpha;
+    /* 1) 빛무리 — 켜지면 환하게, 고르기 전엔 은은하게, 다른 색이 켜지면 거의 꺼짐 */
+    var glowA = lit ? (0.42 + 0.22 * breath) : (dim ? 0.05 : (0.14 + 0.10 * breath));
+    coopGlow(g, x + w / 2, y - 6, w * 0.95, lit ? 46 : 34, glowA, col.glow);
+    /* 2) 패드 몸통 — 발판 윗면에 얹힌 둥근 버튼 */
+    var ph = 13, py = y - ph + 2;
+    g.fillStyle = 'rgba(8,10,14,0.30)';
+    roundRectPath(g, x + 4, y - 2, w - 8, 6, 3); g.fill();
+    var gr = g.createLinearGradient(0, py, 0, py + ph);
+    gr.addColorStop(0, dim ? '#6b6f78' : col.a); gr.addColorStop(0.42, dim ? '#4a4f58' : col.b); gr.addColorStop(1, dim ? '#2a2e35' : col.c);
+    roundRectPath(g, x, py, w, ph, 5); g.fillStyle = gr; g.fill();
+    g.lineWidth = 2.2; g.strokeStyle = col.ink; g.lineJoin = 'round'; g.stroke();
+    var lip = g.createLinearGradient(0, py, 0, py + 3.4);
+    lip.addColorStop(0, '#ffffff'); lip.addColorStop(1, col.a);
+    roundRectPath(g, x + 4, py + 1.3, w - 8, 3.0, 1.5); g.fillStyle = lip; g.fill();
+    /* 3) 무늬 — 불꽃 / 물방울 */
+    csPadIcon(g, kind, x + w / 2, py + ph * 0.55, 6.2, dim ? 'rgba(210,214,222,0.7)' : '#ffffff');
+    g.restore();
+    /* 4) 반짝임 — 켜진 패드: 잔별이 피어오름 / 고르기 전: 가끔 반짝 */
+    if (lit) {
+      coopTwinkles(g, now, x + w / 2, py - 2, w + 18, 28, 6, 0.95, col.spark, gate.id * 3 + (kind === 'red' ? 1 : 5));
+      for (var r2 = 0; r2 < 3; r2++) {
+        var ph2 = (now * 0.55 + r2 / 3) % 1;
+        coopGlint(g, x + w * (0.22 + 0.28 * r2) + Math.sin(now * 2.2 + r2 * 1.8) * 5, py - 6 - ph2 * 26, 3.0 + 2.0 * (1 - ph2), 0.9 * (1 - ph2), col.spark);
+      }
+    } else if (!dim) {
+      coopTwinkles(g, now, x + w / 2, py - 2, w + 6, 18, 2, 0.48, col.spark, gate.id * 3 + (kind === 'red' ? 1 : 5));
+    }
+  }
+  function drawColorSwitchStructures(lv, t, c) {
+    if (!lv || !lv.colorGates || !lv.colorGates.length) return;
+    var g = ctx, now = world ? world.time : t;
+    for (var i = 0; i < lv.colorGates.length; i++) {
+      var gate = lv.colorGates[i];
+      var entry = lv.platMap[gate.entryId];
+      if (!entry) continue;
+      if (entry.baseX + entry.w < c.x - 120 || entry.baseX > c.x + view.w + 120) continue;
+      drawColorSwitchPad(g, gate, 'red', now);
+      drawColorSwitchPad(g, gate, 'blue', now);
+    }
+  }
+  function drawColorSwitchBridge(g, p, t) {
+    var now = world ? world.time : t;
+    var kind = p.csColor === 'blue' ? 'blue' : 'red';
+    var col = CS_LOOK[kind];
+    var lv = curLevel();
+    var gate = lv ? csGateById(lv, p.csGateId) : null;
+    var solid = !!p.csSolid;
+    var x = p.x, y = p.y, w = p.w, h = 20;
+    g.save();
+    if (solid) {
+      var breath = 0.5 + 0.5 * Math.sin(now * 3.4 + p.id * 0.9);
+      /* 발광 */
+      coopGlow(g, x + w / 2, y + h / 2, w * 0.8, 30, 0.30 + 0.14 * breath, col.glow);
+      /* 몸통 */
+      g.fillStyle = 'rgba(8,10,14,0.24)';
+      roundRectPath(g, x + 4, y + h - 1, w - 8, 7, 3.5); g.fill();
+      var gr = g.createLinearGradient(0, y, 0, y + h);
+      gr.addColorStop(0, col.a); gr.addColorStop(0.42, col.b); gr.addColorStop(1, col.c);
+      roundRectPath(g, x, y, w, h, 6); g.fillStyle = gr; g.fill();
+      g.lineWidth = 2.4; g.strokeStyle = col.ink; g.lineJoin = 'round'; g.stroke();
+      var lip = g.createLinearGradient(0, y, 0, y + 4.2);
+      lip.addColorStop(0, '#ffffff'); lip.addColorStop(1, col.a);
+      roundRectPath(g, x + 4, y + 1.4, w - 8, 3.4, 1.7); g.fillStyle = lip; g.fill();
+      /* 무늬 — 불꽃 / 물방울 */
+      csPadIcon(g, kind, x + w / 2, y + h * 0.56, 5.4, 'rgba(255,255,255,0.92)');
+      /* 반짝 테두리 */
+      coopTwinkles(g, now, x + w / 2, y - 2, w + 8, 18, 3, 0.82, col.spark, p.id * 1.7);
+      for (var e = 0; e < 2; e++) {
+        var ex = e === 0 ? x + 5 : x + w - 5;
+        coopGlint(g, ex, y + 1.5 + Math.sin(now * 4.2 + e * 2.1 + p.id) * 1.2, 2.4 + 1.2 * breath, 0.72, col.spark);
+      }
+    } else {
+      /* 유령 — 점선 윤곽만. 고르기 전엔 아주 옅게, 다른 색이 켜져 있으면 더 흐리게 */
+      var none = !gate || !gate.active;
+      var ga = none ? 0.36 : 0.28;
+      var shim = 0.5 + 0.5 * Math.sin(now * 1.8 + p.id * 1.3);
+      g.globalAlpha = ga * (0.65 + 0.35 * shim);
+      g.fillStyle = 'rgba(' + col.glow + ',0.13)';
+      roundRectPath(g, x, y, w, h, 6); g.fill();
+      g.setLineDash([6, 5]); g.lineDashOffset = -now * 12;
+      g.lineWidth = 1.8; g.strokeStyle = col.b;
+      roundRectPath(g, x, y, w, h, 6); g.stroke();
+      g.setLineDash([]);
+      csPadIcon(g, kind, x + w / 2, y + h * 0.56, 4.8, 'rgba(' + col.glow + ',0.55)');
+    }
     g.restore();
   }
 
@@ -5927,6 +6077,7 @@
       drawPlatform(p, t, splP);
     }
     drawZiplines(lvS, t, c);   // v40: 짚라인 기둥·케이블·도르래 손잡이
+    drawColorSwitchStructures(lvS, t, c);   // v46: 🔴🔵 색 선택 스위치 — 진입 발판 위 두 패드(반짝 빛무리)
     drawCoopStructures(lvS, t, c);   // v43: 협동·구출 안내 배지·점선 아크·에너지 라인
     // v23: 불덩이 간헐천 · 낙석은 발판 앞·원숭이 뒤에 그린다
     drawGeysers(lvS, t, c);
@@ -6920,7 +7071,7 @@
     try { localStorage.setItem('mj_skin_v18', State.skinId); } catch (e) {}
     // v18: 선택한 스킨을 P1(황금)·P2(코코아) 모두에게 적용 · v34: 스페셜 스킨 성별(커플 → P1 남·P2 여)
     var sg0 = MJ.soloGenders(State.spGender);
-    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2', seed: ((Math.random() * 0xFFFFFFFF) >>> 0), skin0: State.skinId, skin1: State.skinId, fur0: State.furId, fur1: State.furId, g0: sg0[0], g1: sg0[1], startScore: State.testStart || 0, coopDemo: !!State.coopDemo });
+    world = MJ.createWorld({ mode: 'solo', localIndex: 0, name0: nick, name1: 'P2', seed: ((Math.random() * 0xFFFFFFFF) >>> 0), skin0: State.skinId, skin1: State.skinId, fur0: State.furId, fur1: State.furId, g0: sg0[0], g1: sg0[1], startScore: State.testStart || 0, coopDemo: !!State.coopDemo, colorDemo: State.colorDemo || null });
     enterGame();
     // v11: 게임 시작 시 상단 가이드 토스트 없음 — 도움말은 ? 버튼을 눌렀을 때만
   }
@@ -8719,7 +8870,7 @@
         lobbyMsg('초대 코드 ' + room + ' — 닉네임을 입력하고 [참가]를 누르세요!');
         elJoinCode.scrollIntoView({ block: 'center' });
       }
-      /* v37: ?start=10000 · ?start=13000 … 테스트 시작 점수 모드 */
+      /* v37: ?start=10000 · ?start=13000 … 테스트 시작 점수 모드 (v46: ?start=2000 · 4000 · 6000 · color 포함) */
       State.testStart = parseTestStartScore(q.get('start'));
       /* v43: ?coop=1 — 협동·구출 4종(번지 드롭 → 닻 슬링샷 → 압력 패드 → 물길 구조)을 한 번에 바로 체험.
        *      테스트 세션이므로 ?start 없이도 14,000점(Lv.8)부터 · 랭킹·최고기록·바나나 누적에 남지 않는다. */
@@ -8728,8 +8879,18 @@
         State.coopDemo = true;
         if (!(State.testStart > 0)) State.testStart = 14000;
       }
+      /* v46: ?color=1(빨강) / ?color=blue(파랑) · ?start=color — 원소 단서(용암·물) → 빨강/파랑 선택 스위치 게이트 바로 체험.
+       *      테스트 세션이므로 ?start 없이도 4,600점(3,500~5,500 학습 밴드)부터 · 랭킹·최고기록 차단. */
+      var colorQ = (q.get('color') || '').trim().toLowerCase();
+      var startQ = (q.get('start') || '').trim().toLowerCase();
+      if (colorQ === 'blue' || colorQ === 'water') State.colorDemo = 'blue';
+      else if (colorQ === '1' || colorQ === 'true' || colorQ === 'on' || colorQ === 'red' || colorQ === 'fire') State.colorDemo = 'red';
+      if (startQ === 'color') { if (!State.colorDemo) State.colorDemo = 'red'; }
+      if (State.colorDemo && !(State.testStart > 0)) State.testStart = 4600;
       if (State.coopDemo) {
         lobbyMsg('🤝 협동·구출 4종 체험: 번지 → 닻 → 압력 패드 → 물길 구조 (테스트 모드 · 랭킹/최고기록 미반영)');
+      } else if (State.colorDemo) {
+        lobbyMsg('🔴🔵 색 선택 스위치 체험: ' + (State.colorDemo === 'blue' ? '물 단서 → 파랑' : '불 단서 → 빨강') + ' (테스트 모드 · 랭킹/최고기록 미반영)');
       } else if (State.testStart > 0 && !/^[A-Z0-9]{4}$/.test(room)) {
         lobbyMsg('🧪 테스트 모드: ' + fmtNum(State.testStart) + '점부터 시작 (랭킹·최고기록 미반영)');
       }
@@ -8738,8 +8899,8 @@
     window.addEventListener('keydown', function once() { Audio.init(); window.removeEventListener('keydown', once); }, { once: true });
     State.lastTime = performance.now();
     requestAnimationFrame(loop);
-    /* v43: ?coop=1 이면 첫 터치 없이도 바로 협동·구출 체험을 시작한다(짧게 지연해 화면 준비 후) */
-    if (State.coopDemo) setTimeout(function () { if (!world && State.screen === 'lobby') { try { startSolo(); } catch (e) {} } }, 420);
+    /* v43: ?coop=1 / v46: ?color=1·?start=color 이면 첫 터치 없이도 바로 체험을 시작한다(짧게 지연해 화면 준비 후) */
+    if (State.coopDemo || State.colorDemo) setTimeout(function () { if (!world && State.screen === 'lobby') { try { startSolo(); } catch (e) {} } }, 420);
   }
 
   // 디버그/테스트 훅 (헤드리스 검증용)

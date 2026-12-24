@@ -670,7 +670,29 @@
     SLING_FAR_W_MAX: 170,      // 먼 착지 발판 폭 최대(px)
     SLING_FAR_W_2P: 12,        // 온라인 2P 먼 착지 발판 폭 +12px(여유)
     PAD_ARC_T: 0.80,           // 승강 다리 스프링 런치(다 올라온 다리에서 점프) 고정 포물선 비행 시간(초)
-    PAD_SPRING_UPK: 0.9        // 승강 다리 스프링 런치가 켜지는 upK 임계값
+    PAD_SPRING_UPK: 0.9,       // 승강 다리 스프링 런치가 켜지는 upK 임계값
+
+    /* ── v46: 첫 가시몹 튜토리얼 · 점수 학습 커브(2,000점~) · 🔴🔵 빨강/파랑 선택 스위치 ── */
+    PATROL_TUTORIAL_W_MIN: 304,     // 첫 가시몹 튜토리얼 기둥 최소 폭(px) — 넓은 발판 하나에서 혼자 학습
+    PATROL_TUTORIAL_W_MAX: 348,     // 첫 가시몹 튜토리얼 기둥 최대 폭(px)
+    PATROL_TUTORIAL_SPEED_MUL: 0.82, // 첫 가시몹 학습 속도 = 일반 최저(PATROL_SPEED_MIN 40) × 0.82 ≈ 32.8px/s (천천히)
+    PATROL_TUTORIAL_PAD: 64,        // 첫 가시몹 기둥 좌우 안전 여백(px) — 넉넉한 착지 마진
+    CS_UNLOCK_SCORE: 4500,          // 색 스위치 게이트 첫 등장 점수(3,500~5,500 학습 커브 안 · 4,500점~)
+    CS_ENTRY_W: 420,                // 스위치 진입 발판 폭(px) — 패드 두 개 + 건너뛸 도움닫기 여유(오른쪽 194px)
+    CS_PAD_W: 68,                   // 🔴/🔵 스위치 패드 하나의 폭(px)
+    CS_PAD_X0: 14,                  // 빨강 패드 왼쪽 시작(진입 발판 기준, px) — 앞선 발판에서 바로 내려앉기 쉬운 왼쪽
+    CS_PAD2_X0: 152,                // 파랑 패드 왼쪽 시작(진입 발판 기준, px) — 빨강과 70px 중립 틈, 그 뒤 200px 도움닫기 여유
+    CS_BRIDGE_W_MIN: 100,           // 정답 다리 발판 폭 최소(px)
+    CS_BRIDGE_W_MAX: 112,           // 정답 다리 발판 폭 최대(px)
+    CS_WRONG_W: 96,                 // 오답 색 발판 폭(px)
+    CS_WRONG_GAP: 92,               // 진입 발판 → 오답 첫 발판 간격(px)
+    CS_WRONG_DROP: 46,              // 오답 첫 발판 높이(진입 발판보다 아래, px) — 정답 첫 판자(두께 24)와 겹치지 않게
+    CS_WRONG_HIGH: 280,             // 오답 두 번째 발판이 첫 발판보다 위(px) — 최대 점프 상승(약 186px)보다 높아 절대 못 오른다
+    CS_WRONG_STEP_GAP: 74,          // 오답 첫 → 두 번째 발판 간격(px)
+    CS_WRONG_STEP2_GAP: 88,         // 오답 두 번째 → 세 번째 발판 간격(px)
+    CS_SKIP_MARGIN: 75,             // 오답 첫 발판에서 휴식 발판까지 간극 여유(px) — 정상 최대 도달 + 75px
+    CS_POOL_DROP: 58,               // 다리 아래 안전 물웅덩이 표면 = 가장 낮은 발판 + 58px
+    CS_CUE_DROP: 58                 // 접근 틈 정답 원소 미니 웅덩이(불=용암 · 물=물) 표면 = 발판 + 58px
   };
 
   /* ---------------------------------------------------------------------
@@ -746,6 +768,69 @@
     /* v31: 거리 점수 + 황금 바나나 보너스(+50) */
     var bonus = Math.max(0, Math.round(world.bonusScore || 0));
     return scoreForX(world.maxX, world.startX == null ? CFG.START_X : world.startX, m) + bonus;
+  }
+
+  /* =====================================================================
+   *  v46: 점수 기반 점진 학습 커브 — "뒤에 몰려있던 난이도 구간을 2,000점부터 천천히"
+   *   · 기존 v40~v45 는 신규 기믹·마이크로·협동·콤보가 전부 Lv.6(9,000점~)에 한꺼번에 열렸다.
+   *   · v46 은 실제 점수(2인 1.25× 배율 포함 scoreForX 기준)로 하나씩 열고, 열린 직후에는 가중치를
+   *     낮게 시작해 서서히 올린다(ramp). 10,000점 이상은 v45 Lv.6~8 가중치 그대로.
+   *   · LEARNING_UNLOCK: 종류별 첫 등장 점수 / LEARNING_INTRO: 등장 순서(하나씩 맛보기 강제 순서)
+   * ===================================================================== */
+  var LEARNING_UNLOCK = {
+    /* 2,000~3,499: zipline → windZone 하나씩 */
+    zipline: 2000, windZone: 2400,
+    /* 3,500~5,499: seesawBridge → pendulumSwing → colorSwitchGate(4,500) */
+    seesawBridge: 3500, pendulumSwing: 3900, colorSwitchGate: 4500,
+    /* 5,500~7,499: beatPlatform · micro(점진) · coop 4종 하나씩 */
+    beatPlatform: 5500, zigzagClimb: 5700, coopBungeeDrop: 5950, elevatorSteps: 6200,
+    coopAnchorSling: 6450, rollerMicroLaunch: 6700, coopSeesawPuzzle: 6950, coopWaterRescue: 7200,
+    /* 7,500~9,999: 2종 콤보 + 남은 micro */
+    seesawBeatCombo: 7500, windZipCombo: 7800, pendulumSeesawCombo: 8100, skyDropShaft: 8200, hazardMicroChain: 8700
+  };
+  /* 등장 순서(점수 오름차순) — 첫 등장이 이 순서대로 하나씩 보장된다 */
+  var LEARNING_INTRO = [
+    ['zipline', 2000], ['windZone', 2400],
+    ['seesawBridge', 3500], ['pendulumSwing', 3900], ['colorSwitchGate', 4500],
+    ['beatPlatform', 5500], ['zigzagClimb', 5700], ['coopBungeeDrop', 5950], ['elevatorSteps', 6200],
+    ['coopAnchorSling', 6450], ['rollerMicroLaunch', 6700], ['coopSeesawPuzzle', 6950], ['coopWaterRescue', 7200],
+    ['seesawBeatCombo', 7500], ['windZipCombo', 7800], ['pendulumSeesawCombo', 8100], ['skyDropShaft', 8200], ['hazardMicroChain', 8700]
+  ];
+  /* 원소 단서 — 불/용암 = 빨강, 물 = 파랑. 공중·중립 구간은 기억을 덮어쓰지 않는다 */
+  function elementCueOfSection(type) {
+    if (!type) return null;
+    if (type === 'lavaCrossing' || type === 'fireGeyser') return 'fire';
+    if (type === 'waterPool' || type === 'swimmerCrossing' || type === 'raftCrossing' || type === 'coopWaterRescue') return 'water';
+    return null;
+  }
+  /* v46: 특수 구간의 첫 등장 점수(없으면 null = 일반 구간) */
+  function sectionUnlockScore(type) {
+    return (LEARNING_UNLOCK[type] != null) ? LEARNING_UNLOCK[type] : null;
+  }
+  /* v46: 학습 밴드(점수 기준) — 1: 0~1,999 · 2: 2,000~3,499 · 3: 3,500~5,499 · 4: 5,500~7,499 · 5: 7,500~9,999 · 6: 10,000+ */
+  function learningBandForScore(score) {
+    score = Math.max(0, score || 0);
+    if (score < 2000) return 1;
+    if (score < 3500) return 2;
+    if (score < 5500) return 3;
+    if (score < 7500) return 4;
+    if (score < 10000) return 5;
+    return 6;
+  }
+  /* v46: 등장 직후 가중치 램프(0..1) — 10,000점 전에 반드시 1.0 도달 */
+  function learningRamp(type, score) {
+    var un = sectionUnlockScore(type);
+    if (un == null) return 1;
+    if (score == null || !isFinite(score)) return 1;
+    if (score < un) return 0;
+    var span = clampN((10000 - un) * 0.45, 600, 2200);
+    return clampN((score - un) / span, 0, 1);
+  }
+  /* v46: 학습 밴드별 안내용(테스트/디버그) — 밴드에서 처음 열리는 종류 */
+  function learningBandUnlocks() {
+    var out = [[], [], [], [], [], []];
+    for (var k in LEARNING_UNLOCK) out[learningBandForScore(LEARNING_UNLOCK[k]) - 1].push(k);
+    return out;
   }
 
   /* 결정론적 시드 PRNG (mulberry32) — 호스트·게스트 동일 맵 보장 */
@@ -987,7 +1072,7 @@
     /* v27: 뗏목(raft)은 수면/용암 위에 뜬 일방통행 발판 — 부활 스폰·패트롤 기둥으로 쓰지 않는다 */
     /* v40: 진자 그네(pend)·시소(seesaw)·박자 점멸 발판(beat)도 안전한 고정 발판이 아니다 */
     /* v43: 닻(anchor)·압력 패드(pad)·승강 다리(lift/bridge)·번지 퍼치/레버(bungee)도 안전한 고정 발판이 아니다 */
-    return !!(p && !p.move && !p.pend && !p.anchor && !p.pad && !p.lift && !p.bungee && p.type !== 'seesaw' && p.type !== 'beat' && p.type !== 'crumble' && p.type !== 'mushroom' && p.kind !== 'crumble' && p.kind !== 'mushroom' && p.kind !== 'raft' && p.type !== 'raft' && p.kind !== 'seesaw' && p.kind !== 'beat');
+    return !!(p && p.csGateId == null && !p.move && !p.pend && !p.anchor && !p.pad && !p.lift && !p.bungee && p.type !== 'seesaw' && p.type !== 'beat' && p.type !== 'crumble' && p.type !== 'mushroom' && p.kind !== 'crumble' && p.kind !== 'mushroom' && p.kind !== 'raft' && p.type !== 'raft' && p.kind !== 'seesaw' && p.kind !== 'beat');
   }
   /* v27: 수면·용암 뗏목 발판인가? */
   function isRaftPlat(p) {
@@ -1249,6 +1334,7 @@
       platforms: [], platMap: {}, checkpoints: [],
       pools: [], geysers: [], rocks: [], patrols: [], swimmers: [], floaters: [],
       winds: [], ziplines: [], nextWindId: 0, nextZipId: 0,   // v40: 바람 구역 · 짚라인 레일
+      colorGates: [], nextColorGateId: 0,   // v46: 🔴🔵 빨강/파랑 선택 스위치
       nextPoolId: 0, nextGeyserId: 0, nextRockId: 0, nextPatrolId: 0, nextSwimmerId: 0, nextFloaterId: 0,
       goal: null, width: tpl.width || CFG.PREFIX_WIDTH,
       nextPlatId: 0, nextBananaId: 0, gen: null
@@ -1264,6 +1350,8 @@
         role: t.role || null,                          // v22: 단락 역할 (표지판 hint 없음)
         baseX: t.x, baseY: t.y, prevX: t.x, prevY: t.y, dx: 0, dy: 0
       };
+      /* v46: 색 선택 스위치 다리 발판 필드(프리픽스에 생겼을 경우 대비) */
+      if (t.csGateId != null) { p.csGateId = t.csGateId; p.csColor = t.csColor; p.csRole = t.csRole; p.csSolid = false; }
       if (p.kind === 'crumble') p.type = 'crumble';
       else if (p.kind === 'mushroom') p.type = 'mushroom';
       if (p.type === 'crumble') p.crumble = { s: 'solid', breakAt: 0, reviveAt: 0, shakeAt: -99 };
@@ -1292,6 +1380,19 @@
     for (i = 0; i < tsw.length; i++) { var ts = tsw[i]; lv.swimmers.push({ id: ts.id, poolId: ts.poolId, x0: ts.x0, x1: ts.x1, y: ts.y, speed: ts.speed, phase: ts.phase, bob: ts.bob, r: ts.r }); }
     for (i = 0; i < tfl.length; i++) { var tf = tfl[i]; lv.floaters.push({ id: tf.id, x: tf.x, y: tf.y, cx: tf.cx, cy: tf.cy, ax: tf.ax, ay: tf.ay, period: tf.period, phase: tf.phase, mode: tf.mode, r: tf.r }); }
     lv.nextPatrolId = tpat.length; lv.nextSwimmerId = tsw.length; lv.nextFloaterId = tfl.length;
+    /* v46: 템플릿의 🔴🔵 색 선택 스위치 게이트 복사(프리픽스에 생겼을 경우 대비) */
+    var tgates = tpl.colorGates || [];
+    for (i = 0; i < tgates.length; i++) {
+      var tgg = tgates[i];
+      lv.colorGates.push({
+        id: tgg.id, entryId: tgg.entryId, restId: tgg.restId,
+        redPad: { x0: tgg.redPad.x0, x1: tgg.redPad.x1 }, bluePad: { x0: tgg.bluePad.x0, x1: tgg.bluePad.x1 },
+        padY: tgg.padY, active: null, answer: tgg.answer, cue: tgg.cue,
+        bridgeIds: tgg.bridgeIds.slice(), goodIds: tgg.goodIds.slice(), wrongIds: tgg.wrongIds.slice(),
+        x: tgg.x, y: tgg.y, restX: tgg.restX, restY: tgg.restY
+      });
+    }
+    lv.nextColorGateId = tpl.nextColorGateId || tgates.length;
     sanitizeFloaters(lv);   // v28: 템플릿 복사 뒤에도 버섯↔도깨비불 충돌 0 보장
     var last = tpl.platforms[tpl.platforms.length - 1];
     var lastX = last.x + last.w, lastY = last.y;
@@ -1302,7 +1403,10 @@
       nextX: lastX, frontierX: lastX, steps: 0,
       lastCpX: lastCp.x, nextCpX: lastCp.x + CFG.CP_SPACING_MIN,
       secIdx: tpl.secIdx || 0, secCount: 0, prevSec: tpl.lastSection || null,   // v22: 무한 구간이 이어받을 섹션 카운터·직전 섹션
-      recent: []                                                               // v26: 최근 4단락 기록(연속 반복 완화)
+      recent: [],                                                              // v26: 최근 4단락 기록(연속 반복 완화)
+      /* v46: 첫 가시몹 튜토리얼 완료 여부 · 원소 단서 기억 · 학습 소개 완료 목록 */
+      patrolTutorialDone: !!tpl.patrolTutorialDone, lastElement: tpl.lastElement || null,
+      introDone: {}, colorSeq: null, colorIdx: 0
     };
     if (lastX > lv.width) lv.width = lastX;
     world.level = lv;
@@ -1733,7 +1837,7 @@
    *  - 바나나는 발판 위 중앙 일렬(2~4개) · 무빙 발판 중앙 포인트(1개) · 점프 포물선 아치(3개) ·
    *    버섯 바운스 궤적 아치(4개+상승 전조) 로만 정렬 배치한다.
    * ===================================================================== */
-  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo', 'zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain', 'pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline', 'seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo', 'coopBungeeDrop', 'coopAnchorSling', 'coopSeesawPuzzle', 'coopWaterRescue'];
+  var SECTION_TYPES = ['warmup', 'mushroom', 'smallMoving', 'crumble', 'mushMoving', 'crumbleMush', 'stairs', 'waterPool', 'lavaCrossing', 'fireGeyser', 'rockAmbush', 'pillarRun', 'mixedHazard', 'patrolPillars', 'swimmerCrossing', 'ghostGap', 'skyTower', 'gauntlet', 'raftCrossing', 'doubleDeckPlanks', 'thinPillarRun', 'skyRaftCombo', 'zigzagClimb', 'rollerMicroLaunch', 'elevatorSteps', 'skyDropShaft', 'hazardMicroChain', 'pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline', 'colorSwitchGate', 'seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo', 'coopBungeeDrop', 'coopAnchorSling', 'coopSeesawPuzzle', 'coopWaterRescue'];
   /* v43: 협동·구출 전용 구간 4종 — Lv.6(9,000점~, 10,000점 포함) 이상 전용 · Lv.1~5 미출현 */
   var COOP_SECTIONS = ['coopBungeeDrop', 'coopAnchorSling', 'coopSeesawPuzzle', 'coopWaterRescue'];
   /* v38: 10,000점+(Lv.6+) · 13,000점+(Lv.8+) 전용 신규 구도 5종 — 초소형 '반마리' 발판이 주인공 */
@@ -1741,7 +1845,7 @@
   /* v40: 10,000점+(Lv.6+) 전용 신규 인터랙티브 기믹 5종 단일 구간 + 3종 콤보 구간(2종 이상 결합) */
   var GIMMICK_SECTIONS = ['pendulumSwing', 'seesawBridge', 'windZone', 'beatPlatform', 'zipline'];
   var GIMMICK_COMBO_SECTIONS = ['seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo'];
-  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4, zigzagClimb: 1.7, rollerMicroLaunch: 1.7, elevatorSteps: 1.7, skyDropShaft: 1.7, hazardMicroChain: 1.7, pendulumSwing: 1.7, seesawBridge: 1.7, windZone: 1.7, beatPlatform: 1.7, zipline: 1.7, seesawBeatCombo: 1.15, windZipCombo: 1.15, pendulumSeesawCombo: 1.15, coopBungeeDrop: 1.7, coopAnchorSling: 1.7, coopSeesawPuzzle: 1.7, coopWaterRescue: 1.7 };
+  var SECTION_WEIGHT = { warmup: 1.6, mushroom: 2.0, smallMoving: 2.0, crumble: 2.0, mushMoving: 1.5, crumbleMush: 1.5, stairs: 1.5, waterPool: 1.8, lavaCrossing: 1.9, fireGeyser: 1.8, rockAmbush: 1.9, pillarRun: 1.7, mixedHazard: 1.4, patrolPillars: 1.8, swimmerCrossing: 1.7, ghostGap: 1.5, skyTower: 1.5, gauntlet: 1.2, raftCrossing: 1.8, doubleDeckPlanks: 1.6, thinPillarRun: 1.7, skyRaftCombo: 1.4, zigzagClimb: 1.7, rollerMicroLaunch: 1.7, elevatorSteps: 1.7, skyDropShaft: 1.7, hazardMicroChain: 1.7, pendulumSwing: 1.7, seesawBridge: 1.7, windZone: 1.7, beatPlatform: 1.7, zipline: 1.7, colorSwitchGate: 1.7, seesawBeatCombo: 1.15, windZipCombo: 1.15, pendulumSeesawCombo: 1.15, coopBungeeDrop: 1.7, coopAnchorSling: 1.7, coopSeesawPuzzle: 1.7, coopWaterRescue: 1.7 };
   var SECTION_NAME = {
     warmup: '기본 도약', mushroom: '버섯 바운스', smallMoving: '작은 무빙', crumble: '사라지는 발판',
     mushMoving: '버섯→무빙 콤보', crumbleMush: '크럼블→버섯 탈출', stairs: '고저차 계단 도약',
@@ -1751,6 +1855,7 @@
     raftCrossing: '수면 뗏목 건너기', doubleDeckPlanks: '2층 판자 다리', thinPillarRun: '좁은 기둥→웅덩이', skyRaftCombo: '하늘 발판→뗏목 콤보',
     zigzagClimb: '수직 지그재그 타워', rollerMicroLaunch: '롤러 → 반마리 도약', elevatorSteps: '엇박자 상하 미니 스텝', skyDropShaft: '하늘 낙하 샤프트', hazardMicroChain: '위험물 위 징검다리',
     pendulumSwing: '진자 그네 발판', seesawBridge: '물리 시소 발판', windZone: '바람·상승 기류', beatPlatform: '박자 점멸 발판', zipline: '짚라인 레일',
+    colorSwitchGate: '빨강·파랑 선택 스위치',
     seesawBeatCombo: '시소 → 박자 발판 콤보', windZipCombo: '상승 기류 → 짚라인 콤보', pendulumSeesawCombo: '그네 → 시소 콤보',
     coopBungeeDrop: '번지 드롭 & 구출 도약', coopAnchorSling: '닻 & 번지 슬링샷', coopSeesawPuzzle: '압력 패드 승강 다리', coopWaterRescue: '물길 보물 구조 루트'
   };
@@ -1758,20 +1863,58 @@
   function isGimmickSection(type) { return GIMMICK_SECTIONS.indexOf(type) >= 0 || GIMMICK_COMBO_SECTIONS.indexOf(type) >= 0; }
   function isGimmickCombo(type) { return GIMMICK_COMBO_SECTIONS.indexOf(type) >= 0; }
   function isCoopSection(type) { return COOP_SECTIONS.indexOf(type) >= 0; }   // v43
-  function sectionAvailable(type, tier) {
-    if (isMicroSection(type)) return (tier || 1) >= CFG.MICRO_TIER_MIN;   // v38: Lv.6(9,000점~ · 10,000점 포함) 전용
-    if (isGimmickSection(type)) return (tier || 1) >= CFG.GIMMICK_TIER_MIN;   // v40: Lv.6(9,000점~ · 10,000점 포함) 전용 — Lv.1~5 는 절대 미출현
-    if (isCoopSection(type)) return (tier || 1) >= CFG.COOP_TIER_MIN;   // v43: 협동·구출 4종도 Lv.6 이상 전용
-    if (type === 'mixedHazard' || type === 'gauntlet') return (tier || 1) >= 2;   // Lv.2+ 전용
+  function sectionFamily(t) {
+    if (isMicroSection(t)) return 'micro:' + t;   // v38: 신규 구도끼리는 서로 다른 계열(연속 중복 완화는 같은 타입 규칙으로)
+    if (isGimmickSection(t)) return 'gimmick:' + t;   // v40: 기믹 구간끼리도 서로 다른 계열
+    if (isCoopSection(t)) return 'coop:' + t;   // v43: 협동 4종도 서로 다른 계열
+    if (t === 'colorSwitchGate') return 'colorSwitch';   // v46: 색 선택 스위치
+    if (t === 'waterPool' || t === 'swimmerCrossing') return 'water';
+    if (t === 'lavaCrossing' || t === 'fireGeyser') return 'lava';
+    if (t === 'ghostGap') return 'ghost';
+    if (t === 'patrolPillars' || t === 'gauntlet') return 'patrol';
+    if (t === 'rockAmbush') return 'rock';
+    if (t === 'skyTower' || t === 'pillarRun' || t === 'stairs' || t === 'thinPillarRun') return 'pillar';
+    if (t === 'raftCrossing' || t === 'skyRaftCombo') return 'raft';
+    if (t === 'doubleDeckPlanks') return 'deck';
+    return t;
+  }
+  /* v42: 섞임 완화용 상위 그룹 — 신규 기믹 5종(단일/콤보)과 초소형 구도는 모두 '특수(special)', 나머지는 '일반(regular)' */
+  /* v46: 색 선택 스위치(colorSwitchGate)도 특수 그룹에 넣어 연달아 몰리지 않게 */
+  function sectionGroupOf(t) {
+    if (isGimmickSection(t) || isMicroSection(t) || t === 'colorSwitchGate') return 'special';
+    return 'regular';
+  }
+  function isColorSwitchGateSection(t) { return t === 'colorSwitchGate'; }
+  /* v46: 특수 구간 가용성 — 점수 기반 학습 커브(score 없으면 이전 tier 규칙으로 폴백) */
+  function sectionAvailable(type, tier, score) {
+    var t = Math.max(1, Math.floor(tier || 1));
+    var un = sectionUnlockScore(type);
+    if (un != null) {
+      var sc = (typeof score === 'number' && isFinite(score)) ? score : (t >= CFG.GIMMICK_TIER_MIN ? 10000 : 0);
+      return sc >= un;
+    }
+    if (type === 'mixedHazard' || type === 'gauntlet') return t >= 2;   // Lv.2+ 전용
     return true;
   }
-  function sectionWeight(type, g01, biome, tier) {
+  function sectionWeight(type, g01, biome, tier, score) {
     var t = Math.max(1, Math.floor(tier == null ? Math.round(1 + (g01 || 0) * 7) : tier));
     var w = SECTION_WEIGHT[type] || 1;
-    /* v38: 후반 시그니처 구도 5종 — Lv.6부터 크게 솟고 Lv.8(13,000점+)부터 더 무겁게. Lv.1~5는 0. */
+    var hasScore = (typeof score === 'number' && isFinite(score));
+    var sc = hasScore ? score : (t >= CFG.GIMMICK_TIER_MIN ? 10000 : 0);
+    /* v46: 10,000점 이상은 v45 Lv.6~8 가중치를 그대로 유지한다 */
+    var late = hasScore ? (sc >= 10000) : (t >= CFG.GIMMICK_TIER_MIN);
+    var un = sectionUnlockScore(type);
+    if (un != null && sc < un) return 0;
+    /* v46: 학습 램프 — 열린 직후 35%에서 서서히 100%로 */
+    var rampMul = 1;
+    if (un != null && !late) {
+      var rk = learningRamp(type, sc);
+      if (rk <= 0) return 0;
+      rampMul = 0.35 + 0.65 * rk;
+    }
+    /* v38→v46: 초소형 '반마리' 발판 구도 5종 — 5,700점~ 하나씩 점진 해금 */
     if (isMicroSection(type)) {
-      if (t < CFG.MICRO_TIER_MIN) return 0;
-      var mul = (t >= CFG.MICRO_TIER_PEAK ? 8.0 : 4.4) + 0.3 * (g01 || 0);   // v42: 12.4/5.7 → 8.4/4.6 (기믹·일반 구간과 고루 섞이게 하향)
+      var mul = (late ? ((t >= CFG.MICRO_TIER_PEAK ? 8.0 : 4.4) + 0.3 * (g01 || 0)) : (4.4 + 0.3 * (g01 || 0))) * rampMul;
       w = w * mul;
       if (biome) {
         if (type === 'zigzagClimb' && (biome === 'snowglacier' || biome === 'graveyard')) w *= 1.12;
@@ -1782,10 +1925,9 @@
       }
       return w;
     }
-    /* v43: 협동·구출 구간 4종 — Lv.6부터 등장, Lv.8부터 더 자주. 기존 구간 비중을 크게 잠식하지 않게 완만하게. */
+    /* v43→v46: 협동·구출 구간 4종 — 5,950점~ 하나씩, 7,500점~ 전부 */
     if (isCoopSection(type)) {
-      if (t < CFG.COOP_TIER_MIN) return 0;
-      var cm = (t >= CFG.MICRO_TIER_PEAK ? 2.55 : 1.65) + 0.10 * (g01 || 0);
+      var cm = (late ? ((t >= CFG.MICRO_TIER_PEAK ? 2.55 : 1.65) + 0.10 * (g01 || 0)) : (1.65 + 0.10 * (g01 || 0))) * rampMul;
       w = w * cm;
       if (biome) {
         if (type === 'coopWaterRescue' && (biome === 'jungle' || biome === 'volcano')) w *= 1.15;
@@ -1795,10 +1937,9 @@
       }
       return w;
     }
-    /* v40: 신규 인터랙티브 기믹 5종 + 콤보 — Lv.6부터 크게 승, Lv.8(13,000점+)부터 더 무겁게. Lv.1~5는 0. */
+    /* v40→v46: 인터랙티브 기믹 5종 + 콤보 — 2,000점(zipline)·2,400점(wind)부터 하나씩, 10,000점+ 은 v45 그대로 */
     if (isGimmickSection(type)) {
-      if (t < CFG.GIMMICK_TIER_MIN) return 0;
-      var gm = (t >= CFG.MICRO_TIER_PEAK ? 5.6 : 3.8) + 0.25 * (g01 || 0);   // v42: 3.9/2.4 → 5.2/3.3 (신규 기믹 5종이 더 자주 섞이게 상향)
+      var gm = (late ? ((t >= CFG.MICRO_TIER_PEAK ? 5.6 : 3.8) + 0.25 * (g01 || 0)) : (3.8 + 0.25 * (g01 || 0))) * rampMul;
       w = w * gm;
       if (biome) {
         if (type === 'windZone' && (biome === 'pinkpeaks' || biome === 'snowglacier')) w *= 1.15;
@@ -1808,6 +1949,11 @@
         else if (type === 'seesawBridge' && (biome === 'volcano' || biome === 'snowglacier')) w *= 1.12;
       }
       return w;
+    }
+    /* v46: 🔴🔵 빨강/파랑 선택 스위치 게이트 — 4,500점~ */
+    if (type === 'colorSwitchGate') {
+      var csMul = (late ? ((t >= CFG.MICRO_TIER_PEAK ? 4.4 : 3.2) + 0.25 * (g01 || 0)) : (3.2 + 0.25 * (g01 || 0))) * rampMul;
+      return w * csMul;
     }
     if (type === 'warmup') return Math.max(0.7, w - 0.7 * g01);
     if (type === 'mushMoving' || type === 'crumbleMush' || type === 'stairs') return w + 0.8 * g01;
@@ -1828,33 +1974,15 @@
     }
     return w;
   }
-  function sectionFamily(t) {
-    if (isMicroSection(t)) return 'micro:' + t;   // v38: 신규 구도끼리는 서로 다른 계열(연속 중복 완화는 같은 타입 규칙으로)
-    if (isGimmickSection(t)) return 'gimmick:' + t;   // v40: 기믹 구간끼리도 서로 다른 계열
-    if (isCoopSection(t)) return 'coop:' + t;   // v43: 협동 4종도 서로 다른 계열
-    if (t === 'waterPool' || t === 'swimmerCrossing') return 'water';
-    if (t === 'lavaCrossing' || t === 'fireGeyser') return 'lava';
-    if (t === 'ghostGap') return 'ghost';
-    if (t === 'patrolPillars' || t === 'gauntlet') return 'patrol';
-    if (t === 'rockAmbush') return 'rock';
-    if (t === 'skyTower' || t === 'pillarRun' || t === 'stairs' || t === 'thinPillarRun') return 'pillar';
-    if (t === 'raftCrossing' || t === 'skyRaftCombo') return 'raft';
-    if (t === 'doubleDeckPlanks') return 'deck';
-    return t;
-  }
-  /* v42: 섞임 완화용 상위 그룹 — 신규 기믹 5종(단일/콤보)과 초소형 구도는 모두 '특수(special)', 나머지는 '일반(regular)' */
-  function sectionGroupOf(t) {
-    if (isGimmickSection(t) || isMicroSection(t)) return 'special';
-    return 'regular';
-  }
-  function pickSectionType(g, tier, prevType, biome) {
+  /* v46: 구간 타입 뽑기 — score(실제 점수)를 함께 받아 점수 학습 커브로 가용·가중치를 정한다 */
+  function pickSectionType(g, tier, prevType, biome, score) {
     var t = Math.max(1, Math.floor(tier || 1));
     var g01 = clampN((t - 1) / 7, 0, 1);
     var recent = g.recent || (g.recent = []);
     var w = [], total = 0, i;
     for (i = 0; i < SECTION_TYPES.length; i++) {
       var ty = SECTION_TYPES[i];
-      var wt = (ty === prevType || !sectionAvailable(ty, t)) ? 0 : sectionWeight(ty, g01, biome, t);
+      var wt = (ty === prevType || !sectionAvailable(ty, t, score)) ? 0 : sectionWeight(ty, g01, biome, t, score);
       /* v26: 최근 4단락 안에 같은 단락·같은 계열이 반복되면 비중을 크게 낮춘다(물·용암 단락 연속 방지) */
       if (wt > 0 && recent.length) {
         for (var ri = 0; ri < recent.length; ri++) {
@@ -2869,6 +2997,27 @@
   function buildPatrolPillars(world, prev, tier) {
     var sp = sectionParams(tier), g = world.level.gen;
     var cur = prev;
+    /* v46: 첫 가시몹(groundPatrol) 등장 — 연속 두 구간이 아니라 넓은 발판 하나에서 천천히 배운다.
+     *   · 이번 판의 첫 patrolPillars(프리픽스 포함)는 아주 넓은 기둥 1개(304~348px) + 느린 가시몹 1마리 + 여분 여백 64px.
+     *   · 두 번째 가시몹 기둥 없이 바로 휴식 발판. 이후의 patrolPillars 는 기존 다중 기둥 도전 그대로. */
+    if (!g.patrolTutorialDone) {
+      g.patrolTutorialDone = true;
+      var tw = randInt(g, CFG.PATROL_TUTORIAL_W_MIN, CFG.PATROL_TUTORIAL_W_MAX);
+      var tp = secPlace(world, cur, {
+        kind: 'ground', style: 'pillar', w: tw, h: 420,
+        gapMin: 94, gapMax: 122, upMax: 28, dropMax: 32, yMin: 260, yMax: 540, tier: tier,
+        role: 'patrolPillar', bananas: 'sparse', arc: true, attempts: 110
+      });
+      if (!tp) tp = secFallback(world, cur, tier, CFG.PATROL_TUTORIAL_W_MIN + 16, 'patrolPillar', 'ground');
+      if (!tp) return sectionRest(world, cur, tier, SECTION_NAME.patrolPillars + ' 휴식');
+      addPatrol(world, tp, {
+        rng: g.rng, tier: 1,
+        speed: Math.round(CFG.PATROL_SPEED_MIN * CFG.PATROL_TUTORIAL_SPEED_MUL * 10) / 10,
+        pad: CFG.PATROL_TUTORIAL_PAD
+      });
+      tp.patrolTutorial = true;
+      return sectionRest(world, tp, tier, SECTION_NAME.patrolPillars + ' 휴식');
+    }
     var nWide = 2 + (tier >= 2 ? 1 : 0) + (tier >= 4 ? 1 : 0);
     for (var i = 0; i < nWide; i++) {
       /* v27: 패트롤 기둥 최소 폭 184 + 끝 여백 48 — 넓은 기둥(200~244px)으로 올려 좌우 착지 안전 구역을 확보 */
@@ -3943,6 +4092,96 @@
   }
 
   /* =====================================================================
+   *  v46: 🔴🔵 빨강/파랑 선택 스위치 게이트 (colorSwitchGate) — 단일 선택문
+   *   · 진입 발판 위에 빨강 패드(왼쪽)·파랑 패드(오른쪽)가 나란히. 마지막으로 밟은 패드가 계속 켜진다(래치).
+   *   · 정답 색 = 최근에 지나온 원소 단서(불·용암 = 빨강 / 물 = 파랑, 공중·중립은 덮어쓰지 않음).
+   *     직전 구간이 같은 원소가 아니면 접근 틈(prev→진입 발판) 아래에 정답 원소 미니 웅덩이(불=용암·물=물)를 깐다.
+   *   · 정답 색이 켜지면 정답 다리 발판 3개가 빛나 휴식 발판까지 건널 수 있고,
+   *     오답 색이 켜지면 오답 발판(첫 발판은 닿고, 다음 발판은 최대 점프 상승보다 238px 위)만 보이고
+   *     휴식 발판과의 간극이 정상 최대 도달 + 75px 이상이라 절대 건널 수 없다. 고르기 전(null)엔 다리가 없다.
+   *   · 다리 아래는 안전한 물웅덩이 — 잘못 뛰어도 즉사 없이 구출·안전 리셋.
+   *   · 안내 문구·화살표·X 없음(반짝거리는 패드와 고체/유령 발판만으로 읽힌다).
+   * ===================================================================== */
+  function buildColorSwitchGate(world, prev, tier) {
+    var g = world.level.gen, lv = world.level, sp = sectionParams(tier);
+    var last = (g.lastElement === 'water') ? 'water' : 'fire';
+    var answer = (last === 'water') ? 'blue' : 'red';
+    var wrongColor = (answer === 'red') ? 'blue' : 'red';
+    var prevCue = elementCueOfSection(g.prevSec || '');
+    var cur = prev;
+    /* 1) 진입 발판 — 스위치 패드 두 개가 나란히 놓인 넓은 흙/돌 기둥 */
+    var entry = secPlace(world, cur, {
+      kind: 'ground', style: 'pillar', w: CFG.CS_ENTRY_W, h: 420,
+      gapMin: Math.round(lerpN(92, 106, sp.g)), gapMax: Math.round(lerpN(114, 130, sp.g)),
+      upMax: 22, dropMax: 26, yMin: 250, yMax: 520, tier: tier, role: 'csEntry', bananas: 'none', arc: false, attempts: 90
+    });
+    if (!entry) entry = secFallback(world, cur, tier, CFG.CS_ENTRY_W, 'csEntry', 'ground', 250, 520);
+    if (!entry) return sectionRest(world, prev, tier, SECTION_NAME.colorSwitchGate + ' 휴식');
+    /* 1b) 접근 틈 정답 원소 미니 웅덩이 — 직전 구간이 같은 원소가 아니면 한눈에 알 수 있게 */
+    if (prevCue !== last) {
+      var ax0 = Math.round(rightExtent(cur)), ax1 = Math.round(entry.baseX), aw = ax1 - ax0;
+      if (aw >= 70) {
+        var ay = Math.round(clampN(Math.max(cur.baseY, entry.baseY) + CFG.CS_CUE_DROP, 260, CFG.POOL_MAX_Y));
+        addPool(world, last === 'fire' ? 'lava' : 'water', ax0, aw, ay);
+      }
+    }
+    /* 2) 정답 다리 — 또렷한 판자 3개, 이어서 휴식 발판 */
+    var good = [], cur2 = entry;
+    for (var i = 0; i < 3; i++) {
+      var bw = randInt(g, CFG.CS_BRIDGE_W_MIN, CFG.CS_BRIDGE_W_MAX);
+      var b = secPlace(world, cur2, {
+        kind: 'stone', style: 'plank', w: bw, h: 24,
+        gapMin: randInt(g, 94, 106), gapMax: randInt(g, 108, 120),
+        dy: randInt(g, -14, 12), yMin: 236, yMax: 532, tier: tier,
+        role: 'csBridge', bananas: 'none', arc: false, attempts: 90
+      });
+      if (!b) return sectionRest(world, cur2, tier, SECTION_NAME.colorSwitchGate + ' 휴식');
+      good.push(b); cur2 = b;
+    }
+    var restOk = secFinishRest(world, cur2, tier, SECTION_NAME.colorSwitchGate + ' 휴식', { gapMin: 86, gapMax: 104, upMax: 22, dropMax: 28, yMin: 230, yMax: 534, arc: false, attempts: 100 });
+    if (!restOk) return false;
+    var rest = g.lastRest;
+    var gateId = lv.nextColorGateId++;
+    var padW = CFG.CS_PAD_W;
+    var gate = {
+      id: gateId, entryId: entry.id, restId: rest.id,
+      redPad: { x0: Math.round(entry.baseX + CFG.CS_PAD_X0), x1: Math.round(entry.baseX + CFG.CS_PAD_X0 + padW) },
+      bluePad: { x0: Math.round(entry.baseX + CFG.CS_PAD2_X0), x1: Math.round(entry.baseX + CFG.CS_PAD2_X0 + padW) },
+      padY: entry.baseY, active: null, answer: answer, cue: last,
+      bridgeIds: [], goodIds: [], wrongIds: [], x: entry.baseX, y: entry.baseY, restX: rest.baseX, restY: rest.baseY
+    };
+    for (var gi = 0; gi < good.length; gi++) {
+      var gp = good[gi];
+      gp.csGateId = gateId; gp.csColor = answer; gp.csRole = 'good'; gp.csSolid = false;
+      gate.goodIds.push(gp.id); gate.bridgeIds.push(gp.id);
+    }
+    /* 3) 오답 색 발판 — 첫 발판은 닿지만 다음 발판은 점프 최대 상승(약 184px)보다 238px 위 → 건널 수 없다 */
+    var w1w = CFG.CS_WRONG_W;
+    var w1x = Math.round(rightExtent(entry) + CFG.CS_WRONG_GAP);
+    var w1y = Math.round(entry.baseY + CFG.CS_WRONG_DROP);
+    var maxB = maxNormalReachBeyond(rest.baseY - w1y).beyond;
+    var need = maxB + CFG.CS_SKIP_MARGIN + 6;
+    while (w1x + w1w > rest.baseX - need && w1x > rightExtent(entry) + 72) w1x -= 2;
+    var w2x = Math.round(w1x + w1w + CFG.CS_WRONG_STEP_GAP);
+    var w2y = Math.round(w1y - CFG.CS_WRONG_HIGH);
+    if (w2y < 40) w2y = 40;
+    var w3x = Math.round(w2x + w1w + CFG.CS_WRONG_STEP2_GAP);
+    var wspecs = [[w1x, w1y], [w2x, w2y], [w3x, w2y]];
+    for (var wi = 0; wi < wspecs.length; wi++) {
+      if (platOverlapAt(lv, wspecs[wi][0], wspecs[wi][1], w1w)) continue;
+      var wp2 = addGenPlatform(world, { x: wspecs[wi][0], y: wspecs[wi][1], w: w1w, h: 22, kind: 'stone', style: 'csWrong', type: null, tier: tier, role: 'csWrong' });
+      wp2.csGateId = gateId; wp2.csColor = wrongColor; wp2.csRole = 'wrong'; wp2.csSolid = false;
+      gate.wrongIds.push(wp2.id); gate.bridgeIds.push(wp2.id);
+    }
+    /* 4) 다리 아래 안전 물웅덩이 — 진입 발판 오른쪽 벽 ~ 휴식 발판 왼쪽 벽 */
+    var startIdx = lv.platforms.indexOf(entry) + 1;
+    var pool = secAddFloorPool(world, entry, rest, startIdx, 'water');
+    if (pool) pool.csGate = gateId;
+    lv.colorGates.push(gate);
+    return true;
+  }
+
+  /* =====================================================================
    *  v43: 협동·구출 전용 구간 4종 (Lv.6~8 전용)
    *   36) coopBungeeDrop   : 번지 퍼치 & 레버 선반(무게추) — 레버에 파트너가 서 있으면 퍼치 점프가 번지 도약 부스트
    *   37) coopAnchorSling  : 슬링 출발 돔 → 닻 발판(고정하면 황금 고리) → 먼 착지 발판 — 닻 고정 시 슬링샷 부스트
@@ -4118,6 +4357,93 @@
         bp.dy = ny - bp.y; bp.x = bp.baseX; bp.y = ny;
         if (bp.lift.upK > 0.001 && !wasUp) world.events.push({ type: 'bridgeUp', id: bp.id, padId: pp.id, x: bp.x + bp.w / 2, y: bp.y });
         else if (bp.lift.upK <= 0.001 && wasUp) world.events.push({ type: 'bridgeDown', id: bp.id, padId: pp.id, x: bp.x + bp.w / 2, y: bp.y });
+      }
+    }
+  }
+  /* =====================================================================
+   *  v46: 🔴🔵 빨강/파랑 선택 스위치 게이트 상태 머신
+   *   · 스위치 패드: 진입 발판 위 왼쪽 빨강 · 오른쪽 파랑. 마지막으로 밟은 패드가 계속 켜진다(래치 · 걷어내도 유지).
+   *   · 켜진 색의 다리 발판만 고체가 된다(p.csSolid) — 오답 색이면 오답 다리만 고체, 정답 다리는 유령.
+   *   · 호스트/1인 권위. 온라인 게스트는 스냅샷 cs 로 같은 active·고체 상태를 받는다.
+   * ===================================================================== */
+  function colorPadUnder(m, entry, gate) {
+    if (!m || !entry || !gate) return null;
+    if (!m.onGround || m.hanging || m.zip || m.inWater) return null;
+    if (Math.abs((m.y + m.halfH) - entry.baseY) > 10) return null;
+    if (m.x < entry.baseX - 6 || m.x > entry.baseX + entry.w + 6) return null;
+    if (gate.redPad && m.x >= gate.redPad.x0 && m.x <= gate.redPad.x1) return 'red';
+    if (gate.bluePad && m.x >= gate.bluePad.x0 && m.x <= gate.bluePad.x1) return 'blue';
+    return null;
+  }
+  function applyColorGateSolidity(world, gate) {
+    if (!world || !world.level || !gate) return;
+    var lv = world.level, ms = world.monkeys || [];
+    for (var i = 0; i < gate.bridgeIds.length; i++) {
+      var p = platById(lv, gate.bridgeIds[i]);
+      if (!p) continue;
+      var was = !!p.csSolid;
+      var solid = (gate.active === p.csColor);
+      if (was === solid) continue;
+      p.csSolid = solid;
+      if (was && !solid) {
+        for (var mi = 0; mi < 2; mi++) {
+          var m = ms[mi];
+          if (m && m.onGround && m.standingPlat === p.id) { m.onGround = false; m.standingPlat = -1; }
+        }
+      }
+    }
+  }
+  function resetColorGates(world) {
+    var lv = world && world.level;
+    if (!lv) return;
+    var gs = lv.colorGates || [];
+    for (var i = 0; i < gs.length; i++) {
+      gs[i].active = null;
+      applyColorGateSolidity(world, gs[i]);
+    }
+  }
+  function updateColorGates(world) {
+    if (!world || !world.level || world.mode === 'guest') return;
+    var lv = world.level, gs = lv.colorGates || [];
+    if (!gs.length) return;
+    var ms = world.monkeys || [], ev = world.events;
+    for (var gi = 0; gi < gs.length; gi++) {
+      var gate = gs[gi];
+      var entry = platById(lv, gate.entryId);
+      if (!entry) continue;
+      for (var mi = 0; mi < 2; mi++) {
+        var m = ms[mi];
+        if (!m) continue;
+        var pad = colorPadUnder(m, entry, gate);
+        if (pad !== (m.csPad || null)) {
+          m.csPad = pad;
+          if (pad && gate.active !== pad) {
+            gate.active = pad;
+            if (ev) ev.push({ type: 'colorPad', id: gate.id, active: pad, idx: mi, x: m.x, y: m.y });
+          }
+        }
+      }
+      applyColorGateSolidity(world, gate);
+    }
+  }
+  function colorGateSnapshot(world) {
+    var out = [], gs = (world && world.level && world.level.colorGates) || [];
+    for (var i = 0; i < gs.length; i++) out.push([gs[i].id, gs[i].active === 'red' ? 1 : (gs[i].active === 'blue' ? 2 : 0)]);
+    return out;
+  }
+  function applyColorGateSnapshot(world, cs) {
+    var lv = world && world.level;
+    if (!lv || !cs) return;
+    var gs = lv.colorGates || [], byId = {};
+    for (var i = 0; i < gs.length; i++) byId[gs[i].id] = gs[i];
+    for (var j = 0; j < cs.length; j++) {
+      var e = cs[j], gate = byId[e[0]];
+      if (!gate) continue;
+      var act = e[1] === 1 ? 'red' : (e[1] === 2 ? 'blue' : null);
+      if (gate.active !== act) {
+        gate.active = act;
+        applyColorGateSolidity(world, gate);
+        if (world.events) world.events.push({ type: 'colorPad', id: gate.id, active: act, remote: true });
       }
     }
   }
@@ -4357,6 +4683,7 @@
     if (!world || !world.level || !world.level.gen) return 0;
     /* v27: 뗏목·2층 판자·좁은 기둥·하늘 뗏목 콤보 단락에도 넣지 않는다(여유 있는 배치) */
     if (type === 'ghostGap' || type === 'swimmerCrossing' || type === 'waterPool' || type === 'lavaCrossing' || type === 'fireGeyser' || type === 'gauntlet' || type === 'raftCrossing' || type === 'doubleDeckPlanks' || type === 'thinPillarRun' || type === 'skyRaftCombo') return 0;
+    if (type === 'colorSwitchGate') return 0;   // v46: 색 선택 스위치 구간은 전용 구성만 쓴다
     if (isMicroSection(type)) return 0;   // v38: 후반 시그니처 구도 5종은 전용 위험물 배치만 쓴다
     if (isGimmickSection(type)) return 0;   // v40: 신규 인터랙티브 기믹 구간은 전용 구성만 쓴다(도깨비불이 그네·짚라인·바람을 방해하지 않게)
     if (isCoopSection(type)) return 0;   // v43: 협동·구출 구간은 전용 구성만 쓴다
@@ -4417,6 +4744,7 @@
     else if (type === 'windZone') ok = buildWindZone(world, prev, tier);
     else if (type === 'beatPlatform') ok = buildBeatPlatform(world, prev, tier);
     else if (type === 'zipline') ok = buildZipline(world, prev, tier);
+    else if (type === 'colorSwitchGate') ok = buildColorSwitchGate(world, prev, tier);   // v46: 🔴🔵 빨강/파랑 선택 스위치
     else if (type === 'seesawBeatCombo') ok = buildSeesawBeatCombo(world, prev, tier);
     else if (type === 'windZipCombo') ok = buildWindZipCombo(world, prev, tier);
     else if (type === 'pendulumSeesawCombo') ok = buildPendulumSeesawCombo(world, prev, tier);
@@ -4430,6 +4758,19 @@
     return ok;
   }
 
+  /* v46: 학습 커브 소개 순서 — 아직 안 만난 종류 중 점수가 열린 첫 종류를 하나씩 보장 */
+  function learningIntroPick(g, score, prevType) {
+    if (!g.introDone) g.introDone = {};
+    for (var i = 0; i < LEARNING_INTRO.length; i++) {
+      var ty = LEARNING_INTRO[i][0], un = LEARNING_INTRO[i][1];
+      if (g.introDone[ty]) continue;
+      if (score < un) return null;
+      if (prevType === ty) return null;
+      return ty;
+    }
+    return null;
+  }
+
   /* 무한 생성 1스텝: 다음 단락 하나를 통째로 붙인다 (호스트·게스트가 같은 순서로 결정론적 생성) */
   function genFeature(world) {
     var lv = world.level, g = lv.gen;
@@ -4437,11 +4778,18 @@
     if (!prev) return false;
     if (g.secIdx == null) g.secIdx = 0;
     var xHere = rightExtent(prev);
-    var tier = tierForScore(scoreForX(xHere + 12, world.startX, world.scoreMult));
+    /* v46: 구간 해금·가중치·첫 등장 순서 모두 '실제 점수'(2인 1.25× 포함) 기준 */
+    var scoreHere = scoreForX(xHere + 12, world.startX, world.scoreMult);
+    var tier = tierForScore(scoreHere);
     var biome = zoneThemeNameAtX(xHere + 12, world.startX == null ? CFG.START_X : world.startX, world.scoreMult || 1);
-    var type = pickSectionType(g, tier, g.prevSec || null, biome);
+    var type = null;
+    /* v46: ?color=1 / ?color=blue 테스트 — 원소 단서 구간 → 색 스위치 게이트 순서를 강제 */
+    if (g.colorSeq && g.colorIdx < g.colorSeq.length) {
+      type = g.colorSeq[g.colorIdx];
+      g.colorIdx += 1;
+    }
     /* v40: 테스트 시작 시그니처 — 10,000점대는 신규 기믹 5종을 하나씩 차례로, 13,000점대는 2종 이상 결합 콤보로 시작 */
-    if (g.sigSeq && g.sigIdx < g.sigSeq.length && tier >= CFG.GIMMICK_TIER_MIN) {
+    if (type == null && g.sigSeq && g.sigIdx < g.sigSeq.length && tier >= CFG.GIMMICK_TIER_MIN) {
       type = g.sigSeq[g.sigIdx];
       g.sigIdx += 1;
       if (type === g.prevSec) {
@@ -4449,6 +4797,9 @@
         if (g.sigIdx < g.sigSeq.length) { type = g.sigSeq[g.sigIdx]; g.sigIdx += 1; }
       }
     }
+    /* v46: 학습 커브 — 새로 열린 종류를 하나씩 먼저 맛보게 한다 */
+    if (type == null) type = learningIntroPick(g, scoreHere, g.prevSec || null);
+    if (type == null) type = pickSectionType(g, tier, g.prevSec || null, biome, scoreHere);
     var ok = buildSection(world, prev, type, tier);
     if (!ok) {
       // 극단적 폴백 — 안전한 넓은 흙 발판 + 체크포인트로 단락을 닫는다
@@ -4461,6 +4812,13 @@
     g.secCount = (g.secCount || 0) + 1;
     if (!g.recent) g.recent = [];
     g.recent.push(type); if (g.recent.length > 4) g.recent.shift();
+    if (ok) {
+      if (!g.introDone) g.introDone = {};
+      g.introDone[type] = true;
+      /* v46: 원소 단서 기억 — 불·용암 = fire, 물 = water. 공중·중립 구간은 덮어쓰지 않는다 */
+      var cueH = elementCueOfSection(type);
+      if (cueH) g.lastElement = cueH;
+    }
     return true;
   }
 
@@ -4548,6 +4906,15 @@
       var zlout = [];
       for (var zli = 0; zli < lv.ziplines.length; zli++) if (lv.ziplines[zli].x1 >= cutoff - 200) zlout.push(lv.ziplines[zli]);
       if (zlout.length !== lv.ziplines.length) lv.ziplines = zlout;
+    }
+    // v46: 지나온 🔴🔵 색 선택 스위치 게이트 정리(발판이 남아 있는 동안 유지)
+    if (lv.colorGates && lv.colorGates.length) {
+      var cgout = [];
+      for (var cgi = 0; cgi < lv.colorGates.length; cgi++) {
+        var cg = lv.colorGates[cgi];
+        if (lv.platMap[cg.entryId] || lv.platMap[cg.restId]) cgout.push(cg);
+      }
+      if (cgout.length !== lv.colorGates.length) lv.colorGates = cgout;
     }
     // 바나나·바나나셋도 같은 경계 뒤로 정리 (스냅샷·프레임 부담 방지)
     var bCut = cutoff - 260;
@@ -4643,12 +5010,14 @@
       deathY: tpl.deathY || CFG.DEATH_Y, zones: tpl.zones,
       platforms: [], platMap: {}, checkpoints: [], goal: null,
       pools: [], geysers: [], rocks: [], patrols: [], swimmers: [], floaters: [], winds: [], ziplines: [],
+      colorGates: [], nextColorGateId: 0,
       nextPoolId: 0, nextGeyserId: 0, nextRockId: 0, nextPatrolId: 0, nextSwimmerId: 0, nextFloaterId: 0, nextWindId: 0, nextZipId: 0,
       width: tpl.width || CFG.PREFIX_WIDTH, nextPlatId: 0, nextBananaId: 0, gen: null
     };
     var g = {
       seed: normSeed('mj-v23-prefix-20261222-30'), rng: mulberry32(normSeed('mj-v23-prefix-20261222-30')),
-      prevId: 0, nextX: 0, frontierX: 0, steps: 0, lastCpX: 0, nextCpX: 0, secIdx: 0, secCount: 0, prevSec: null, steer: {}, recent: []
+      prevId: 0, nextX: 0, frontierX: 0, steps: 0, lastCpX: 0, nextCpX: 0, secIdx: 0, secCount: 0, prevSec: null, steer: {}, recent: [],
+      patrolTutorialDone: false, lastElement: null, introDone: {}, colorSeq: null, colorIdx: 0
     };
     lv.gen = g;
     var world = { level: lv, bananas: [], bananaMap: {}, startX: CFG.START_X, scoreMult: 1, tier: 1 };
@@ -4660,11 +5029,14 @@
       var prev = platById(lv, g.prevId);
       var xHere = rightExtent(prev);
       var biome = zoneThemeNameAtX(xHere, CFG.START_X, 1);
+      /* v46: 초반부도 x→점수로 계산해 구간 해금·가중치를 실제 점수 기준으로 통일 */
+      var scoreHere = scoreForX(xHere, CFG.START_X, 1);
+      var tierHere = tierForScore(scoreHere);
       var steerType = prefixSteer(g, xHere, g.prevSec || null);
-      var type = steerType || pickSectionType(g, 1, g.prevSec || null, biome);
-      var ok = buildSection(world, prev, type, 1);
+      var type = steerType || pickSectionType(g, tierHere, g.prevSec || null, biome, scoreHere);
+      var ok = buildSection(world, prev, type, tierHere);
       if (!ok) {
-        var fb = secFallback(world, prev, 1, 200, 'secFallback');
+        var fb = secFallback(world, prev, tierHere, 200, 'secFallback');
         if (!fb) break;
         secAddCheckpoint(lv, g, fb, '휴식');
       }
@@ -4672,6 +5044,11 @@
       g.secIdx = (g.secIdx || 0) + 1;
       g.secCount += 1;
       g.recent.push(type); if (g.recent.length > 4) g.recent.shift();
+      if (ok) {
+        g.introDone[type] = true;
+        var cueP = elementCueOfSection(type);
+        if (cueP) g.lastElement = cueP;
+      }
     }
     // 정상 광장 — 넓은 휴식 발판(체크포인트)으로 손제작 구간을 닫고 무한 구간이 이어질 자리를 만든다
     var last = platById(lv, g.prevId);
@@ -4701,6 +5078,11 @@
     tpl.secIdx = g.secIdx;          // 무한 구간이 이어받을 단락 카운터
     tpl.lastSection = g.prevSec;    // 무한 구간이 이어받을 직전 섹션 (연속 동일 금지용)
     tpl.secCount = g.secCount;
+    /* v46: 첫 가시몹 튜토리얼 완료 여부·원소 단서·색 게이트를 월드 생성기로 이어받는다 */
+    tpl.patrolTutorialDone = !!g.patrolTutorialDone;
+    tpl.lastElement = g.lastElement || null;
+    tpl.colorGates = lv.colorGates;
+    tpl.nextColorGateId = lv.nextColorGateId;
     tpl.prefixPlatforms = lv.platforms.length;
     tpl.prefixCheckpoints = lv.checkpoints.length;
     tpl.prefixBananas = world.bananas.length;
@@ -4766,6 +5148,7 @@
     lv.platforms = []; lv.platMap = {}; lv.checkpoints = [];
     lv.pools = []; lv.geysers = []; lv.rocks = []; lv.patrols = []; lv.swimmers = []; lv.floaters = [];
     lv.winds = []; lv.ziplines = []; lv.nextWindId = 0; lv.nextZipId = 0;   // v40: 바람·짚라인 초기화
+    lv.colorGates = []; lv.nextColorGateId = 0;   // v46: 빨강/파랑 선택 스위치 초기화
     lv.goal = null; lv.width = 0;
     world.bananas = []; world.bananaMap = {}; world.bananaSet = new Set();
     world.bananasCollected = 0; world.bonusScore = 0; world.goldenCollected = 0; world.feverUntil = 0;
@@ -4773,6 +5156,11 @@
     g.prevId = -1; g.nextX = 0; g.frontierX = 0; g.steps = 0;
     g.prevSec = (STAGES[0] && STAGES[0].lastSection) || g.prevSec || null;
     g.steer = {}; g.recent = []; g.lastRest = null;
+    /* v46: 테스트 시작은 첫 가시몹 튜토리얼 이후 — 일반 가시몹 형태 · 원소 단서 없음 · 학습 소개 초기화 */
+    g.patrolTutorialDone = true;
+    g.lastElement = null;
+    g.introDone = {};
+    g.colorSeq = null; g.colorIdx = 0;
     /* v40: 1만 점 이후 테스트 시작 — 시그니처 기믹 순서
      *   · 10,000점대(?start=10000): 첫 5개 단락이 신규 기믹 5종을 하나씩 차례로 맛보는 순서
      *   · 13,000점 이상(?start=13000): 2종 이상이 결합된 콤보 구간으로 시작 */
@@ -4785,7 +5173,21 @@
            *   기존(smallMoving) → 그네 → 초소형(zigzagClimb) → 시소 → 기존(mushroom) → 바람 → 초소형(elevatorSteps) → 박자 → 기존(stairs) → 짚라인 */
           : ['smallMoving', 'pendulumSwing', 'zigzagClimb', 'seesawBridge', 'mushroom', 'windZone', 'elevatorSteps', 'beatPlatform', 'stairs', 'zipline']);
       g.sigIdx = 0;
-    } else { g.sigSeq = null; g.sigIdx = 0; }
+    } else {
+      g.sigSeq = null; g.sigIdx = 0;
+      /* v46: ?start=2000 · 4000 · 6000 … — 이미 지나온 밴드(점수 - 1,000 미만)의 소개 항목은 완료 처리해
+       *      새 밴드의 종류부터 하나씩 맛보게 한다 (예: 2000→zipline·windZone, 4000→seesaw·pendulum, 6000→beat·micro·coop) */
+      for (var li = 0; li < LEARNING_INTRO.length; li++) {
+        if (LEARNING_INTRO[li][1] <= startScore - 1000) g.introDone[LEARNING_INTRO[li][0]] = true;
+      }
+    }
+    /* v46: ?color=1 / ?color=blue 테스트 — 원소 단서 구간 → 색 선택 스위치 게이트 순서를 강제 */
+    if (world.colorDemo) {
+      var cAns = (world.colorDemo === 'blue') ? 'blue' : 'red';
+      g.colorSeq = (cAns === 'blue') ? ['waterPool', 'colorSwitchGate'] : ['lavaCrossing', 'colorSwitchGate'];
+      g.colorIdx = 0;
+      g.sigSeq = null; g.sigIdx = 0;
+    }
     /* 안전한 평평한 시작 발판 — 고정된 넓은 흙 기둥(움직임·크럼블·버섯 아님) · 주변에 위험물 0 */
     var startY = 430, startW = 420;
     var probe = addGenPlatform(world, { x: Math.round(targetX + 200), y: startY, w: startW, h: 420, kind: 'ground', style: null, type: null, tier: tier, role: 'testStart' });
@@ -4836,7 +5238,8 @@
       /* v43: 협동 물길 구조 스냅 직후 자유 포물선 유예(초) */
       coopGrace: 0,
       /* 홀드 점프 상태 */
-      propelling: false, holdTime: 0, lastHold: 0, prevHold: false, eoiCooldown: 0
+      propelling: false, holdTime: 0, lastHold: 0, prevHold: false, eoiCooldown: 0,
+      csPad: null   // v46: 지금 밟고 있는 색 스위치 패드('red'|'blue'|null)
     };
   }
 
@@ -4883,6 +5286,7 @@
       /* v37: ?start=<점수> 테스트 시작 모드 — 0이면 일반 시작(v36과 100% 동일) */
       testStartScore: 0,
       coopDemo: !!opts.coopDemo,   // v43: ?coop=1 — 협동·구출 4종을 바로 체험하는 테스트 시퀀스
+      colorDemo: opts.colorDemo ? (opts.colorDemo === 'blue' ? 'blue' : 'red') : null,   // v46: ?color=1 / ?color=blue — 원소 단서 → 색 스위치 게이트 체험
       runSerial: 0,
       slingGrace: 0,
       monkeys: [createMonkey(0, opts.name0, opts.skin0, opts.fur0, opts.g0), createMonkey(1, opts.name1, opts.skin1, opts.fur1, opts.g1)],
@@ -4922,6 +5326,7 @@
     if (startScore > 0) buildTestStart(world, startScore);
     updatePlatforms(world);
     updateCoopStates(world);
+    updateColorGates(world);
     resetPositions(world, world.checkpoint);
     if (startScore > 0) {
       world.maxX = Math.max(world.monkeys[0].x, world.monkeys[1].x);
@@ -4973,12 +5378,14 @@
         m.zip = null; m.zipCooldown = 0; m.zipGrace = 0;   // v40: 짚라인 탑승 상태 초기화
         m.beatCoyote = 0;   // v42: 박자 코요테 유예 초기화
         m.coopGrace = 0;    // v43: 협동 물길 구조 스냅 유예 초기화
+        m.csPad = null;     // v46: 색 스위치 패드 밟음 상태 초기화
       }
     }
     world.fellLatch = false;
     world.hazardLatch = false;   // v23: 위험 지형 피격 레치 초기화
     world.bothWaterTime = 0;     // v36: 둘 다 물 빠짐 타이머 초기화
     resetCoopStates(world);      // v43: 닻·압력 패드·승강 다리 초기화
+    resetColorGates(world);      // v46: 🔴🔵 색 선택 스위치 초기화(다시 고르게)
     restoreAllHazards(world);    // v23: 낙석을 모두 원래 자리로 되돌린다(부활 직후 재피격 방지)
     world.slingGrace = 0;
     world.lastJumper = 1; // P1(호스트/플레이어)부터 시작
@@ -5297,6 +5704,8 @@
     }
     /* v43: 협동·구출 상태 동기화 — 닻 고정(ac) · 압력 패드/승강 다리(pd) (호스트 권위) */
     if (snap.ac || snap.pd) applyCoopSnapshot(world, snap);
+    /* v46: 🔴🔵 색 선택 스위치 상태 동기화 — active(빨강/파랑/없음)·다리 고체 상태 (호스트 권위) */
+    if (snap.cs) applyColorGateSnapshot(world, snap.cs);
     // v15: 호스트 권위 생명력·게임오버·감소 속도 동기화
     if (typeof snap.hp === 'number') world.hp = Math.max(0, Math.min(CFG.MAX_HP, snap.hp));
     // v31: 황금 바나나 보너스 점수·피버 동기화 (호스트 권위)
@@ -5603,9 +6012,9 @@
       var bs = beatStateAt(p, t);
       return { id: p.id, x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: null, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: 'beat', cr: bs.solid ? null : 'gone', beatSolid: bs.solid };
     }
-    if (!p.move) return { id: p.id, x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null, seesaw: p.seesaw || null };
+    if (!p.move) return { id: p.id, x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null, seesaw: p.seesaw || null, csGateId: p.csGateId, csColor: p.csColor, csSolid: p.csSolid };
     var off = moveOffset(p, t);
-    return { id: p.id, x: off.x, y: off.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null };
+    return { id: p.id, x: off.x, y: off.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null, csGateId: p.csGateId, csColor: p.csColor, csSolid: p.csSolid };
   }
 
   function updatePlatforms(world) {
@@ -5711,6 +6120,7 @@
     if (!p) return false;
     if (p.type === 'crumble' || p.kind === 'crumble') return !!((p.crumble && p.crumble.s === 'gone') || p.cr === 'gone');
     if (p.type === 'beat' || p.kind === 'beat') return (p.beatSolid === false) || p.cr === 'gone';   // v40: 박자 점멸 발판 꺼짐
+    if (p.csGateId != null) return !p.csSolid;   // v46: 🔴🔵 색 선택 스위치 다리 — 꺼진 색(유령)은 충돌 없음
     return false;
   }
   function isMushroom(p) {
@@ -6113,6 +6523,7 @@
     updateCrumbles(world);   // v16: 사라지는 발판 타이머(흔들림 → 부서짐 → 재생)
     updateSeesaws(world);    // v40: 물리 시소 기울기·각속도·미끄러짐
     updateCoopStates(world); // v43: 닻 고정 · 압력 패드/승강 다리 상태(호스트/1인 권위)
+    updateColorGates(world); // v46: 🔴🔵 색 선택 스위치 패드 래치·다리 고체 상태(호스트/1인 권위)
     world.turnOwner = computeTurn(world);
 
     // 구 연습 모드(AI 파트너): 'solo' 1인 플레이에서는 AI를 돌리지 않는다
@@ -7529,6 +7940,7 @@
       zp: zipSnapshot(world),          // v40: 짚라인 탑승 상태 [[idx, zid, dist, speed], ...] (호스트 권위)
       ac: anchorSnapshot(world),       // v43: 닻 고정 상태 [[id, locked, grace], ...] (호스트 권위)
       pd: padSnapshot(world),          // v43: 압력 패드·승강 다리 [[padId, pressed, holdT, bridgeId, upK], ...] (호스트 권위)
+      cs: colorGateSnapshot(world),    // v46: 빨강/파랑 선택 스위치 [[gateId, 0=없음|1=빨강|2=파랑], ...] (호스트 권위)
       rk: rockSnapshot(world),         // v23: 낙석 상태 [[id, 1=wobble|2=fall|3=gone, wobbleAt, wobbleDur, fallAt, recycleAt, respawnDelay], ...]
       sk: [skinById(world.monkeys[0].skinId).id, skinById(world.monkeys[1].skinId).id],   // v18: 플레이어별 장착 스킨 동기화
       fur: [normFurId(world.monkeys[0].furId), normFurId(world.monkeys[1].furId)],   // v30: 플레이어별 털 색 동기화
@@ -7959,7 +8371,22 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v45',
+    VERSION: 'v46',
+    /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
+    LEARNING_UNLOCK: LEARNING_UNLOCK,
+    LEARNING_INTRO: LEARNING_INTRO,
+    learningBandForScore: learningBandForScore,
+    learningRamp: learningRamp,
+    learningBandUnlocks: learningBandUnlocks,
+    sectionUnlockScore: sectionUnlockScore,
+    elementCueOfSection: elementCueOfSection,
+    isColorSwitchGateSection: isColorSwitchGateSection,
+    updateColorGates: updateColorGates,
+    resetColorGates: resetColorGates,
+    applyColorGateSolidity: applyColorGateSolidity,
+    colorPadUnder: colorPadUnder,
+    colorGateSnapshot: colorGateSnapshot,
+    applyColorGateSnapshot: applyColorGateSnapshot,
     /* v43: 협동·구출 전용 구간 4종 (테스트/디버그용) */
     COOP_SECTIONS: COOP_SECTIONS,
     isCoopSection: isCoopSection,
