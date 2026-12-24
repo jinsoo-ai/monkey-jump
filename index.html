@@ -14,22 +14,22 @@
 <meta property="og:site_name" content="몽키 점프">
 <meta property="og:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta property="og:description" content="누르는 순간 바로 점프! 오리지널 스킨 10종을 점수로 해금하고, 무한 스테이지에서 거리 점수를 쌓아 월간 시즌 랭킹에 도전! 고무줄 탄성으로 떨어진 친구를 구해주세요.">
-<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v55">
+<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v56">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://jinsoo-ai.github.io/monkey-jump/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
-<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v55">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261224v55">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261224v55">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224v55">
-<link rel="manifest" href="manifest.webmanifest?v=20261224v55">
-<link rel="preload" href="eoi.mp3?v=20261224v55" as="audio">
-<link rel="preload" href="assets/bgm_main.mp3?v=20261224v55" as="audio">
-<link rel="preload" href="assets/bg_jungle.jpg?v=20261224v55" as="image">
-<link rel="stylesheet" href="style.css?v=20261224v55">
+<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v56">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261224v56">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261224v56">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224v56">
+<link rel="manifest" href="manifest.webmanifest?v=20261224v56">
+<link rel="preload" href="eoi.mp3?v=20261224v56" as="audio">
+<link rel="preload" href="assets/bgm_main.mp3?v=20261224v56" as="audio">
+<link rel="preload" href="assets/bg_jungle.jpg?v=20261224v56" as="image">
+<link rel="stylesheet" href="style.css?v=20261224v56">
 </head>
 <body>
 <div id="app">
@@ -172,10 +172,12 @@
         <button type="button" id="btn-missions" class="lb53-chip lb53-btn" aria-label="일일 미션">🎯 미션 <b id="lobby-mission-count">0/3</b></button>
         <button type="button" id="btn-roulette" class="lb53-chip lb53-btn" aria-label="가챠 룰렛">🎰 룰렛 <b id="lobby-tickets">0</b></button>
         <button type="button" id="btn-shop" class="lb53-chip lb53-btn" aria-label="상점">🛒 상점</button>
+        <!-- v56: 🤝 친구 초대 리워드 (미수령 보상 있을 때 빨간 알림 점) -->
+        <button type="button" id="btn-invite" class="lb53-chip lb53-btn lb53-invite" aria-label="친구 초대 리워드">🤝 초대<i id="invite-dot" class="lb53-dot hidden" aria-hidden="true"></i></button>
       </div>
 
       <header class="lb-head lb32-title">
-        <div class="lb-logo"><img src="assets/icon-192.png?v=20261224v55" alt="몽키 점프 앱 로고" width="48" height="48"></div>
+        <div class="lb-logo"><img src="assets/icon-192.png?v=20261224v56" alt="몽키 점프 앱 로고" width="48" height="48"></div>
         <div class="lb-title-wrap">
           <h1 data-text="몽키 점프">몽키 점프</h1>
           <p class="tagline">누르면 바로 점프 · 1인·2인 협동</p>
@@ -373,6 +375,7 @@
       </div>
       <div id="gameover-mult" class="go-mult hidden"></div>
       <div id="gameover-rank" class="go-rank"></div>
+      <div id="go-invite-banner" class="go-invite-banner hidden" role="status"></div>
       <button id="btn-go-revive" class="btn go-revive-btn hidden">📺 광고 보고 이어하기 <small id="go-revive-note">직전 안전 발판에서 하트 1개로 부활 · 이번 판 1회</small></button>
       <div id="gameover-rematch" class="rematch-note"></div>
       <div class="result-btns">
@@ -477,6 +480,86 @@
     </div>
   </div>
 
+  <!-- ================= v56: 🤝 친구 초대 리워드 모달 ================= -->
+  <div id="invite-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="친구 초대 리워드">
+    <div class="modal-card v53-card invite-card">
+      <div class="modal-head">
+        <h2>🤝 친구 초대 리워드</h2>
+        <button type="button" id="btn-invite-close" class="modal-close" aria-label="닫기">✕</button>
+      </div>
+      <div id="invite-demo-badge" class="invite-demo-badge hidden">🧪 v56demo=1 데모 체험 · 저장·서버 호출 0</div>
+
+      <!-- 3명 스탬프 마일스톤 카드 -->
+      <div class="invite-milestone">
+        <div class="invite-ms-head"><b>🎎 3명 초대 마일스톤</b><span id="invite-progress-text">0 / 3명</span></div>
+        <div class="invite-stamps" id="invite-stamps">
+          <div class="invite-stamp" data-step="1"><span class="st-ico">🎟️</span><small>1명</small><em>가챠권 1장</em></div>
+          <span class="invite-arrow" aria-hidden="true">→</span>
+          <div class="invite-stamp" data-step="2"><span class="st-ico">🎟️</span><small>2명</small><em>가챠권 1장</em></div>
+          <span class="invite-arrow" aria-hidden="true">→</span>
+          <div class="invite-stamp milestone" data-step="3">
+            <span class="st-thumb"><img src="assets/sp_hanbok_m.png?v=20261224v56" alt="한복 선비"><img src="assets/sp_hanbok_f.png?v=20261224v56" alt="한복 아가씨"></span>
+            <small>3명</small><em>🎎 한복 커플!</em>
+          </div>
+        </div>
+        <div class="invite-progress"><i id="invite-progress-bar" style="width:0%"></i></div>
+        <div class="invite-ms-note">매 1명 첫 1판 완료 시 <b>초대자 + 친구 양쪽 🎟️ 가챠권 1장</b> · 누적 3명 달성 시 <b>🎎 한복 커플</b> 영구 해금(이미 보유 시 🍌 300개 환급)</div>
+      </div>
+
+      <button type="button" id="btn-invite-claim" class="btn primary invite-claim-btn" disabled>받을 보상 없음</button>
+      <button type="button" id="btn-invite-demo-complete" class="invite-demo-btn hidden">🧪 3번째 친구 완료 시뮬레이션 (데모)</button>
+      <div id="invite-msg" class="invite-msg" aria-live="polite"></div>
+
+      <!-- 내 초대 링크 / 코드 -->
+      <div class="invite-code-card">
+        <div class="invite-code-head"><b>🔗 내 초대 링크 / 코드</b><span id="invite-code-status"></span></div>
+        <div class="invite-code-row">
+          <span id="invite-my-code" class="invite-code">------</span>
+          <button type="button" id="btn-invite-copy" class="invite-mini-btn">📋 링크 복사</button>
+          <button type="button" id="btn-invite-share" class="invite-mini-btn share">📤 공유하기</button>
+        </div>
+        <div class="invite-link-text" id="invite-link-text">https://jinsoo-ai.github.io/monkey-jump/?ref=...</div>
+        <div class="invite-share-preview" id="invite-share-preview"></div>
+      </div>
+
+      <!-- 친구 초대 코드 직접 입력 -->
+      <div class="invite-ref-card">
+        <div class="invite-code-head"><b>🎁 친구 초대 코드 입력</b><span>링크 없이 코드만 받아도 OK!</span></div>
+        <div class="invite-ref-row">
+          <input id="invite-ref-input" class="coupon-input invite-ref-input" type="text" maxlength="12" placeholder="초대 코드 6~12자" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="친구 초대 코드">
+          <button type="button" id="btn-invite-ref-apply" class="coupon-btn">적용</button>
+        </div>
+        <div id="invite-ref-msg" class="coupon-msg" aria-live="polite"></div>
+      </div>
+
+      <ul class="invite-rules">
+        <li>매 명 첫 1판 완료 시 초대자·친구 <b>양쪽 가챠권 1장</b></li>
+        <li>초대자 월 최대 <b>10명</b> · 누적 3명 <b>🎎 한복 커플</b> 1회(보유 시 🍌 300개 환급)</li>
+        <li><b>기기당 1회</b> · 내 초대 코드는 입력 불가 · 익명 기기 ID만 사용</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ================= v56: 🤝 친구 초대 보상 수령 팝업 ================= -->
+  <div id="invite-reward-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="친구 초대 보상">
+    <div class="modal-card v53-card coupon-reward-card invite-reward-card">
+      <div class="modal-head">
+        <h2>🤝 친구 초대 보상</h2>
+        <button id="btn-invite-reward-ok-x" class="modal-close" aria-label="닫기">✕</button>
+      </div>
+      <div class="coupon-reward-hero">
+        <div id="invite-reward-ico" class="coupon-reward-ico">🎎</div>
+        <div id="invite-reward-badge" class="coupon-reward-badge">🎉 보상 수령 완료</div>
+        <div id="invite-reward-thumbs" class="invite-reward-thumbs hidden">
+          <img src="assets/sp_hanbok_m.png?v=20261224v56" alt="한복 선비"><img src="assets/sp_hanbok_f.png?v=20261224v56" alt="한복 아가씨">
+        </div>
+        <div id="invite-reward-title" class="coupon-reward-title">보상</div>
+        <div id="invite-reward-body" class="coupon-reward-body"></div>
+      </div>
+      <button type="button" id="btn-invite-reward-ok" class="btn primary coupon-reward-ok">확인</button>
+    </div>
+  </div>
+
   <!-- ================= v54: 변경권 사용 확인 팝업 (얼굴색 · 성별 공용) ================= -->
   <div id="v54-confirm" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="변경권 사용 확인">
     <div class="modal-card v53-card v54-confirm-card">
@@ -494,8 +577,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261224v55" defer></script>
-<script src="bridges.js?v=20261224v55" defer></script>
-<script src="game.js?v=20261224v55" defer></script>
+<script src="engine.js?v=20261224v56" defer></script>
+<script src="bridges.js?v=20261224v56" defer></script>
+<script src="game.js?v=20261224v56" defer></script>
 </body>
 </html>

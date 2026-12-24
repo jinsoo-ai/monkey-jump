@@ -1712,7 +1712,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261224v55') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261224v56') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1781,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261224v55') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261224v56') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -1917,4 +1917,170 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 /* 작은 화면에서도 16:9 비율·좌표 그대로 (기존 px 고정 height/width 덮어쓰기) */
 @media (max-width: 400px) {
   .rank-podium { background-position: center; background-size: 100% 100%; padding: 0; margin-bottom: 7px; }
+}
+
+/* =========================================================
+   v56 — 🤝 친구 초대 리워드 (매 1명 양쪽 🎟️ 가챠권 1장 · 3명 = 🎎 한복 커플)
+   ========================================================= */
+
+/* ── 로비 HUD 초대 칩 + 빨간 알림 점 ── */
+.lb53-chip { position: relative; }
+.lb53-invite {
+  border-color: rgba(255, 226, 150, 0.55);
+  background: linear-gradient(180deg, rgba(255, 210, 110, 0.26), rgba(120, 78, 20, 0.42));
+  color: #fff6dc;
+}
+.lb53-dot {
+  position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff9a9a, #e11d48 70%);
+  border: 1.5px solid #fff3d6; box-shadow: 0 0 7px rgba(255, 70, 90, 0.95);
+  pointer-events: none; animation: lbDotPulse 1.3s ease-in-out infinite;
+}
+.lb53-dot.hidden { display: none; }
+@keyframes lbDotPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+@media (max-width: 380px) {
+  .lb53-bar { gap: 3px; }
+  .lb53-chip { padding: 0 6px; font-size: 9.5px; }
+}
+
+/* ── 초대 모달 (다크 에메랄드-골드 정글 테마) ── */
+.invite-card { width: min(460px, 100%); }
+.invite-demo-badge {
+  display: flex; align-items: center; justify-content: center; margin: 2px 0 7px; padding: 4px 9px;
+  border-radius: 999px; font-size: 10px; font-weight: 900; color: #0f2233;
+  background: linear-gradient(180deg, #b8e6ff, #6cbcf0);
+}
+.invite-demo-badge.hidden { display: none; }
+.invite-milestone {
+  padding: 9px 10px 8px; border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 220, 110, 0.16), rgba(10, 30, 20, 0.42));
+  border: 1.5px solid rgba(255, 216, 120, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+.invite-ms-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 7px; }
+.invite-ms-head b { font-size: 12.5px; font-weight: 900; color: #ffe58a; letter-spacing: -0.2px; }
+.invite-ms-head span { font-size: 12px; font-weight: 900; color: #fff3b0; font-variant-numeric: tabular-nums; }
+.invite-stamps { display: flex; align-items: stretch; justify-content: space-between; gap: 3px; }
+.invite-stamp {
+  position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: 6px 3px 5px; border-radius: 12px; background: rgba(0, 0, 0, 0.26); border: 1.5px solid rgba(255, 255, 255, 0.14);
+  opacity: 0.62; filter: grayscale(0.55);
+  transition: opacity .2s, filter .2s, border-color .2s, box-shadow .2s;
+}
+.invite-stamp.done {
+  opacity: 1; filter: none; border-color: rgba(255, 220, 120, 0.75);
+  background: linear-gradient(180deg, rgba(255, 220, 110, 0.24), rgba(120, 80, 20, 0.34));
+  box-shadow: 0 0 12px rgba(255, 200, 70, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.invite-stamp.done::after {
+  content: '✓'; position: absolute; top: -6px; right: -5px; width: 16px; height: 16px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 9px; font-weight: 900; color: #2c1404;
+  background: linear-gradient(180deg, #ffe58a, #ffb347); border: 1px solid #fff3c4;
+}
+.invite-stamp.current { opacity: 1; filter: none; border-color: rgba(255, 232, 160, 0.62); }
+.invite-stamp .st-ico { font-size: 20px; line-height: 1; }
+.invite-stamp small { font-size: 9.5px; font-weight: 900; color: #ffe08a; }
+.invite-stamp em { font-style: normal; font-size: 8.5px; font-weight: 800; color: #cdecd9; white-space: nowrap; }
+.invite-stamp.milestone .st-thumb { display: flex; align-items: flex-end; justify-content: center; height: 30px; width: 100%; }
+.invite-stamp.milestone .st-thumb img { height: 30px; width: auto; max-width: 50%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4)); }
+.invite-stamp.milestone em { color: #ffe58a; font-weight: 900; }
+.invite-stamp.milestone.done {
+  background: linear-gradient(180deg, rgba(255, 210, 90, 0.34), rgba(150, 70, 40, 0.36));
+  border-color: #ffe58a;
+}
+.invite-arrow { flex: none; align-self: center; font-size: 13px; font-weight: 900; color: rgba(255, 232, 160, 0.7); }
+.invite-progress { height: 7px; margin-top: 7px; border-radius: 999px; overflow: hidden; background: rgba(0, 0, 0, 0.36); border: 1px solid rgba(255, 255, 255, 0.12); }
+.invite-progress i {
+  display: block; height: 100%; border-radius: 999px; width: 0;
+  background: linear-gradient(90deg, #ffd45a, #ff9d2e); box-shadow: 0 0 10px rgba(255, 190, 70, 0.65);
+  transition: width .35s ease;
+}
+.invite-ms-note { margin-top: 6px; font-size: 9.5px; line-height: 1.45; font-weight: 700; color: #cdecd9; }
+.invite-ms-note b { color: #fff3b0; }
+
+.invite-claim-btn {
+  width: 100%; height: 46px; margin: 9px 0 0; border-radius: 14px; font-size: 14px; font-weight: 900; letter-spacing: -0.2px;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.invite-claim-btn:not(:disabled) { animation: inviteClaimGlow 1.5s ease-in-out infinite; }
+@keyframes inviteClaimGlow {
+  0%, 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 205, 70, 0.28), 0 4px 18px rgba(255, 170, 40, 0.5); }
+}
+.invite-claim-btn:disabled { opacity: .55; filter: grayscale(0.4); }
+.invite-demo-btn {
+  width: 100%; height: 36px; margin-top: 6px; border-radius: 12px; font-size: 11.5px; font-weight: 900; cursor: pointer;
+  color: #0f2233; background: linear-gradient(180deg, #b8e6ff, #6cbcf0); border: 1px solid #d6f1ff;
+}
+.invite-demo-btn.hidden { display: none; }
+.invite-msg { min-height: 14px; margin: 5px 0 2px; font-size: 10.5px; line-height: 1.4; font-weight: 800; color: #cdecd9; text-align: center; }
+.invite-msg.ok { color: #9fe6bd; }
+.invite-msg.warn { color: #ffe08a; }
+.invite-msg.err { color: #ffb0a4; }
+
+.invite-code-card, .invite-ref-card {
+  margin-top: 8px; padding: 9px 10px 8px; border-radius: 15px;
+  background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.invite-code-card {
+  background: linear-gradient(180deg, rgba(255, 224, 120, 0.13), rgba(20, 32, 24, 0.34));
+  border: 1.5px solid rgba(255, 216, 120, 0.45);
+}
+.invite-code-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.invite-code-head b { font-size: 12px; font-weight: 900; color: #ffe58a; }
+.invite-code-head span { font-size: 9.5px; font-weight: 700; color: #bfe3cc; }
+.invite-code-row { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+.invite-code {
+  flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 9px; border-radius: 10px;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 15px; font-weight: 900; letter-spacing: 1.2px;
+  color: #fff3c4; background: rgba(0, 0, 0, 0.34); border: 1.5px solid rgba(255, 220, 120, 0.5);
+}
+.invite-mini-btn {
+  flex: 1 1 0; min-width: 0; height: 36px; padding: 0 6px; border-radius: 10px; font-size: 11px; font-weight: 900; white-space: nowrap; cursor: pointer;
+  color: #3a1a00; background: linear-gradient(180deg, #ffe58a, #ffb347); border: 1.5px solid #fff1c4;
+  box-shadow: 0 2px 0 rgba(120, 70, 10, 0.55);
+}
+.invite-mini-btn.share {
+  color: #fff8e0; background: linear-gradient(180deg, rgba(60, 170, 110, 0.95), rgba(24, 110, 70, 0.95));
+  border-color: rgba(160, 240, 190, 0.65); box-shadow: 0 2px 0 rgba(8, 50, 30, 0.6);
+}
+.invite-mini-btn:active { transform: translateY(1px); }
+.invite-mini-btn:disabled { opacity: .5; cursor: default; }
+.invite-link-text {
+  margin-top: 5px; font-size: 9.5px; line-height: 1.35; font-weight: 700; color: #a9d6bb; word-break: break-all;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+.invite-share-preview {
+  margin-top: 5px; padding: 6px 8px; border-radius: 9px; font-size: 9.5px; line-height: 1.45; font-weight: 700; color: #d9f2e2;
+  background: rgba(0, 0, 0, 0.26); border: 1px dashed rgba(255, 255, 255, 0.16); display: none;
+}
+.invite-share-preview.show { display: block; }
+.invite-share-preview b { color: #ffe58a; }
+.invite-ref-row { display: flex; gap: 6px; align-items: stretch; }
+.invite-ref-input { height: 38px; font-size: 13px; }
+.invite-ref-card .coupon-btn { height: 38px; padding: 0 14px; }
+.invite-rules { margin: 8px 0 0; padding: 0 0 0 15px; display: flex; flex-direction: column; gap: 2px; }
+.invite-rules li { font-size: 9.5px; line-height: 1.45; font-weight: 700; color: #a9d6bb; }
+.invite-rules b { color: #fff3b0; }
+
+/* ── 초대 보상 수령 팝업 ── */
+.invite-reward-thumbs { display: flex; align-items: flex-end; justify-content: center; gap: 6px; height: 86px; margin: 2px 0 2px; }
+.invite-reward-thumbs.hidden { display: none; }
+.invite-reward-thumbs img { height: 84px; width: auto; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45)); }
+#invite-reward-body div:first-child { font-family: inherit; letter-spacing: 0; color: #d9f2e2; }
+
+/* ── 게임오버 초대 정산 배너 ── */
+.go-invite-banner {
+  margin: 7px 0 0; padding: 8px 10px; border-radius: 12px; font-size: 12px; font-weight: 900; text-align: center;
+  color: #2c1404; background: linear-gradient(180deg, #ffe58a, #ffb347); border: 1.5px solid #fff3c4;
+  box-shadow: 0 3px 12px rgba(255, 170, 40, 0.35);
+}
+.go-invite-banner.hidden { display: none; }
+
+@media (max-width: 380px) {
+  .invite-stamps { gap: 2px; }
+  .invite-stamp { padding: 5px 2px 4px; }
+  .invite-stamp em { font-size: 8px; }
+  .invite-code { font-size: 13.5px; letter-spacing: 0.8px; padding: 0 7px; }
+  .invite-mini-btn { font-size: 10px; }
 }

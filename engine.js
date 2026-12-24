@@ -9943,7 +9943,7 @@
   function couponSessionMode(flags) {
     flags = flags || {};
     if (flags.v55Demo) return 'demo';
-    if ((flags.testStart || 0) > 0 || flags.rankDemo || flags.unlockAll || flags.v54Demo || flags.coopDemo || flags.colorDemo || flags.catDemo || flags.twinDemo || flags.syncDemo || flags.elevDemo) return 'blocked';
+    if (flags.v56Demo || (flags.testStart || 0) > 0 || flags.rankDemo || flags.unlockAll || flags.v54Demo || flags.coopDemo || flags.colorDemo || flags.catDemo || flags.twinDemo || flags.syncDemo || flags.elevDemo) return 'blocked';
     return 'normal';
   }
   /* Supabase RPC 응답 { data, error } 정규화 → { ok, error?, code?, reward_type?, reward_payload? } */
@@ -9988,6 +9988,247 @@
     if (low === 'invalid_admin_password') return '관리자 비밀번호가 올바르지 않아요';
     if (low === 'empty' || low === 'bad_response' || low === 'unknown') return '쿠폰 서버 응답을 확인하지 못했어요';
     return '쿠폰을 사용하지 못했어요 (' + (e || '알 수 없는 오류') + ')';
+  }
+
+  /* ==========================================================================
+   *  v56 — 🤝 친구 초대 리워드 (순수 로직)
+   *   · 초대 링크 https://jinsoo-ai.github.io/monkey-jump/?ref=내코드 (대문자 영숫자 6~12자)
+   *   · 친구가 ?ref=코드 링크로 진입하거나 초대 코드를 직접 입력 → 첫 1판 완료(게임오버) 시 성립
+   *   · 매 1명 성공: 초대자 + 친구 양쪽 🎟️ 가챠권 1장
+   *   · 누적 3명(초대자): 🎎 한복 커플(sp_hanbok) 영구 해금 — 이미 보유 시 🍌 바나나 300개 환급
+   *   · 초대자 월 최대 10명(KST YYYY-MM) · 기기(referee)당 평생 1회 · 자가 초대 차단
+   *   · Supabase RPC 4종(get_or_create/complete/claim/status) 응답을 정규화하는 결정적 계산만 담는다.
+   *     네트워크·localStorage 저장은 game.js 담당.
+   * ========================================================================== */
+  var REFERRAL_CODE_RE = /^[A-Z0-9]{6,12}$/;
+  var REFERRAL_MONTH_LIMIT = 10;
+  var REFERRAL_MILESTONE = 3;
+  var REFERRAL_MILESTONE_SKIN_ID = 'sp_hanbok';
+  var REFERRAL_DUP_PAYBACK_BANANAS = 300;
+  var REFERRAL_LINK_BASE = 'https://jinsoo-ai.github.io/monkey-jump/';
+  var REFERRAL_SHARE_PREFIX = '[몽키 점프] 같이 2인 협동 점프하자! 내 링크로 들어와서 1판만 하면 둘 다 가챠권 1장! 3명 초대하면 🎎 한복 커플 스킨! → ';
+  var REFERRAL_DEMO_CODE = 'MJ7K2P9Q';
+
+  function normalizeRefCode(raw) {
+    return String(raw == null ? '' : raw).replace(/[\u200B-\u200D\uFEFF]/g, '').trim().toUpperCase();
+  }
+  function isRefCodeValid(raw) {
+    return REFERRAL_CODE_RE.test(normalizeRefCode(raw));
+  }
+  function _refSafeDecode(s) {
+    try { return decodeURIComponent(String(s == null ? '' : s)); } catch (e) { return String(s == null ? '' : s); }
+  }
+  /* '?ref=CODE' · 'a=1&ref=CODE' · 'ref=CODE' → 정규화된 코드(유효하지 않으면 null) */
+  function parseRefFromSearch(search) {
+    var s = String(search == null ? '' : search);
+    if (s.charAt(0) === '?') s = s.slice(1);
+    if (s.charAt(0) === '#') s = s.slice(1);
+    if (!s) return null;
+    var parts = s.split('&');
+    for (var i = 0; i < parts.length; i++) {
+      var kv = parts[i].split('=');
+      var k = _refSafeDecode(kv[0] || '').trim().toLowerCase();
+      if (k !== 'ref') continue;
+      var raw = _refSafeDecode((kv.slice(1).join('=') || '').replace(/\+/g, ' '));
+      var code = normalizeRefCode(raw);
+      return isRefCodeValid(code) ? code : null;
+    }
+    return null;
+  }
+  function referralLink(code) {
+    var c = normalizeRefCode(code);
+    return REFERRAL_LINK_BASE + '?ref=' + encodeURIComponent(c);
+  }
+  function referralShareText(code) {
+    return REFERRAL_SHARE_PREFIX + referralLink(code);
+  }
+  function referralMonthKey(ts) { return seasonKey(ts); }
+
+  /* 서버 상태(JSONB) 정규화 → 클라이언트 프로필(월 리셋·대기 가챠권·마일스톤 준비 계산 포함) */
+  function normReferralStatus(data) {
+    data = (data && typeof data === 'object') ? data : {};
+    var nowKey = referralMonthKey(Date.now());
+    var completed = Math.max(0, Math.floor(Number(data.completed_count) || 0));
+    var claimedRaw = (data.claimed_tickets_total != null) ? data.claimed_tickets_total : data.claimed_tickets;
+    var claimed = Math.max(0, Math.floor(Number(claimedRaw) || 0));
+    var pending = Math.max(0, completed - claimed);
+    var monthCount = (data.month_key && String(data.month_key) !== nowKey) ? 0 : Math.max(0, Math.floor(Number(data.month_count) || 0));
+    var milestoneClaimed = !!data.skin_milestone_claimed;
+    var ready = completed >= REFERRAL_MILESTONE && !milestoneClaimed;
+    return {
+      exists: data.exists !== false,
+      ref_code: normalizeRefCode(data.ref_code || ''),
+      nickname: String(data.nickname || ''),
+      completed_count: completed,
+      claimed_tickets: claimed,
+      pending_tickets: pending,
+      month_key: nowKey,
+      server_month_key: String(data.month_key || ''),
+      month_count: monthCount,
+      month_limit: REFERRAL_MONTH_LIMIT,
+      month_remaining: Math.max(0, REFERRAL_MONTH_LIMIT - monthCount),
+      milestone: REFERRAL_MILESTONE,
+      progress: Math.min(completed, REFERRAL_MILESTONE),
+      skin_milestone_ready: ready,
+      skin_milestone_claimed: milestoneClaimed,
+      has_reward: pending > 0 || ready
+    };
+  }
+  /* ?v56demo=1 체험용 서버 응답 모형 — 진행도 2 / 3명 · 대기 가챠권 1장(claimed 1) */
+  function referralDemoStatus() {
+    return {
+      ok: true, exists: true, device_id: 'demo-device', ref_code: REFERRAL_DEMO_CODE, nickname: '진수',
+      completed_count: 2, claimed_tickets: 1, pending_tickets: 1,
+      month_key: referralMonthKey(Date.now()), month_count: 2, month_limit: REFERRAL_MONTH_LIMIT,
+      milestone: REFERRAL_MILESTONE, skin_milestone_ready: false, skin_milestone_claimed: false
+    };
+  }
+  /* ?v56demo=1 — 3번째 친구 완료 시뮬(서버 complete_monkey_referral 성공 응답 모형) */
+  function referralDemoComplete(data) {
+    data = (data && typeof data === 'object') ? data : {};
+    var out = {}, k;
+    for (k in data) if (Object.prototype.hasOwnProperty.call(data, k)) out[k] = data[k];
+    var st = normReferralStatus(data);
+    if (st.month_count >= REFERRAL_MONTH_LIMIT) return { ok: false, error: 'month_limit', data: out };
+    out.completed_count = st.completed_count + 1;
+    out.month_count = st.month_count + 1;
+    out.month_key = referralMonthKey(Date.now());
+    out.skin_milestone_ready = (out.completed_count >= REFERRAL_MILESTONE && !out.skin_milestone_claimed);
+    return { ok: true, error: null, ticket: 1, referee_ticket: 1, data: out };
+  }
+  /* ?v56demo=1 — 보상 수령 시뮬(서버 claim_monkey_referral_rewards 성공/실패 응답 모형) */
+  function referralDemoClaim(data) {
+    data = (data && typeof data === 'object') ? data : {};
+    var out = {}, k;
+    for (k in data) if (Object.prototype.hasOwnProperty.call(data, k)) out[k] = data[k];
+    var st = normReferralStatus(data);
+    if (st.pending_tickets <= 0 && !st.skin_milestone_ready) {
+      return { ok: false, error: 'nothing_to_claim', pending_tickets: 0, skin_milestone_ready: false,
+        skin_milestone_claimed: st.skin_milestone_claimed, data: out };
+    }
+    var skin = st.skin_milestone_ready;
+    out.claimed_tickets = st.claimed_tickets + st.pending_tickets;
+    out.skin_milestone_claimed = st.skin_milestone_claimed || skin;
+    out.skin_milestone_ready = (st.completed_count >= REFERRAL_MILESTONE && !out.skin_milestone_claimed);
+    return {
+      ok: true, error: null,
+      claimed_tickets: st.pending_tickets, ticket: st.pending_tickets,
+      skin_granted: skin, skin_id: skin ? REFERRAL_MILESTONE_SKIN_ID : null,
+      completed_count: st.completed_count, claimed_tickets_total: out.claimed_tickets,
+      pending_tickets: Math.max(0, st.completed_count - out.claimed_tickets),
+      skin_milestone_claimed: out.skin_milestone_claimed, skin_milestone_ready: out.skin_milestone_ready,
+      month_key: referralMonthKey(Date.now()), month_count: st.month_count, month_limit: REFERRAL_MONTH_LIMIT,
+      data: out
+    };
+  }
+  /* 보상 수령 버튼 라벨: 대기 가챠권 N장 + 3명 한복 커플 */
+  function referralClaimLabel(status) {
+    status = status || {};
+    var pending = Math.max(0, Math.floor(Number(status.pending_tickets) || 0));
+    var ready = !!status.skin_milestone_ready;
+    if (pending <= 0 && !ready) return '받을 보상 없음';
+    var parts = [];
+    if (pending > 0) parts.push('가챠권 ' + pending + '장');
+    if (ready) parts.push('🎎 한복 커플!');
+    return '🎁 보상 받기 (' + parts.join(' + ') + ')';
+  }
+  /* 초대 코드 로컬 사전 검사(서버 왕복 전): 형식 · 자가 초대 · 기기당 1회 */
+  function referralLocalCheck(refCode, ctx) {
+    ctx = ctx || {};
+    var code = normalizeRefCode(refCode);
+    if (!isRefCodeValid(code)) return { ok: false, error: 'invalid_code', code: code };
+    var mine = normalizeRefCode(ctx.myCode || '');
+    if (mine && mine === code) return { ok: false, error: 'self_referral', code: code };
+    if (ctx.alreadyReferred) return { ok: false, error: 'already_referred', code: code };
+    return { ok: true, error: null, code: code };
+  }
+  /* 초대 보상 수령 결과를 로컬 지갑/보유 스킨에 반영(순수) —
+   *   state: { tickets, bananas, ownedSkins[] } · claim: { claimed_tickets, skin_granted, skin_id }
+   *   · 이미 보유한 한복 커플이면 스킨 추가 대신 🍌 300개 환급 */
+  function referralApplyClaim(state, claim) {
+    state = state || {}; claim = claim || {};
+    var out = {
+      tickets: Math.max(0, Math.floor(Number(state.tickets) || 0)),
+      bananas: Math.max(0, Math.floor(Number(state.bananas) || 0)),
+      ownedSkins: (Object.prototype.toString.call(state.ownedSkins) === '[object Array]') ? state.ownedSkins.slice() : []
+    };
+    var grantT = Math.max(0, Math.floor(Number(claim.claimed_tickets != null ? claim.claimed_tickets : claim.ticket) || 0));
+    var granted = { tickets: 0, skinId: null, bananas: 0 };
+    var dup = false, payback = 0;
+    out.tickets += grantT; granted.tickets = grantT;
+    if (claim.skin_granted) {
+      var sid = String(claim.skin_id || REFERRAL_MILESTONE_SKIN_ID).trim();
+      if (!specialSkinById(sid)) sid = REFERRAL_MILESTONE_SKIN_ID;
+      if (out.ownedSkins.indexOf(sid) >= 0) {
+        dup = true; payback = REFERRAL_DUP_PAYBACK_BANANAS;
+        out.bananas += payback; granted.bananas = payback;
+      } else {
+        out.ownedSkins.push(sid); granted.skinId = sid;
+      }
+    }
+    var parts = [];
+    if (grantT > 0) parts.push('🎟️ 가챠권 ' + grantT + '장');
+    if (granted.skinId) parts.push('🎎 한복 커플');
+    if (dup) parts.push('🍌 바나나 ' + payback + '개 환급');
+    return { ok: (grantT > 0 || !!claim.skin_granted), state: out, granted: granted, duplicate: dup,
+      paybackBananas: payback, label: parts.join(' + ') || '보상 없음' };
+  }
+  /* 친구(추천받은 사람) 가챠권 지급 반영(순수) — complete_monkey_referral 응답 { ticket: 1 } */
+  function referralApplyRefereeTicket(state, res) {
+    state = state || {}; res = res || {};
+    var out = {
+      tickets: Math.max(0, Math.floor(Number(state.tickets) || 0)),
+      bananas: Math.max(0, Math.floor(Number(state.bananas) || 0)),
+      ownedSkins: (Object.prototype.toString.call(state.ownedSkins) === '[object Array]') ? state.ownedSkins.slice() : []
+    };
+    var t = Math.max(0, Math.floor(Number(res.ticket != null ? res.ticket : res.referee_ticket) || 0));
+    out.tickets += t;
+    return { ok: t > 0, state: out, granted: { tickets: t }, label: t > 0 ? ('🎟️ 가챠권 ' + t + '장') : '' };
+  }
+  /* 세션 모드: 'normal' 일반 · 'demo' ?v56demo=1 모의 체험 · 'blocked' 테스트 세션(저장·RPC 차단) */
+  function referralSessionMode(flags) {
+    flags = flags || {};
+    if (flags.v56Demo) return 'demo';
+    if ((flags.testStart || 0) > 0 || flags.rankDemo || flags.unlockAll || flags.v54Demo || flags.v55Demo || flags.coopDemo || flags.colorDemo || flags.catDemo || flags.twinDemo || flags.syncDemo || flags.elevDemo) return 'blocked';
+    return 'normal';
+  }
+  /* Supabase RPC 응답 { data, error } 정규화 → { ok, error?, data } */
+  function referralParseRpcResult(data, error) {
+    if (error) {
+      var emsg = String((error && error.message) || error || '');
+      var low = emsg.toLowerCase();
+      var ecode = String((error && error.code) || '');
+      if (ecode === 'PGRST202' || ecode === '404' || low.indexOf('could not find the function') >= 0 || low.indexOf('schema cache') >= 0) {
+        return { ok: false, error: 'server_not_ready', data: null };
+      }
+      if (low.indexOf('failed to fetch') >= 0 || low.indexOf('network') >= 0) return { ok: false, error: 'network', data: null };
+      return { ok: false, error: emsg || 'unknown', data: null };
+    }
+    if (data == null) return { ok: false, error: 'empty', data: null };
+    if (typeof data === 'string') {
+      try { data = JSON.parse(data); } catch (e) { return { ok: false, error: 'bad_response', data: null }; }
+    }
+    if (Object.prototype.toString.call(data) === '[object Array]') data = data[0] || null;
+    if (!data || typeof data !== 'object') return { ok: false, error: 'bad_response', data: null };
+    if (!data.ok) return { ok: false, error: data.error || 'unknown', data: data };
+    return { ok: true, error: null, data: data };
+  }
+  function referralErrorText(err) {
+    var e = String(err == null ? '' : err).trim();
+    var low = e.toLowerCase();
+    if (low === 'server_not_ready' || low.indexOf('pgrst202') >= 0 || low.indexOf('could not find the function') >= 0 || low.indexOf('schema cache') >= 0 || low === '404') {
+      return '초대 서버가 아직 준비 중이에요';
+    }
+    if (low === 'not_found') return '존재하지 않는 초대 코드예요';
+    if (low === 'self_referral') return '내 초대 코드는 입력할 수 없어요';
+    if (low === 'already_referred') return '이미 다른 친구의 초대를 받았어요 (기기당 1회)';
+    if (low === 'month_limit') return '이번 달 초대 보상 한도(10명)를 다 채웠어요';
+    if (low === 'nothing_to_claim') return '받을 보상이 없어요';
+    if (low === 'no_profile') return '아직 초대 기록이 없어요';
+    if (low === 'invalid_input' || low === 'invalid_code') return '초대 코드를 확인해 주세요 (영문·숫자 6~12자)';
+    if (low === 'network' || low.indexOf('failed to fetch') >= 0) return '네트워크 연결을 확인해 주세요';
+    if (low === 'empty' || low === 'bad_response' || low === 'unknown') return '초대 서버 응답을 확인하지 못했어요';
+    return '초대 처리에 실패했어요 (' + (e || '알 수 없는 오류') + ')';
   }
   /* 전면광고 판정(게임오버→결과 전환 시점에만 호출). state: { runsCompleted, runsSinceAd, ownedRemoveAds }
    *  · 앱 시작/로딩 시에는 절대 호출하지 않는다.
@@ -10289,6 +10530,30 @@
     couponSessionMode: couponSessionMode,
     couponParseRpcResult: couponParseRpcResult,
     couponErrorText: couponErrorText,
+    /* v56: 🤝 친구 초대 리워드 (순수 로직) */
+    REFERRAL_MONTH_LIMIT: REFERRAL_MONTH_LIMIT,
+    REFERRAL_MILESTONE: REFERRAL_MILESTONE,
+    REFERRAL_MILESTONE_SKIN_ID: REFERRAL_MILESTONE_SKIN_ID,
+    REFERRAL_DUP_PAYBACK_BANANAS: REFERRAL_DUP_PAYBACK_BANANAS,
+    REFERRAL_LINK_BASE: REFERRAL_LINK_BASE,
+    REFERRAL_DEMO_CODE: REFERRAL_DEMO_CODE,
+    normalizeRefCode: normalizeRefCode,
+    isRefCodeValid: isRefCodeValid,
+    parseRefFromSearch: parseRefFromSearch,
+    referralLink: referralLink,
+    referralShareText: referralShareText,
+    referralMonthKey: referralMonthKey,
+    normReferralStatus: normReferralStatus,
+    referralDemoStatus: referralDemoStatus,
+    referralDemoComplete: referralDemoComplete,
+    referralDemoClaim: referralDemoClaim,
+    referralClaimLabel: referralClaimLabel,
+    referralLocalCheck: referralLocalCheck,
+    referralApplyClaim: referralApplyClaim,
+    referralApplyRefereeTicket: referralApplyRefereeTicket,
+    referralSessionMode: referralSessionMode,
+    referralParseRpcResult: referralParseRpcResult,
+    referralErrorText: referralErrorText,
     /* v54: 얼굴색 8종 프리셋 · 변경권(얼굴/성별) 순수 로직 */
     FACE_TONES: FACE_TONES,
     FACE_TONE_REF: FACE_TONE_REF,
@@ -10335,7 +10600,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v55',
+    VERSION: 'v56',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,

@@ -1,5 +1,5 @@
 /* =========================================================================
- *  🐒 몽키 점프 v55 — 게임 클라이언트 (🎟️ 쿠폰/선물 코드 · 🎰 원형 룰렛 회전판 · 🏛 로열 대리석 3단 시상대 · ?v=20261224v55)
+ *  🐒 몽키 점프 v55 — 게임 클라이언트 (🎟️ 쿠폰/선물 코드 · 🎰 원형 룰렛 회전판 · 🏛 로열 대리석 3단 시상대 · ?v=20261224v56)
  *  v55 핵심 —
  *   1) 🎟️ 상점 하단 쿠폰 / 선물 코드 입력 · Supabase redeem_monkey_coupon RPC · 보상 6종 · ?v55demo=1 모의 체험
  *   2) 🎰 가챠 룰렛을 9등분(40°) 원형 회전판(Wheel of Fortune)으로 교체 — easeOutQuart 4.2초 · 틱 바운스 · 포인터 정합
@@ -8,7 +8,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261224v55.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261224v56.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -36,7 +36,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v55.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v56.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -255,7 +255,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261224v55',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261224v56',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -711,7 +711,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261224v55');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v56');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -803,6 +803,8 @@
     v54Demo: false,               // ?v54demo=1 — 얼굴색·변경권·9칸 룰렛 시각 검수(저장값·장수·지갑 미변경)
     /* v55: 🎟️ 쿠폰 / 선물 코드 (Supabase RPC · ?v55demo=1 모의 체험) */
     v55Demo: false,               // ?v55demo=1 — DEMO-BANANA · DEMO-SKIN · DEMO-VIP 모의 체험(저장·RPC 0)
+    /* v56: 🤝 친구 초대 리워드 (Supabase RPC · ?v56demo=1 모의 체험) */
+    v56Demo: false,               // ?v56demo=1 — 2/3명·대기 가챠권 1장에서 3명 🎎 한복 커플 수령까지 모의 체험(저장·RPC 0)
     faceTone: 'default',          // 현재 적용된 얼굴색 id (mj_face_tone_v54)
     facePreview: null,            // 무료 미리보기 중인 얼굴색 id (null=미리보기 없음 · 저장/소모 0)
     faceTickets: 0,               // 얼굴색 변경권 보유 장수 (mj_face_tickets_v54)
@@ -833,7 +835,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v55', 'assets/monkey_p2.png?v=20261224v55'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v56', 'assets/monkey_p2.png?v=20261224v56'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -841,7 +843,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v55', 'assets/skin_' + sid + '_p2.png?v=20261224v55'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v56', 'assets/skin_' + sid + '_p2.png?v=20261224v56'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -851,7 +853,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v55', f: 'assets/' + spbase + '_f.png?v=20261224v55' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v56', f: 'assets/' + spbase + '_f.png?v=20261224v56' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -868,8 +870,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261224v55',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261224v55'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261224v56',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261224v56'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -924,13 +926,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261224v55';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261224v56';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261224v55', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261224v55' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261224v56', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261224v56' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1023,12 +1025,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261224v55',
-    maple: 'assets/bg_maple.jpg?v=20261224v55',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261224v55',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v55',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v55',
-    volcano: 'assets/bg_volcano.jpg?v=20261224v55'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v56',
+    maple: 'assets/bg_maple.jpg?v=20261224v56',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v56',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v56',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v56',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v56'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1179,8 +1181,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v55', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v55' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v55', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v55' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v56', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v56' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v56', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v56' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1192,8 +1194,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v55', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v55' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v55', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v55' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v56', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v56' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v56', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v56' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -6893,7 +6895,7 @@
    *  테스트 세션에서는 랭킹 제출 · 최고 기록(localStorage) · 누적 바나나 저장을 절대 건드리지 않는다. */
   function isTestStartSession() {
     /* v53: ?v53demo=1 시각 검수 모드도 실제 기록·랭킹·광고 카운터를 건드리지 않는다 */
-    return (State.testStart || 0) > 0 || !!(world && world.testStartScore > 0) || !!State.rankDemo || !!State.v54Demo || !!State.v55Demo;
+    return (State.testStart || 0) > 0 || !!(world && world.testStartScore > 0) || !!State.rankDemo || !!State.v54Demo || !!State.v55Demo || !!State.v56Demo;
   }
   function saveBestScore(score) {
     if (isTestStartSession()) return;   // v37: 테스트 시작 모드 — 실제 최고 기록·해금 토스트를 건드리지 않는다
@@ -7035,6 +7037,7 @@
     loadV53State();   // v53: 바나나 지갑 · 사다리 해금 목록 · 가챠권/스킨 보유 · 미션 · 상점/광고 상태 복원
     loadV54State();   // v54: 얼굴색 적용·얼굴/성별 변경권 장수 복원
     couponLoadState(); // v55: 쿠폰 수령 기록 · 쿠폰 해금 스킨 목록 복원(상점 보유 목록에 연동)
+    referralLoadState(); // v56: 친구 초대 대기 코드 · 내 코드/상태 캐시 복원
     try {
       var saved = localStorage.getItem('mj_skin_v18');
       /* v32: 'astro' 는 스페셜 스킨 예약으로 무료 사다리에서 빠졌다 — 저장돼 있으면 탐험가로 안전 폴백 */
@@ -7221,13 +7224,13 @@
    * ==================================================================== */
   var K_FACE_TONE = 'mj_face_tone_v54', K_FACE_TICKETS = 'mj_face_tickets_v54', K_GENDER_TICKETS = 'mj_gender_tickets_v54';
   function isV54StorageLocked() {
-    if (State.testStart > 0 || State.rankDemo || State.unlockAll || State.v54Demo || State.v55Demo || State.coopDemo || State.colorDemo || State.catDemo || State.twinDemo || State.syncDemo || State.elevDemo) return true;
+    if (State.testStart > 0 || State.rankDemo || State.unlockAll || State.v54Demo || State.v55Demo || State.v56Demo || State.coopDemo || State.colorDemo || State.catDemo || State.twinDemo || State.syncDemo || State.elevDemo) return true;
     try {
       var q = new URLSearchParams(location.search);
       if (parseTestStartScore(q.get('start')) > 0) return true;
       var sq = (q.get('start') || '').trim().toLowerCase();
       if (sq === 'color' || sq === 'catapult' || sq === 'twin' || sq === 'sync' || sq === 'elev') return true;
-      var flags = ['v53demo', 'v54demo', 'v55demo', 'unlock', 'coop', 'catapult', 'twin', 'sync', 'elev'];
+      var flags = ['v53demo', 'v54demo', 'v55demo', 'v56demo', 'unlock', 'coop', 'catapult', 'twin', 'sync', 'elev'];
       for (var i = 0; i < flags.length; i++) { var v = (q.get(flags[i]) || '').trim().toLowerCase(); if (v === '1' || v === 'true' || v === 'on') return true; }
       var cq = (q.get('color') || '').trim().toLowerCase();
       if (cq === '1' || cq === 'true' || cq === 'on' || cq === 'blue' || cq === 'red' || cq === 'fire' || cq === 'water') return true;
@@ -8372,7 +8375,7 @@
       toast('쿠폰 코드를 확인해 주세요', 'warn', 2200);
       return null;
     }
-    var mode = MJ.couponSessionMode({ v55Demo: State.v55Demo, testStart: State.testStart, rankDemo: State.rankDemo, unlockAll: State.unlockAll,
+    var mode = MJ.couponSessionMode({ v55Demo: State.v55Demo, v56Demo: State.v56Demo, testStart: State.testStart, rankDemo: State.rankDemo, unlockAll: State.unlockAll,
       v54Demo: State.v54Demo, coopDemo: State.coopDemo, colorDemo: State.colorDemo, catDemo: State.catDemo, twinDemo: State.twinDemo, syncDemo: State.syncDemo, elevDemo: State.elevDemo });
     if (mode === 'demo') {
       var dr = MJ.couponDemoReward(code);
@@ -8427,6 +8430,423 @@
             function (err) { return onResult(MJ.couponParseRpcResult(null, { message: String((err && err.message) || err || 'network') })); });
   }
   function couponRenderWallet() { if (elShopModal && !elShopModal.classList.contains('hidden')) renderShopModal(); else updateLobbyHud(); }
+
+  /* ======================================================================
+   *  v56 — 🤝 친구 초대 리워드 (초대 링크 ?ref= · Supabase RPC 4종 · ?v56demo=1 모의 체험)
+   *   · 초대 링크: https://jinsoo-ai.github.io/monkey-jump/?ref=내코드
+   *   · 기기 ID 는 v55 쿠폰과 같은 익명 ID(mj_device_id_v55)를 재사용한다.
+   *   · 친구가 ?ref=코드 링크(또는 코드 직접 입력) → 첫 1판 완료 시 complete_monkey_referral
+   *     → 친구에게 🎟️ 가챠권 +1장 · 초대자는 대기 가챠권/3명 마일스톤을 claim_monkey_referral_rewards 로 수령
+   *   · ?v56demo=1: 진행도 2/3명 · 대기 가챠권 1장 상태를 메모리에서만 체험(저장·RPC 0)
+   *   · 테스트 세션(?start=·?v55demo=1 등)에서는 저장·RPC 를 일지 차단한다.
+   * ==================================================================== */
+  var K_PENDING_REF_V56 = 'mj_pending_ref_v56', K_MY_REF_CODE_V56 = 'mj_my_ref_code_v56',
+      K_REF_PROFILE_V56 = 'mj_ref_profile_v56', K_REF_REFERRED_V56 = 'mj_ref_referred_v56';
+  var elInviteModal = $('invite-modal'), elBtnInvite = $('btn-invite'), elInviteDot = $('invite-dot');
+  var elInviteClaim = $('btn-invite-claim'), elInviteMsg = $('invite-msg'), elInviteProgressText = $('invite-progress-text'),
+      elInviteProgressBar = $('invite-progress-bar'), elInviteMyCode = $('invite-my-code'), elInviteLinkText = $('invite-link-text'),
+      elInviteCodeStatus = $('invite-code-status'), elInviteSharePreview = $('invite-share-preview'),
+      elInviteRefInput = $('invite-ref-input'), elBtnInviteRefApply = $('btn-invite-ref-apply'), elInviteRefMsg = $('invite-ref-msg'),
+      elInviteDemoBadge = $('invite-demo-badge'), elBtnInviteDemoComplete = $('btn-invite-demo-complete'),
+      elInviteRewardModal = $('invite-reward-modal'), elInviteRewardIco = $('invite-reward-ico'), elInviteRewardTitle = $('invite-reward-title'),
+      elInviteRewardBody = $('invite-reward-body'), elInviteRewardBadge = $('invite-reward-badge'), elInviteRewardThumbs = $('invite-reward-thumbs'),
+      elGoInviteBanner = $('go-invite-banner');
+  var REF = {
+    profile: null,        // 정규화된 내 초대 상태(MJ.normReferralStatus)
+    demoData: null,       // ?v56demo=1 모의 서버 상태
+    pendingCode: null,    // 친구 코드 적용 후 첫 1판 대기 중인 코드
+    referred: false,      // 이 기기는 이미 추천 완료(기기당 1회)
+    loading: false, busy: false, completing: false,
+    msg: '', msgKind: '', refMsg: '', refMsgKind: '',
+    lastClaim: null, lastReferee: null, serverError: '',
+    modalOpen: false, copyDone: false, lastShare: null
+  };
+  function refSessionMode() {
+    return MJ.referralSessionMode({ v56Demo: State.v56Demo, testStart: State.testStart, rankDemo: State.rankDemo, unlockAll: State.unlockAll,
+      v54Demo: State.v54Demo, v55Demo: State.v55Demo, coopDemo: State.coopDemo, colorDemo: State.colorDemo, catDemo: State.catDemo,
+      twinDemo: State.twinDemo, syncDemo: State.syncDemo, elevDemo: State.elevDemo });
+  }
+  function refStorageLocked() { return isV54StorageLocked(); }
+  function referralDeviceId() { return couponDeviceId(); }   // v55 익명 기기 ID 재사용
+  function referralNick() {
+    try { return String(State.gameNick || (elNick && elNick.value) || '').trim().slice(0, 20); } catch (e) { return ''; }
+  }
+  function referralLoadState() {
+    REF.pendingCode = null; REF.referred = false; REF.profile = null;
+    try {
+      var pc = MJ.normalizeRefCode(localStorage.getItem(K_PENDING_REF_V56) || '');
+      if (MJ.isRefCodeValid(pc)) REF.pendingCode = pc;
+      REF.referred = localStorage.getItem(K_REF_REFERRED_V56) === '1';
+      var raw = localStorage.getItem(K_REF_PROFILE_V56);
+      if (raw) { var p = JSON.parse(raw); if (p && typeof p === 'object') REF.profile = MJ.normReferralStatus(p); }
+    } catch (e) {}
+    referralUpdateDot();
+  }
+  function referralInitDemo() {
+    if (!REF.demoData) REF.demoData = MJ.referralDemoStatus();
+    REF.profile = MJ.normReferralStatus(REF.demoData);
+    referralUpdateDot();
+  }
+  function referralPersist() {
+    if (refStorageLocked()) return;
+    try {
+      if (REF.profile && REF.profile.ref_code) {
+        localStorage.setItem(K_MY_REF_CODE_V56, REF.profile.ref_code);
+        localStorage.setItem(K_REF_PROFILE_V56, JSON.stringify(REF.profile));
+      }
+      if (REF.pendingCode) localStorage.setItem(K_PENDING_REF_V56, REF.pendingCode); else localStorage.removeItem(K_PENDING_REF_V56);
+      if (REF.referred) localStorage.setItem(K_REF_REFERRED_V56, '1');
+    } catch (e) {}
+  }
+  function referralSetMsg(text, kind) {
+    REF.msg = text || ''; REF.msgKind = kind || '';
+    if (elInviteMsg) { elInviteMsg.textContent = REF.msg; elInviteMsg.className = 'invite-msg' + (REF.msgKind ? ' ' + REF.msgKind : ''); }
+  }
+  function referralUpdateDot() {
+    var p = REF.profile;
+    var show = !!(p && p.has_reward);
+    if (elInviteDot) elInviteDot.classList.toggle('hidden', !show);
+    return show;
+  }
+  function referralRender() {
+    var mode = refSessionMode();
+    var demo = mode === 'demo';
+    if (elInviteDemoBadge) elInviteDemoBadge.classList.toggle('hidden', !demo);
+    if (elBtnInviteDemoComplete) elBtnInviteDemoComplete.classList.toggle('hidden', !demo);
+    var p = REF.profile || MJ.normReferralStatus({});
+    var done = Math.min(p.completed_count, MJ.REFERRAL_MILESTONE);
+    if (elInviteProgressText) elInviteProgressText.textContent = done + ' / ' + MJ.REFERRAL_MILESTONE + '명';
+    if (elInviteProgressBar) elInviteProgressBar.style.width = Math.round(done / MJ.REFERRAL_MILESTONE * 100) + '%';
+    try {
+      var stamps = document.querySelectorAll('#invite-stamps .invite-stamp');
+      for (var i = 0; i < stamps.length; i++) {
+        var step = parseInt(stamps[i].getAttribute('data-step'), 10) || (i + 1);
+        stamps[i].classList.toggle('done', p.completed_count >= step);
+        stamps[i].classList.toggle('current', p.completed_count < step && p.completed_count + 1 === step);
+      }
+    } catch (e) {}
+    if (elInviteClaim) {
+      elInviteClaim.textContent = REF.busy ? '보상 확인 중…' : MJ.referralClaimLabel(p);
+      elInviteClaim.disabled = REF.busy || !p.has_reward || mode === 'blocked';
+    }
+    if (elBtnInviteDemoComplete) {
+      elBtnInviteDemoComplete.disabled = REF.busy || p.completed_count >= MJ.REFERRAL_MILESTONE;
+      elBtnInviteDemoComplete.textContent = p.completed_count >= MJ.REFERRAL_MILESTONE ? '🧪 데모 3명 달성!' : '🧪 3번째 친구 완료 시뮬레이션 (데모)';
+    }
+    var code = p.ref_code || '';
+    if (elInviteMyCode) elInviteMyCode.textContent = code || '------';
+    if (elInviteLinkText) elInviteLinkText.textContent = code ? MJ.referralLink(code) : (MJ.REFERRAL_LINK_BASE + '?ref=...');
+    if (elInviteCodeStatus) elInviteCodeStatus.textContent = code ? (demo ? '🧪 데모 코드' : (REF.loading ? '불러오는 중…' : '내 코드')) : (REF.loading ? '불러오는 중…' : '서버 대기 중');
+    var btnCopy = $('btn-invite-copy'), btnShare = $('btn-invite-share');
+    if (btnCopy) { btnCopy.textContent = REF.copyDone ? '✅ 복사됨!' : '📋 링크 복사'; btnCopy.disabled = !code; }
+    if (btnShare) btnShare.disabled = !code;
+    if (elInviteSharePreview) {
+      if (code) {
+        elInviteSharePreview.innerHTML = '<b>📤 카톡 복붙 문구</b><br>' + escHtml(MJ.referralShareText(code));
+        elInviteSharePreview.classList.add('show');
+      } else { elInviteSharePreview.innerHTML = ''; elInviteSharePreview.classList.remove('show'); }
+    }
+    if (elInviteMsg) { elInviteMsg.textContent = REF.msg || ''; elInviteMsg.className = 'invite-msg' + (REF.msgKind ? ' ' + REF.msgKind : ''); }
+    if (elInviteRefInput) elInviteRefInput.disabled = REF.referred || mode === 'blocked';
+    if (elBtnInviteRefApply) elBtnInviteRefApply.disabled = REF.busy || REF.referred || mode === 'blocked';
+    if (elInviteRefMsg) {
+      var rmsg = REF.refMsg, rkind = REF.refMsgKind;
+      if (!rmsg) {
+        if (REF.referred) { rmsg = '✅ 이 기기는 이미 친구 초대를 받았어요 (기기당 1회)'; rkind = 'ok'; }
+        else if (REF.pendingCode) { rmsg = '🤝 초대 코드 ' + REF.pendingCode + ' 적용됨 — 첫 1판을 완료하면 🎟️ 가챠권 1장!'; rkind = 'ok'; }
+      }
+      elInviteRefMsg.textContent = rmsg || '';
+      elInviteRefMsg.className = 'coupon-msg' + (rkind ? ' ' + rkind : '');
+    }
+    referralUpdateDot();
+  }
+  function openInviteModal() {
+    Audio.init(); Audio.click();
+    if (!elInviteModal) return null;
+    REF.modalOpen = true; REF.msg = ''; REF.msgKind = ''; REF.refMsg = ''; REF.refMsgKind = ''; REF.copyDone = false;
+    elInviteModal.classList.remove('hidden');
+    var mode = refSessionMode();
+    if (mode === 'demo') { referralInitDemo(); referralRender(); return null; }
+    if (mode === 'blocked') {
+      if (!REF.profile) REF.profile = MJ.normReferralStatus({});
+      referralSetMsg('🧪 테스트 모드에서는 초대 보상을 받을 수 없어요 (저장·서버 호출 차단)', 'warn');
+      referralRender();
+      return null;
+    }
+    referralRender();
+    return referralFetchProfile();
+  }
+  function closeInviteModal() { REF.modalOpen = false; if (elInviteModal) elInviteModal.classList.add('hidden'); }
+  function referralFetchProfile() {
+    if (refSessionMode() !== 'normal') return null;
+    REF.loading = true; referralRender();
+    var finish = function (parsed) {
+      REF.loading = false;
+      if (!parsed.ok) {
+        REF.serverError = parsed.error;
+        referralSetMsg('⚠️ ' + MJ.referralErrorText(parsed.error), 'warn');
+        if (!REF.profile) REF.profile = MJ.normReferralStatus({});
+      } else {
+        REF.serverError = '';
+        REF.profile = MJ.normReferralStatus(parsed.data);
+        if (REF.profile.ref_code) referralPersist();
+      }
+      referralRender();
+      return parsed;
+    };
+    var client;
+    try { client = sb(); } catch (e) { return finish({ ok: false, error: 'server_not_ready', data: null }); }
+    return client.rpc('get_or_create_monkey_referral', { p_device_id: referralDeviceId(), p_nickname: referralNick() })
+      .then(function (r) { return finish(MJ.referralParseRpcResult(r && r.data, r && r.error)); },
+            function (err) { return finish(MJ.referralParseRpcResult(null, { message: String((err && err.message) || err || 'network') })); });
+  }
+  function referralRefreshStatus() {
+    if (refSessionMode() !== 'normal') return null;
+    var client;
+    try { client = sb(); } catch (e) { return null; }
+    return client.rpc('get_monkey_referral_status', { p_device_id: referralDeviceId() })
+      .then(function (r) {
+        var parsed = MJ.referralParseRpcResult(r && r.data, r && r.error);
+        if (parsed.ok && parsed.data) {
+          if (parsed.data.exists || REF.profile) { REF.profile = MJ.normReferralStatus(parsed.data); if (REF.profile.ref_code) referralPersist(); }
+          referralUpdateDot();
+          if (REF.modalOpen) referralRender();
+        }
+        return parsed;
+      }, function (err) { return MJ.referralParseRpcResult(null, { message: String((err && err.message) || err || 'network') }); });
+  }
+  function referralApplyClaimResult(payload, demo) {
+    var d = payload || {};
+    var claim = { claimed_tickets: Math.max(0, Math.floor(Number(d.claimed_tickets != null ? d.claimed_tickets : d.ticket) || 0)),
+      skin_granted: !!d.skin_granted, skin_id: d.skin_id || null };
+    var snap = couponSnapshot();
+    var res = MJ.referralApplyClaim({ tickets: snap.tickets, bananas: snap.bananas, ownedSkins: snap.ownedSkins }, claim);
+    if (res.granted.tickets > 0) addTickets(res.granted.tickets);
+    if (res.granted.bananas > 0) addBananas(res.granted.bananas);
+    if (res.granted.skinId) {
+      State.shop.ownedSkins = res.state.ownedSkins;
+      if (!demo) { saveShop(); couponSaveOwnedSkins(); }
+    }
+    REF.lastClaim = { label: res.label, granted: res.granted, duplicate: res.duplicate, paybackBananas: res.paybackBananas,
+      demo: !!demo, skinId: res.granted.skinId, claimedTickets: res.granted.tickets };
+    updateLobbyHud(); renderShopModal();
+    if (elSkinModal && !elSkinModal.classList.contains('hidden')) { renderFacePalette(); renderGenderUI(); renderSkinGrid(); }
+    showInviteRewardPopup(res, demo);
+    return res;
+  }
+  function showInviteRewardPopup(res, demo) {
+    if (!elInviteRewardModal) { toast(res.label, 'gold', 2600); return; }
+    var hasSkin = !!res.granted.skinId || !!res.duplicate;
+    if (elInviteRewardIco) elInviteRewardIco.textContent = hasSkin ? '🎎' : '🎟️';
+    if (elInviteRewardBadge) {
+      elInviteRewardBadge.textContent = demo ? '🧪 DEMO 체험 · 저장 안 됨' : '🎉 보상 수령 완료';
+      elInviteRewardBadge.className = 'coupon-reward-badge' + (demo ? ' demo' : '');
+    }
+    if (elInviteRewardThumbs) elInviteRewardThumbs.classList.toggle('hidden', !hasSkin);
+    if (elInviteRewardTitle) elInviteRewardTitle.textContent = res.label;
+    var lines = [];
+    if (res.granted.tickets > 0) lines.push('🎟️ 가챠권 +' + res.granted.tickets + '장');
+    if (res.granted.skinId) lines.push('🎎 한복 커플 영구 해금! (🎨 스킨 선택에서 장착하세요)');
+    if (res.duplicate) lines.push('이미 보유한 🎎 한복 커플 → 🍌 바나나 ' + res.paybackBananas + '개 환급!');
+    var p = REF.profile || MJ.normReferralStatus({});
+    lines.push('누적 ' + p.completed_count + '명 초대 · 이번 달 ' + p.month_count + '/' + MJ.REFERRAL_MONTH_LIMIT + '명');
+    if (demo) lines.push('데모 체험 모드 — 실제 저장·서버 호출 없이 화면에서만 반영돼요.');
+    if (elInviteRewardBody) {
+      var bh = '';
+      for (var i = 0; i < lines.length; i++) bh += '<div>' + escHtml(lines[i]) + '</div>';
+      elInviteRewardBody.innerHTML = bh;
+    }
+    elInviteRewardModal.classList.remove('hidden');
+  }
+  function closeInviteReward() { if (elInviteRewardModal) elInviteRewardModal.classList.add('hidden'); }
+  function referralClaim() {
+    if (REF.busy) return null;
+    var mode = refSessionMode();
+    var p = REF.profile || MJ.normReferralStatus({});
+    if (!p.has_reward) return null;
+    if (mode === 'blocked') { referralSetMsg('🧪 테스트 모드에서는 보상을 받을 수 없어요', 'warn'); referralRender(); return null; }
+    if (mode === 'demo') {
+      if (!REF.demoData) REF.demoData = MJ.referralDemoStatus();
+      var dr = MJ.referralDemoClaim(REF.demoData);
+      if (!dr.ok) {
+        referralSetMsg('❌ ' + MJ.referralErrorText(dr.error), 'warn');
+        if (dr.data) { REF.demoData = dr.data; REF.profile = MJ.normReferralStatus(dr.data); }
+        referralRender();
+        return dr;
+      }
+      REF.demoData = dr.data;
+      REF.profile = MJ.normReferralStatus(REF.demoData);
+      var dres = referralApplyClaimResult({ claimed_tickets: dr.claimed_tickets, skin_granted: dr.skin_granted, skin_id: dr.skin_id }, true);
+      REF.msg = '🎉 ' + dres.label + ' 수령 완료! (데모)'; REF.msgKind = 'ok';
+      referralRender();
+      return dres;
+    }
+    REF.busy = true; REF.msg = '🎁 보상 확인 중…'; REF.msgKind = ''; referralRender();
+    var finish = function (parsed) {
+      REF.busy = false;
+      if (!parsed.ok) {
+        if (parsed.data && parsed.data.profile) { REF.profile = MJ.normReferralStatus(parsed.data.profile); referralPersist(); }
+        referralSetMsg('❌ ' + MJ.referralErrorText(parsed.error), parsed.error === 'nothing_to_claim' ? 'warn' : 'err');
+        referralRender();
+        return parsed;
+      }
+      if (parsed.data && parsed.data.profile) { REF.profile = MJ.normReferralStatus(parsed.data.profile); referralPersist(); }
+      var res = referralApplyClaimResult(parsed.data || {}, false);
+      REF.msg = '🎉 ' + res.label + ' 수령 완료!'; REF.msgKind = 'ok';
+      if (Audio.unlock) Audio.unlock();
+      referralRender();
+      return res;
+    };
+    var client;
+    try { client = sb(); } catch (e) { REF.busy = false; referralSetMsg('⚠️ 초대 서버가 아직 준비 중이에요', 'warn'); referralRender(); return null; }
+    return client.rpc('claim_monkey_referral_rewards', { p_device_id: referralDeviceId() })
+      .then(function (r) { return finish(MJ.referralParseRpcResult(r && r.data, r && r.error)); },
+            function (err) { return finish(MJ.referralParseRpcResult(null, { message: String((err && err.message) || err || 'network') })); });
+  }
+  /* ?v56demo=1 — 3번째 친구 완료 시뮬레이션(모의 서버 상태만 갱신 · 저장·RPC 0) */
+  function referralDemoCompleteStep() {
+    if (!State.v56Demo) return null;
+    if (!REF.demoData) REF.demoData = MJ.referralDemoStatus();
+    var dr = MJ.referralDemoComplete(REF.demoData);
+    if (!dr.ok) { referralSetMsg('❌ ' + MJ.referralErrorText(dr.error), 'warn'); referralRender(); return dr; }
+    REF.demoData = dr.data;
+    REF.profile = MJ.normReferralStatus(REF.demoData);
+    REF.msg = '🧪 3번째 친구 완료! 이제 🎁 보상 받기로 🎟️ 가챠권 1장 + 🎎 한복 커플을 받아 보세요!'; REF.msgKind = 'ok';
+    referralRender();
+    return dr;
+  }
+  function referralApplyRefCode(rawCode) {
+    var mode = refSessionMode();
+    if (mode === 'blocked') {
+      REF.refMsg = '🧪 테스트 모드에서는 초대 코드를 적용할 수 없어요 (저장·서버 호출 차단)'; REF.refMsgKind = 'warn';
+      referralRender(); return { ok: false, error: 'blocked' };
+    }
+    var chk = MJ.referralLocalCheck(rawCode, { myCode: (REF.profile && REF.profile.ref_code) || '', alreadyReferred: REF.referred });
+    if (!chk.ok) { REF.refMsg = '❌ ' + MJ.referralErrorText(chk.error); REF.refMsgKind = 'err'; referralRender(); return chk; }
+    REF.pendingCode = chk.code;
+    REF.refMsg = '🤝 초대 코드 ' + chk.code + ' 적용! 첫 1판 완료 시 🎟️ 가챠권 1장을 받아요!';
+    REF.refMsgKind = 'ok';
+    if (mode !== 'demo') referralPersist();
+    if (elInviteRefInput) elInviteRefInput.value = '';
+    toast('🤝 친구 초대 코드 적용! 첫 1판 완료 시 가챠권 1장!', 'gold', 2800);
+    referralRender();
+    return { ok: true, code: chk.code };
+  }
+  /* ?ref=코드 링크 진입 감지 — 일반 세션에서만 mj_pending_ref_v56 에 저장 */
+  function referralCaptureUrlRef() {
+    var code = MJ.parseRefFromSearch(location.search);
+    if (!code) return null;
+    if (refSessionMode() !== 'normal') return null;
+    var chk = MJ.referralLocalCheck(code, { myCode: (REF.profile && REF.profile.ref_code) || '', alreadyReferred: REF.referred });
+    if (!chk.ok) { REF.refMsg = MJ.referralErrorText(chk.error); REF.refMsgKind = 'warn'; return null; }
+    REF.pendingCode = chk.code;
+    REF.refMsg = '🤝 초대 코드 ' + chk.code + ' 적용! 첫 1판 완료 시 🎟️ 가챠권 1장을 받아요!';
+    REF.refMsgKind = 'ok';
+    referralPersist();
+    referralRender();
+    toast('🤝 친구 초대 코드 적용! 첫 1판 완료 시 가챠권 1장 지급!', 'gold', 3200);
+    return chk.code;
+  }
+  /* 게임오버(첫 1판 완료) — 대기 중인 초대 코드가 있으면 complete_monkey_referral 자동 정산 */
+  function referralOnRunComplete() {
+    if (REF.completing || REF.referred) return null;
+    var code = REF.pendingCode;
+    if (!code) return null;
+    if (refSessionMode() !== 'normal') return null;
+    REF.completing = true;
+    var finish = function (parsed) {
+      REF.completing = false;
+      if (parsed.ok) {
+        var res = MJ.referralApplyRefereeTicket({ tickets: State.tickets || 0 }, parsed.data);
+        if (res.granted.tickets > 0) addTickets(res.granted.tickets);
+        REF.pendingCode = null; REF.referred = true;
+        REF.lastReferee = { ok: true, code: code, ticket: res.granted.tickets, label: res.label };
+        REF.refMsg = '🎉 친구 초대 성공! 🎟️ 가챠권 ' + res.granted.tickets + '장을 받았어요!';
+        REF.refMsgKind = 'ok';
+        referralPersist(); referralRender(); updateLobbyHud();
+        var banner = '🤝 친구 초대 성공! 🎟️ 가챠권 ' + res.granted.tickets + '장을 받았어요!';
+        toast(banner, 'gold', 3600);
+        if (Audio.unlock) Audio.unlock();
+        if (elGoInviteBanner) { elGoInviteBanner.textContent = banner; elGoInviteBanner.classList.remove('hidden'); }
+        REF.msg = '🎉 ' + res.label + ' 지급 완료!'; REF.msgKind = 'ok';
+        return res;
+      }
+      var err = parsed.error;
+      REF.lastReferee = { ok: false, error: err, code: code };
+      if (err === 'already_referred' || err === 'self_referral' || err === 'not_found' || err === 'invalid_input' || err === 'month_limit') {
+        REF.pendingCode = null; if (err === 'already_referred') REF.referred = true;
+        REF.refMsg = MJ.referralErrorText(err); REF.refMsgKind = 'warn';
+        referralPersist(); referralRender();
+        if (err === 'month_limit' || err === 'not_found' || err === 'self_referral') toast('🤝 ' + MJ.referralErrorText(err), 'warn', 3000);
+      } else {
+        REF.refMsg = MJ.referralErrorText(err); REF.refMsgKind = 'warn'; referralRender();
+        if (err === 'server_not_ready' || err === 'network') toast('🤝 ' + MJ.referralErrorText(err), 'warn', 2800);
+      }
+      return parsed;
+    };
+    var client;
+    try { client = sb(); } catch (e) { REF.completing = false; finish({ ok: false, error: 'server_not_ready', data: null }); return null; }
+    return client.rpc('complete_monkey_referral', { p_ref_code: code, p_referee_device_id: referralDeviceId(), p_nickname: referralNick() })
+      .then(function (r) { return finish(MJ.referralParseRpcResult(r && r.data, r && r.error)); },
+            function (err) { return finish(MJ.referralParseRpcResult(null, { message: String((err && err.message) || err || 'network') })); });
+  }
+  function referralFallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e2) { return false; }
+  }
+  function referralCopyLink() {
+    var p = REF.profile || MJ.normReferralStatus({});
+    if (!p.ref_code) return null;
+    var link = MJ.referralLink(p.ref_code);
+    var done = function (ok) {
+      REF.copyDone = !!ok;
+      REF.msg = ok ? '📋 초대 링크를 복사했어요! 카톡에 붙여넣어 보내 보세요.' : '❌ 복사하지 못했어요 — 링크를 길게 눌러 직접 복사해 주세요.';
+      REF.msgKind = ok ? 'ok' : 'warn';
+      referralRender();
+      toast(REF.msg, ok ? 'gold' : 'warn', 2400);
+      REF.lastShare = { type: 'copy', ok: !!ok, text: link };
+      return { ok: !!ok, text: link };
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(link).then(function () { return done(true); }, function () { return done(referralFallbackCopy(link)); });
+    }
+    return done(referralFallbackCopy(link));
+  }
+  function referralShareLink() {
+    var p = REF.profile || MJ.normReferralStatus({});
+    if (!p.ref_code) return null;
+    var text = MJ.referralShareText(p.ref_code);
+    if (navigator.share) {
+      return navigator.share({ title: '몽키 점프 친구 초대', text: text }).then(function () {
+        REF.msg = '📤 공유 창을 열었어요!'; REF.msgKind = 'ok'; referralRender();
+        REF.lastShare = { type: 'share', ok: true, text: text };
+        return { ok: true, method: 'share' };
+      }, function (err) {
+        if (err && err.name === 'AbortError') return { ok: false, method: 'share-abort' };
+        // 공유 미지원/실패 → 클립보드 폴백
+        var copied = referralFallbackCopy(text);
+        if (!copied && navigator.clipboard && navigator.clipboard.writeText) { try { navigator.clipboard.writeText(text); copied = true; } catch (e) {} }
+        REF.msg = copied ? '📋 공유 문구를 복사했어요! 카톡에 붙여넣어 보내 보세요.' : '공유하지 못했어요 — 초대 링크를 복사해 보내 주세요.';
+        REF.msgKind = copied ? 'ok' : 'warn'; REF.copyDone = copied; referralRender();
+        REF.lastShare = { type: 'share-fallback', ok: copied, text: text };
+        return { ok: copied, method: 'fallback' };
+      });
+    }
+    var ok = referralFallbackCopy(text);
+    REF.copyDone = ok;
+    REF.msg = ok ? '📋 공유 문구를 복사했어요! 카톡에 붙여넣어 보내 보세요.' : '공유하지 못했어요 — 초대 링크를 복사해 보내 주세요.';
+    REF.msgKind = ok ? 'ok' : 'warn'; referralRender();
+    REF.lastShare = { type: 'copy-fallback', ok: ok, text: text };
+    return { ok: ok, method: 'fallback' };
+  }
 
   /* 스킨 선택 모달 — v34: 기본(10종) | ✨ 스페셜(6종) 탭 + 성별 선택 */
   function renderSkinGrid() {
@@ -9381,6 +9801,7 @@
     // v14: 단일 통합 Stage 1 — 결과 화면은 '🔁 다시 도전' / '🏠 로비로' 두 버튼으로 정리 (index.html)
     elResult.classList.remove('hidden');
     updateRematchUI();   // v19: 2인 온라인은 상대와 둘 다 눌러야 다시 시작
+    referralOnRunComplete();   // v56: 친구 초대 코드가 대기 중이면 첫 1판 완료로 정산
     Audio.clear();
     spawnConfetti();
   }
@@ -9427,6 +9848,9 @@
     State.camShake = Math.max(State.camShake, 14);
     /* v53: 판 종료 — ① 바나나 지갑 누적(증분) ② 일일 미션 기록 ③ 전면광고 빈도(첫 1판 스킵·3판당 1회) */
     bankRunAndProgress();
+    /* v56: 친구 초대 코드가 대기 중이면 첫 1판 완료(게임오버)로 자동 정산 → 친구 가챠권 +1 */
+    if (elGoInviteBanner) elGoInviteBanner.classList.add('hidden');
+    referralOnRunComplete();
     // v18: 게임 오버 → 닉네임이 있으면 현재 시즌 랭킹에 자동 등록 (동일 닉네임·모드·시즌은 최고 점수 갱신)
     submitGameOverScore();
     updateGameOverReviveUI();
@@ -11229,6 +11653,25 @@
   if (elBtnCouponRewardOk) elBtnCouponRewardOk.addEventListener('click', function () { Audio.click(); closeCouponReward(); });
   if ($('btn-coupon-reward-ok-x')) $('btn-coupon-reward-ok-x').addEventListener('click', function () { Audio.click(); closeCouponReward(); });
   if (elCouponReward) elCouponReward.addEventListener('click', function (e) { if (e.target === elCouponReward) closeCouponReward(); });
+  /* v56: 🤝 친구 초대 리워드 — 초대 버튼 · 모달 · 링크 복사/공유 · 코드 입력 · 보상 수령 팝업 */
+  if (elBtnInvite) elBtnInvite.addEventListener('click', function () { openInviteModal(); });
+  if ($('btn-invite-close')) $('btn-invite-close').addEventListener('click', function () { Audio.click(); closeInviteModal(); });
+  if (elInviteModal) elInviteModal.addEventListener('click', function (e) { if (e.target === elInviteModal) closeInviteModal(); });
+  if (elInviteClaim) elInviteClaim.addEventListener('click', function () { Audio.init(); Audio.click(); referralClaim(); });
+  if (elBtnInviteDemoComplete) elBtnInviteDemoComplete.addEventListener('click', function () { Audio.init(); Audio.click(); referralDemoCompleteStep(); });
+  if ($('btn-invite-copy')) $('btn-invite-copy').addEventListener('click', function () { Audio.init(); Audio.click(); referralCopyLink(); });
+  if ($('btn-invite-share')) $('btn-invite-share').addEventListener('click', function () { Audio.init(); Audio.click(); referralShareLink(); });
+  if (elBtnInviteRefApply) elBtnInviteRefApply.addEventListener('click', function () { Audio.init(); Audio.click(); referralApplyRefCode(elInviteRefInput ? elInviteRefInput.value : ''); });
+  if (elInviteRefInput) {
+    elInviteRefInput.addEventListener('input', function () {
+      var pos = this.selectionStart, up = this.value.toUpperCase();
+      if (up !== this.value) { this.value = up; try { this.setSelectionRange(pos, pos); } catch (e) {} }
+    });
+    elInviteRefInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); referralApplyRefCode(this.value); } });
+  }
+  if ($('btn-invite-reward-ok')) $('btn-invite-reward-ok').addEventListener('click', function () { Audio.click(); closeInviteReward(); });
+  if ($('btn-invite-reward-ok-x')) $('btn-invite-reward-ok-x').addEventListener('click', function () { Audio.click(); closeInviteReward(); });
+  if (elInviteRewardModal) elInviteRewardModal.addEventListener('click', function (e) { if (e.target === elInviteRewardModal) closeInviteReward(); });
   /* v54: 얼굴색 스와치 적용 · 변경권 확인 팝업 · 성별 변경 적용 · 0장 안내 링크 */
   if (elBtnFaceApply) elBtnFaceApply.addEventListener('click', function () { Audio.init(); applyFacePreview(); });
   if (elBtnFaceShop) elBtnFaceShop.addEventListener('click', function () { Audio.click(); closeSkinModal(); openShopModal(); });
@@ -11506,7 +11949,12 @@
       /* v55: ?v55demo=1 — 🎟️ 쿠폰 모의 체험(DEMO-BANANA · DEMO-SKIN · DEMO-VIP) · 저장·RPC 0 */
       var demo55Q = (q.get('v55demo') || '').trim().toLowerCase();
       if (demo55Q === '1' || demo55Q === 'true' || demo55Q === 'on') State.v55Demo = true;
-      if (State.unlockAll || State.rankDemo || State.v54Demo || State.v55Demo) { renderFurPalette(); renderFacePalette(); renderGenderUI(); updateLobbyUI(); }
+      /* v56: ?v56demo=1 — 🤝 친구 초대 리워드 모의 체험(2/3명 · 대기 가챠권 1장 → 3명 🎎 한복 커플!) · 저장·RPC 0 */
+      var demo56Q = (q.get('v56demo') || '').trim().toLowerCase();
+      if (demo56Q === '1' || demo56Q === 'true' || demo56Q === 'on') State.v56Demo = true;
+      /* v56: ?v56demo=1 이면 모의 상태로 시작(로비 알림 점), 아니면 ?ref=코드 링크 진입을 대기 코드로 저장 */
+      if (State.v56Demo) { referralInitDemo(); } else { referralCaptureUrlRef(); }
+      if (State.unlockAll || State.rankDemo || State.v54Demo || State.v55Demo || State.v56Demo) { renderFurPalette(); renderFacePalette(); renderGenderUI(); updateLobbyUI(); }
       if (State.coopDemo) {
         lobbyMsg('🤝 협동·구출 4종 체험: 번지 → 닻 → 압력 패드 → 물길 구조 (테스트 모드 · 랭킹/최고기록 미반영)');
       } else if (State.syncDemo) {
@@ -11519,6 +11967,8 @@
         lobbyMsg('🌋 투석기 용암 협곡 체험: A는 숟가락 · B는 빨간 버튼 → 줄 반동 동반 비행 (테스트 모드 · 랭킹 미반영)');
       } else if (State.colorDemo) {
         lobbyMsg('🔴🔵 색 선택 스위치 체험: ' + (State.colorDemo === 'blue' ? '물 단서 → 파랑' : '불 단서 → 빨강') + ' (테스트 모드 · 랭킹/최고기록 미반영)');
+      } else if (State.v56Demo) {
+        lobbyMsg('🧪 v56demo=1 데모 모드 — 🤝 초대에서 2/3명 · 대기 가챠권 1장 → 3명 🎎 한복 커플 수령까지 체험 (저장·RPC 0)');
       } else if (State.v55Demo) {
         lobbyMsg('🧪 v55demo=1 데모 모드 — 상점 하단 🎟️ 쿠폰에 DEMO-BANANA · DEMO-SKIN · DEMO-VIP 입력 (저장·RPC 0)');
       } else if (State.v54Demo) {
@@ -11529,6 +11979,8 @@
         lobbyMsg('🧪 테스트 모드: ' + fmtNum(State.testStart) + '점부터 시작 (랭킹·최고기록 미반영)');
       }
     } catch (e) {}
+    /* v56: 돌아온 초대자가 있으면 상태를 조용히 갱신해 로비 알림 점을 최신으로 */
+    try { if (refSessionMode() === 'normal' && REF.profile && REF.profile.ref_code) referralRefreshStatus(); } catch (eRef) {}
     window.addEventListener('pointerdown', function once() { Audio.init(); window.removeEventListener('pointerdown', once); }, { once: true });
     window.addEventListener('keydown', function once() { Audio.init(); window.removeEventListener('keydown', once); }, { once: true });
     State.lastTime = performance.now();
@@ -11675,6 +12127,32 @@
     },
     redeemCoupon: couponRedeem, closeCouponReward: closeCouponReward, couponLoadState: couponLoadState,
     showCouponRewardPopup: showCouponRewardPopup,
+    /* v56: 🤝 친구 초대 리워드 검수용 훅 */
+    get v56() {
+      var p = REF.profile || MJ.normReferralStatus({});
+      return {
+        v56Demo: !!State.v56Demo, storageLocked: isV54StorageLocked(), sessionMode: refSessionMode(),
+        loading: !!REF.loading, busy: !!REF.busy, completing: !!REF.completing,
+        modalOpen: !!(elInviteModal && !elInviteModal.classList.contains('hidden')),
+        rewardModalOpen: !!(elInviteRewardModal && !elInviteRewardModal.classList.contains('hidden')),
+        profile: p, demoData: REF.demoData ? JSON.parse(JSON.stringify(REF.demoData)) : null,
+        pendingCode: REF.pendingCode, referred: !!REF.referred,
+        msg: REF.msg, msgKind: REF.msgKind, refMsg: REF.refMsg, refMsgKind: REF.refMsgKind,
+        lastClaim: REF.lastClaim, lastReferee: REF.lastReferee, lastShare: REF.lastShare, serverError: REF.serverError,
+        dot: !!(elInviteDot && !elInviteDot.classList.contains('hidden')),
+        deviceId: COUPON.deviceId, tickets: State.tickets || 0, bananas: State.bananas || 0,
+        ownedSkins: (State.shop.ownedSkins || []).slice(),
+        localStoragePending: (function () { try { return localStorage.getItem(K_PENDING_REF_V56); } catch (e) { return null; } })(),
+        localStorageMyCode: (function () { try { return localStorage.getItem(K_MY_REF_CODE_V56); } catch (e) { return null; } })(),
+        localStorageProfile: (function () { try { return localStorage.getItem(K_REF_PROFILE_V56); } catch (e) { return null; } })(),
+        localStorageReferred: (function () { try { return localStorage.getItem(K_REF_REFERRED_V56); } catch (e) { return null; } })()
+      };
+    },
+    openInviteModal: openInviteModal, closeInviteModal: closeInviteModal, referralRender: referralRender,
+    referralClaim: referralClaim, referralApplyRefCode: referralApplyRefCode, referralOnRunComplete: referralOnRunComplete,
+    referralDemoCompleteStep: referralDemoCompleteStep, referralCopyLink: referralCopyLink, referralShareLink: referralShareLink,
+    referralFetchProfile: referralFetchProfile, referralRefreshStatus: referralRefreshStatus,
+    closeInviteReward: closeInviteReward, showInviteRewardPopup: showInviteRewardPopup,
     /* v54: 얼굴색 8종·변경권·성별 변경권·포디움 라이브 애니메이션 검수용 훅 */
     get v54() {
       var fmOk = { n: 0, total: 0 };
