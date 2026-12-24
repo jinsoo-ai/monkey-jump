@@ -775,12 +775,24 @@
     SYNC_PERIOD_HI_MIN: 2.9,        // 하이 주기(초) — 빠르고 큰 왕복
     SYNC_PERIOD_HI_MAX: 3.3,
     SYNC_DY: 0,                     // v50: 세로 흔들림 없음 — 순수 좌우 스윕
-    SYNC_GAP_MIN: 74,               // 발판 사이 간격 최소(px)
+    SYNC_GAP_MIN: 74,               // v51: 휴식 절벽 → 첫 발판(f=0) 간격 최소(px)
     SYNC_GAP_MAX: 94,               // 최대(px)
     SYNC_REST_GAP_MIN: 64,          // 마지막 발판(오른쪽 끝) → 휴식 절벽 간격 최소(px)
     SYNC_REST_GAP_MAX: 88,          // 최대(px)
     SYNC_POOL_DROP: 112,            // 안전한 물웅덩이 표면 = 기준선 + 112px
-    SYNC_REST_W: 288                // 착지 휴식 절벽 폭(px)
+    SYNC_REST_W: 288,               // 착지 휴식 절벽 폭(px)
+    /* v51 (#25694 · #25707 · #25721 · #25733 · #25745): _ - _ - 교대 단차 · 넓은 간격 · 상대 속도 · 2단계 */
+    SYNC_STEP_H: 48,                // 교대 단차 높이(px) — 짝수 발판 0(낮음) ↔ 홀수 발판 -H(높음)
+    SYNC_COUNT_INTRO: 3,            // tier < 5 (3,200~6,999) 학습: `_ - _` 3발판 (타이트 UP 1 + 여유 DOWN 1)
+    SYNC_COUNT_MASTERY: 6,          // tier >= 5 (7,000+) 완성: `_ - _ - _ -` 6발판
+    SYNC_TAU_UP: 0.73,              // 위 단차(dy=-H) 풀홀드 체공 실측(초) — 줄 탄성 포함(문서·테스트용)
+    SYNC_TAU_DOWN: 0.84,            // 아래 단차(dy=+H) 풀홀드 체공 실측(초)
+    /* v51: 넓은 간격(px) — [인트로 band0, 미드 band1, 하이 band2] × [위로(UP), 아래로(DOWN)]
+     *   · 오른쪽 극점(f=1, 멈춰서 왼쪽으로 돌아서는 순간) 풀홀드 점프가 그대로 안착하는 실측 보정값
+     *   · UP 은 발판 왼쪽 가장자리로 타이트하게(offset≈5), DOWN 은 가운데로 여유롭게(offset≈30)
+     *   · v50 74~94px → v51 269~310px (중간 발판 없는 시원한 도약) */
+    SYNC_GAP_UP: [269, 301, 310],
+    SYNC_GAP_DOWN: [276, 294, 295]
   };
 
   /* ---------------------------------------------------------------------
@@ -5309,10 +5321,21 @@
     return { band: 0, dxMin: CFG.SYNC_DX_LO_MIN, dxMax: CFG.SYNC_DX_LO_MAX, periodMin: CFG.SYNC_PERIOD_LO_MIN, periodMax: CFG.SYNC_PERIOD_LO_MAX };
   }
   function syncStepOffsets(n, pick) {
-    var pats = (n >= 4)
-      ? [[0, -48, -96, -50], [0, -42, +18, -38], [0, -44, -88, -44], [0, +30, -18, -50], [0, -40, +12, -34]]
-      : [[0, -46, -96], [0, -44, +10], [0, +32, -22], [0, -40, -84]];
-    return pats[pick % pats.length];
+    /* v51 (#25733): 엄격한 교대 `_ - _ - _ -` — 짝수 인덱스 = 낮은 발판(0), 홀수 인덱스 = 높은 발판(-H)
+     *   · 위로 점프(_ → -): 타이트 — 오른쪽으로 갈 때는 짧아 못 미치고, 정지·왼쪽 이동 순간에만 안착
+     *   · 아래로 점프(- → _): 여유 — 체공이 길어 착지 마진과 위상 창이 넓다 */
+    var out = [];
+    for (var i = 0; i < n; i++) out.push((i % 2 === 0) ? 0 : -CFG.SYNC_STEP_H);
+    return out;
+  }
+  /* v51 (#25694 · #25707): 단차 방향·난이도 밴드별 넓은 간격(실측 보정) —
+   *   오른쪽 극점(f=1, 멈춰서 왼쪽으로 돌아서는 순간)의 풀홀드 착지가 UP 은 왼쪽 가장자리(타이트),
+   *   DOWN 은 가운데(여유)에 오도록 보정했다. 줄 탄성(ROPE_REST 230·ROPE_MAX 380)으로 체공 중
+   *   파트너가 발판을 타고 뒤로 밀리는 양이 tier 별로 달라 밴드별 상수로 둔다. */
+  function syncWideGap(tier, dyStep) {
+    var band = syncSweepForTier(tier).band;
+    var tbl = (dyStep < 0) ? CFG.SYNC_GAP_UP : CFG.SYNC_GAP_DOWN;
+    return tbl[band];
   }
   /* v50: 동기화 발판 배치용 겹침 검사 — 같은 세트(syncStep)는 한 몸으로 같이 움직여 상대 간격이 고정이므로
    *      서로는 검사하지 않고, 다른 발판의 스윕 영웅 [baseX, baseX+w+dx] 와 이 발판의 스윕 [x, x+dx+w] 만 겹치는지 본다.
@@ -5330,7 +5353,8 @@
   function buildSyncMoveSteps(world, prev, tier) {
     var g = world.level.gen, lv = world.level, online2p = isOnline2P(world);
     var baseY = Math.round(clampN(prev.baseY, 340, 466));
-    var n = (tier >= 6) ? 4 : 3;
+    /* v51 (#25745): 2단계 — tier < 5 학습 `_ - _` 3발판 / tier >= 5 완성 `_ - _ - _ -` 6발판 */
+    var n = (tier >= 5) ? CFG.SYNC_COUNT_MASTERY : CFG.SYNC_COUNT_INTRO;
     var offs = syncStepOffsets(n, Math.floor(g.rng() * 1000));
     /* 모든 발판이 공유하는 하나의 move — 같은 dx·dy(0)·period·phase (v50: tier 별 스윕 폭) */
     var sw = syncSweepForTier(tier);
@@ -5358,22 +5382,22 @@
     var p0 = addGenPlatform(world, { x: x0, y: baseY + offs[0], w: w0, h: 24, kind: 'log', style: 'syncStep', move: move, tier: tier, role: 'syncStep' });
     g.prevId = p0.id; g.nextX = p0.baseX + p0.w; g.steps += 1;
     steps.push(p0);
-    /* 2) 나머지 단차 발판 — 같은 move를 공유하므로 상대 거리는 모든 위상에서 항상 일정하다 */
+    /* 2) 나머지 단차 발판 — 같은 move를 공유하므로 상대 거리는 모든 위상에서 항상 일정하다.
+     *    v51: 단차 방향(UP/DOWN)별로 보정한 넓은 간격(syncWideGap) — 중간 발판 없이 시원하게 띄운다 */
     for (i = 1; i < n; i++) {
       var pw = steps[i - 1].w, px = steps[i - 1].baseX, py = steps[i - 1].baseY;
+      var ty = baseY + offs[i];
+      var gapWide = syncWideGap(tier, offs[i] - offs[i - 1]);
       var xi = null, wi = 0;
       for (var at = 0; at < 140 && xi == null; at++) {
-        var gI = randInt(g, CFG.SYNC_GAP_MIN, CFG.SYNC_GAP_MAX);
-        var tx = Math.round(px + pw + gI);
+        var tx = Math.round(px + pw + gapWide);
         var tw = randInt(g, CFG.SYNC_W_MIN, CFG.SYNC_W_MAX);
-        var ty = baseY + offs[i];
         if (ty < 190) continue;
-        if (!canReachRect({ x: px, y: py, w: pw }, { x: tx, y: ty, w: tw })) continue;
         if (syncPlatOverlap(lv, tx, ty, tw, move.dx)) continue;
         xi = tx; wi = tw;
       }
       if (xi == null) break;
-      var pi = addGenPlatform(world, { x: xi, y: baseY + offs[i], w: wi, h: 24, kind: 'log', style: 'syncStep', move: move, tier: tier, role: 'syncStep' });
+      var pi = addGenPlatform(world, { x: xi, y: ty, w: wi, h: 24, kind: 'log', style: 'syncStep', move: move, tier: tier, role: 'syncStep' });
       g.prevId = pi.id; g.nextX = pi.baseX + pi.w; g.steps += 1;
       steps.push(pi);
     }
@@ -7601,10 +7625,12 @@
     var vx = lv.vx * b.mult;
     var vy = -lv.vy * b.mult;
 
-    // 움직이는 발판에서 뛰면 발판 속도를 살짝 실어준다
+    // 움직이는 발판에서 뛰면 발판 속도를 살짝 실어준다 — 단, v51 동기화 단차(syncStep)는 싣지 않는다.
+    //  · v51 (#25707): 상대 속도 체험 — 발판이 오른쪽으로 갈 때 뛰면 짧고(못 미침),
+    //    멈춰 돌아서는 순간이나 왼쪽으로 갈 때 뛰면 여유롭게 안착해야 하므로 순수 월드 속도로 이륙한다.
     if (m.standingPlat >= 0 && dt > 0) {
       var sp = platById(world.level, m.standingPlat);
-      if (sp && sp.move) {
+      if (sp && sp.move && sp.role !== 'syncStep') {
         vx += (sp.dx / dt) * 0.5;
         vy += (sp.dy / dt) * 0.5;
       }
@@ -9215,7 +9241,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v50',
+    VERSION: 'v51',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,
@@ -9398,6 +9424,8 @@
     raftSupportAt: raftSupportAt,
     /* v50: 동기화 이동 단차 난이도별 스윕 범위 (테스트/디버그용) */
     syncSweepForTier: syncSweepForTier,
+    syncStepOffsets: syncStepOffsets,
+    syncWideGap: syncWideGap,
     secPlaceRaft: secPlaceRaft
   };
 

@@ -1,10 +1,10 @@
 /* =========================================================================
- *  🐒 몽키 점프 v50 — 게임 클라이언트 (🌋 쌍둥이 기둥 오른쪽 돌 트리거 0.86w 축소 · ?twin=1 · ?v=20261224v50)
+ *  🐒 몽키 점프 v51 — 게임 클라이언트 (🔗 동기화 이동 단차 대개편: 교대 `_ - _ -` 단차 · 넓은 간격 · 상대 속도 · 2단계 3/6발판 · ?sync=1 · ?v=20261224v51)
  *
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261224v50.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261224v51.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -32,7 +32,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v50.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v51.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -251,7 +251,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261224v50',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261224v51',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -702,7 +702,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261224v50');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v51');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -800,7 +800,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v50', 'assets/monkey_p2.png?v=20261224v50'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v51', 'assets/monkey_p2.png?v=20261224v51'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -808,7 +808,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v50', 'assets/skin_' + sid + '_p2.png?v=20261224v50'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v51', 'assets/skin_' + sid + '_p2.png?v=20261224v51'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -818,7 +818,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v50', f: 'assets/' + spbase + '_f.png?v=20261224v50' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v51', f: 'assets/' + spbase + '_f.png?v=20261224v51' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -852,7 +852,7 @@
                 if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderSkinGrid();
               };
               imN.onerror = function () { NATIVE_IMG_OK[sidN][gdN][colN] = false; };
-              imN.src = reg.prefix + '_' + gdN + '_' + colN + '.png?v=20261224v50';
+              imN.src = reg.prefix + '_' + gdN + '_' + colN + '.png?v=20261224v51';
               NATIVE_IMGS[sidN][gdN][colN] = imN;
             })(reg.colors[ci]);
           }
@@ -868,12 +868,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261224v50',
-    maple: 'assets/bg_maple.jpg?v=20261224v50',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261224v50',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v50',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v50',
-    volcano: 'assets/bg_volcano.jpg?v=20261224v50'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v51',
+    maple: 'assets/bg_maple.jpg?v=20261224v51',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v51',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v51',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v51',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v51'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1024,8 +1024,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v50', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v50' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v50', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v50' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v51', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v51' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v51', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v51' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1037,8 +1037,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v50', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v50' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v50', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v50' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v51', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v51' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v51', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v51' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -9360,7 +9360,7 @@
       if (State.coopDemo) {
         lobbyMsg('🤝 협동·구출 4종 체험: 번지 → 닻 → 압력 패드 → 물길 구조 (테스트 모드 · 랭킹/최고기록 미반영)');
       } else if (State.syncDemo) {
-        lobbyMsg('🔗 동기화 이동 단차 체험: 같은 방향으로 같이 움직이는 단차 발판 3~4개를 건너 안전한 물웅덩이 위를 통과 (테스트 모드 · 랭킹 미반영)');
+        lobbyMsg('🔗 동기화 이동 단차 체험: 같은 방향으로 같이 움직이는 교대 단차 발판(학습 3 · 완성 6)을 건너 안전한 물웅덩이 위를 통과 (테스트 모드 · 랭킹 미반영)');
       } else if (State.elevDemo) {
         lobbyMsg('⬆️⬇️ 엇박자 상하 미니 스텝 체험: 각자 다른 박자로 오르내리는 세로 리프트 5~7개를 건넌다 (테스트 모드 · 랭킹 미반영)');
       } else if (State.twinDemo) {
