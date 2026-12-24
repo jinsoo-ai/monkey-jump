@@ -215,7 +215,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261224v43',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261224v44',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -652,7 +652,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261224v43');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v44');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -744,7 +744,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v43', 'assets/monkey_p2.png?v=20261224v43'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v44', 'assets/monkey_p2.png?v=20261224v44'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -752,7 +752,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v43', 'assets/skin_' + sid + '_p2.png?v=20261224v43'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v44', 'assets/skin_' + sid + '_p2.png?v=20261224v44'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -762,19 +762,62 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v43', f: 'assets/' + spbase + '_f.png?v=20261224v43' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v44', f: 'assets/' + spbase + '_f.png?v=20261224v44' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
   })();
+  /* v44: 네이티브 완성 컬러 스킨(한복·드라큘라) 16장 — 색별 완성 PNG를 틴팅·마스크 없이 직접 그린다 */
+  var NATIVE_IMGS = {}, NATIVE_IMG_OK = {};
+  (function () {
+    for (var nsid in MJ.NATIVE_COLOR_SKINS) {
+      if (!Object.prototype.hasOwnProperty.call(MJ.NATIVE_COLOR_SKINS, nsid)) continue;
+      var nreg = MJ.NATIVE_COLOR_SKINS[nsid];
+      NATIVE_IMGS[nsid] = { m: {}, f: {} }; NATIVE_IMG_OK[nsid] = { m: {}, f: {} };
+      ['m', 'f'].forEach(function (ngd) {
+        for (var nci = 0; nci < nreg.colors.length; nci++) {
+          NATIVE_IMGS[nsid][ngd][nreg.colors[nci]] = null;
+          NATIVE_IMG_OK[nsid][ngd][nreg.colors[nci]] = false;
+        }
+      });
+    }
+  })();
+  function loadNativeImages() {
+    for (var nsid in MJ.NATIVE_COLOR_SKINS) {
+      if (!Object.prototype.hasOwnProperty.call(MJ.NATIVE_COLOR_SKINS, nsid)) continue;
+      (function (sidN) {
+        var reg = MJ.NATIVE_COLOR_SKINS[sidN];
+        ['m', 'f'].forEach(function (gdN) {
+          for (var ci = 0; ci < reg.colors.length; ci++) {
+            (function (colN) {
+              var imN = new Image();
+              imN.onload = function () {
+                NATIVE_IMGS[sidN][gdN][colN] = imN; NATIVE_IMG_OK[sidN][gdN][colN] = true;
+                if (elSkinModal && !elSkinModal.classList.contains('hidden')) renderSkinGrid();
+              };
+              imN.onerror = function () { NATIVE_IMG_OK[sidN][gdN][colN] = false; };
+              imN.src = reg.prefix + '_' + gdN + '_' + colN + '.png?v=20261224v44';
+              NATIVE_IMGS[sidN][gdN][colN] = imN;
+            })(reg.colors[ci]);
+          }
+        });
+      })(nsid);
+    }
+  }
+  function nativeImgFor(sid, gender, color) {
+    if (!MJ.NATIVE_COLOR_SKINS[sid]) return null;
+    var g = gender === 'f' ? 'f' : 'm';
+    if (NATIVE_IMG_OK[sid] && NATIVE_IMG_OK[sid][g] && NATIVE_IMG_OK[sid][g][color] && NATIVE_IMGS[sid][g][color]) return NATIVE_IMGS[sid][g][color];
+    return null;
+  }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261224v43',
-    maple: 'assets/bg_maple.jpg?v=20261224v43',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261224v43',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v43',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v43',
-    volcano: 'assets/bg_volcano.jpg?v=20261224v43'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v44',
+    maple: 'assets/bg_maple.jpg?v=20261224v44',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v44',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v44',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v44',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v44'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -925,8 +968,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v43', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v43' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v43', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v43' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v44', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v44' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v44', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v44' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -938,8 +981,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v43', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v43' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v43', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v43' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v44', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v44' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v44', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v44' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -971,6 +1014,7 @@
     }
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       (function (spid) {
+        if (MJ.NATIVE_COLOR_SKINS[spid]) return;   // v44: 네이티브 완성 컬러 스킨은 틴팅 레이어를 로드·사용하지 않는다
         ['m', 'f'].forEach(function (gd) {
           SP_FUR_IMGS[spid][gd] = loadOne(SP_FUR_SRC[spid][gd].fur, SP_FUR_SRC[spid][gd].ov, function (ok) { SP_FUR_OK[spid][gd] = ok; });
         });
@@ -1032,6 +1076,7 @@
   function tintSpecialCanvas(sid, gender, furId, total) {
     sid = MJ.skinById(sid).id;
     if (!MJ.isSpecialSkin(sid)) return null;
+    if (MJ.NATIVE_COLOR_SKINS[sid]) return null;   // v44: 네이티브 완성 컬러 스킨은 틴팅하지 않는다
     var gd = gender === 'f' ? 'f' : 'm';
     if (!(SP_IMG_OK[sid] && SP_IMG_OK[sid][gd])) return null;
     if (!(SP_FUR_OK[sid] && SP_FUR_OK[sid][gd])) return null;
@@ -1043,6 +1088,15 @@
   function specialImgForFur(sid, gender, furId, total) {
     sid = MJ.skinById(sid).id;
     if (!MJ.isSpecialSkin(sid)) return null;
+    if (MJ.NATIVE_COLOR_SKINS[sid]) {
+      /* v44: 색별 완성 PNG 직접 반환 — 틴팅·마스크·오버레이 없음 */
+      var ncol = MJ.resolveNativeColor(sid, furId == null ? 'auto' : furId);
+      var nim = nativeImgFor(sid, gender, ncol);
+      if (nim) return nim;
+      var bim = nativeImgFor(sid, gender, 'brown');
+      if (bim) return bim;
+      return specialImgFor(sid, gender);
+    }
     var tinted = tintSpecialCanvas(sid, gender, furId == null ? 'auto' : furId, total);
     if (tinted) return tinted;
     return specialImgFor(sid, gender);
@@ -5871,6 +5925,10 @@
       var savedFur = localStorage.getItem('mj_fur_v30');
       State.furId = MJ.effectiveFurId(MJ.normFurId(savedFur || 'auto'), State.totalBananas);
     } catch (e2) { State.furId = 'auto'; }
+    /* v44: 장착 스킨에 맞게 털 색 정규화 — 네이티브 스킨은 4색 중 가장 가까운 색, 일반 스킨은 전용색을 일반 팔레트로 */
+    var nfLoad = furForSkinId(State.skinId, State.furId);
+    State.furId = nfLoad;
+    try { localStorage.setItem('mj_fur_v30', nfLoad); } catch (e2b) {}
     /* v34: 스페셜 스킨 성별 선택 복원 */
     try { State.spGender = MJ.normGender(localStorage.getItem('mj_sp_gender_v34') || 'couple'); } catch (e3) { State.spGender = 'couple'; }
     // 이미 최고 기록으로 해금된 스킨은 해금 토스트를 다시 띄우지 않는다
@@ -5920,6 +5978,18 @@
     }
     State.skinId = sk.id;
     try { localStorage.setItem('mj_skin_v18', sk.id); } catch (e) {}
+    /* v44: 스킨에 맞게 현재 털 색 정규화(네이티브 4색 ↔ 일반 20색) */
+    var nfSkin = furForSkinId(sk.id, State.furId);
+    if (nfSkin !== State.furId) {
+      State.furId = nfSkin;
+      try { localStorage.setItem('mj_fur_v30', nfSkin); } catch (eN) {}
+      if (world && world.monkeys) {
+        for (var nfi = 0; nfi < world.monkeys.length; nfi++) {
+          if (State.mode === 'online' && nfi !== State.localIndex) continue;
+          if (world.monkeys[nfi]) world.monkeys[nfi].furId = nfSkin;
+        }
+      }
+    }
     Audio.click();
     updateLobbySkinTag();
     renderFurPalette();
@@ -5964,6 +6034,13 @@
   }
   function updateFurProgress() {
     if (!elFurProgress) return;
+    /* v44: 네이티브 완성 컬러 스킨 — 잠금·바나나 진행 대신 전용 4색 배지 */
+    if (elFurPicker) elFurPicker.classList.toggle('native-mode', !!MJ.NATIVE_COLOR_SKINS[State.skinId]);
+    if (MJ.NATIVE_COLOR_SKINS[State.skinId]) {
+      var nBadge = '🎨 전용 완성 컬러 (4종)';
+      if (elFurProgress.textContent !== nBadge) elFurProgress.textContent = nBadge;
+      return;
+    }
     var total = State.totalBananas || 0;
     if (MJ.FUR_UNLOCK_TEST_MODE) { elFurProgress.textContent = '🧪 테스트 전체 해금 · 출시 시 바나나 1,000개당 해금'; return; }
     var nx = MJ.nextFurLocked(total);
@@ -5972,8 +6049,24 @@
     elFurProgress.textContent = '🍌 누적 ' + fmtNum(total) + ' / ' + fmtNum(need) + ' · 다음 ' + nx.name;
   }
 
+  /* v44: 네이티브 완성 컬러 메타 — 스와치 라벨·실제 아트 기준 견본색 */
+  var NATIVE_FUR_META = {
+    brown:   { short: '기본',     name: '기본 갈색',   hex: '#8B5A2B' },
+    hotpink: { short: '핫핑크',   name: '핫핑크',     hex: '#FF69B4' },
+    sky:     { short: '스카이',   name: '스카이 블루', hex: '#5AB8FF' },
+    white:   { short: '화이트',   name: '크림 화이트', hex: '#F4F1EC' }
+  };
+  /* v44: 스킨 종류에 맞는 털 색 정규화 — 네이티브 스킨→4색 중 최근접, 일반 스킨→전용색을 일반 팔레트로 폴백 */
+  function furForSkinId(skinId, furId) {
+    if (MJ.NATIVE_COLOR_SKINS[skinId]) return MJ.resolveNativeColor(skinId, furId);
+    return MJ.normalFurForSkin(furId);
+  }
   /* v30/v34: 털 색 팔레트 — '스킨 기본' 칩 + 20색 스와치(가로 스크롤·잠금 배지) */
   function furLabelFor(skinId, fid) {
+    if (MJ.NATIVE_COLOR_SKINS[skinId]) {
+      var ncv = MJ.resolveNativeColor(skinId, fid);
+      return NATIVE_FUR_META[ncv].name + ' · 전용 완성';
+    }
     var nid = MJ.normFurId(fid);
     if (nid === 'auto') {
       var sk = MJ.skinById(skinId);
@@ -5986,11 +6079,32 @@
     updateFurProgress();
     if (!elFurPalette) return;
     var total = State.totalBananas || 0;
+    /* v44: 네이티브 완성 컬러 스킨(한복·드라큘라) — 딱 4개의 완성 컬러 스와치만 노출(틴팅 팔레트 숨김) */
+    var nreg = MJ.NATIVE_COLOR_SKINS[State.skinId];
+    if (nreg) {
+      var ncur = MJ.resolveNativeColor(State.skinId, State.furId);
+      var nhtml = '';
+      for (var nci = 0; nci < nreg.colors.length; nci++) {
+        var ncol = nreg.colors[nci];
+        var nm = NATIVE_FUR_META[ncol];
+        var non = ncur === ncol;
+        var ntip = nm.name + ' — 전용 완성 컬러';
+        nhtml += '<button type="button" class="fur-chip fur-native-pill' + (non ? ' active' : '') + '" data-fur="' + ncol + '" data-native="1" title="' + ntip + '" aria-label="' + ntip + '" aria-checked="' + non + '" role="radio"><i class="fur-native-dot" style="background:' + nm.hex + '"></i>' + nm.short + '</button>';
+      }
+      elFurPalette.innerHTML = nhtml;
+      var nbtns = elFurPalette.querySelectorAll('[data-fur]');
+      for (var nb = 0; nb < nbtns.length; nb++) {
+        nbtns[nb].addEventListener('click', function () { equipFur(this.getAttribute('data-fur')); });
+      }
+      if (elFurCurName) elFurCurName.textContent = furLabelFor(State.skinId, State.furId);
+      return;
+    }
     var cur = MJ.effectiveFurId(State.furId, total);
     var html = '<button type="button" class="fur-chip' + (cur === 'auto' ? ' active' : '') + '" data-fur="auto" title="스킨 기본 — 스킨마다 어울리는 고유 털 색" role="radio" aria-checked="' + (cur === 'auto') + '">✨ 스킨 기본</button>';
     for (var i = 0; i < MJ.FUR_COLORS.length; i++) {
       var c = MJ.FUR_COLORS[i];
       if (c.id === 'auto') continue;
+      if (c.nativeOnly) continue;   // v44: 네이티브 전용 2색은 일반 20색 팔레트에 표시하지 않는다
       var on = cur === c.id;
       var unlocked = MJ.furUnlocked(c.id, total);
       var need = c.unlockBananas || 0;
@@ -6012,7 +6126,7 @@
     }
   }
   function equipFur(id) {
-    var fid = MJ.normFurId(id);
+    var fid = furForSkinId(State.skinId, MJ.normFurId(id));
     if (fid !== 'auto' && !MJ.furUnlocked(fid, State.totalBananas)) {
       var need = MJ.furUnlockAfter(fid), nm = MJ.furById(fid).name;
       toast('🔒 누적 바나나 ' + fmtNum(need) + '개 달성 시 해금! (' + nm + ' · 현재 ' + fmtNum(State.totalBananas) + '개)', 'warn', 2400);
@@ -8366,6 +8480,7 @@
     fitCanvas();
     buildSprites();
     loadMonkeyImages();
+    loadNativeImages();   // v44: 네이티브 완성 컬러 스킨 16장(한복·드라큘라 4색 × 남/여) 로드
     loadFurLayers();  // v41: 전 스킨 34장 fur + overlay 레이어 로드 (종이인형 분리 합성)
     loadBgImages();   // v26: 6종 바이옴 일러스트 배경 로드
     initEoiAudio();
@@ -8445,6 +8560,19 @@
     get skinTab() { return State.skinTab; },
     get spImgsOk() { var o = {}; for (var k in SP_IMG_OK) o[k] = { m: !!SP_IMG_OK[k].m, f: !!SP_IMG_OK[k].f }; return o; },
     get spSrc() { return SP_IMG_SRC; },
+    /* v44: 네이티브 완성 컬러 스킨 로드 상태 · 메타 */
+    get nativeImgsOk() {
+      var o = {};
+      for (var nk in NATIVE_IMG_OK) {
+        o[nk] = {};
+        for (var ng in NATIVE_IMG_OK[nk]) {
+          o[nk][ng] = {};
+          for (var nc in NATIVE_IMG_OK[nk][ng]) o[nk][ng][nc] = !!NATIVE_IMG_OK[nk][ng][nc] && !!(NATIVE_IMGS[nk][ng][nc] && NATIVE_IMGS[nk][ng][nc].naturalWidth > 0);
+        }
+      }
+      return o;
+    },
+    get nativeFurMeta() { return NATIVE_FUR_META; },
     /* v35: 검수용 훅 — 수면 물결/글씨/특수 리본 팔레트 */
     get rippleCount() { return ripples.length; },
     /* v36: 검수용 훅 — 스페셜 버스트 링·파티클(뒤 레이어 back 태그 확인) */

@@ -7520,6 +7520,34 @@
     if (sel === 'f') return 'f';
     return localIndex === 1 ? 'f' : 'm';
   }
+  /* ---------------------------------------------------------------------
+   *  v44: 네이티브 완성 컬러 스킨 — 한복 커플(sp_hanbok) · 드라큘라 커플(sp_dracula)은
+   *  런타임 틴팅 대신 색별로 손그림 완성된 PNG(assets/native/*_{m,f}_{color}.png)를 직접 그린다.
+   *  4색: brown(기본 갈색) · hotpink(핫핑크) · sky(스카이 블루) · white(크림 화이트)
+   * ------------------------------------------------------------------- */
+  var NATIVE_COLOR_SKINS = {
+    sp_hanbok:  { colors: ['brown', 'hotpink', 'sky', 'white'], prefix: 'assets/native/hanbok' },
+    sp_dracula: { colors: ['brown', 'hotpink', 'sky', 'white'], prefix: 'assets/native/dracula' }
+  };
+  function isNativeColorSkin(id) { return !!NATIVE_COLOR_SKINS[id]; }
+  /* 저장된 털 색('auto'·'pink'·구버전 값 등) → 해당 네이티브 스킨의 4색 중 가장 가까운 색 */
+  function resolveNativeColor(skinId, furId) {
+    var reg = NATIVE_COLOR_SKINS[skinId];
+    if (!reg) return null;
+    var fid = (typeof furId === 'string') ? furId : 'auto';
+    if (reg.colors.indexOf(fid) >= 0) return fid;
+    if (fid === 'pink' || fid === 'berry' || fid === 'ruby' || fid === 'wine') return 'hotpink';
+    if (fid === 'sapphire' || fid === 'lavender' || fid === 'midnight') return 'sky';
+    if (fid === 'cream' || fid === 'pearl') return 'white';
+    return 'brown';
+  }
+  /* 네이티브 전용 색('hotpink'·'white')은 일반 스킨에서 가장 가까운 일반 팔레트 색으로 폴백 */
+  function normalFurForSkin(furId) {
+    var fid = normFurId(furId);
+    if (fid === 'hotpink') return 'pink';
+    if (fid === 'white') return 'pearl';
+    return fid;
+  }
   function skinById(id) {
     for (var si = 0; si < SKINS.length; si++) if (SKINS[si].id === id) return SKINS[si];
     var sp = specialSkinById(id);
@@ -7597,7 +7625,10 @@
     { id: 'sky',      name: '스카이 블루',   hex: '#6fc3f2', unlockBananas: 16000 },
     { id: 'mint',     name: '민트 그린',     hex: '#7fdcab', unlockBananas: 17000 },
     { id: 'cream',    name: '밀크 크림',     hex: '#f8e6c8', unlockBananas: 18000 },
-    { id: 'pearl',    name: '펄 화이트',     hex: '#f2ede0', unlockBananas: 19000 }
+    { id: 'pearl',    name: '펄 화이트',     hex: '#f2ede0', unlockBananas: 19000 },
+    /* v44: 네이티브 완성 컬러 스킨 전용 2색(일반 20색 팔레트 UI에는 표시하지 않는다) */
+    { id: 'hotpink',  name: '핫핑크',       hex: '#FF69B4', unlockBananas: 0, nativeOnly: true },
+    { id: 'white',    name: '크림 화이트',   hex: '#F4F1EC', unlockBananas: 0, nativeOnly: true }
   ];
   function furUnlocked(id, totalBananas) {
     var c = furById(id);
@@ -7639,6 +7670,8 @@
   /* 스킨 + 선택 털 id → 실제 적용 색 엔트리 ('auto' 는 그 스킨의 고유 defaultFur 로 해석) */
   function resolveFurColor(skinId, furId, totalBananas) {
     var fid = normFurId(furId);
+    if (NATIVE_COLOR_SKINS[skinId]) return furById(resolveNativeColor(skinId, fid));
+    if (fid === 'hotpink' || fid === 'white') fid = normalFurForSkin(fid);   // v44: 네이티브 전용색 → 일반 팔레트 폴백
     if (fid === 'auto') {
       fid = defaultFurForSkin(skinId);
       if (fid === 'auto') fid = 'brown';
@@ -7758,6 +7791,11 @@
     onlineGenderFor: onlineGenderFor,
     /* v30/v34: 원숭이 털 색깔 팔레트·기본색·누적 바나나 해금 (순수 로직) */
     FUR_COLORS: FUR_COLORS,
+    /* v44: 네이티브 완성 컬러 스킨 레지스트리 */
+    NATIVE_COLOR_SKINS: NATIVE_COLOR_SKINS,
+    isNativeColorSkin: isNativeColorSkin,
+    resolveNativeColor: resolveNativeColor,
+    normalFurForSkin: normalFurForSkin,
     FUR_UNLOCK_STEP: FUR_UNLOCK_STEP,
     FUR_UNLOCK_TEST_MODE: FUR_UNLOCK_TEST_MODE,
     furUnlocked: furUnlocked,
@@ -7775,7 +7813,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v43',
+    VERSION: 'v44',
     /* v43: 협동·구출 전용 구간 4종 (테스트/디버그용) */
     COOP_SECTIONS: COOP_SECTIONS,
     isCoopSection: isCoopSection,
