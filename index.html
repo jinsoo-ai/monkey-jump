@@ -10,21 +10,22 @@
 <meta property="og:site_name" content="몽키 점프">
 <meta property="og:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta property="og:description" content="누르는 순간 바로 점프! 오리지널 스킨 10종을 점수로 해금하고, 무한 스테이지에서 거리 점수를 쌓아 월간 시즌 랭킹에 도전! 고무줄 탄성으로 떨어진 친구를 구해주세요.">
-<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v41">
+<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v42">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://jinsoo-ai.github.io/monkey-jump/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
-<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v41">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261224v41">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261224v41">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224v41">
-<link rel="manifest" href="manifest.webmanifest?v=20261224v41">
-<link rel="preload" href="eoi.mp3?v=20261224v41" as="audio">
-<link rel="preload" href="assets/bg_jungle.jpg?v=20261224v41" as="image">
-<link rel="stylesheet" href="style.css?v=20261224v41">
+<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261224v42">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261224v42">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261224v42">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261224v42">
+<link rel="manifest" href="manifest.webmanifest?v=20261224v42">
+<link rel="preload" href="eoi.mp3?v=20261224v42" as="audio">
+<link rel="preload" href="assets/bgm_main.mp3?v=20261224v42" as="audio">
+<link rel="preload" href="assets/bg_jungle.jpg?v=20261224v42" as="image">
+<link rel="stylesheet" href="style.css?v=20261224v42">
 </head>
 <body>
 <div id="app">
@@ -33,7 +34,7 @@
   <!-- ================= 미니멀 HUD (v16: 스테이지 숫자 · 🍌 바나나 · ⏱ 시간 · ❤️ 하트 3개만 단정하게) ================= -->
   <div id="hud" class="hidden">
     <div class="hud-corner left">
-      <button id="btn-mute" class="icon-btn" title="소리 켜기/끄기" aria-label="소리 켜기/끄기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9.2h3.6L13 5.2v13.6l-4.9-4H4.5z" fill="#ffffff" stroke="#182a20" stroke-width="2.4"/><path class="wave" d="M15.8 9c1.5 1.7 1.5 4.3 0 6M18.6 6.6c2.8 2.9 2.8 7.9 0 10.8" stroke="#182a20" stroke-width="4"/><path class="wave" d="M15.8 9c1.5 1.7 1.5 4.3 0 6M18.6 6.6c2.8 2.9 2.8 7.9 0 10.8" stroke="#ffffff" stroke-width="1.9"/><path class="mute-x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="#182a20" stroke-width="4"/><path class="mute-x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="#ffffff" stroke-width="1.9"/></g></svg></button>
+      <button id="btn-mute" class="icon-btn" title="사운드 설정" aria-label="사운드 설정"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9.2h3.6L13 5.2v13.6l-4.9-4H4.5z" fill="#ffffff" stroke="#182a20" stroke-width="2.4"/><path class="wave" d="M15.8 9c1.5 1.7 1.5 4.3 0 6M18.6 6.6c2.8 2.9 2.8 7.9 0 10.8" stroke="#182a20" stroke-width="4"/><path class="wave" d="M15.8 9c1.5 1.7 1.5 4.3 0 6M18.6 6.6c2.8 2.9 2.8 7.9 0 10.8" stroke="#ffffff" stroke-width="1.9"/><path class="mute-x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="#182a20" stroke-width="4"/><path class="mute-x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="#ffffff" stroke-width="1.9"/></g></svg></button>
       <button id="btn-leave" class="icon-btn" title="나가기" aria-label="나가기">✕</button>
     </div>
     <div class="hud-center">
@@ -104,6 +105,20 @@
     </div>
   </div>
 
+  <!-- ================= v42: 사운드 설정 팝오버 (스피커 버튼 · 인게임/로비 공용 글래스모픽) ================= -->
+  <div id="sound-panel" class="hidden" role="dialog" aria-label="사운드 설정">
+    <div class="sp-head"><b>🔊 사운드 설정</b><button type="button" id="sp-close" class="sp-close" aria-label="닫기">✕</button></div>
+    <div class="sp-row">
+      <div class="sp-top"><span class="sp-name">🎵 배경음</span><span id="sp-bgm-pct" class="sp-pct">45%</span><button type="button" id="sp-bgm-mute" class="sp-mute" aria-label="배경음 음소거" aria-pressed="false">🔊</button></div>
+      <input id="sp-bgm-range" class="sp-range" type="range" min="0" max="100" step="1" value="45" aria-label="배경음 볼륨">
+    </div>
+    <div class="sp-row">
+      <div class="sp-top"><span class="sp-name">🔔 효과음</span><span id="sp-sfx-pct" class="sp-pct">85%</span><button type="button" id="sp-sfx-mute" class="sp-mute" aria-label="효과음 음소거" aria-pressed="false">🔊</button></div>
+      <input id="sp-sfx-range" class="sp-range" type="range" min="0" max="100" step="1" value="85" aria-label="효과음 볼륨">
+    </div>
+    <div class="sp-hint">볼륨·음소거는 이 기기에 자동 저장돼요</div>
+  </div>
+
   <!-- ================= 도움말 (？ 버튼 토글) ================= -->
   <div id="help-pop" class="hidden" role="dialog" aria-label="도움말">
     <b>화면 아무 곳이나 누르면 점프!</b>
@@ -139,13 +154,14 @@
           <span class="best-badge">🥇 최고 <b id="lobby-best">0</b></span>
         </div>
         <div class="lb32-top-actions">
+          <button id="btn-lobby-sound" class="lb32-pill-btn lb32-sound-pill" aria-label="사운드 설정">🔊</button>
           <button id="btn-ranking" class="lb32-pill-btn" aria-label="시즌 랭킹">🏆 랭킹</button>
           <button id="btn-skins" class="lb32-pill-btn lb32-skin-pill" aria-label="스킨·털색 선택">🎨 스킨</button>
         </div>
       </div>
 
       <header class="lb-head lb32-title">
-        <div class="lb-logo"><img src="assets/icon-192.png?v=20261224v41" alt="몽키 점프 앱 로고" width="48" height="48"></div>
+        <div class="lb-logo"><img src="assets/icon-192.png?v=20261224v42" alt="몽키 점프 앱 로고" width="48" height="48"></div>
         <div class="lb-title-wrap">
           <h1 data-text="몽키 점프">몽키 점프</h1>
           <p class="tagline">누르면 바로 점프 · 1인·2인 협동</p>
@@ -326,7 +342,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261224v41" defer></script>
-<script src="game.js?v=20261224v41" defer></script>
+<script src="engine.js?v=20261224v42" defer></script>
+<script src="game.js?v=20261224v42" defer></script>
 </body>
 </html>

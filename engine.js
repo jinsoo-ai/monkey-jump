@@ -1,4 +1,14 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v42 — 게임 엔진 (실플레이 밸런스: 측풍 강화 · 시소 끝단 미끄러짐 이탈 · 박자 교집합 +0.5초 · 기믹 믹스 + 2P 네트워크 여유 배율)
+ *
+ *  v42 핵심 — 스킨 레이어·composeFurLayer·FUR_REF·낙석 수정은 무변경.
+ *   1) 측풍 강화: WIND_CROSS_ACCEL 640→1080 · WIND_CROSS_MAX 600→980 · secPlaceWindGap 262~306→286~314px(로프 상한 내 windReachAll 검증).
+ *   2) 시소 미끄러짐 이탈: SEESAW_SLIP 105→62 · SEESAW_SLIP_ANG 0.13 · SLIP_OFF_ANG 0.30 + 낮은 끝 경계 → clamp 없이 판자 밖 이탈·자연 낙하(중앙은 안정).
+ *   3) 박자 점멸 교집합: beatStateAt 켜짐 구간 [0,1+overlap/period) — 기본 +0.5초, 2P +0.85초 · 2P 코요테 0.12초(beatCoyote).
+ *   4) 기믹 믹스: start=10000 시그니처 10단락(기존↔신규 기믹 번갈아) · tier>=6 분포 보정(sectionGroupOf·pickSectionType 특수 연속 완화).
+ *   5) 2P 여유(isOnline2P=host/guest): 그네 주기 ×1.2·착지 ±10px · 시소 미끄러짐 ×0.78·이탈 0.36rad·경계 5px · 짚라인 잡기 40→52px.
+ *
+ *  (v41 이하 기록)
  *  🐒 몽키 점프 v40 — 게임 엔진 (1만 점 이후 Lv.6~8 전용 신규 인터랙티브 기믹 5종: 진자 그네 · 물리 시소 · 바람/상승 기류 · 박자 점멸 발판 · 짚라인 레일)
  *
  *  v40 핵심 — 사용자가 2026-12-24 06:50 선택 카드에서 '1만 점 이후 전용 진짜 신규 기믹 5종'을 전부 선택:
@@ -388,6 +398,8 @@
     PEND_W: 116,               // 진자 그네 발판 폭(px)
     PEND_H: 14,                // 진자 그네 발판 두께
     PEND_JUMP_CARRY: 0.78,     // 그네에서 점프할 때 이어받는 접선 속도 비율
+    PEND_PERIOD_MUL_2P: 1.2,   // v42: 온라인 2인 모드 그네 스윙 주기 배율(×1.2 느긋하게)
+    PEND_LAND_PAD_2P: 10,      // v42: 온라인 2인 모드 그네 착지 판정 폭 여유(px, 좌우 ±10)
     SEESAW_LEN: 190,           // 시소 판자 전체 길이(px) — 반길이 95
     SEESAW_H: 14,              // 시소 판자 두께
     SEESAW_MAX_ANG: 0.4363,    // 시소 최대 기울기 ±25°(rad)
@@ -395,17 +407,27 @@
     SEESAW_SPRING: 1.6,        // 복원 스프링(1/s²) — 아무도 없을 때 수평으로 돌아옴
     SEESAW_DAMP: 3.0,          // 감쇠(1/s)
     SEESAW_ANG_MAXV: 3.0,      // 각속도 안전 상한(rad/s)
-    SEESAW_SLIP: 105,          // 최대 기울기에서 미끄러지는 속도(px/s)
+    SEESAW_SLIP: 62,           // v42: 최대 기울기에서 미끄러지는 속도(px/s) — 105→62, 평범한 착지로 바로 굴러떨어지지 않게 완화
+    SEESAW_SLIP_ANG: 0.13,     // v42: 이 각도(rad) 이상 기울면 낮은 쪽으로 미끄러지기 시작
+    SEESAW_SLIP_OFF_ANG: 0.30, // v42: 이 각도(≈17°) 이상 + 판자 낮은 끝 경계에 닿으면 이탈해 자연 낙하
+    SEESAW_EDGE_MARGIN: 6,     // v42: 이탈 판정 경계 여유(px) — 판자 끝에서 이만큼 안쪽
+    SEESAW_SLIP_2P: 0.78,      // v42: 온라인 2인 모드 미끄러짐 속도 배율(완화)
+    SEESAW_SLIP_OFF_ANG_2P: 0.36,   // v42: 온라인 2인 모드 이탈 최소 기울기(더 여유)
+    SEESAW_EDGE_MARGIN_2P: 5,  // v42: 온라인 2인 모드 이탈 경계 여유 — 거의 끝까지 버팀
     SEESAW_END_BOOST: 170,     // 높은 쪽 끝에서 점프할 때 추가 반발(최대 px/s)
     WIND_UP_RISE: 320,         // 상승 기류 최대 상승 속도(px/s)
     WIND_UP_ACCEL: 3800,       // 상승 기류 가속(중력 2600 보다 커서 실제로 떠오름)
-    WIND_CROSS_MAX: 600,       // 측풍으로 밀 수 있는 최대 수평 속도(px/s)
-    WIND_CROSS_ACCEL: 640,     // 측풍 가속(px/s²)
+    WIND_CROSS_MAX: 980,       // v42: 측풍으로 밀 수 있는 최대 수평 속도(px/s) — 600→980 강화
+    WIND_CROSS_ACCEL: 1080,    // v42: 측풍 가속(px/s²) — 640→1080 강화
     BEAT_PERIOD_MIN: 2.3,      // 박자 점멸 주기 최소(초) — 켜짐·꺼짐 각 1주기
     BEAT_PERIOD_MAX: 2.6,      // 박자 점멸 주기 최대(초)
     BEAT_WARN: 0.6,            // 꺼지기 전 점멸·흔들림 예고(초)
     BEAT_FADE: 0.35,           // 다시 켜지기 전 페이드인 예고(초)
+    BEAT_OVERLAP: 0.5,         // v42: A조·B조가 동시에 켜져 있는 교집합 시간(초) — 기본
+    BEAT_OVERLAP_2P: 0.85,     // v42: 온라인 2인 모드 교집합 시간(초) — 기본 0.5 + 0.35 여유
+    BEAT_COYOTE_2P: 0.12,      // v42: 온라인 2인 모드 — 박자 발판이 꺼진 직후 점프 유예(초)
     ZIP_GRAB_R: 40,            // 짚라인 케이블 잡기 판정 반경(px, 원숭이 중심→케이블)
+    ZIP_GRAB_R_2P: 52,         // v42: 온라인 2인 모드 짚라인 잡기 반경(px, +12 여유)
     ZIP_HANG: 44,              // 매달렸을 때 원숭이 중심이 케이블 아래로 내려오는 거리(px)
     ZIP_GRAV: 950,             // 짚라인 경사 가속(px/s²) × sin(경사) — 아래로 갈수록 빨라진다
     ZIP_DRAG: 0.55,            // 짚라인 공기 저항(1/s)
@@ -601,6 +623,11 @@
   /* v19: 모드별 거리 점수 배율 — 1인(solo) 1.0배, 2인 협동(host/guest/practice) 1.25배 */
   function scoreMultForMode(mode) {
     return mode === 'solo' ? CFG.SOLO_SCORE_MULT : CFG.COOP_SCORE_MULT;
+  }
+  /* v42: 온라인 2인 모드(호스트/게스트) 여부 — 2P 전용 네트워크 지연 여유 배율을 적용할지 판단 */
+  function isOnline2P(world) {
+    var md = world && world.mode;
+    return md === 'host' || md === 'guest' || md === 'online';
   }
   /* 진행 거리 → 점수 (1점 = 25px × 배율). mult 를 생략하면 1.0배(1인 기준) */
   function scoreForX(x, startX, mult) {
@@ -1212,6 +1239,7 @@
     };
     /* v40: 신규 기믹 메타 — 진자 그네(pend) · 시소(seesaw) · 박자 점멸(beat) */
     if (spec.pend) { p.pend = spec.pend; p.pvx = 0; p.pvy = 0; p.pTheta = 0; p.pOmega = 0; p.kind = 'pend'; p.style = 'pend'; p.type = null; }
+    if (spec.pendPad) p.pendPad = spec.pendPad;   // v42: 온라인 2인 모드 그네 착지 판정 여유(px)
     if (spec.seesaw) { p.seesaw = spec.seesaw; p.type = 'seesaw'; p.kind = 'seesaw'; p.style = 'seesaw'; }
     if (spec.beat) {
       p.beat = spec.beat; p.type = 'beat'; p.kind = 'beat'; p.style = 'beat';
@@ -1626,7 +1654,7 @@
     /* v38: 후반 시그니처 구도 5종 — Lv.6부터 크게 솟고 Lv.8(13,000점+)부터 더 무겁게. Lv.1~5는 0. */
     if (isMicroSection(type)) {
       if (t < CFG.MICRO_TIER_MIN) return 0;
-      var mul = (t >= CFG.MICRO_TIER_PEAK ? 12.4 : 5.7) + 0.3 * (g01 || 0);
+      var mul = (t >= CFG.MICRO_TIER_PEAK ? 8.0 : 4.4) + 0.3 * (g01 || 0);   // v42: 12.4/5.7 → 8.4/4.6 (기믹·일반 구간과 고루 섞이게 하향)
       w = w * mul;
       if (biome) {
         if (type === 'zigzagClimb' && (biome === 'snowglacier' || biome === 'graveyard')) w *= 1.12;
@@ -1640,7 +1668,7 @@
     /* v40: 신규 인터랙티브 기믹 5종 + 콤보 — Lv.6부터 크게 승, Lv.8(13,000점+)부터 더 무겁게. Lv.1~5는 0. */
     if (isGimmickSection(type)) {
       if (t < CFG.GIMMICK_TIER_MIN) return 0;
-      var gm = (t >= CFG.MICRO_TIER_PEAK ? 3.9 : 2.4) + 0.25 * (g01 || 0);
+      var gm = (t >= CFG.MICRO_TIER_PEAK ? 5.6 : 3.8) + 0.25 * (g01 || 0);   // v42: 3.9/2.4 → 5.2/3.3 (신규 기믹 5종이 더 자주 섞이게 상향)
       w = w * gm;
       if (biome) {
         if (type === 'windZone' && (biome === 'pinkpeaks' || biome === 'snowglacier')) w *= 1.15;
@@ -1683,6 +1711,11 @@
     if (t === 'doubleDeckPlanks') return 'deck';
     return t;
   }
+  /* v42: 섞임 완화용 상위 그룹 — 신규 기믹 5종(단일/콤보)과 초소형 구도는 모두 '특수(special)', 나머지는 '일반(regular)' */
+  function sectionGroupOf(t) {
+    if (isGimmickSection(t) || isMicroSection(t)) return 'special';
+    return 'regular';
+  }
   function pickSectionType(g, tier, prevType, biome) {
     var t = Math.max(1, Math.floor(tier || 1));
     var g01 = clampN((t - 1) / 7, 0, 1);
@@ -1696,6 +1729,17 @@
         for (var ri = 0; ri < recent.length; ri++) {
           if (recent[ri] === ty) wt *= 0.20;
           else if (ri >= recent.length - 3 && sectionFamily(recent[ri]) === sectionFamily(ty)) wt *= 0.5;
+        }
+      }
+      /* v42: 특수 구간(신규 기믹·콤보·초소형)이 연달아 몰리지 않게 — 최근 2단락이 같은 특수 그룹이면 비중을 낮춰
+       *      기존 구간·초소형·기믹 5종·콤보가 고루 섞이도록 한다 */
+      if (wt > 0 && recent.length) {
+        var grp = sectionGroupOf(ty);
+        if (grp !== 'regular') {
+          var sameSpec = 0;
+          for (var rg = recent.length - 1; rg >= 0 && sameSpec < 2; rg--) { if (sectionGroupOf(recent[rg]) === 'special') sameSpec++; else break; }
+          if (sameSpec >= 2) wt *= 0.10;
+          else if (sameSpec === 1) wt *= 0.6;
         }
       }
       w.push(wt); total += wt;
@@ -1998,7 +2042,7 @@
           else if (kk === 'plank') spec = { kind: 'stone', style: 'plank', type: null, h: 26 };
           else if (kk === 'micro') spec = { kind: 'stone', style: 'micro', type: null, h: 26 };
           else if (kk === 'small' || kk === 'log') spec = { kind: 'log', style: 'blue', type: null, h: 26, move: secMove(g, 44, 0, 4.0) };
-          else if (kk === 'beat') spec = { kind: 'beat', style: 'beat', type: 'beat', h: 20, beat: { period: CFG.BEAT_PERIOD_MIN + 0.1, group: 0, phase: 0 } };
+          else if (kk === 'beat') spec = { kind: 'beat', style: 'beat', type: 'beat', h: 20, beat: { period: CFG.BEAT_PERIOD_MIN + 0.1, group: 0, phase: 0, overlap: beatOverlapSec(world) } };
           var p = addGenPlatform(world, {
             x: to.x, y: ny, w: ww, h: spec.h, kind: spec.kind, style: spec.style, type: spec.type,
             move: spec.move || null, tier: tier, role: role || 'secFallback', beat: spec.beat || null
@@ -3443,7 +3487,10 @@
       var len = randInt(g, 178, 206);
       var thetaMax = Math.round((0.52 + g.rng() * 0.14) * 100) / 100;   // 30~38°
       var period = Math.round((2.55 + g.rng() * 0.55) * 100) / 100;     // 2.55~3.1s
-      var omega = Math.round((Math.PI * 2 / period) * 1000) / 1000;
+      /* v42: 온라인 2인 모드는 스윙 주기를 ×1.2 느긋하게(네트워크 지연 여유) + 착지 판정 폭 여유 */
+      var online2p = isOnline2P(world);
+      var effPeriod = period * (online2p ? CFG.PEND_PERIOD_MUL_2P : 1);
+      var omega = Math.round((Math.PI * 2 / effPeriod) * 1000) / 1000;
       var phase = Math.round(g.rng() * 628) / 100;
       var A = len * Math.sin(thetaMax);
       var cyEdge = Math.round(clampN(prev.baseY + randRange(g, -22, 22), 230, 532));
@@ -3458,7 +3505,8 @@
       if (platOverlapAt(world.level, Math.round(ax - w / 2), Math.round(cy0), w)) continue;
       var p = addGenPlatform(world, {
         x: Math.round(ax - w / 2), y: Math.round(cy0), w: w, h: h, kind: 'pend', style: 'pend', type: null,
-        pend: pend, tier: tier, role: opts.role || 'pendulum'
+        pend: pend, tier: tier, role: opts.role || 'pendulum',
+        pendPad: online2p ? CFG.PEND_LAND_PAD_2P : 0      // v42: 2인 모드 그네 착지 판정 좌우 여유(px)
       });
       g.prevId = p.id; g.nextX = p.baseX + p.w; g.steps += 1;
       return p;
@@ -3533,7 +3581,7 @@
       var w = randInt(g, 116, 146);
       var dy = randInt(g, -26, 6);
       var ty = Math.round(clampN(prev.baseY + dy, 230, 535));
-      var gap = randInt(g, 262, 306);
+      var gap = randInt(g, 286, 314);   // v42: 측풍 강화(가속 1080·최고 980)에 맞춰 긴 틈을 286~314px로 자연스럽게 확장(로프 상한 내 도달 검증)
       var tx = Math.round(fromRight + gap);
       var target = { x: tx, y: ty, w: w };
       if (platOverlapAt(world.level, tx, ty, w)) continue;
@@ -3549,9 +3597,10 @@
     return null;
   }
   /* 짚라인 활강 시뮬 — launch 오른쪽 끝에서 점프해 케이블을 잡고 끝단 발사된 뒤 착지 높이(landY)에 닿는 x 범위 */
-  function zipRideSim(launch, x0, y0, x1, y1, landY) {
+  function zipRideSim(launch, x0, y0, x1, y1, landY, grabR) {
     var dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
     var z = { x0: x0, y0: y0, x1: x1, y1: y1, len: len, ux: dx / len, uy: dy / len };
+    var gr = grabR || CFG.ZIP_GRAB_R;   // v42: 온라인 2인 모드는 잡기 반경 여유(+12px)
     var out = { minX: 1e9, maxX: -1e9, landY: landY, count: 0, minSpeed: 1e9, maxSpeed: 0 };
     var dt = CFG.STEP, hw = CFG.HALF_W, hh = CFG.HALF_H;
     var holds = [0.08, 0.16, 0.24, 0.32, 0.40, 0.48];
@@ -3574,7 +3623,7 @@
           if (t >= -16 && t <= z.len + 8) {
             var tc = clampN(t, 0, z.len);
             var cx0 = z.x0 + z.ux * tc, cy0 = z.y0 + z.uy * tc;
-            if (Math.hypot(x - cx0, y - cy0) <= CFG.ZIP_GRAB_R) { grabbed = true; zd = tc; zs0 = clampN(vx * z.ux + vy * z.uy, 40, CFG.ZIP_MAX); break; }
+            if (Math.hypot(x - cx0, y - cy0) <= gr) { grabbed = true; zd = tc; zs0 = clampN(vx * z.ux + vy * z.uy, 40, CFG.ZIP_MAX); break; }
           }
           if (y > launch.baseY + 420) break;
         }
@@ -3608,6 +3657,8 @@
     var g = world.level.gen;
     opts = opts || {};
     var rw = rightExtent(launch);
+    /* v42: 온라인 2인 모드는 케이블 잡기 반경을 +12px 여유 */
+    var grabR = isOnline2P(world) ? CFG.ZIP_GRAB_R_2P : CFG.ZIP_GRAB_R;
     for (var at = 0; at < 30; at++) {
       var x0 = Math.round(rw + 4);
       var y0 = Math.round(launch.baseY - randInt(g, 84, 108));
@@ -3616,14 +3667,14 @@
       var DX = randInt(g, 420, 540);
       var x1 = x0 + DX;
       if (y1 - y0 < 110) continue;
-      var sim = zipRideSim(launch, x0, y0, x1, y1, landY);
+      var sim = zipRideSim(launch, x0, y0, x1, y1, landY, grabR);
       if (!sim) continue;
       var lx = Math.round(x1 - 14);
       var w = clampN(Math.round(sim.maxX - lx + 48), 168, 260);
       if (sim.minX < lx + 10 || sim.maxX > lx + w - 12) continue;
       if (landY < 300 || landY > 544) continue;
       if (platOverlapAt(world.level, lx, landY, w)) continue;
-      var z = addZipline(world, x0, y0, x1, y1, { role: 'zipRail', postAX: Math.round(rw - 12), postAY: launch.baseY, postBX: x1, postBY: landY });
+      var z = addZipline(world, x0, y0, x1, y1, { role: 'zipRail', postAX: Math.round(rw - 12), postAY: launch.baseY, postBX: x1, postBY: landY, grabR: grabR });
       var land = addGenPlatform(world, { x: lx, y: landY, w: w, h: 26, kind: 'stone', style: 'plank', type: null, tier: tier, role: opts.landRole || 'zipLand' });
       /* 케이블 중간 위 바나나 1개(활강하며 맛보는 보너스) */
       var bmx = x0 + (x1 - x0) * 0.5, bmy = y0 + (y1 - y0) * 0.5 + CFG.ZIP_HANG - 8;
@@ -3678,7 +3729,7 @@
       var grp = i % 2;
       var spec = {
         kind: 'beat', style: 'beat', type: 'beat', w: randInt(g, 96, 112), h: 20,
-        beat: { period: period, group: grp, phase: (off + grp) % 2 },
+        beat: { period: period, group: grp, phase: (off + grp) % 2, overlap: beatOverlapSec(world) },   // v42: A/B 동시 켜짐 오버랩
         gapMin: 98, gapMax: 130, upMax: 22, dropMax: 30, yMin: 230, yMax: 540, tier: tier, role: 'beatStep', bananas: 'none', arc: false, attempts: 80
       };
       var p = secPlace(world, cur, spec);
@@ -3710,7 +3761,7 @@
       var grp = i % 2;
       var spec = {
         kind: 'beat', style: 'beat', type: 'beat', w: randInt(g, 96, 108), h: 20,
-        beat: { period: period, group: grp, phase: (off + grp) % 2 },
+        beat: { period: period, group: grp, phase: (off + grp) % 2, overlap: beatOverlapSec(world) },
         gapMin: 88, gapMax: 116, upMax: 20, dropMax: 30, yMin: 240, yMax: 540, tier: tier, role: 'beatStep', bananas: 'none', arc: false, attempts: 80
       };
       var p = secPlace(world, vcur, spec);
@@ -4159,7 +4210,9 @@
     if (tier >= CFG.GIMMICK_TIER_MIN) {
       g.sigSeq = (startScore >= 13000)
         ? ['seesawBeatCombo', 'windZipCombo', 'pendulumSeesawCombo'].slice()
-        : GIMMICK_SECTIONS.slice();
+        /* v42: 10,000점대 시그니처 — 신규 기믹 5종이 연속으로 몰리지 않도록 기존 구간·초소형 구도와 번갈아 배치
+         *   기존(smallMoving) → 그네 → 초소형(zigzagClimb) → 시소 → 기존(mushroom) → 바람 → 초소형(elevatorSteps) → 박자 → 기존(stairs) → 짚라인 */
+        : ['smallMoving', 'pendulumSwing', 'zigzagClimb', 'seesawBridge', 'mushroom', 'windZone', 'elevatorSteps', 'beatPlatform', 'stairs', 'zipline'];
       g.sigIdx = 0;
     } else { g.sigSeq = null; g.sigIdx = 0; }
     /* 안전한 평평한 시작 발판 — 고정된 넓은 흙 기둥(움직임·크럼블·버섯 아님) · 주변에 위험물 0 */
@@ -4207,6 +4260,8 @@
       inWater: false, waterId: -1, waterY: 0, waterDepth: 0,
       /* v40: 짚라인 탑승 상태 { id, dist, speed } · 발사 직후 재탑승 쿨다운 · 발사 유예 */
       zip: null, zipCooldown: 0, zipGrace: 0,
+      /* v42: 박자 발판이 꺼진 직후 코요테 점프 유예 타이머(온라인 2인 전용 0.12초) */
+      beatCoyote: 0,
       /* 홀드 점프 상태 */
       propelling: false, holdTime: 0, lastHold: 0, prevHold: false, eoiCooldown: 0
     };
@@ -4341,6 +4396,7 @@
         m.inWater = false; m.waterId = -1; m.waterY = 0; m.waterDepth = 0;   // v24: 물 상태 초기화
         m.trapExitGrace = 0;   // v36: 물속 매달림 탈출 유예 초기화
         m.zip = null; m.zipCooldown = 0; m.zipGrace = 0;   // v40: 짚라인 탑승 상태 초기화
+        m.beatCoyote = 0;   // v42: 박자 코요테 유예 초기화
       }
     }
     world.fellLatch = false;
@@ -4708,23 +4764,31 @@
     var cx = pd.ax + pd.len * sinA, cy = pd.ay + pd.len * cosA;
     return { cx: cx, cy: cy, theta: a, omega: w, vx: pd.len * cosA * w, vy: -pd.len * sinA * w };
   }
-  /* ── v40 박자 점멸 발판(p.beat): A조(0, 호박) / B조(1, 민트)가 period 마다 번갈아 켜짐·꺼짐 ── */
+  /* ── v40 박자 점멸 발판(p.beat): A조(0, 호박) / B조(1, 민트)가 period 마다 번갈아 켜짐·꺼짐 ──
+   *  v42: A조·B조가 동시에 켜져 있는 교집합(오버랩)을 기본 0.5초(2P 온라인 0.85초) 부여 —
+   *  켜짐 구간은 [0, 1+ov), 꺼짐 구간은 [1+ov, 2) (ov = overlapSec / period). 점멸·흔들림 경고, 페이드인 예고는 그대로. */
+  function beatOverlapSec(world) {
+    return isOnline2P(world) ? CFG.BEAT_OVERLAP_2P : CFG.BEAT_OVERLAP;
+  }
   function beatStateAt(p, t) {
     var b = (p && p.beat) || {};
     var period = b.period || CFG.BEAT_PERIOD_MIN;
+    var overlapSec = (b.overlap != null) ? b.overlap : CFG.BEAT_OVERLAP;
+    var ov = clampN(overlapSec / period, 0, 0.9);
     var tt = t || 0;
     var u = ((tt / period) + (b.phase || 0)) % 2;
     if (u < 0) u += 2;
-    var on = u < 1;
-    var warnStart = 1 - CFG.BEAT_WARN / period;
+    var onEnd = 1 + ov;                        // v42: 켜짐 종료 지점 (교집합만큼 늘어남)
+    var on = u < onEnd;
+    var warnStart = onEnd - CFG.BEAT_WARN / period;
     var fadeStart = 2 - CFG.BEAT_FADE / period;
     var warn = on && u >= warnStart;
     var fade = (!on) && u >= fadeStart;
-    var warnK = warn ? (u - warnStart) / (1 - warnStart) : 0;
-    var fadeK = fade ? (u - fadeStart) / (2 - fadeStart) : 0;
+    var warnK = warn ? (u - warnStart) / Math.max(1e-6, onEnd - warnStart) : 0;
+    var fadeK = fade ? (u - fadeStart) / Math.max(1e-6, 2 - fadeStart) : 0;
     var flick = 0.5 + 0.5 * Math.sin(tt * 26 + (p && p.id ? p.id * 1.7 : 0));
     return {
-      group: b.group ? 1 : 0, on: on, solid: on, warn: warn, fade: fade, warnK: warnK, fadeK: fadeK, u: u, period: period,
+      group: b.group ? 1 : 0, on: on, solid: on, warn: warn, fade: fade, warnK: warnK, fadeK: fadeK, u: u, period: period, overlap: overlapSec,
       alpha: on ? (warn ? 0.45 + 0.55 * (1 - warnK * 0.55) * (0.55 + 0.45 * flick) : 1) : (fade ? 0.14 + 0.36 * fadeK : 0.14),
       shake: warn ? Math.sin(tt * 44 + (p && p.id ? p.id : 0)) * (1.2 + 2.4 * warnK) : 0
     };
@@ -4768,14 +4832,31 @@
         if (ss.ang < -CFG.SEESAW_MAX_ANG) { ss.ang = -CFG.SEESAW_MAX_ANG; if (ss.angVel < 0) ss.angVel *= -0.25; }
       }
       var tanA = Math.tan(ss.ang || 0);
+      var angAbs = Math.abs(ss.ang || 0);
+      /* v42: 온라인 2인 모드는 미끄러짐 완화(×0.78) + 이탈 경계 여유 — 네트워크 지연 여유 */
+      var online2p = isOnline2P(world);
+      var slipMul = online2p ? CFG.SEESAW_SLIP_2P : 1;
+      var offAng = online2p ? CFG.SEESAW_SLIP_OFF_ANG_2P : CFG.SEESAW_SLIP_OFF_ANG;
+      var edgeMargin = online2p ? CFG.SEESAW_EDGE_MARGIN_2P : CFG.SEESAW_EDGE_MARGIN;
       for (var mj = 0; mj < 2; mj++) {
         var mm = world.monkeys[mj];
         if (!mm || mm.kinematic) continue;
         if (!(mm.onGround && mm.standingPlat === p.id)) continue;
-        /* 기울면 낮은 쪽으로 살짝 미끄러짐 (과하지 않게 최대 SEESAW_SLIP · 판자 끝에서 멈춰 떨어지지 않는다) */
-        if (Math.abs(ss.ang) > 0.10) mm.x += Math.sin(ss.ang) * CFG.SEESAW_SLIP * (Math.abs(ss.ang) / CFG.SEESAW_MAX_ANG) * dt;
+        /* 기울면 낮은 쪽으로 살짝 미끄러짐 — 임계값 이상 기울고 판자 낮은 끝 경계를 넘으면 이탈해 자연 낙하 (v42) */
+        if (angAbs > CFG.SEESAW_SLIP_ANG) mm.x += Math.sin(ss.ang) * CFG.SEESAW_SLIP * slipMul * (angAbs / CFG.SEESAW_MAX_ANG) * dt;
         var span = seesawSpanX(p);
-        mm.x = clampN(mm.x, span.x0 + 6, span.x1 - 6);
+        var lowDir = (ss.ang || 0) > 0 ? 1 : -1;   // 낮은 쪽(미끄러지는 방향)
+        var atLowEdge = lowDir > 0 ? (mm.x >= span.x1 - edgeMargin) : (mm.x <= span.x0 + edgeMargin);
+        if (angAbs > offAng && atLowEdge) {
+          /* v42: 끝단을 벗어나면 더 이상 버티지 않고 판자 밖으로 미끄러져 떨어진다 */
+          mm.x = lowDir > 0 ? (span.x1 + 0.5) : (span.x0 - 0.5);
+          mm.vx = lowDir * (Math.abs(Math.sin(ss.ang)) * CFG.SEESAW_SLIP * slipMul * 0.9 + 24);
+          mm.vy = 0; mm.airTime = 0;
+          mm.y = ss.pivotY + (mm.x - ss.pivotX) * tanA - mm.halfH;
+          mm.onGround = false; mm.standingPlat = -1;
+          continue;
+        }
+        mm.x = clampN(mm.x, span.x0 + 4, span.x1 - 4);
         mm.y = ss.pivotY + (mm.x - ss.pivotX) * tanA - mm.halfH;
       }
     }
@@ -4820,7 +4901,8 @@
       id: lv.nextZipId++, x0: x0, y0: y0, x1: x1, y1: y1, len: len,
       ux: dx / len, uy: dy / len, role: opts.role || 'zipRail',
       postAX: opts.postAX != null ? opts.postAX : x0, postAY: opts.postAY != null ? opts.postAY : y0,
-      postBX: opts.postBX != null ? opts.postBX : x1, postBY: opts.postBY != null ? opts.postBY : y1
+      postBX: opts.postBX != null ? opts.postBX : x1, postBY: opts.postBY != null ? opts.postBY : y1,
+      grabR: opts.grabR != null ? opts.grabR : CFG.ZIP_GRAB_R   // v42: 이 레일의 잡기 판정 반경(px)
     };
     lv.ziplines.push(z);
     return z;
@@ -4836,7 +4918,8 @@
       var cxp = z.x0 + z.ux * tc, cyp = z.y0 + z.uy * tc;
       var dx = x - cxp, dy = y - cyp;
       var d2 = dx * dx + dy * dy;
-      if (d2 <= CFG.ZIP_GRAB_R * CFG.ZIP_GRAB_R && (!best || d2 < best.d2)) best = { z: z, dist: tc, d2: d2 };
+      var gr = z.grabR || CFG.ZIP_GRAB_R;   // v42: 레일별 잡기 반경(2P 온라인은 +12px)
+      if (d2 <= gr * gr && (!best || d2 < best.d2)) best = { z: z, dist: tc, d2: d2 };
     }
     return best;
   }
@@ -4969,9 +5052,14 @@
         p.beatState = bs;
         p.beatSolid = bs.solid;
         if (was && !bs.solid) {
+          var online2pC = isOnline2P(world);
           for (var bi = 0; bi < 2; bi++) {
             var bm = world.monkeys && world.monkeys[bi];
-            if (bm && bm.onGround && bm.standingPlat === p.id) { bm.onGround = false; bm.standingPlat = -1; }
+            if (bm && bm.onGround && bm.standingPlat === p.id) {
+              bm.onGround = false; bm.standingPlat = -1;
+              /* v42: 온라인 2인 모드는 꺼진 직후 0.12초 코요테 점프 유예 (+이번 스텝 감소분 보정) */
+              if (online2pC && !bm.kinematic) bm.beatCoyote = CFG.BEAT_COYOTE_2P + (world.lastDt || CFG.STEP);
+            }
           }
           if (world.events) world.events.push({ type: 'beatOff', id: p.id, x: p.x + p.w / 2, y: p.y });
         } else if (!was && bs.solid && world.events) {
@@ -5381,7 +5469,7 @@
    *  턴 규칙
    * ------------------------------------------------------------------- */
   /* v36: 물에 빠진 원숭이는 스스로 점프할 수 없다(물속 매달림 = 구해줘) — 땅에 서 있고 매달리지 않은 원숭이만 점프 가능 */
-  function isEligible(m) { return !!m && !!m.onGround && !m.inWater && !m.hanging && !m.propelling && !m.zip; }   // v40: 짚라인 탑승 중에는 일반 점프 대신 중간 점프(zipRelease)
+  function isEligible(m) { return !!m && (!!m.onGround || (m.beatCoyote || 0) > 0) && !m.inWater && !m.hanging && !m.propelling && !m.zip; }   // v40: 짚라인 탑승 중에는 일반 점프 대신 중간 점프(zipRelease) · v42: 박자 코요테 유예
   /* v36: 물속 매달림 상태(물에 빠져 구출을 기다리는 중) */
   function isWaterTrapped(m) { return !!(m && m.hanging && m.inWater); }
 
@@ -5492,6 +5580,7 @@
       if (m.hangCooldown > 0) m.hangCooldown -= dt;
       if (m.zipCooldown > 0) m.zipCooldown -= dt;
       if (m.zipGrace > 0) m.zipGrace -= dt;
+      if (m.beatCoyote > 0) m.beatCoyote = Math.max(0, m.beatCoyote - dt);   // v42: 박자 코요테 유예 감소
       if (m.eoiCooldown > 0) m.eoiCooldown -= dt;
       if (m.propelling) {
         if (!wantHold[i] || m.holdTime >= CFG.HOLD_TIME - 1e-9) {
@@ -5704,6 +5793,7 @@
     m.vy = vy;
     m.onGround = false;
     m.standingPlat = -1;
+    m.beatCoyote = 0;   // v42: 코요테 점프를 쓰면 유예 소멸
     m.airTime = 0;
     m.jumpSeq++;
     m.boostMultApplied = b.mult;
@@ -5965,7 +6055,8 @@
         }
         continue;
       }
-      if (!(m.x + hw > p.x + 0.5 && m.x - hw < p.x + p.w - 0.5)) continue;
+      var landPadP = p.pend ? (p.pendPad || 0) : 0;   // v42: 온라인 2인 모드 그네 착지 판정 좌우 여유
+      if (!(m.x + hw > p.x + 0.5 - landPadP && m.x - hw < p.x + p.w - 0.5 + landPadP)) continue;
       /* v27: 뗏목(surfaceRaft) — 위에서 내려와 닿을 때만 착지(일방통행). 아래에서 올라올 때 머리 충돌·옆면 밀기 없음 */
       if (isRaftPlat(p)) {
         if (m.vy >= 0 && oldFeet <= p.y + 2.5 && ny + hh >= p.y) { ny = p.y - hh; m.vy = 0; landedOn = p.id; break; }
@@ -5998,6 +6089,7 @@
     if (landedOn >= 0) {
       m.onGround = true;
       m.standingPlat = landedOn;
+      m.beatCoyote = 0;   // v42: 착지하면 코요테 유예 소멸
       // v16: 이번 스텝에 새로 착지했을 때만 landedPlat을 올린다 (서 있는 동안 매 스텝 착지로 오인해
       //      사라지는 발판 카운트다운이 계속 리셋되는 것을 막는다)
       if (!wasOnGround) m.landedPlat = landedOn;
@@ -7176,7 +7268,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v41',
+    VERSION: 'v42',
     /* v40: 1만 점 이후(Lv.6~8) 신규 인터랙티브 기믹 5종 (테스트/디버그용) */
     GIMMICK_SECTIONS: GIMMICK_SECTIONS,
     GIMMICK_COMBO_SECTIONS: GIMMICK_COMBO_SECTIONS,
