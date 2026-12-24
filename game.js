@@ -1,5 +1,10 @@
 /* =========================================================================
- *  🐒 몽키 점프 v55 — 게임 클라이언트 (🎟️ 쿠폰/선물 코드 · 🎰 원형 룰렛 회전판 · 🏛 로열 대리석 3단 시상대 · ?v=20261224v56)
+ *  🐒 몽키 점프 v57 — 게임 클라이언트 (기본 스킨 10종×P1/P2 20마리 + astro 예비 2마리 털 마스크 정밀 재정비 · ?v=20261224v57)
+ *  v57 핵심 —
+ *   1) 기본 스킨 22장의 `*_fur.png` / `*_overlay.png` 털 마스크를 픽셀 단위로 재정비(왕관·모자 아래 이마 털밴드·머리 뭉치 누락 0, 로열 황금 브로치·마법사 금띠·탐험가 가죽띠·밀짚모자 챙 아랫면 등 의상 침범 0, 귀·턱·꼬리 외곽 갈색 잔털 0).
+ *   2) `FUR_REF` 22색쌍을 새 레이어에서 재실측(잉크 L<0.34 제외 중앙값) — sky/hotpink/mint/charcoal/white 5색 모두 맑게.
+ *   3) v54 얼굴색 smask·v56 초대 리워드·v55 쿠폰/룰렛/시상대·로열 대리석·v52 스페셜 diff 키잉 무변경.
+ *
  *  v55 핵심 —
  *   1) 🎟️ 상점 하단 쿠폰 / 선물 코드 입력 · Supabase redeem_monkey_coupon RPC · 보상 6종 · ?v55demo=1 모의 체험
  *   2) 🎰 가챠 룰렛을 9등분(40°) 원형 회전판(Wheel of Fortune)으로 교체 — easeOutQuart 4.2초 · 틱 바운스 · 포인터 정합
@@ -8,7 +13,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261224v56.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261224v57.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -36,7 +41,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v56.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261224v57.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -255,7 +260,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261224v56',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261224v57',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -711,7 +716,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261224v56');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261224v57');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -835,7 +840,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v56', 'assets/monkey_p2.png?v=20261224v56'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261224v57', 'assets/monkey_p2.png?v=20261224v57'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -843,7 +848,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v56', 'assets/skin_' + sid + '_p2.png?v=20261224v56'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261224v57', 'assets/skin_' + sid + '_p2.png?v=20261224v57'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -853,7 +858,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v56', f: 'assets/' + spbase + '_f.png?v=20261224v56' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261224v57', f: 'assets/' + spbase + '_f.png?v=20261224v57' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -870,8 +875,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261224v56',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261224v56'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261224v57',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261224v57'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -926,13 +931,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261224v56';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261224v57';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261224v56', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261224v56' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261224v57', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261224v57' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1025,12 +1030,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261224v56',
-    maple: 'assets/bg_maple.jpg?v=20261224v56',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261224v56',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v56',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v56',
-    volcano: 'assets/bg_volcano.jpg?v=20261224v56'
+    jungle: 'assets/bg_jungle.jpg?v=20261224v57',
+    maple: 'assets/bg_maple.jpg?v=20261224v57',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261224v57',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261224v57',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261224v57',
+    volcano: 'assets/bg_volcano.jpg?v=20261224v57'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1143,14 +1148,14 @@
   var FUR_SRC = {};     // sid -> [{fur, ov}, {fur, ov}]
   var FUR_IMGS = {};    // sid -> [{fur, ov, n}, ...]
   var FUR_OK = {};      // sid -> [bool, bool]
-  /* v41: 최종 fur 레이어 실측 기준값 [refL, refS] (명암 비율 보존용 — v41 레이어 빌드에서 재실측) */
+  /* v41: 최종 fur 레이어 실측 기준값 [refL, refS] (명암 비율 보존용 — v57 기본 스킨 22마리 레이어 재빌드에서 재실측) */
   var FUR_REF = {
-    explorer_1: [0.498, 0.518], explorer_2: [0.459, 0.396], pirate_1: [0.496, 0.524], pirate_2: [0.439, 0.421],
-    frog_1: [0.476, 0.529], frog_2: [0.488, 0.534], chef_1: [0.496, 0.534], chef_2: [0.494, 0.535],
-    ninja_1: [0.498, 0.537], ninja_2: [0.400, 0.399], wizard_1: [0.484, 0.532], wizard_2: [0.486, 0.534],
-    strawhat_1: [0.498, 0.532], strawhat_2: [0.457, 0.405], knight_1: [0.492, 0.528], knight_2: [0.494, 0.520],
-    santa_1: [0.494, 0.536], santa_2: [0.496, 0.530], royal_1: [0.496, 0.530], royal_2: [0.447, 0.432],
-    astro_1: [0.506, 0.542], astro_2: [0.510, 0.360], sp_dracula_m: [0.384, 0.571], sp_dracula_f: [0.396, 0.602],
+    explorer_1: [0.483, 0.526], explorer_2: [0.450, 0.406], pirate_1: [0.477, 0.526], pirate_2: [0.436, 0.424],
+    frog_1: [0.473, 0.530], frog_2: [0.473, 0.527], chef_1: [0.478, 0.533], chef_2: [0.478, 0.534],
+    ninja_1: [0.484, 0.539], ninja_2: [0.421, 0.392], wizard_1: [0.472, 0.533], wizard_2: [0.469, 0.538],
+    strawhat_1: [0.479, 0.523], strawhat_2: [0.443, 0.414], knight_1: [0.478, 0.524], knight_2: [0.478, 0.514],
+    santa_1: [0.478, 0.534], santa_2: [0.478, 0.531], royal_1: [0.479, 0.532], royal_2: [0.443, 0.440],
+    astro_1: [0.503, 0.527], astro_2: [0.501, 0.361], sp_dracula_m: [0.384, 0.571], sp_dracula_f: [0.396, 0.602],
     sp_hanbok_m: [0.445, 0.522], sp_hanbok_f: [0.427, 0.440], sp_rudolph_m: [0.502, 0.538], sp_rudolph_f: [0.467, 0.413],
     sp_gentleman_m: [0.492, 0.525], sp_gentleman_f: [0.351, 0.457], sp_royal_m: [0.478, 0.528], sp_royal_f: [0.349, 0.446],
     sp_astro_sp_m: [0.506, 0.512], sp_astro_sp_f: [0.475, 0.388]
@@ -1181,8 +1186,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v56', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v56' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v56', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v56' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261224v57', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261224v57' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261224v57', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261224v57' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1194,8 +1199,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v56', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v56' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v56', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v56' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261224v57', ov: 'assets/' + spb + '_m_overlay.png?v=20261224v57' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261224v57', ov: 'assets/' + spb + '_f_overlay.png?v=20261224v57' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
