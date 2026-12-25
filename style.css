@@ -41,7 +41,7 @@ button { cursor: pointer; }
   pointer-events: none; z-index: 10;
   padding-top: max(10px, env(safe-area-inset-top));
 }
-.hud-corner { display: flex; align-items: center; gap: 4px; pointer-events: auto; }
+.hud-corner { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
 .hud-corner.left { flex-direction: row; }
 .hud-corner.right { flex-direction: row-reverse; }
 
@@ -164,23 +164,31 @@ button { cursor: pointer; }
 }
 .hearts.heal .heart { animation: heartHealPop .5s ease-out; }
 
-/* 아이콘 버튼 — 박스 없이 작게 (참고 스크린샷처럼 흰 글리프 + 진한 외곽선) */
+/* v73 (#30767): 인게임 HUD 버튼 3종(스피커 · X · ?) — 로비와 통일된 크림·골드 3D 원형 버튼 */
 .icon-btn {
-  width: 34px; height: 34px; border-radius: 10px;
-  border: none; background: transparent;
-  color: #ffffff; font-size: 21px; font-weight: 900; line-height: 1;
+  position: relative;
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 2px solid #b67e2c;
+  background: linear-gradient(180deg, #fff6e2 0%, #fbeccd 45%, #f2d69e 100%);
+  color: #683810; font-size: 21px; font-weight: 900; line-height: 1;
   display: grid; place-items: center;
-  text-shadow: 1.5px 0 0 #182a20, -1.5px 0 0 #182a20, 0 1.5px 0 #182a20, 0 -1.5px 0 #182a20,
-    1.5px 1.5px 0 #182a20, -1.5px -1.5px 0 #182a20, 1.5px -1.5px 0 #182a20, -1.5px 1.5px 0 #182a20;
-  opacity: 0.92; padding: 0;
-  touch-action: manipulation;
+  padding: 0; touch-action: manipulation;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -2px 3px rgba(182,126,44,0.30), 0 3px 0 #9e6c24, 0 5px 8px rgba(20,10,2,0.40);
+  transition: transform .06s ease, box-shadow .06s ease;
 }
-.icon-btn:active { transform: scale(0.9); opacity: 1; }
+.icon-btn:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -2px 3px rgba(182,126,44,0.30), 0 1px 0 #9e6c24, 0 2px 4px rgba(20,10,2,0.38); }
 
 .icon-btn svg { display: block; overflow: visible; }
 .icon-btn .mute-x { display: none; }
 .icon-btn.muted .wave { display: none; }
 .icon-btn.muted .mute-x { display: block; }
+/* v73: 음소거 상태 — 차분한 베이지/그레이 톤 + 사선(mute-x)으로 한눈에 구분 */
+.icon-btn.muted {
+  border-color: #9a8b73;
+  background: linear-gradient(180deg, #f3eee4 0%, #e4dac8 50%, #d3c5ad 100%);
+  color: #6b5d4c;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), inset 0 -2px 3px rgba(120,105,85,0.30), 0 3px 0 #8d7f68, 0 5px 8px rgba(20,10,2,0.38);
+}
 
 
 /* 도움말 팝오버 (?” 버튼 토글) */
@@ -454,7 +462,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .hud-stats { gap: 6px; padding: 1px 9px; }
   .hearts { gap: 4px; }
   .heart { width: 26px; height: 25px; }
-  .icon-btn { width: 32px; height: 32px; font-size: 19px; }
+  .icon-btn { width: 36px; height: 36px; font-size: 19px; }
   #toasts { top: 92px; }
 }
 @media (max-height: 700px) {
@@ -890,7 +898,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261226v72');
+    url('assets/bg_jungle.jpg?v=20261226v73');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1086,7 +1094,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261226v72');
+    url('assets/bg_jungle.jpg?v=20261226v73');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1712,7 +1720,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v72') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v73') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1789,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v72') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v73') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2264,7 +2272,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 .overlay.lobby-v60 {
   background-color: #7cc8f0;
-  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261226v72');
+  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261226v73');
   background-size: cover;
   /* v69 (#29570 #3): cover 지오메트리(다리 y=752/1280)를 JS 가 계산해 px 로 설정 — 어떤 화면 비율에서도 원숭이 발이 다리 위에 정확히 닿는다 */
   background-position: var(--lb69-bg-x, 50%) var(--lb69-bg-y, 100%);
@@ -2481,7 +2489,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 #roulette-modal.v60-roulette {
   background: linear-gradient(180deg, rgba(46, 10, 10, 0.16) 0%, rgba(46, 10, 10, 0.26) 100%),
-    url('assets/ui/roulette_stage_A.jpg?v=20261226v72') center bottom / cover no-repeat;
+    url('assets/ui/roulette_stage_A.jpg?v=20261226v73') center bottom / cover no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 #roulette-modal.v60-roulette .modal-card.roulette-card {
@@ -3982,3 +3990,12 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 
 /* ── 1) 랭킹 빈 상태 안내문 — '등록됩니/다.' 1글자 줄바꿈 방지 (keep-all) ── */
 #rank-modal .rank-empty { word-break: keep-all; overflow-wrap: break-word; }
+
+/* =========================================================
+   v73 (#30767 · #30941 · #30732) — 🎨 인게임 HUD 3D 버튼 3종 · 🗣️ 여자 '어이!' eoi_f.mp3 · 🛠️ 1인 터치 고착 수정
+   ========================================================= */
+
+/* ── 1) 인게임 HUD 버튼 3종(#btn-mute · #btn-leave · #btn-help) 크림·골드 3D 원형 버튼 ──
+      상단 .icon-btn 규칙을 v73 크림→골드 그라데이션 · 외곽 #b67e2c · 입체 립 #9e6c24 · :active 눌림으로 교체했다.
+      .muted(전체 음소거)는 차분한 베이지/그레이 톤 + 사선(mute-x). 터치 영역 38px(≤560px 36px) ≥ 36px. */
+.hud-corner .icon-btn { flex: none; }
