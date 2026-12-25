@@ -893,6 +893,13 @@
     var pct = needXp > 0 ? Math.min(100, Math.max(0, (curXp / needXp) * 100)) : 0;
     return { level: level, totalXp: xp, curXp: curXp, needXp: needXp, pct: pct, nextTotalXp: cum + needXp };
   }
+  /* v67 (#29458): 주간 랭킹 제출용 계정 레벨 정수 정규화 — 1~9999 밖이면 경계로, 비숫자·NaN·소수 가드 */
+  function clampAccountLevel(v) {
+    var n = Math.floor(Number(v));
+    if (isNaN(n) || n < 1) return 1;
+    if (n > ACCOUNT_LVL_MAX) return ACCOUNT_LVL_MAX;
+    return n;
+  }
   function applyAccountXp(prevTotalXp, gainedXp) {
     var before = normAccountXp(prevTotalXp);
     var g = Number(gainedXp);
@@ -10773,7 +10780,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v66',
+    VERSION: 'v67',
     /* v66 (#29236): 누적 점수 계정 레벨링 (+20% 복리) — 순수 함수/상수 (테스트·디버그용) */
     ACCOUNT_LVL_BASE: ACCOUNT_LVL_BASE,
     ACCOUNT_LVL_GROWTH: ACCOUNT_LVL_GROWTH,
@@ -10782,6 +10789,7 @@
     accountXpForLevel: accountXpForLevel,
     accountLevelInfo: accountLevelInfo,
     applyAccountXp: applyAccountXp,
+    clampAccountLevel: clampAccountLevel,
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,

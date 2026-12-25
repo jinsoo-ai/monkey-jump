@@ -890,7 +890,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261225v66');
+    url('assets/bg_jungle.jpg?v=20261225v67');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1086,7 +1086,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261225v66');
+    url('assets/bg_jungle.jpg?v=20261225v67');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1712,7 +1712,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v66') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v67') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1781,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v66') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v67') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2264,7 +2264,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 .overlay.lobby-v60 {
   background-color: #7cc8f0;
-  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v66');
+  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v67');
   background-size: cover;
   background-position: center bottom;
   background-repeat: no-repeat;
@@ -2480,7 +2480,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 #roulette-modal.v60-roulette {
   background: linear-gradient(180deg, rgba(46, 10, 10, 0.16) 0%, rgba(46, 10, 10, 0.26) 100%),
-    url('assets/ui/roulette_stage_A.jpg?v=20261225v66') center bottom / cover no-repeat;
+    url('assets/ui/roulette_stage_A.jpg?v=20261225v67') center bottom / cover no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 #roulette-modal.v60-roulette .modal-card.roulette-card {
@@ -3413,9 +3413,9 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 
 /* ── 1) 명패 빛 모션 키프레임 (GPU 친화: background-position · stroke-dashoffset · transform · opacity) ── */
 /* v65 (#29181): background-size 260% 기준 빛 띠 중심 = 1.3 − 1.6×(P/100) → P 18.75% = 글씨 오른쪽 끝(100%) · P 13% = 109%.
-   0%→42% 선형 스윕으로 빛 띠가 오른쪽 끝에 닿는 순간을 두 갈래 테두리 빛의 오른쪽 위 모서리 도착(42%, v66SegV2/v66SegH2)과 v64Star 피크(44%)에 정확히 맞춘다.
+   0%→42% 선형 스윕으로 빛 띠가 오른쪽 끝에 닿는 순간을 두 갈래 테두리 빛의 오른쪽 위 모서리 도착(42%, v67Comet)과 v64Star 피크(44%)에 정확히 맞춘다.
    (42% 이후는 같은 속도로 빠져나가 62%에 완전히 벗어난 뒤 100%까지 대기 — 시작(140%)·끝(−40%) 모두 화면 밖이라 루프 이음새 없음)
-   v64Trace(구 SVG) → v66 (#29252) CSS 빔 세그먼트: 42% 오른쪽 위 모서리 도착 후 44%(별 피크)까지 유지 → 48%에 사라짐 (세 효과 동시 피크 = 44%) */
+   v64Trace(구 SVG) → v67 (#29458) 단일 줄기 SVG 혜성: 42% 오른쪽 위 모서리 도착 후 44%(별 피크)까지 유지 → 48%에 사라짐 (세 효과 동시 피크 = 44%) */
 @keyframes v64TextSweep {
   0% { background-position: 140% 50%; }
   42% { background-position: 18.75% 50%; }
@@ -3430,61 +3430,33 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   100% { transform: scale(0) rotate(44deg); opacity: 0; }
 }
 
-/* v66 (#29252): 테두리 빛 이동 — 두 갈래(반시계 a · 시계 b)가 '동시에' 왼쪽 아래에서 출발해 오른쪽 위 모서리에서 만난다.
-   · SVG stroke-dasharray + pathLength + vector-effect:non-scaling-stroke 는 비정방 viewBox(예: 93×30)에서
-     첫 번째 수직 변이 그려지지 않고 한 갈래만 보이던 문제 → CSS 빔 세그먼트로 교체.
-   · a(반시계): 아래변 왼→오른(0~30%) → 오른변 아래→위(16~42%)  · b(시계): 왼변 아래→위(0~30%) → 위변 왼→오른(16~42%)
-   · 42% 두 빔 모두 오른쪽 위 모서리 도착 → 44% 별 피크까지 유지 → 48% 페이드. 글씨 스윕(v64TextSweep)·별(v64Star)과 같은 3.2s·--v64-d. */
-@keyframes v66SegH1 {
-  0% { left: -34%; opacity: 0; }
+/* v67 (#29458): 테두리 빛 이동 — '단일 줄기 혜성' 2경로(a 반시계 BL→BR→TR · b 시계 BL→TL→TR).
+   · v66 CSS 4세그먼트는 16~30% 구간에 아래변·오른변(왼변·위변) 두 조각이 동시에 켜져 각 라인이 '두줄기'로 나뉘어 보였다.
+   · 각 경로 = 실제 픽셀 크기 viewBox("0 0 W H")의 SVG <path> 1개 + 짧은 대시 1개(C=18px · 갭 L+C).
+     stroke-dashoffset C → C−L 로 0→42% 이동 → 모서리(BR = W/(W+H) · TL = H/(W+H))를 한 조각이 연속으로 통과한다.
+   · 42% 두 빛 모두 오른쪽 위 모서리 도착 → 44% 별 피크까지 유지 → 48% 페이드. 글씨 스윕(v64TextSweep)·별(v64Star)과 같은 3.2s·--v64-d. */
+@keyframes v67Comet {
+  0% { stroke-dashoffset: var(--v67-c, 18px); opacity: 0; }
   4% { opacity: 1; }
-  30% { left: 66%; opacity: 1; }
-  33% { left: 66%; opacity: 0; }
-  100% { left: 66%; opacity: 0; }
-}
-@keyframes v66SegV1 {
-  0% { bottom: -58%; opacity: 0; }
-  4% { opacity: 1; }
-  30% { bottom: 42%; opacity: 1; }
-  33% { bottom: 42%; opacity: 0; }
-  100% { bottom: 42%; opacity: 0; }
-}
-@keyframes v66SegV2 {
-  0%, 12% { bottom: -58%; opacity: 0; }
-  16% { bottom: -45%; opacity: 1; }
-  42% { bottom: 42%; opacity: 1; }
-  44% { bottom: 42%; opacity: 1; }
-  48% { bottom: 42%; opacity: 0; }
-  100% { bottom: 42%; opacity: 0; }
-}
-@keyframes v66SegH2 {
-  0%, 12% { left: -34%; opacity: 0; }
-  16% { left: -21%; opacity: 1; }
-  42% { left: 66%; opacity: 1; }
-  44% { left: 66%; opacity: 1; }
-  48% { left: 66%; opacity: 0; }
-  100% { left: 66%; opacity: 0; }
+  42% { stroke-dashoffset: var(--v67-end, -100px); opacity: 1; }
+  44% { stroke-dashoffset: var(--v67-end, -100px); opacity: 1; }
+  48% { stroke-dashoffset: var(--v67-end, -100px); opacity: 0; }
+  100% { stroke-dashoffset: var(--v67-end, -100px); opacity: 0; }
 }
 
-/* 테두리 빛 이동(왼쪽 아래 → 오른쪽 위 두 갈래 동시) + 오른쪽 위 모서리 4각 별 */
+/* 테두리 빛 이동(왼쪽 아래에서 출발한 두 갈래 단일 줄기 · 오른쪽 위 모서리에서 만남) + 오른쪽 위 모서리 4각 별 */
 .v64-plate-trace {
   position: absolute; inset: 0; width: 100%; height: 100%;
   pointer-events: none; overflow: visible; z-index: 6; display: block;
 }
-.v64-tr { position: absolute; inset: 0; display: block; pointer-events: none; }
-.v64-seg {
-  position: absolute; display: block; opacity: 0; border-radius: 999px; pointer-events: none;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, var(--v64-ca, #f3dfa4) 28%, var(--v64-cb, #fff8e0) 62%, var(--v64-ca, #f3dfa4) 82%, rgba(255, 255, 255, 0) 100%);
+.v67-path {
+  fill: none; stroke-width: 2.4px; stroke-linecap: round; stroke-linejoin: round;
+  opacity: 0; pointer-events: none;
+  animation: v67Comet 3.2s linear infinite; animation-delay: var(--v64-d, 0s);
 }
-.v64-seg.seg-b, .v64-seg.seg-t { left: 0; width: 34%; height: 2.5px; }
-.v64-seg.seg-l, .v64-seg.seg-r {
-  bottom: 0; width: 2.5px; height: 58%;
-  background: linear-gradient(0deg, rgba(255, 255, 255, 0) 0%, var(--v64-ca, #f3dfa4) 28%, var(--v64-cb, #fff8e0) 62%, var(--v64-ca, #f3dfa4) 82%, rgba(255, 255, 255, 0) 100%);
-}
-.v64-seg.seg-b { bottom: 0; animation: v66SegH1 3.2s linear infinite; animation-delay: var(--v64-d, 0s); }
-.v64-seg.seg-l { left: 0; animation: v66SegV1 3.2s linear infinite; animation-delay: var(--v64-d, 0s); }
-.v64-seg.seg-r { right: 0; animation: v66SegV2 3.2s linear infinite; animation-delay: var(--v64-d, 0s); }
-.v64-seg.seg-t { top: 0; animation: v66SegH2 3.2s linear infinite; animation-delay: var(--v64-d, 0s); }
+/* 기본(스페셜) 색 — 반시계(a) 샴페인 골드 · 시계(b) 라벤더 */
+.v67-path.a { --v64-ca: #f3dfa4; --v64-cb: #fff8e0; stroke: var(--v64-cb, #fff8e0); filter: drop-shadow(0 0 2.5px var(--v64-ca, #f3dfa4)) drop-shadow(0 0 4px var(--v64-ca, #f3dfa4)); }
+.v67-path.b { --v64-ca: #c9a6ff; --v64-cb: #f3e8ff; stroke: var(--v64-cb, #f3e8ff); filter: drop-shadow(0 0 2.5px var(--v64-ca, #c9a6ff)) drop-shadow(0 0 4px var(--v64-ca, #c9a6ff)); }
 .v64-plate-star { position: absolute; top: 0; right: 0; width: 0; height: 0; z-index: 7; pointer-events: none; }
 .v64-star-core {
   position: absolute; left: -6px; top: -6px; width: 12px; height: 12px;
@@ -3497,10 +3469,6 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 }
 .v64-star-core svg { position: relative; display: block; width: 100%; height: 100%; }
 .v64-star-core svg path { fill: var(--v64-star, #fff7d6); }
-
-/* 기본(스페셜) 색 — 반시계(a) 샴페인 골드 · 시계(b) 라벤더 */
-.v64-tr.a { --v64-ca: #f3dfa4; --v64-cb: #fff8e0; }
-.v64-tr.b { --v64-ca: #c9a6ff; --v64-cb: #f3e8ff; }
 
 /* ── 2) 스페셜 스킨 카드 6장 명패: 1줄 보장 · 동일 높이 · 빛 모션 ── */
 .overlay.modal.v60m .skin-item.special-item { overflow: visible; }
@@ -3542,20 +3510,20 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   animation: v64TextSweep 3.2s linear infinite; animation-delay: var(--v64-d, 0s);
 }
 .rank-podium .podium-slot.p1 .podium-ped { --v64-star: #fffbe8; --v64-glow: rgba(255, 232, 150, 0.9); }
-.rank-podium .podium-slot.p1 .v64-tr.a { --v64-ca: #fff4c8; --v64-cb: #fffef2; }
-.rank-podium .podium-slot.p1 .v64-tr.b { --v64-ca: #ffdf8a; --v64-cb: #fff3c8; }
+.rank-podium .podium-slot.p1 .v67-path.a { --v64-ca: #fff4c8; --v64-cb: #fffef2; }
+.rank-podium .podium-slot.p1 .v67-path.b { --v64-ca: #ffdf8a; --v64-cb: #fff3c8; }
 .rank-podium .podium-slot.p1 .podium-nick::after {
   background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 246, 200, 0.65) 42%, #fffdf0 50%, rgba(255, 246, 200, 0.65) 58%, rgba(255, 255, 255, 0) 70%);
 }
 .rank-podium .podium-slot.p2 .podium-ped { --v64-star: #f2f9ff; --v64-glow: rgba(190, 220, 255, 0.85); }
-.rank-podium .podium-slot.p2 .v64-tr.a { --v64-ca: #eaf6ff; --v64-cb: #ffffff; }
-.rank-podium .podium-slot.p2 .v64-tr.b { --v64-ca: #b9d8ff; --v64-cb: #eaf6ff; }
+.rank-podium .podium-slot.p2 .v67-path.a { --v64-ca: #eaf6ff; --v64-cb: #ffffff; }
+.rank-podium .podium-slot.p2 .v67-path.b { --v64-ca: #b9d8ff; --v64-cb: #eaf6ff; }
 .rank-podium .podium-slot.p2 .podium-nick::after {
   background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(235, 245, 255, 0.65) 42%, #ffffff 50%, rgba(235, 245, 255, 0.65) 58%, rgba(255, 255, 255, 0) 70%);
 }
 .rank-podium .podium-slot.p3 .podium-ped { --v64-star: #ffe8cf; --v64-glow: rgba(255, 190, 130, 0.8); }
-.rank-podium .podium-slot.p3 .v64-tr.a { --v64-ca: #ffd9b3; --v64-cb: #fff0dc; }
-.rank-podium .podium-slot.p3 .v64-tr.b { --v64-ca: #e6a665; --v64-cb: #ffd9b3; }
+.rank-podium .podium-slot.p3 .v67-path.a { --v64-ca: #ffd9b3; --v64-cb: #fff0dc; }
+.rank-podium .podium-slot.p3 .v67-path.b { --v64-ca: #e6a665; --v64-cb: #ffd9b3; }
 .rank-podium .podium-slot.p3 .podium-nick::after {
   background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 214, 170, 0.65) 42%, #fff0dc 50%, rgba(255, 214, 170, 0.65) 58%, rgba(255, 255, 255, 0) 70%);
 }
@@ -3631,14 +3599,10 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 
 /* ── 8) prefers-reduced-motion 존중 ── */
 @media (prefers-reduced-motion: reduce) {
-  .v64-seg, .v64-star-core, .rank-podium .podium-ped.has-plate .podium-nick::after,
+  .v67-path, .v64-star-core, .rank-podium .podium-ped.has-plate .podium-nick::after,
   .overlay.modal.v60m .skin-item.special-item .skin-info.sp-nameplate .sp-rare-name.on-dark,
   #sp-acquire-modal .sp-acq-name .sp-rare-name.on-dark { animation: none !important; }
-  .v64-seg { opacity: 0.85; }
-  .v64-seg.seg-b { left: 66%; }
-  .v64-seg.seg-t { left: 66%; }
-  .v64-seg.seg-l { bottom: 42%; }
-  .v64-seg.seg-r { bottom: 42%; }
+  .v67-path { opacity: 0.85; stroke-dashoffset: var(--v67-end, -100px); }
   .v64-star-core { opacity: 0.9; transform: scale(1); }
 }
 
