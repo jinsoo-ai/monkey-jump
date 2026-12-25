@@ -890,7 +890,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261225v64');
+    url('assets/bg_jungle.jpg?v=20261225v65');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1086,7 +1086,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261225v64');
+    url('assets/bg_jungle.jpg?v=20261225v65');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1712,7 +1712,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v64') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v65') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1781,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v64') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v65') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2264,7 +2264,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 .overlay.lobby-v60 {
   background-color: #7cc8f0;
-  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v64');
+  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v65');
   background-size: cover;
   background-position: center bottom;
   background-repeat: no-repeat;
@@ -2480,7 +2480,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 #roulette-modal.v60-roulette {
   background: linear-gradient(180deg, rgba(46, 10, 10, 0.16) 0%, rgba(46, 10, 10, 0.26) 100%),
-    url('assets/ui/roulette_stage_A.jpg?v=20261225v64') center bottom / cover no-repeat;
+    url('assets/ui/roulette_stage_A.jpg?v=20261225v65') center bottom / cover no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 #roulette-modal.v60-roulette .modal-card.roulette-card {
@@ -3408,14 +3408,26 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 /* =========================================================
    v64 (#29062 · #29075 · #29087)
    스페셜 ○○(남)/○○(여) · Set 표기 · 명패 글씨 빛 모션 + 테두리 빛/모서리 별 반짝임
+   v65 (#29181): 글씨 스윕 · 테두리 빛 · 모서리 별 3.2s 리듬 동기화 (같은 --v64-d · 같은 42%/44% 피크)
    ========================================================= */
 
 /* ── 1) 명패 빛 모션 키프레임 (GPU 친화: background-position · stroke-dashoffset · transform · opacity) ── */
-@keyframes v64TextSweep { 0% { background-position: 140% 50%; } 100% { background-position: -40% 50%; } }
+/* v65 (#29181): background-size 260% 기준 빛 띠 중심 = 1.3 − 1.6×(P/100) → P 18.75% = 글씨 오른쪽 끝(100%) · P 13% = 109%.
+   0%→42% 선형 스윕으로 빛 띠가 오른쪽 끝에 닿는 순간을 v64Trace TR 도착(42%)과 v64Star 피크(44%)에 정확히 맞춘다.
+   (42% 이후는 같은 속도로 빠져나가 62%에 완전히 벗어난 뒤 100%까지 대기 — 시작(140%)·끝(−40%) 모두 화면 밖이라 루프 이음새 없음)
+   v64Trace: 42% TR 도착(완전히 그려짐) 후 44%(별 피크)까지 opacity 1 유지 → 48%에 사라짐 (세 효과 동시 피크 = 44%) */
+@keyframes v64TextSweep {
+  0% { background-position: 140% 50%; }
+  42% { background-position: 18.75% 50%; }
+  44% { background-position: 13% 50%; }
+  62% { background-position: -40% 50%; }
+  100% { background-position: -40% 50%; }
+}
 @keyframes v64Trace {
   0% { stroke-dashoffset: 0; opacity: 0; }
   7% { opacity: 1; }
   42% { stroke-dashoffset: -100; opacity: 1; }
+  44% { stroke-dashoffset: -100; opacity: 1; }
   48% { stroke-dashoffset: -100; opacity: 0; }
   100% { stroke-dashoffset: -100; opacity: 0; }
 }
