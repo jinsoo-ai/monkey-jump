@@ -890,7 +890,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261225v69');
+    url('assets/bg_jungle.jpg?v=20261225v70');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1086,7 +1086,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261225v69');
+    url('assets/bg_jungle.jpg?v=20261225v70');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1712,7 +1712,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v69') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v70') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1781,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v69') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v70') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2264,7 +2264,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 .overlay.lobby-v60 {
   background-color: #7cc8f0;
-  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v69');
+  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v70');
   background-size: cover;
   /* v69 (#29570 #3): cover 지오메트리(다리 y=752/1280)를 JS 가 계산해 px 로 설정 — 어떤 화면 비율에서도 원숭이 발이 다리 위에 정확히 닿는다 */
   background-position: var(--lb69-bg-x, 50%) var(--lb69-bg-y, 100%);
@@ -2481,7 +2481,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 #roulette-modal.v60-roulette {
   background: linear-gradient(180deg, rgba(46, 10, 10, 0.16) 0%, rgba(46, 10, 10, 0.26) 100%),
-    url('assets/ui/roulette_stage_A.jpg?v=20261225v69') center bottom / cover no-repeat;
+    url('assets/ui/roulette_stage_A.jpg?v=20261225v70') center bottom / cover no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 #roulette-modal.v60-roulette .modal-card.roulette-card {
@@ -3381,10 +3381,8 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   height: 162px; width: 162px; object-fit: contain;
   filter: drop-shadow(0 6px 8px rgba(10, 4, 30, 0.6));
 }
-#sp-acquire-modal .sp-acq-preview-badge {
-  position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 900;
-  background: rgba(20, 8, 46, 0.8); border: 1px solid rgba(255, 224, 150, 0.72); color: #ffe9b8;
-}
+/* v70 (#29826): '미리보기' 배지 제거 — DOM 삭제 + CSS 숨김 이중 가드 */
+#sp-acquire-modal .sp-acq-preview-badge { display: none !important; }
 #sp-acquire-modal .sp-acq-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 8px; }
 #sp-acquire-modal .sp-acq-gender {
   display: inline-flex; align-items: center; gap: 2px; padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 900;
@@ -3550,8 +3548,9 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 /* ── 4) 획득처 안내 팝업 (#29075): 남자/여자 배지 삭제 · 남+여 두 캐릭터 나란히 · Set 명패 ── */
 #sp-acquire-modal .sp-acq-preview { background-color: #1b0d3a; }
 #sp-acquire-modal .sp-acq-duo {
+  /* v70 (#29826): '미리보기' 배지 제거에 맞춰 왼쪽 밀기(-30px) 삭제 — 두 캐릭터 그룹 정중앙 배치 */
   position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
-  padding-bottom: 1px; transform: translateX(-30px); pointer-events: none;
+  padding-bottom: 1px; transform: none; pointer-events: none;
 }
 #sp-acquire-modal .sp-acq-char {
   position: static; left: auto; bottom: auto; transform: none;
@@ -3560,7 +3559,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 }
 #sp-acquire-modal .sp-acq-char.g-f { margin-left: -24px; }
 @media (max-width: 380px) {
-  #sp-acquire-modal .sp-acq-duo { transform: translateX(-28px); }
+  #sp-acquire-modal .sp-acq-duo { transform: none; }
   #sp-acquire-modal .sp-acq-char { height: 122px; width: 122px; }
   #sp-acquire-modal .sp-acq-char.g-f { margin-left: -22px; }
 }
