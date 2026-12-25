@@ -47,13 +47,13 @@
   - 스프라이트 시각 반폭 실측: `drawSwimmer` `dh = 2.65r` · `dw = dh×160/124` · 앵커 `0.5719` → 큰 쪽 25.42px + 회전·흔들림 ≈ 26.6px → 벽 여유 **28px** 로 그림상 1px도 파고들지 않음(검수 기준 ±26px). 히트박스 `SWIMMER_R = 13` 유지.
   - 난수 소비 순서(레인마다 속도→위상→보빙 3회)를 v73과 동일하게 유지 → 이후 단락 생성·발판 배치·바나나·난이도가 시드별로 완전히 같고, 충돌하던 복어 16마리만 열린 물로 이동. CFG 숫자 상수 381개 전부 무변경(복어 전용 7개만 추가).
   - 후처리 안전망 `sanitizeSwimmers(lv)` — 템플릿 복사·초반부·무한 구간 생성 뒤 혹시라도 겹친 복어를 가장 넓게 겹치는 열린 물로 옮기고 자리가 없으면 제거(정상 생성 시 0건).
-- **검증** — QuickJS `downloads/mj_v74/test_engine_v74.py` **__QJS__ PASS** · Playwright `downloads/mj_v74/verify_v74.py` 로컬 **__LOCAL__ PASS** · 라이브 **__LIVE__ PASS**(GitHub Pages).
+- **검증** — QuickJS `downloads/mj_v74/test_engine_v74.py` **286/286 PASS** · Playwright `downloads/mj_v74/verify_v74.py` 로컬 **101/101 PASS** · 라이브 **101/101 PASS**(GitHub Pages).
   - **100시드 물고기-기둥 전수 검사**(시드 1~100 · 40,000px 생성): 웅덩이 1,343개 · 복어 882마리 · **시각 반폭 ±26px 충돌 0건 · 히트박스 ±13px 충돌 0건** · 최소 벽 이격 42.0px · `mixedHazard` 물 웅덩이 25/25 모두 복어 배치(0마리로 죽인 구간 없음 · 총 복어 수 v73과 동일 882) · 발판 배치 해시 v73과 동일.
   - **광고 부활 고착 회귀(런타임)**: 3판째 전면광고 판정 `every-3-runs` → 광고 중 `interstitialBusy true`·버튼 일시 비활성 → 종료 직후 `interstitialBusy false`·`disabled false` 복구 → 실제 클릭 → `world.gameOver false`·`world.hp 1`·`State.screen game`·`State.reviveUsed 1` · 같은 판 두 번째 게임오버는 판당 1회 규칙(버튼 숨김·전면광고 0) · 전면광고 reject·동기 throw 에서도 즉시 복구.
   - **물고기 회피(라이브)**: 시드 3 `mixedHazard` 복어가 기둥 `[29677, 29775]`·`[30355, 30444]` 사이 열린 물 `[29817, 30313]` 에서 헤엄 — 런타임 충돌 0 · 스크린샷 `downloads/mj_v74_mixed_swimmer_live.png`.
   - **기본 탐험가 + 여자 `eoi_f.mp3`(라이브)**: `skinId explorer`(스페셜 미보유) + `spGender f` → `showEoi(0/1)` 모두 `eoi_f.mp3?v=20261226v74` 재생(`via tts` · `tF > 0` · `t0 = 0`) · 결과 JSON `downloads/mj_v74/verify_v74_eoi_explorer_f_live.json`.
   - **회귀 유지**: v73 HUD 3D 버튼 3종 · 여자 `어이!` 성별 라우팅 · 터치 고착 5경로 · v72 구출 토스트 0 · v71 공지/종료확인/정책페이지 · OS 이모지 0 · 콘솔/페이지 에러 0 · 404 0 · 구 v73 응답 0 · Supabase 실 쓰기 0(모킹).
-  - **라이브 스크린샷**: `downloads/mj_v74_gameover_revive_ok_live.png`(3판째 전면광고 직후 이어하기 버튼 활성) · `downloads/mj_v74_mixed_swimmer_live.png`(기둥 밖 열린 물의 가시복어) · `downloads/mj_v74_lobby_390_live.png`(로비 무회귀) · 커밋 __COMMIT__.
+  - **라이브 스크린샷**: `downloads/mj_v74_gameover_revive_ok_live.png`(3판째 전면광고 직후 이어하기 버튼 활성) · `downloads/mj_v74_mixed_swimmer_live.png`(기둥 밖 열린 물의 가시복어) · `downloads/mj_v74_lobby_390_live.png`(로비 무회귀) · 커밋 20fdeff.
 
 ## v73 — 🎨 인게임 HUD 3D 버튼 3종 · 🗣️ 여자 `'어이!'` 보이스 `eoi_f.mp3` · 🛠️ 1인 모드 터치 고착 수정 (#30767 · #30941 · #30732)
 
