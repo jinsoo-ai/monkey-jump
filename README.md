@@ -56,15 +56,15 @@
   - `downloads/mj_playstore_kit/{privacy,account-delete}.html` → `projects/monkey-jump/` 복사(md5 일치) → 라이브 HTTP 200 · 390px 가로 넘침 0.
   - `https://jinsoo-ai.github.io/monkey-jump/privacy.html` · `https://jinsoo-ai.github.io/monkey-jump/account-delete.html`
   - `downloads/mj_playstore_kit/store_listing_ko.md` 의 `[privacy.html 공개 URL]`·`[account-delete.html 공개 URL]` 자리표시자를 실제 라이브 URL 로 치환 + 상단에 **사업자등록 후 인앱결제 포함 출시(`#30328`) 방향 전환** 메모 1줄 추가(가격은 숨기지 않고 유지).
-- **⑤ 검증** — QuickJS `downloads/mj_v71/test_engine_v71.py` **261/261 PASS** (v70 스위트 249건 재사용 + v71 V71-1~12 12건). Playwright `downloads/mj_v71/verify_v71.py` 로컬 **45/45 PASS** · 라이브 **진행 중**.
-  - **공지**: 기존 유저 자동 노출 · `오늘 하루 보지 않기` 후 리로드 미노출(당일) · 신규 유저 프로필 `시작하기` 직후 노출(겹침 0) · `공지` 버튼 재오픈 · `?nonotice=1` 비활성화 · 360/390/412/1280 겹침 0.
-  - **나가기 확인**: `X` → 팝업만(종료 0) · 1인 일시정지(점수·하트·위치·`world.time` 동일) · `아니오` → 같은 점수/하트/위치에서 재개 · 다시 `X` → `네` → 로비 복귀 + `bgm_lobby.mp3` + `submit_monkey_weekly_score` 0건 · 2인 협동 `네` 전까지 방 유지.
-  - **오타·줄바꿈**: `해적 캡틴` 표시(`캘틴` 0건) · `.rank-status` `keep-all` + `시즌` 분리 0.
-  - **정책 페이지**: `privacy.html`·`account-delete.html` HTTP 200 · 390px 가로 넘침 0.
-  - **회귀**: 콘솔/페이지 에러 0 · 404 0 · 구 v70 응답 0 · OS 이모지 0 · 360/390/412/1280 겹침 0 · Supabase 실 쓰기 0(모킹).
+- **⑤ 검증** — QuickJS `downloads/mj_v71/test_engine_v71.py` **261/261 PASS** (v70 스위트 249건 재사용 + v71 V71-1~12 12건). Playwright `downloads/mj_v71/verify_v71.py` 로컬 **45/45 PASS** · 라이브 **45/45 PASS**.
+  - **공지(라이브)**: 기존 유저 로비 진입 자동 노출 · 시안 1 문구 그대로(제목 `공지사항` · 배지 `비공개 테스트 진행 중` · `정식 출시 전 비공개 테스트 기간이에요.` · `정식 출시 예정 2027년 1월 중순 예정` · `버그·의견 제보 sdfghjkl1471@gmail.com` · `플레이 중 불편한 점은 이메일로 알려 주세요!` / `테스트 기록은 사전 안내 후 유지·조정될 수 있어요.`) · 제목→배지→패널→버튼 세로 순서 겹침 0 · 360/390/412/1280 카드 뷰포트 안·가로 넘침 0(390 카드 340×360 · 버튼 48px) · `오늘 하루 보지 않기` → `mj_notice_dismiss_v71` = KST `2026-12-26` → 리로드 미노출 → `공지` 버튼 재오픈(당일 설정과 무관) → `확인`(저장 0) → 배경 클릭 닫기(저장 0) · 신규 유저: 프로필 설정 팝업 중 미노출 → `시작하기` 직후 노출(겹침 0) · `?unlock=1` 등 데모 세션 제외.
+  - **나가기 확인(라이브)**: 1인 `X` → 팝업만(종료 0 · screen game 유지) · 0.85s 정지 실측 `world.time 3.067 → 3.067` · `maxX 561.6 → 561.6` · `hp 2.9954 → 2.9954` · 위치 동일 · `아니오` → 재개 `time 3.067 → 3.767` · `x0 Δ0.7px` · 다시 `X` → `네` → 로비 복귀 + `track lobby`·`playing true` + `submit_monkey_weekly_score` 0건 · 2인 협동 모의: `paused false`(정지 없음) · `네` 전까지 화면 game 유지 · `Escape` = 아니오.
+  - **오타·줄바꿈(라이브)**: 기본 스킨 카드 `해적 캡틴`(화면 캘틴 0건) · `.rank-status` `word-break keep-all`·`overflow-wrap break-word`·`시즌` Range rect 1개(한 줄, `새 시/즌` 분리 0)·가로 넘침 0.
+  - **정책 페이지(라이브)**: `privacy.html` HTTP 200(28,111B · 12,336자) · `account-delete.html` HTTP 200(14,370B · 4,321자) · 390px 가로 넘침 0.
+  - **회귀**: 콘솔/페이지 에러 0 · 404 0 · 구 v70 응답 0 · OS 이모지 0 · 360/390/412/1280 겹침 0 · Supabase 실 쓰기 0(모킹 — 읽기 전용 leaderboard RPC 3건).
 - **캐시 버스팅** — `MJ.VERSION = 'v71'` · 활성 자산 전부 `?v=20261226v71` (index 53 · game 36 · style 6 · manifest 2 · admin 6 = 103건, 구 `20261225v70` 0건).
 - **변경 파일**: `engine.js`(VERSION v71 · `해적 캡틴`) · `game.js`(v71 헤더 · 공지 팝업 로직 · 나가기 확인 팝업 로직 · `?nonotice=1` · `__MJ.v71`) · `index.html`(공지 모달 · 로비 `공지` 버튼 · 나가기 확인 모달 · 캐시 v71) · `style.css`(v71 섹션 · `.rank-status` keep-all) · `privacy.html`·`account-delete.html` 신규 · `manifest.webmanifest`·`admin.html`(캐시 v71) · `README.md`.
-- **배포**: 커밋 `진행 중` (main push → GitHub Pages `built` 확인 후 라이브 검증). **라이브 스크린샷**: `downloads/mj_v71_notice_modal_live.png` · `downloads/mj_v71_lobby_390_live.png` · `downloads/mj_v71_skins_pirate_live.png` · `downloads/mj_v71_rank_footer_live.png` · `downloads/mj_v71_privacy_mobile_live.png` · `downloads/mj_v71_exit_confirm_live.png`.
+- **배포**: 커밋 `bf0fcba` (main push → GitHub Pages `built` 확인 후 라이브 검증). **라이브 스크린샷**: `downloads/mj_v71_notice_modal_live.png` · `downloads/mj_v71_lobby_390_live.png` · `downloads/mj_v71_skins_pirate_live.png` · `downloads/mj_v71_rank_footer_live.png` · `downloads/mj_v71_privacy_mobile_live.png` · `downloads/mj_v71_exit_confirm_live.png`.
 
 ## v70 — 🪈 메인 로비 전용 BGM 분리(`bgm_lobby.mp3` vs `bgm_main.mp3`) · 🖼️ 획득처 팝업 최신 원화 통일·`미리보기` 배지 제거·두 캐릭터 정중앙 (#29826 · #29908 · #29923 · #29928 · #29945)
 
