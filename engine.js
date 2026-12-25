@@ -486,6 +486,10 @@
     COOP_FINAL_SCORE_MULT: 2.0,
     TIER1_END_SCORE: 1000,     // 0~1,000점 = Lv.1 (v16 손제작 구간)
     TIER_STEP_SCORE: 2000,     // 1,000점 이후 2,000점마다 Lv.2 → Lv.3 → ...
+    /* v66 (#29236): 계정 레벨링 — 도달 거리가 아니라 판마다 합산한 최종 점수(EXP)로 영구 레벨업.
+     *   Lv.lv → lv+1 필요 EXP = 10,000 × 1.2^(lv-1) (레벨마다 20% 복리). 인게임 난이도 구간(tierForScore)과는 완전히 별개. */
+    ACCOUNT_LVL_BASE: 10000,
+    ACCOUNT_LVL_GROWTH: 1.2,
     GEN_AHEAD: 3200,           // 현재 최대 x보다 이만큼 앞까지 무한 발판을 미리 생성
     KEEP_BEHIND: 1800,         // 현재 체크포인트보다 이만큼 뒤쪽 발판만 정리(그 앞·체크포인트 주변은 절대 보존)
     TIER_BLEND_X: 700,         // (v24 이하 호환용) 난이도 구간 경계 크로스페이드 폭 — v25부터는 경계에서 선명하게 분리
@@ -849,6 +853,55 @@
     tier = Math.max(1, Math.floor(tier || 1));
     if (tier <= 1) return 0;
     return CFG.TIER1_END_SCORE + (tier - 2) * CFG.TIER_STEP_SCORE;
+  }
+  /* =====================================================================
+   *  v66 (#29236): 누적 점수 기반 계정 레벨링 (+20% 복리) — 순수 함수
+   *   · 사용자 지시: "도달한거리가 아니라 성취감있도록 많이 플레이하고 그거리를 합산한 점수로 레벨링을 했으면 좋겠어
+   *                  1만단위로 1레벨 그 이후에는 복리계산으로 20%씩늘어나는거야"
+   *   · accountXpForLevel(lv) = lv → lv+1 에 필요한 구간 EXP = round(10000 × 1.2^(lv-1))
+   *       Lv.1→2: 10,000 (누적 10,000) · Lv.2→3: 12,000 (22,000) · Lv.3→4: 14,400 (36,400) · Lv.4→5: 17,280 (53,680) …
+   *   · accountLevelInfo(totalXp) · applyAccountXp(prev, gained) 모두 상태를 바꾸지 않는 순수 함수.
+   *   · 기존 인게임 난이도(tierForScore 등)는 단 1도 건드리지 않는다.
+   * ===================================================================== */
+  var ACCOUNT_LVL_BASE = CFG.ACCOUNT_LVL_BASE;
+  var ACCOUNT_LVL_GROWTH = CFG.ACCOUNT_LVL_GROWTH;
+  var ACCOUNT_LVL_MAX = 9999;
+  function normAccountXp(v) {
+    var n = Number(v);
+    if (!isFinite(n) || n <= 0) return 0;
+    n = Math.floor(n);
+    if (n > 1e15) n = 1e15;
+    return n;
+  }
+  function accountXpForLevel(lv) {
+    var n = Math.floor(Number(lv) || 1);
+    if (!isFinite(n) || n < 1) n = 1;
+    if (n > ACCOUNT_LVL_MAX) n = ACCOUNT_LVL_MAX;
+    return Math.round(ACCOUNT_LVL_BASE * Math.pow(ACCOUNT_LVL_GROWTH, n - 1));
+  }
+  function accountLevelInfo(totalXp) {
+    var xp = normAccountXp(totalXp);
+    var level = 1, cum = 0;
+    while (level < ACCOUNT_LVL_MAX) {
+      var step = accountXpForLevel(level);
+      if (xp < cum + step) break;
+      cum += step; level += 1;
+    }
+    var needXp = accountXpForLevel(level);
+    var curXp = Math.max(0, xp - cum);
+    if (curXp > needXp) curXp = needXp;
+    var pct = needXp > 0 ? Math.min(100, Math.max(0, (curXp / needXp) * 100)) : 0;
+    return { level: level, totalXp: xp, curXp: curXp, needXp: needXp, pct: pct, nextTotalXp: cum + needXp };
+  }
+  function applyAccountXp(prevTotalXp, gainedXp) {
+    var before = normAccountXp(prevTotalXp);
+    var g = Number(gainedXp);
+    if (!isFinite(g) || g <= 0) g = 0;
+    g = Math.floor(g);
+    if (g > 1e12) g = 1e12;
+    var after = normAccountXp(before + g);
+    var b = accountLevelInfo(before), a = accountLevelInfo(after);
+    return { before: before, after: after, gained: after - before, leveledUp: a.level > b.level, levelsGained: Math.max(0, a.level - b.level) };
   }
   /* v53 (#27014·#27034): 진행 중 점수 배율은 모든 모드 1.0× (맵 난이도·바이옴·해금 속도가 1인과 동일) */
   function scoreMultForMode(mode) {
@@ -10450,21 +10503,21 @@
 
   /* ---------- ?v53demo=1 시각 검수용 데모 데이터 (프로덕션 쓰기 0) ---------- */
   var DEMO_PREV_TOP3 = [
-    { nickname: '정글대장', score: 12840, tier: 6, mode: 'solo', skin_id: 'explorer', fur_id: 'gold' },
-    { nickname: '바나나요정', score: 11920, tier: 6, mode: 'coop', skin_id: 'sp_hanbok', fur_id: 'pink' },
-    { nickname: '고무줄장인', score: 11350, tier: 6, mode: 'solo', skin_id: 'ninja', fur_id: 'sky' }
+    { nickname: '정글대장', score: 12840, tier: 6, mode: 'solo', skin_id: 'explorer', fur_id: 'gold', account_level: 9 },
+    { nickname: '바나나요정', score: 11920, tier: 6, mode: 'coop', skin_id: 'sp_hanbok', fur_id: 'pink', account_level: 8 },
+    { nickname: '고무줄장인', score: 11350, tier: 6, mode: 'solo', skin_id: 'ninja', fur_id: 'sky', account_level: 7 }
   ];
   function demoPrevRows() {
     var out = [];
-    for (var i = 0; i < DEMO_PREV_TOP3.length; i++) out.push({ rank: i + 1, nickname: DEMO_PREV_TOP3[i].nickname, score: DEMO_PREV_TOP3[i].score, tier: DEMO_PREV_TOP3[i].tier, mode: DEMO_PREV_TOP3[i].mode, skin_id: DEMO_PREV_TOP3[i].skin_id, fur_id: DEMO_PREV_TOP3[i].fur_id });
+    for (var i = 0; i < DEMO_PREV_TOP3.length; i++) out.push({ rank: i + 1, nickname: DEMO_PREV_TOP3[i].nickname, score: DEMO_PREV_TOP3[i].score, tier: DEMO_PREV_TOP3[i].tier, mode: DEMO_PREV_TOP3[i].mode, skin_id: DEMO_PREV_TOP3[i].skin_id, fur_id: DEMO_PREV_TOP3[i].fur_id, account_level: DEMO_PREV_TOP3[i].account_level });
     return out;
   }
   function demoWeeklyRows() {
-    /* 1~3위: 금·은·동 단상용 실제 스킨+털색 */
+    /* 1~3위: 금·은·동 단상용 실제 스킨+털색 — v66: 계정 레벨(account_level)은 누적 점수 레벨링의 리얼한 예시 값 */
     var rows = [
-      { nickname: '몽키왕',      skin_id: 'royal',      fur_id: 'gold',     face_tone: 'amber',    score: 18420, tier: 7, mode: 'solo' },
-      { nickname: '별빛여왕',    skin_id: 'sp_astro_sp',fur_id: 'lavender', face_tone: 'lavender', score: 17380, tier: 7, mode: 'coop' },
-      { nickname: '정글불꽃',    skin_id: 'sp_dracula', fur_id: 'ruby',     face_tone: 'mint',     score: 16850, tier: 7, mode: 'solo' }
+      { nickname: '몽키왕',      skin_id: 'royal',      fur_id: 'gold',     face_tone: 'amber',    score: 18420, tier: 7, mode: 'solo', account_level: 12 },
+      { nickname: '별빛여왕',    skin_id: 'sp_astro_sp',fur_id: 'lavender', face_tone: 'lavender', score: 17380, tier: 7, mode: 'coop', account_level: 11 },
+      { nickname: '정글불꽃',    skin_id: 'sp_dracula', fur_id: 'ruby',     face_tone: 'mint',     score: 16850, tier: 7, mode: 'solo', account_level: 10 }
     ];
     var names = ['바나나헌터', '줄넘기신동', '구름원숭이', '황금손', '땅콩버터', '정글의밤', '스프링보이', '하늘다람쥐', '루돌프코', '한복소녀',
       '신사원숭이', '백작님', '우주비행', '꼬리말린', '두번째하트', '수풀지기', '포도송이', '바람의손', '밀림대장', '코코넛킹',
@@ -10490,6 +10543,7 @@
         face_tone: pv ? (pv.face_tone || 'default') : (((i % 4) === 0) ? ['porcelain', 'lavender', 'sakura', 'bronze', 'choco', 'mint', 'amber'][(i / 4 | 0) % 7] : 'default'),
         score: prevNm ? (s - i * 185 + 40) : (s - i * 185 - (i % 3) * 37),
         tier: Math.max(1, 7 - Math.floor(i / 8)),
+        account_level: pv ? pv.account_level : Math.max(1, 12 - Math.floor(i / 5) - (i % 3 === 1 ? 1 : 0)),
         mode: (i % 3 === 1) ? 'coop' : 'solo'
       });
     }
@@ -10719,7 +10773,15 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v65',
+    VERSION: 'v66',
+    /* v66 (#29236): 누적 점수 계정 레벨링 (+20% 복리) — 순수 함수/상수 (테스트·디버그용) */
+    ACCOUNT_LVL_BASE: ACCOUNT_LVL_BASE,
+    ACCOUNT_LVL_GROWTH: ACCOUNT_LVL_GROWTH,
+    ACCOUNT_XP_KEY: 'mj_account_xp_v66',
+    normAccountXp: normAccountXp,
+    accountXpForLevel: accountXpForLevel,
+    accountLevelInfo: accountLevelInfo,
+    applyAccountXp: applyAccountXp,
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,

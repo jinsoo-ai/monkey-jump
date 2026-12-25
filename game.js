@@ -1,8 +1,16 @@
 /* =========================================================================
- *  🐒 몽키 점프 v59 — 게임 클라이언트 (화면 밖 간헐천·박자 발판·낙석·사라지는 발판 효과음 컬링 · ?v=20261225v65)
+ *  🐒 몽키 점프 v66 — 게임 클라이언트 (누적 점수 계정 레벨링 +20% 복리 · 두 갈래 명패 빛 동시 · 커버/아이콘 갱신 · ?v=20261225v66)
+ *  v66 핵심 —
+ *   1) #29236: "도달한거리가 아니라 성취감있도록 많이 플레이하고 그거리를 합산한 점수로 레벨링을 했으면 좋겠어
+ *      1만단위로 1레벨 그 이후에는 복리계산으로 20%씩늘어나는거야" — 판 종료(게임오버)마다 그 판의 최종 기록 점수를 계정 EXP로 누적(mj_account_xp_v66).
+ *      Lv.lv→lv+1 = round(10000 × 1.2^(lv-1)) · 로비 Lv. 칩 + 미니 EXP 바 · 게임오버 +EXP 카드/진행 바/LEVEL UP! 연출 · 랭킹 내 행 Lv.N.
+ *      인게임 난이도는 계정 Lv.와 헷갈리지 않게 '구간 N' 표기 — 기존 tierForScore·물리·생성 로직 무변경.
+ *   2) #29252: 명패 테두리 빛 두 갈래(반시계 a · 시계 b)가 동시에 출발해 오른쪽 위 모서리에서 만나 반짝이도록 CSS 빔 세그먼트로 교체
+ *      (기존 SVG stroke-dasharray+pathLength 는 비정방 viewBox + non-scaling-stroke에서 한 갈래만 그려졌다).
+ *   3) #29264: 새 메인화면에 맞춘 우주비행사 커버(og-image)·앱 아이콘 5종 교체.
  *  v65 핵심 — 명판 빛 모션 리듬 동기화(#29181): 랭킹 1·2·3위 명판(--v64-d -0.46/−0.92/−1.38s) · 스페셜 카드 6장 · 획득처 팝업의
- *      글씨 스윕(v64TextSweep · 42%에 빛 띠가 글씨 오른쪽 끝 도달)과 테두리 2갈래 빛(v64Trace · 42% TR 도착) · 모서리 4각 별(v64Star · 44% 피크)이
- *      같은 --v64-d(공용 v64PlateDelaySec)로 정확히 맞물린다. VERSION v65.
+ *      글씨 스윕(v64TextSweep · 42%에 빛 띠가 글씨 오른쪽 끝 도달)과 테두리 2갈래 빛(42% 오른쪽 위 모서리 도착) · 모서리 4각 별(v64Star · 44% 피크)이
+ *      같은 --v64-d(공용 v64PlateDelaySec)로 정확히 맞물린다. VERSION v66.
  *  v59 핵심 —
  *   1) #28087: "효과음만 켜놓고 가만히 있는데 빵빵 거리는 소리는뭐야? 없애줘" — 엔진은 로드된 레벨 전체의 간헐천·박자 발판·낙석·사라지는 발판 이벤트를
  *      계속 만들지만(game.js processEvent), 이제 화면 시야(카메라 뷰포트 + 여유 pad) 밖이면 효과음·파티클·camShake 를 모두 조용히 건너뛴다.
@@ -29,7 +37,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261225v65.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261225v66.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -57,7 +65,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261225v65.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261225v66.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -201,7 +209,7 @@
    *   · MJ_ICO(name, size) / v62Icon(name, size) → 3D PNG(있으면) 또는 카툰 SVG
    *   · v62Fix(html) → 남은 OS 이모티콘을 같은 톤의 아이콘으로 치환 + 스페셜 스킨명 .sp-rare-name 강조
    * ==================================================================== */
-  var MJ62_VER = '20261225v65';
+  var MJ62_VER = '20261225v66';
   var MJ3D_UI = { banana: 'ico_banana', ticket: 'ico_ticket', crown: 'ico_crown', lock: 'ico_lock', rank: 'ico_rank', skin: 'ico_skin', mission: 'ico_mission', shop: 'ico_shop', roulette: 'ico_roulette', invite: 'ico_invite', solo_monkey: 'ico_solo_monkey', quick_bolt: 'ico_quick_bolt', create_room: 'ico_create_room', banana_jackpot: 'ico_banana_jackpot', spin_btn: 'ico_spin_btn', ad_tv: 'ico_ad_tv', nick_ticket: 'ico_nick_ticket' };
   var MJ_BR = '#6b3a12';
   function _mjSvg(body) { return '<g fill="none" stroke="' + MJ_BR + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>'; }
@@ -396,6 +404,10 @@
   var elNick = $('nickname'), elJoinCode = $('join-code'), elLobbyMsg = $('lobby-msg');
   /* v61: 로비 닉네임 표시 칩 (편집 입력창 제거) */
   var elNickChip = $('nick-chip'), elNickChipText = $('nick-chip-text'), elNickChipEdit = $('nick-chip-edit');
+  /* v66 (#29236): 로비 계정 레벨 칩 · 게임오버 계정 EXP 카드 */
+  var elAccLvChip = $('acc-lv-chip'), elAccLvBadge = $('acc-lv-badge'), elAccLvFill = $('acc-lv-fill'), elAccLvText = $('acc-lv-text');
+  var elGoAcc = $('go-acc-exp'), elGoAccLv = $('go-acc-lv'), elGoAccGain = $('go-acc-gain'), elGoAccUp = $('go-acc-up'),
+      elGoAccFill = $('go-acc-fill'), elGoAccCur = $('go-acc-cur'), elGoAccNext = $('go-acc-next'), elGoAccNote = $('go-acc-note');
   var elRoomCode = $('room-code'), elInviteLink = $('invite-link'), elCopy = $('btn-copy');
   var elTime = $('hud-time'), elBananas = $('hud-bananas');
   // v17: 거리 점수 · 최고 기록 · 난이도 구간 HUD
@@ -464,7 +476,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261225v65',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261225v66',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -898,6 +910,14 @@
       }
       this.noise({ f0: 5200, f1: 8800, dur: 0.3, vol: 0.02, type: 'highpass', delay: 0.28 });
     },
+    /* v66 (#29236): 계정 레벨업 차임 — unlock 팡파르를 더 조용한 음량으로 재사용 */
+    levelUp: function () {
+      var s = [523.3, 659.3, 784.0, 1046.5];
+      for (var i = 0; i < s.length; i++) {
+        this.toneEx({ f0: s[i], dur: 0.15, type: 'triangle', vol: 0.05, atk: 0.006, delay: i * 0.085 });
+        this.toneEx({ f0: s[i] * 2, dur: 0.11, type: 'sine', vol: 0.018, atk: 0.006, delay: i * 0.085 });
+      }
+    },
     /* "어이!" — TTS 파일(eoi.mp3)을 우선 재생, 불가/로드 전/실패 시 Web Audio 2음절 폴백 */
     eoi: function () {
       this.eoiCount++;
@@ -936,7 +956,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261225v65');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261225v66');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -1040,7 +1060,12 @@
     /* v61 (#28519 #3·#5): ✏️ 닉네임 변경권 · 저장 닉네임 (로비 편집 입력창 제거 — 변경권으로만 변경) */
     savedNick: '',                // 저장된 닉네임 (localStorage mj_nick · 첫 1회 설정 무료)
     nickTickets: 0,               // 닉네임 변경권 보유 장수 (mj_nick_tickets_v61)
-    adBusy: false                 // 광고·결제 모의 진행 중 중복 클릭 방지
+    adBusy: false,                // 광고·결제 모의 진행 중 중복 클릭 방지
+    /* v66 (#29236): 🏆 누적 점수 계정 레벨링 (+20% 복리) — 도달 거리가 아닌 판별 최종 점수 합산 EXP */
+    accountXp: 0,                 // 누적 합산 EXP (localStorage mj_account_xp_v66)
+    v66Demo: false,               // ?v66demo=1 — 로비 Lv.4 진행 바 + 게임오버 Lv.1→Lv.2 레벨업 연출(저장·RPC 0)
+    runXpBanked: 0,               // 이번 판에서 이미 계정에 적립한 최대 점수(부활 후 델타 적립·중복 적립 방지)
+    lastAccountGrant: null        // 마지막 게임오버 EXP 적립 결과 {before,after,gained,leveledUp,levelsGained,skipped}
   };
   var particles = [];
   var floatTexts = [];
@@ -1065,7 +1090,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261225v65', 'assets/monkey_p2.png?v=20261225v65'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261225v66', 'assets/monkey_p2.png?v=20261225v66'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -1073,7 +1098,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261225v65', 'assets/skin_' + sid + '_p2.png?v=20261225v65'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261225v66', 'assets/skin_' + sid + '_p2.png?v=20261225v66'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1083,7 +1108,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261225v65', f: 'assets/' + spbase + '_f.png?v=20261225v65' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261225v66', f: 'assets/' + spbase + '_f.png?v=20261225v66' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -1100,8 +1125,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261225v65',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261225v65'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261225v66',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261225v66'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -1156,13 +1181,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261225v65';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261225v66';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261225v65', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261225v65' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261225v66', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261225v66' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1255,12 +1280,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261225v65',
-    maple: 'assets/bg_maple.jpg?v=20261225v65',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261225v65',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261225v65',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261225v65',
-    volcano: 'assets/bg_volcano.jpg?v=20261225v65'
+    jungle: 'assets/bg_jungle.jpg?v=20261225v66',
+    maple: 'assets/bg_maple.jpg?v=20261225v66',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261225v66',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261225v66',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261225v66',
+    volcano: 'assets/bg_volcano.jpg?v=20261225v66'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1411,8 +1436,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261225v65', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261225v65' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261225v65', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261225v65' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261225v66', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261225v66' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261225v66', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261225v66' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1424,8 +1449,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261225v65', ov: 'assets/' + spb + '_m_overlay.png?v=20261225v65' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261225v65', ov: 'assets/' + spb + '_f_overlay.png?v=20261225v65' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261225v66', ov: 'assets/' + spb + '_m_overlay.png?v=20261225v66' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261225v66', ov: 'assets/' + spb + '_f_overlay.png?v=20261225v66' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -5599,7 +5624,7 @@
    *   · r(= CFG.SWIMMER_R 13) 기준 dh = r * 2.65 (dw = dh * 160/124) → 둥근 몸통이 피격 반경 r 에 자연스럽게 맞는다
    *   · dir < 0 → 좌우 반전(g.scale(-1,1)) 후 앵커가 (sp.x, sp.y) 에 정확히 오도록 (-0.5719*dw, -0.4996*dh) 에 그린다
    *   · 살짝 위아래 까딱(bob) + 미세 회전(wobble) + 수면 물결 고리 · 이미지 로드 전/실패 시 기존 도형 폴백 */
-  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261225v65';
+  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261225v66';
   var SWIMMER_IMG = null, SWIMMER_IMG_OK = false;
   var SWIMMER_PUF = { ax: 0.5719, ay: 0.4996, aspect: 160 / 124, dhK: 2.65 };
   function loadSwimmerImage() {
@@ -7148,7 +7173,7 @@
    *  테스트 세션에서는 랭킹 제출 · 최고 기록(localStorage) · 누적 바나나 저장을 절대 건드리지 않는다. */
   function isTestStartSession() {
     /* v53: ?v53demo=1 시각 검수 모드도 실제 기록·랭킹·광고 카운터를 건드리지 않는다 */
-    return (State.testStart || 0) > 0 || !!(world && world.testStartScore > 0) || !!State.rankDemo || !!State.v54Demo || !!State.v55Demo || !!State.v56Demo;
+    return (State.testStart || 0) > 0 || !!(world && world.testStartScore > 0) || !!State.rankDemo || !!State.v54Demo || !!State.v55Demo || !!State.v56Demo || !!State.v66Demo;   /* v66: v66demo=1 도 테스트 세션(저장·랭킹 RPC 0) */
   }
   function saveBestScore(score) {
     if (isTestStartSession()) return;   // v37: 테스트 시작 모드 — 실제 최고 기록·해금 토스트를 건드리지 않는다
@@ -7223,7 +7248,7 @@
       if (elBest.textContent !== bTxt) elBest.textContent = bTxt;
     }
     if (elTier) {
-      var tTxt = 'Lv.' + (s.tier || 1);
+      var tTxt = '구간 ' + (s.tier || 1);
       if (elTier.textContent !== tTxt) elTier.textContent = tTxt;
       var hot = (s.tier || 1) >= 2;
       if (elTier.classList.contains('hot') !== hot) elTier.classList.toggle('hot', hot);
@@ -7307,6 +7332,7 @@
     loadV54State();   // v54: 얼굴색 적용·얼굴/성별 변경권 장수 복원
     couponLoadState(); // v55: 쿠폰 수령 기록 · 쿠폰 해금 스킨 목록 복원(상점 보유 목록에 연동)
     referralLoadState(); // v56: 친구 초대 대기 코드 · 내 코드/상태 캐시 복원
+    loadAccountXpV66();  // v66: 누적 점수 계정 EXP 복원 (mj_account_xp_v66)
     try {
       var saved = localStorage.getItem('mj_skin_v18');
       /* v32: 'astro' 는 스페셜 스킨 예약으로 무료 사다리에서 빠졌다 — 저장돼 있으면 탐험가로 안전 폴백 */
@@ -7369,7 +7395,7 @@
       if (elLobbyMissionDot) elLobbyMissionDot.classList.toggle('hidden', !claimable);
     }
   }
-  function updateLobbyUI() { updateLobbyBest(); updateLobbySeason(); updateLobbySkinTag(); updateLobbyHud(); }
+  function updateLobbyUI() { updateLobbyBest(); updateLobbySeason(); updateLobbySkinTag(); updateLobbyHud(); updateLobbyAccountLevel(); }
   function updateLobbySkinTag() {
     var sk = MJ.skinById(State.skinId);
     if (elLobbySkinName) elLobbySkinName.innerHTML = sk.isSpecial ? ('<span class="sp-rare-name">' + escHtml(MJ.specialSkinDisplayName(sk.id, currentGender())) + '</span>') : escHtml(sk.name);   /* v62 (#28734): 스페셜 스킨명 연보라 반짝이 · v64 (#29062): 현재 선택 성별 표기 ○○(남)/○○(여) */
@@ -7512,6 +7538,103 @@
   function saveShop() { if (isV54StorageLocked()) return; writeJSONKey(K_SHOP, State.shop); }
   function saveAdState() { if (isV54StorageLocked()) return; writeJSONKey(K_AD_STATE, State.adState); }
   /* ======================================================================
+   *  v66 (#29236) — 🏆 누적 점수 계정 레벨링 (+20% 복리)
+   *   · 사용자 지시: "도달한거리가 아니라 성취감있도록 많이 플레이하고 그거리를 합산한 점수로 레벨링을 했으면 좋겠어
+   *                   1만단위로 1레벨 그 이후에는 복리계산으로 20%씩늘어나는거야"
+   *   · 판 종료(게임오버) 때 그 판의 최종 기록 점수(2인 협동 = 최종 ×2)를 EXP로 합산 → localStorage mj_account_xp_v66.
+   *   · 1판에 정확히 1회(부활 후에는 늘어난 점수 델타만) — 테스트/데모 세션은 절대 적립·저장하지 않는다.
+   *   · 인게임 난이도 구간(구간 N)과는 완전히 별개 — 기존 tierForScore·생성·물리 로직 무변경.
+   * ==================================================================== */
+  var K_ACCOUNT_XP_V66 = 'mj_account_xp_v66';
+  var V66_DEMO_LOBBY_XP = 37200;    // ?v66demo=1 로비: Lv.4 (36,400 누적 + 800 / 17,280)
+  var V66_DEMO_RUN_BEFORE = 8800;   // ?v66demo=1 게임오버 연출: Lv.1 (8,800 / 10,000)
+  var V66_DEMO_RUN_GAIN = 6800;     // → 15,600 = Lv.2 (5,600 / 12,000 · 46.67%)
+  function accountXpLocked() { return isV54StorageLocked() || isTestStartSession(); }
+  function loadAccountXpV66() {
+    var v = 0;
+    /* 읽기는 항상 허용(테스트·데모 세션에서도 내 실제 Lv.를 보여 줌) — 쓰기만 accountXpLocked 로 차단 */
+    try { v = MJ.normAccountXp(localStorage.getItem(K_ACCOUNT_XP_V66)); } catch (e) { v = 0; }
+    State.accountXp = Math.max(0, Math.floor(v || 0));
+    if (State.v66Demo) State.accountXp = V66_DEMO_LOBBY_XP;
+  }
+  function saveAccountXpV66() {
+    if (accountXpLocked()) return;
+    try { localStorage.setItem(K_ACCOUNT_XP_V66, String(Math.max(0, Math.floor(State.accountXp || 0)))); } catch (e) {}
+  }
+  function accountLevelNow() { return MJ.accountLevelInfo(State.accountXp); }
+  /* 판 종료 EXP 적립 — 한 판에서 한 번만(부활 후 델타). 반환: {before,after,gained,leveledUp,levelsGained,skipped} */
+  function grantAccountXpForRun(runFinalScore) {
+    var score = Math.max(0, Math.floor(Number(runFinalScore) || 0));
+    if (State.v66Demo) {
+      if (State.lastAccountGrant) return State.lastAccountGrant;   // 데모: 한 판에 한 번만 연출(저장 0)
+      var dr = MJ.applyAccountXp(V66_DEMO_RUN_BEFORE, V66_DEMO_RUN_GAIN);
+      State.lastAccountGrant = dr;
+      State.runXpBanked = 1;
+      return dr;
+    }
+    if (accountXpLocked()) {
+      State.lastAccountGrant = { before: State.accountXp, after: State.accountXp, gained: 0, leveledUp: false, levelsGained: 0, skipped: true };
+      return State.lastAccountGrant;
+    }
+    var already = Math.max(0, Math.floor(State.runXpBanked || 0));
+    if (score <= already) {
+      State.lastAccountGrant = { before: State.accountXp, after: State.accountXp, gained: 0, leveledUp: false, levelsGained: 0 };
+      return State.lastAccountGrant;
+    }
+    var res = MJ.applyAccountXp(State.accountXp, score - already);
+    State.accountXp = res.after;
+    State.runXpBanked = score;
+    State.lastAccountGrant = res;
+    saveAccountXpV66();
+    updateLobbyAccountLevel();
+    return res;
+  }
+  /* 로비 계정 레벨 칩 — Lv.N + 미니 EXP 진행 바(현재 / 필요) */
+  function updateLobbyAccountLevel() {
+    var info = accountLevelNow();
+    if (elAccLvBadge) elAccLvBadge.textContent = 'Lv.' + info.level;
+    if (elAccLvFill) elAccLvFill.style.width = Math.max(0, Math.min(100, info.pct)).toFixed(2) + '%';
+    if (elAccLvText) elAccLvText.textContent = fmtNum(info.curXp) + ' / ' + fmtNum(info.needXp);
+    if (elAccLvChip) {
+      elAccLvChip.setAttribute('data-lv', String(info.level));
+      elAccLvChip.setAttribute('title', '계정 Lv.' + info.level + ' · 누적 ' + fmtNum(info.totalXp) + '점 · 다음 레벨까지 ' + fmtNum(Math.max(0, info.needXp - info.curXp)) + '점');
+    }
+  }
+  function showAccountLevelToast() {
+    var info = accountLevelNow();
+    try { Audio.click(); } catch (e) {}
+    toast('계정 Lv.' + info.level + ' · 누적 ' + fmtNum(info.totalXp) + '점 · 다음 레벨까지 ' + fmtNum(Math.max(0, info.needXp - info.curXp)) + '점', 'gold', 2600);
+  }
+  /* 게임오버 카드 — +EXP 적립 · 애니메이션 진행 바 · LEVEL UP! 연출 */
+  function renderGameOverAccountXp(grant) {
+    if (!elGoAcc) return;
+    var g = grant || State.lastAccountGrant || { before: State.accountXp, after: State.accountXp, gained: 0, leveledUp: false, levelsGained: 0 };
+    var beforeInfo = MJ.accountLevelInfo(g.before), afterInfo = MJ.accountLevelInfo(g.after);
+    elGoAcc.classList.toggle('levelup', !!g.leveledUp);
+    elGoAcc.classList.toggle('skipped', !!g.skipped);
+    if (elGoAccLv) elGoAccLv.textContent = 'Lv.' + afterInfo.level;
+    if (elGoAccGain) elGoAccGain.textContent = g.skipped ? '테스트 세션 · EXP 미적립' : ('+' + fmtNum(g.gained) + ' EXP');
+    if (elGoAccUp) {
+      elGoAccUp.classList.toggle('hidden', !g.leveledUp);
+      elGoAccUp.textContent = g.leveledUp ? ('LEVEL UP! Lv.' + beforeInfo.level + ' → Lv.' + afterInfo.level) : '';
+      if (g.leveledUp) { elGoAccUp.classList.remove('pop'); void elGoAccUp.offsetWidth; elGoAccUp.classList.add('pop'); }
+    }
+    if (elGoAccCur) elGoAccCur.textContent = fmtNum(afterInfo.curXp) + ' / ' + fmtNum(afterInfo.needXp);
+    if (elGoAccNext) elGoAccNext.textContent = '다음 레벨까지 ' + fmtNum(Math.max(0, afterInfo.needXp - afterInfo.curXp)) + '점';
+    if (elGoAccNote) elGoAccNote.textContent = State.v66Demo ? 'v66demo=1 · 데모 연출 (저장 안 함)' : '';
+    if (elGoAccFill) {
+      var fromPct = g.leveledUp ? 0 : beforeInfo.pct;
+      elGoAccFill.classList.remove('fill-anim');
+      elGoAccFill.style.width = Math.max(0, Math.min(100, fromPct)).toFixed(2) + '%';
+      void elGoAccFill.offsetWidth;
+      elGoAccFill.classList.add('fill-anim');
+      elGoAccFill.style.width = Math.max(0, Math.min(100, afterInfo.pct)).toFixed(2) + '%';
+    }
+    if (g.leveledUp) {
+      setTimeout(function () { try { if (Audio.levelUp) Audio.levelUp(); else if (Audio.unlock) Audio.unlock(); } catch (e) {} }, 320);
+    }
+  }
+  /* ======================================================================
    *  v54 — 🎨 얼굴색 프리셋(8종) · 🎫 얼굴색 변경권 · ⚥ 성별 변경권 (로컬 저장·UI)
    *   · 테스트 모드(?start=·?v53demo=1·?v54demo=1·?unlock=1 등)에서는 저장값·장수·지갑을 일절 건드리지 않는다.
    * ==================================================================== */
@@ -7519,13 +7642,13 @@
   var K_GENDER_CHOSEN_V63 = 'mj_gender_chosen_v63';
   var K_NICK_V61 = 'mj_nick', K_NICK_TICKETS_V61 = 'mj_nick_tickets_v61';
   function isV54StorageLocked() {
-    if (State.testStart > 0 || State.rankDemo || State.unlockAll || State.v54Demo || State.v55Demo || State.v56Demo || State.coopDemo || State.colorDemo || State.catDemo || State.twinDemo || State.syncDemo || State.elevDemo) return true;
+    if (State.testStart > 0 || State.rankDemo || State.unlockAll || State.v54Demo || State.v55Demo || State.v56Demo || State.v66Demo || State.coopDemo || State.colorDemo || State.catDemo || State.twinDemo || State.syncDemo || State.elevDemo) return true;
     try {
       var q = new URLSearchParams(location.search);
       if (parseTestStartScore(q.get('start')) > 0) return true;
       var sq = (q.get('start') || '').trim().toLowerCase();
       if (sq === 'color' || sq === 'catapult' || sq === 'twin' || sq === 'sync' || sq === 'elev') return true;
-      var flags = ['v53demo', 'v54demo', 'v55demo', 'v56demo', 'unlock', 'coop', 'catapult', 'twin', 'sync', 'elev'];
+      var flags = ['v53demo', 'v54demo', 'v55demo', 'v56demo', 'v66demo', 'unlock', 'coop', 'catapult', 'twin', 'sync', 'elev'];
       for (var i = 0; i < flags.length; i++) { var v = (q.get(flags[i]) || '').trim().toLowerCase(); if (v === '1' || v === 'true' || v === 'on') return true; }
       var cq = (q.get('color') || '').trim().toLowerCase();
       if (cq === '1' || cq === 'true' || cq === 'on' || cq === 'blue' || cq === 'red' || cq === 'fire' || cq === 'water') return true;
@@ -8123,7 +8246,7 @@
   };
   var WHEEL_BULBS = 18;
   /* v61 (#28519 #4): 🍌 황금 왕관 바나나 아이콘 — 룰렛 1,000 슬롯 · 확률표 소형 아이콘 공용 */
-  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261225v65';
+  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261225v66';
   var JACKPOT_ICO = null, JACKPOT_ICO_OK = false;
   function loadJackpotIcon() {
     var im = new Image();
@@ -9563,15 +9686,19 @@
   }
   var SPACQ = { id: null };
   /* v64 (#29062): 명패 빛 모션 장식 — 왼쪽 아래 → 오른쪽 위 두 갈래 테두리 빛 이동 + 오른쪽 위 모서리 4각 별 반짝임
-     v65 (#29181): 지연(--v64-d)은 v64PlateDelaySec 한 곳에서만 계산 — 글씨 스윕(v64TextSweep)·테두리 2갈래(v64Trace)·모서리 별(v64Star)이 정확히 같은 리듬을 공유.
-     스페셜 카드 6장(0~5)·랭킹 1·2·3위(−0.46/−0.92/−1.38s)·획득처 팝업(−0.46s 간격) 모두 동일 공식. */
+     v65 (#29181): 지연(--v64-d)은 v64PlateDelaySec 한 곳에서만 계산 — 글씨 스윕(v64TextSweep)·테두리 2갈래·모서리 별(v64Star)이 정확히 같은 리듬을 공유.
+     v66 (#29252): 두 갈래 빛이 '동시에' 운반되도록 CSS 빔(세그먼트 4개)으로 교체 —
+       · a(반시계): 아래변 왼→오른(0~30%) → 오른변 아래→위(16~42%)   · b(시계): 왼변 아래→위(0~30%) → 위변 왼→오른(16~42%)
+       · 기존 SVG stroke-dasharray+pathLength 는 non-uniform viewBox(93×30 등) + vector-effect:non-scaling-stroke 에서
+         대시 길이/오프셋이 서로 다른 단위로 계산돼 첫 번째 수직 변(왼쪽)이 그려지지 않고 한 갈래만 보였다.
+       · 42%에 두 갈래가 오른쪽 위 모서리에서 만나고 44%에 별이 피크 → 48% 페이드. 스페셜 카드 6장·랭킹 1·2·3위·획득처 팝업 모두 동일. */
   function v64PlateDelaySec(idx) { return ((Number(idx) || 0) % 6) * -0.46; }
   function v64PlateDecoAt(delaySec) {
     var st = '--v64-d:' + (Number(delaySec) || 0).toFixed(2) + 's';
-    return '<svg class="v64-plate-trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false" style="' + st + '">' +
-      '<path class="v64-tr a" pathLength="100" vector-effect="non-scaling-stroke" d="M0 100 L100 100 L100 0"/>' +
-      '<path class="v64-tr b" pathLength="100" vector-effect="non-scaling-stroke" d="M0 100 L0 0 L100 0"/>' +
-      '</svg>' +
+    return '<span class="v64-plate-trace" aria-hidden="true" style="' + st + '">' +
+      '<span class="v64-tr a"><span class="v64-seg seg-b"></span><span class="v64-seg seg-r"></span></span>' +
+      '<span class="v64-tr b"><span class="v64-seg seg-l"></span><span class="v64-seg seg-t"></span></span>' +
+      '</span>' +
       '<span class="v64-plate-star" aria-hidden="true" style="' + st + '"><span class="v64-star-core"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M12 1.5 L14.4 9.6 L22.5 12 L14.4 14.4 L12 22.5 L9.6 14.4 L1.5 12 L9.6 9.6 Z"/></svg></span></span>';
   }
   function v64PlateNameHtml(name, delaySec) {
@@ -10369,6 +10496,20 @@
       if (RANK.open) startPodiumAnim();
     }
   }
+  /* v66 (#29236): 주간 랭킹 레벨 표기 — 내 행은 내 누적 계정 Lv., 다른 유저는 서버가 account_level을 주면 그 값,
+     없으면(기존 프로덕션 RPC 그대로) 기존 tier를 '구간 N'으로 정직하게 표시 */
+  function rankAccountLevelOf(r) {
+    if (!r) return 0;
+    var v = (r.account_level != null) ? r.account_level : r.accountLevel;
+    var n = Math.floor(Number(v) || 0);
+    return (isFinite(n) && n >= 1) ? n : 0;
+  }
+  function rankLevelLabel(r, isMe) {
+    if (isMe) return 'Lv.' + accountLevelNow().level;
+    var al = rankAccountLevelOf(r);
+    if (al) return 'Lv.' + al;
+    return '구간 ' + ((r && r.tier) || 1);
+  }
   /* v53: 상단 3단 단상 + 하단 4~50위 스크롤 리스트 (내 순위 강조 · 전 시즌 1~3위 배지) */
   function renderRankRows(rows, serverAvail) {
     RANK.rows = rows || [];
@@ -10392,7 +10533,7 @@
           '<div class="rank-no' + (rankNo <= 3 ? ' medal' : '') + '">' + (rankNo <= 3 ? medals[rankNo - 1] : rankNo) + '</div>' +
           '<div class="rank-ava"><canvas width="72" height="72" aria-hidden="true"></canvas></div>' +
           '<div class="rank-who"><b>' + escHtml(nm) + prevBadgeFor(nm) + (isMe ? ' · 나' : '') + '</b></div>' +
-          '<div class="rank-pts"><b>' + fmtNum(r.score) + '점</b><small>Lv.' + (r.tier || 1) + '</small></div>' +
+          '<div class="rank-pts"><b>' + fmtNum(r.score) + '점</b><small>' + rankLevelLabel(r, isMe) + '</small></div>' +
           '</div>';
       }
       elRankList.innerHTML = v62Fix(html || '<div class="rank-empty"><b>🐒</b>4위 이하 기록이 아직 없어요!</div>');
@@ -10425,7 +10566,7 @@
     for (var j = 0; j < (RANK.rows || []).length; j++) {
       if (String(RANK.rows[j].nickname || '').toLowerCase() === nick.toLowerCase()) { myRank = j + 1; break; }
     }
-    if (best) elRankMe.innerHTML = '이번 주 내 기록 <b>' + fmtNum(best.score) + '점</b>' + (myRank ? ' · <b>' + myRank + '위</b>' : '') + ' · Lv.' + (best.tier || 1) + ' <span>(' + escHtml(nick) + ')</span>';
+    if (best) elRankMe.innerHTML = '이번 주 내 기록 <b>' + fmtNum(best.score) + '점</b>' + (myRank ? ' · <b>' + myRank + '위</b>' : '') + ' · ' + rankLevelLabel(best, true) + ' <span>(' + escHtml(nick) + ')</span>';
     else elRankMe.innerHTML = '아직 이번 주 기록이 없어요 — <b>' + escHtml(nick) + '</b> 님의 첫 기록을 남겨 보세요!';
   }
   function showLocalRanking(season, prevSeason, mode, seq) {
@@ -10555,6 +10696,7 @@
     State.scoreSubmitted = false;
     State.gameOverRankMsg = '';
     State.reviveUsed = 0; State.runBanked = 0; State.runCounted = false;   // v53: 새 판 — 부활 1회·바나나 누적·판 카운트 초기화
+    State.runXpBanked = 0; State.lastAccountGrant = null;                 // v66: 새 판 — 계정 EXP 적립 초기화
     if (elGoRank) elGoRank.textContent = '';
     if (elBtnGoRevive) elBtnGoRevive.classList.add('hidden');
     State.hpShown = null;
@@ -10608,6 +10750,7 @@
     world = null; State.mode = null; State.screen = 'lobby';
     State.resultShown = false; State.gameOverShown = false; State.scoreSubmitted = false; State.gameOverRankMsg = '';
     State.reviveUsed = 0; State.runBanked = 0; State.runCounted = false;
+    State.runXpBanked = 0; State.lastAccountGrant = null;   // v66: 새 판
     if (elBtnGoRevive) elBtnGoRevive.classList.add('hidden');
     if (elGoRank) elGoRank.textContent = '';
     State.hpShown = null; State.heartHealUntil = 0;
@@ -10637,12 +10780,12 @@
     if (State.stageBanner && key && State.stageBanner.key === key && State.stageBanner.life > 0) return;
     State.stageBanner = { text: text, sub: sub || '', life: life || 1.6, max: life || 1.6, key: key || '' };
   }
-  /* v17: 난이도 구간 돌파 배지 — 예) 🔥 1,000점 돌파 · 난이도 Lv.2 */
+  /* v17: 난이도 구간 돌파 배지 — 예) 1,000점 돌파 · 구간 2 (v66: 인게임 난이도는 계정 Lv.와 헷갈리지 않게 '구간' 표기) */
   function showTierBadge(tier, boundaryScore) {
     if (!tier) return;
     State.tierBadge = {
       tier: tier, score: boundaryScore != null ? boundaryScore : MJ.tierStartScore(tier),
-      text: fmtNum(boundaryScore != null ? boundaryScore : MJ.tierStartScore(tier)) + '점 돌파 · 난이도 Lv.' + tier,
+      text: fmtNum(boundaryScore != null ? boundaryScore : MJ.tierStartScore(tier)) + '점 돌파 · 구간 ' + tier,
       life: 2.1, max: 2.1
     };
     State.lastTierShown = tier;
@@ -10734,7 +10877,7 @@
       elMult.classList.toggle('hidden', !coopFx);
       elMult.innerHTML = coopFx ? v62Fix('🤝 ' + fmtNum(s.rawScore) + ' × ' + s.finalScoreMult + ' = ' + fmtNum(s.finalScore) + '점 (협동 보너스)') : '';
     }
-    if (elTr) elTr.textContent = 'Lv.' + (s.tier || 1) + (s.score >= (MJ.tierStartScore(s.tier || 1)) ? ' · ' + fmtNum(MJ.tierStartScore(s.tier || 1)) + '점 구간' : '');
+    if (elTr) elTr.textContent = (s.tier || 1) <= 1 ? '구간 1' : ('구간 ' + s.tier + (s.score >= MJ.tierStartScore(s.tier) ? ' · ' + fmtNum(MJ.tierStartScore(s.tier)) + '점 돌파' : ''));
     if (elB) elB.textContent = fmtNum(s.bananas);
     if (elT) elT.textContent = fmtTime(s.time);
     if (elF) elF.textContent = s.falls + '회';
@@ -10743,6 +10886,9 @@
         ? '시간이 흐를수록 생명력이 점점 빨리 줄고, 바나나 회복량은 점점 적어져요. 바나나를 아껴 먹으며 다시 도전해 보세요!'
         : '부활할 하트가 남아 있지 않았어요. 바나나로 하트를 채우며 다시 도전해 보세요!';
     }
+    /* v66 (#29236): 그 판의 최종 기록 점수를 계정 EXP로 적립(1판 1회·부활 후 델타) + 레벨업 연출 */
+    var xpGrant = grantAccountXpForRun(s.finalScore);
+    renderGameOverAccountXp(xpGrant);
     if (elGameOver) elGameOver.classList.remove('hidden');
     Audio.gameOver();
     State.camShake = Math.max(State.camShake, 14);
@@ -10774,6 +10920,7 @@
     State.screen = 'game'; State.resultShown = false; State.gameOverShown = false; State.gameOverReason = '';
     State.scoreSubmitted = false; State.gameOverRankMsg = ''; if (elGoRank) elGoRank.textContent = '';
     State.reviveUsed = 0; State.runBanked = 0; State.runCounted = false;   // v53: 새 판
+    State.runXpBanked = 0; State.lastAccountGrant = null;                  // v66: 새 판
     if (elBtnGoRevive) elBtnGoRevive.classList.add('hidden');
     State.hpShown = null; State.heartHealUntil = 0;
     State.mushAnim = {}; State.crumbleSoundAt = {};
@@ -12614,6 +12761,7 @@
     if (elBtnGoRevive) elBtnGoRevive.addEventListener('click', function () { Audio.init(); doAdRevive(); });
   /* v61 (#28519 #3·#5): 로비 닉네임 칩 → 최초 무료 등록 / 변경권 사용 모달 */
   if (elNickChip) elNickChip.addEventListener('click', function () { if (!getSavedNick()) openFirstProfileModal(); else openNickModal(); });
+  if (elAccLvChip) elAccLvChip.addEventListener('click', function () { showAccountLevelToast(); });   // v66: 계정 레벨 칩 탭 → 남은 EXP 안내
   /* v63: 첫 프로필 설정 팝업 — 닉네임 입력 · 성별 카드 · 시작하기 · 닫기 */
   if (elFpNickInput) {
     elFpNickInput.addEventListener('input', function () { updateFpUI(); });
@@ -12910,9 +13058,12 @@
       /* v56: ?v56demo=1 — 🤝 친구 초대 리워드 모의 체험(2/3명 · 대기 가챠권 1장 → 3명 🎎 한복 커플!) · 저장·RPC 0 */
       var demo56Q = (q.get('v56demo') || '').trim().toLowerCase();
       if (demo56Q === '1' || demo56Q === 'true' || demo56Q === 'on') State.v56Demo = true;
+      /* v66: ?v66demo=1 — 🏆 계정 레벨 로비 Lv.4 진행 바 + 게임오버 Lv.1→Lv.2 레벨업 연출 체험(저장·RPC 0) */
+      var demo66Q = (q.get('v66demo') || '').trim().toLowerCase();
+      if (demo66Q === '1' || demo66Q === 'true' || demo66Q === 'on') { State.v66Demo = true; State.accountXp = V66_DEMO_LOBBY_XP; }
       /* v56: ?v56demo=1 이면 모의 상태로 시작(로비 알림 점), 아니면 ?ref=코드 링크 진입을 대기 코드로 저장 */
       if (State.v56Demo) { referralInitDemo(); } else { referralCaptureUrlRef(); }
-      if (State.unlockAll || State.rankDemo || State.v54Demo || State.v55Demo || State.v56Demo) { renderFurPalette(); renderFacePalette(); renderGenderUI(); updateLobbyUI(); }
+      if (State.unlockAll || State.rankDemo || State.v54Demo || State.v55Demo || State.v56Demo || State.v66Demo) { renderFurPalette(); renderFacePalette(); renderGenderUI(); updateLobbyUI(); }
       /* v63: ?unlock=1 세션 한정 해금 — 저장된 스페셜 스킨이 있으면 그대로 장착해 보여 준다(저장 X) */
       if (State.unlockAll) { try { var svSpU = localStorage.getItem('mj_skin_v18'); if (svSpU && MJ.isSpecialSkin(svSpU)) { State.skinId = svSpU; updateLobbyUI(); renderSkinGrid(); } } catch (eSpU) {} }
       if (State.coopDemo) {
@@ -12929,6 +13080,8 @@
         lobbyMsg('🔴🔵 색 선택 스위치 체험: ' + (State.colorDemo === 'blue' ? '물 단서 → 파랑' : '불 단서 → 빨강') + ' (테스트 모드 · 랭킹/최고기록 미반영)');
       } else if (State.v56Demo) {
         lobbyMsg('🧪 v56demo=1 데모 모드 — 🤝 초대에서 2/3명 · 대기 가챠권 1장 → 3명 🎎 한복 Set 수령까지 체험 (저장·RPC 0)');
+      } else if (State.v66Demo) {
+        lobbyMsg('🧪 v66demo=1 데모 모드 — 계정 Lv.4 진행 바 · 게임오버 Lv.1→Lv.2 레벨업 연출 (저장·RPC 0)');
       } else if (State.v55Demo) {
         lobbyMsg('🧪 v55demo=1 데모 모드 — 상점 하단 🎟️ 쿠폰에 DEMO-BANANA · DEMO-SKIN · DEMO-VIP 입력 (저장·RPC 0)');
       } else if (State.v54Demo) {
@@ -13180,6 +13333,25 @@
         sweepKeys: ['0%', '42%', '44%', '62%', '100%']
       };
     },
+    /* v66 (#29236): 누적 점수 계정 레벨링 (+20% 복리) 검수용 훅 */
+    get v66() {
+      var info = accountLevelNow();
+      var stored = null;
+      try { stored = localStorage.getItem(K_ACCOUNT_XP_V66); } catch (e) {}
+      return {
+        version: MJ.VERSION, demo: !!State.v66Demo, accountXp: State.accountXp, level: info.level, info: info,
+        storedXp: stored, runXpBanked: State.runXpBanked || 0, lastGrant: State.lastAccountGrant, locked: accountXpLocked(),
+        key: K_ACCOUNT_XP_V66,
+        grant: function (score) { return grantAccountXpForRun(score); },
+        levelNow: function () { return accountLevelNow(); },
+        setAccountXp: function (xp) { State.accountXp = MJ.normAccountXp(xp); saveAccountXpV66(); updateLobbyAccountLevel(); return State.accountXp; },
+        clearGrant: function () { State.runXpBanked = 0; State.lastAccountGrant = null; return true; }
+      };
+    },
+    showAccountLevelToast: showAccountLevelToast,
+    updateLobbyAccountLevel: updateLobbyAccountLevel,
+    renderGameOverAccountXp: renderGameOverAccountXp,
+    grantAccountXpForRun: grantAccountXpForRun,
     specialSkinOwned: specialSkinOwned, specialSkinUnlocked: specialSkinUnlockedGame,
     setGenderChosen: function (v) { State.genderChosen = !!v; saveV54State(); renderGenderUI(); renderSkinGrid(); return State.genderChosen; },
     setShopSingleSkin: function (id) { State.shop.singleSkinId = id; saveShop(); renderShopModal(); return shopSingleSkinId(); },
