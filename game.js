@@ -1,5 +1,14 @@
 /* =========================================================================
- *  🐒 몽키 점프 v68 — 게임 클라이언트 (명패 빛 양끝 그라데이션·둥근 모서리 곡률 일치 · 단일 줄기 혜성 · 계정 레벨 주간 랭킹 전송 p_account_level · ?v=20261225v68)
+ *  🐒 몽키 점프 v69 — 게임 클라이언트 (모바일 로비 리뉴얼: 다리 올리기·원숭이 크게·시안 B 하단 플레이 바 · 명패 빛줄기 위·아래 선명한 보라 통일 · 로비 '다음 ???' 줄 삭제 · 인게임 바나나 시안 B 스프라이트 · 스페셜 1인 모드 같은 성별 2마리 · ?v=20261225v69)
+ *  v69 핵심 —
+ *   1) #29570 #1 · #29591: 명패 빛줄기 위·아래 모두 선명한 보라 통일 — v68 5층 동심 dash·둥근 모서리 구조 유지, 스페셜 카드 6장 & 획득처 팝업의 a(아래)·b(위) 경로를
+ *      같은 로열 퍼플(#a85cff) → 라벤더(#e6cfff) → 순백 코어(#ffffff)로 맞추고 바깥 층 투명도 보강(0.24/0.40/0.62/0.84/1.00) → 밝은 금테 위에서도 길이가 똑같이 보인다.
+ *   2) #29570 #2: 로비 '다음 ??? · N점' 해금 줄(#lobby-skin-next) 화면에서 숨김 — 스킨 선택 모달 안의 해금 조건·??? 는 그대로.
+ *   3) #29570 #3 · #29668 · #29691 · #29694: 모바일 로비 중앙 리뉴얼 — 새 배경(assets/ui/lobby_bg_sunny.jpg 720×1280 · 다리 y≈53~62%) 위에서
+ *      cover 지오메트리를 JS 로 계산(--lb69-bg-x/y · --lb-deck-y)해 어떤 비율에서도 두 원숭이 발이 나무 다리 위(y≈58.8%)에 정확히 닿는다.
+ *      원숭이 크기 ×1.27 · 하단 플레이 바 시안 B(크림 트레이 제거 · 1인 플레이 히어로 필 → 빠른 매칭·2× | 방 만들기 → 코드 입력+참여 캡슐).
+ *   4) #29570 #4 · #29625: 인게임 바나나 시안 B(assets/ui/banana_B.png) 스프라이트 — 일반 30px · 황금 40px(×1.33) + 금빛 후광·궤도 반짝임 유지, 물리 판정 반경 무변경.
+ *   5) #29732: 스페셜 스킨 1인 모드·로비 미리보기 = 선택 성별과 같은 성별 2마리(남→남남 · 여→여여 · soloGenders) · 2인 협동은 각자 성별 그대로.
  *  v68 핵심 —
  *   1) #29506: "빛줄기가 양끝단 그라데이션식으로 되었으면 좋겠는데 어때??" — v67 단일 줄기 SVG 혜성 경로 2개(반시계 a · 시계 b)는 그대로 두고
  *      같은 d 경로 위에 동심 5층 dash 스택(30px 0.14 → 23px 0.28 → 17px 0.50 → 11px 0.78 → 5px 1.0 순백/크림 코어)을 겹쳐
@@ -49,7 +58,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261225v68.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261225v69.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -77,7 +86,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261225v68.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261225v69.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -221,7 +230,7 @@
    *   · MJ_ICO(name, size) / v62Icon(name, size) → 3D PNG(있으면) 또는 카툰 SVG
    *   · v62Fix(html) → 남은 OS 이모티콘을 같은 톤의 아이콘으로 치환 + 스페셜 스킨명 .sp-rare-name 강조
    * ==================================================================== */
-  var MJ62_VER = '20261225v68';
+  var MJ62_VER = '20261225v69';
   var MJ3D_UI = { banana: 'ico_banana', ticket: 'ico_ticket', crown: 'ico_crown', lock: 'ico_lock', rank: 'ico_rank', skin: 'ico_skin', mission: 'ico_mission', shop: 'ico_shop', roulette: 'ico_roulette', invite: 'ico_invite', solo_monkey: 'ico_solo_monkey', quick_bolt: 'ico_quick_bolt', create_room: 'ico_create_room', banana_jackpot: 'ico_banana_jackpot', spin_btn: 'ico_spin_btn', ad_tv: 'ico_ad_tv', nick_ticket: 'ico_nick_ticket' };
   var MJ_BR = '#6b3a12';
   function _mjSvg(body) { return '<g fill="none" stroke="' + MJ_BR + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>'; }
@@ -488,7 +497,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261225v68',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261225v69',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -968,7 +977,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261225v68');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261225v69');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -1102,7 +1111,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261225v68', 'assets/monkey_p2.png?v=20261225v68'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261225v69', 'assets/monkey_p2.png?v=20261225v69'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -1110,7 +1119,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261225v68', 'assets/skin_' + sid + '_p2.png?v=20261225v68'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261225v69', 'assets/skin_' + sid + '_p2.png?v=20261225v69'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1120,7 +1129,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261225v68', f: 'assets/' + spbase + '_f.png?v=20261225v68' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261225v69', f: 'assets/' + spbase + '_f.png?v=20261225v69' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -1137,8 +1146,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261225v68',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261225v68'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261225v69',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261225v69'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -1193,13 +1202,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261225v68';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261225v69';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261225v68', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261225v68' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261225v69', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261225v69' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1292,12 +1301,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261225v68',
-    maple: 'assets/bg_maple.jpg?v=20261225v68',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261225v68',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261225v68',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261225v68',
-    volcano: 'assets/bg_volcano.jpg?v=20261225v68'
+    jungle: 'assets/bg_jungle.jpg?v=20261225v69',
+    maple: 'assets/bg_maple.jpg?v=20261225v69',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261225v69',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261225v69',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261225v69',
+    volcano: 'assets/bg_volcano.jpg?v=20261225v69'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1448,8 +1457,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261225v68', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261225v68' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261225v68', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261225v68' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261225v69', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261225v69' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261225v69', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261225v69' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1461,8 +1470,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261225v68', ov: 'assets/' + spb + '_m_overlay.png?v=20261225v68' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261225v68', ov: 'assets/' + spb + '_f_overlay.png?v=20261225v68' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261225v69', ov: 'assets/' + spb + '_m_overlay.png?v=20261225v69' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261225v69', ov: 'assets/' + spb + '_f_overlay.png?v=20261225v69' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -5636,7 +5645,7 @@
    *   · r(= CFG.SWIMMER_R 13) 기준 dh = r * 2.65 (dw = dh * 160/124) → 둥근 몸통이 피격 반경 r 에 자연스럽게 맞는다
    *   · dir < 0 → 좌우 반전(g.scale(-1,1)) 후 앵커가 (sp.x, sp.y) 에 정확히 오도록 (-0.5719*dw, -0.4996*dh) 에 그린다
    *   · 살짝 위아래 까딱(bob) + 미세 회전(wobble) + 수면 물결 고리 · 이미지 로드 전/실패 시 기존 도형 폴백 */
-  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261225v68';
+  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261225v69';
   var SWIMMER_IMG = null, SWIMMER_IMG_OK = false;
   var SWIMMER_PUF = { ax: 0.5719, ay: 0.4996, aspect: 160 / 124, dhK: 2.65 };
   function loadSwimmerImage() {
@@ -5828,6 +5837,29 @@
     g.restore();
   }
 
+  /* v69 (#29570 #4 · #29625): 인게임 바나나 시안 B(통통 꿀빛 골드) — assets/ui/banana_B.png 스프라이트.
+     로드 전/실패 시 기존 벡터 drawBananaShape 로 폴백. 크기: 일반 30px · 황금 40px(×1.33 · 금빛 후광·궤도 반짝임 유지). 물리 판정 반경(engine.js) 무변경. */
+  var BANANA_SPRITE_SRC = 'assets/ui/banana_B.png?v=' + MJ62_VER;
+  var BANANA_SPRITE = null, BANANA_SPRITE_OK = false;
+  var BANANA_SPRITE_SIZE = 30, BANANA_SPRITE_GOLDEN_SIZE = 40, BANANA_SPRITE_ROT = 0.78;
+  function loadBananaSprite() {
+    var im = new Image();
+    im.onload = function () { BANANA_SPRITE = im; BANANA_SPRITE_OK = true; };
+    im.onerror = function () { BANANA_SPRITE_OK = false; };
+    im.src = BANANA_SPRITE_SRC;
+    BANANA_SPRITE = im;
+  }
+  function bananaSpriteReady() { return !!(BANANA_SPRITE_OK && BANANA_SPRITE && BANANA_SPRITE.complete && BANANA_SPRITE.naturalWidth > 0); }
+  function drawBananaSprite(g, x, y, size, rot) {
+    if (!bananaSpriteReady()) return false;
+    g.save();
+    g.translate(x, y); g.rotate(rot);
+    g.imageSmoothingEnabled = true; try { g.imageSmoothingQuality = 'high'; } catch (e) {}
+    g.drawImage(BANANA_SPRITE, -size * 0.5, -size * 0.5, size, size);
+    g.restore();
+    return true;
+  }
+
   function drawBanana(x, y, t, id, golden) {
     var g = ctx;
     var bob = Math.sin(t * 3 + id * 0.9) * 3;
@@ -5850,7 +5882,7 @@
         g.fillStyle = 'rgba(255,248,190,' + (0.45 + 0.5 * gtw).toFixed(2) + ')';
         starPath(g, gsx, gsy, 3.6 + gtw * 2.2, 4, 1.3); g.fill();
       }
-      drawBananaShape(g, x, y + bob, 1.42, rot);
+      if (!drawBananaSprite(g, x, y + bob, BANANA_SPRITE_GOLDEN_SIZE, rot + BANANA_SPRITE_ROT)) drawBananaShape(g, x, y + bob, 1.42, rot);
       g.fillStyle = 'rgba(255,255,235,0.95)';
       starPath(g, x + 15, y - 18 + bob, 5.5, 4, 2); g.fill();
       return;
@@ -5858,7 +5890,7 @@
     var gl = g.createRadialGradient(x, y + bob, 2, x, y + bob, 26);
     gl.addColorStop(0, 'rgba(255,240,150,0.34)'); gl.addColorStop(1, 'rgba(255,240,150,0)');
     g.fillStyle = gl; g.beginPath(); g.arc(x, y + bob, 26, 0, 6.283); g.fill();
-    drawBananaShape(g, x, y + bob, 1.05, rot);
+    if (!drawBananaSprite(g, x, y + bob, BANANA_SPRITE_SIZE, rot + BANANA_SPRITE_ROT)) drawBananaShape(g, x, y + bob, 1.05, rot);
     var tw = Math.sin(t * 4 + id * 1.7);
     if (tw > 0.35) {
       g.fillStyle = 'rgba(255,252,220,' + (0.55 + tw * 0.4).toFixed(2) + ')';
@@ -8258,7 +8290,7 @@
   };
   var WHEEL_BULBS = 18;
   /* v61 (#28519 #4): 🍌 황금 왕관 바나나 아이콘 — 룰렛 1,000 슬롯 · 확률표 소형 아이콘 공용 */
-  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261225v68';
+  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261225v69';
   var JACKPOT_ICO = null, JACKPOT_ICO_OK = false;
   function loadJackpotIcon() {
     var im = new Image();
@@ -9718,10 +9750,10 @@
        · SVG 좌표는 svg 자신의 픽셀 박스(랭킹 명판은 1px 보더 안쪽 패딩 박스) 1:1 실측. 스페셜 카드 6장·획득처 팝업·랭킹 1·2·3위 전부. */
   var V68_COMET_PX = 30;
   var V68_LAYERS = [
-    { c: 30, w: 3.4, o: 0.14 },
-    { c: 23, w: 2.6, o: 0.28 },
-    { c: 17, w: 2.1, o: 0.50 },
-    { c: 11, w: 1.7, o: 0.78 },
+    { c: 30, w: 3.4, o: 0.24 },
+    { c: 23, w: 2.6, o: 0.40 },
+    { c: 17, w: 2.1, o: 0.62 },
+    { c: 11, w: 1.7, o: 0.84 },
     { c: 5, w: 1.4, o: 1.00 }
   ];
   var V68_TRACE_RO = (typeof ResizeObserver !== 'undefined') ? new ResizeObserver(function (entries) {
@@ -10082,19 +10114,43 @@
     g.fillStyle = col; g.beginPath(); g.ellipse(0, 0, r, r * 0.5, 0, 0, 6.283); g.fill();
     g.restore();
   }
+  /* v69 (#29570 #3 · #29668): 모바일 로비 배경(assets/ui/lobby_bg_sunny.jpg 720×1280) — 나무 다리 판자 윗면(발이 딛는 곳)은 이미지 y=752(58.75%).
+     CSS background-size: cover + background-position var(--lb69-bg-x/y) 를 JS 가 픽셀 단위로 계산해
+     360×740 · 390×844 · 412×915 어느 비율에서도 원숭이 발바닥·그림자가 판자 위 화면 58.75% 에 정확히 닿는다.
+     가로(데스크톱 1280×720)에서는 다리를 66% 지점에 두어 다리·원숭이·UI 가 겹치지 않게 한다. */
+  var LB69_BG_W = 720, LB69_BG_H = 1280, LB69_DECK_SRC_Y = 752;
+  var LB69_FEET_FRAC = 0.5875, LB69_FEET_FRAC_LAND = 0.66, LB69_MONKEY_SCALE = 1.27;
+  var LB69_LAST = null;
+  function lobby69Geom(vw, vh) {
+    var scale = Math.max(vw / LB69_BG_W, vh / LB69_BG_H);
+    var imgW = LB69_BG_W * scale, imgH = LB69_BG_H * scale;
+    var ox = (vw - imgW) / 2;                                         // 가로 중앙
+    var land = vw > vh * 1.05;                                        // 가로 화면(데스크톱·태블릿)
+    var frac = land ? LB69_FEET_FRAC_LAND : LB69_FEET_FRAC;
+    var oy = vh * frac - LB69_DECK_SRC_Y * scale;                     // 발이 화면 frac 지점에 오도록 세로 오프셋
+    var minOy = vh - imgH;
+    if (oy > 0) oy = 0; else if (oy < minOy) oy = minOy;
+    var feetY = LB69_DECK_SRC_Y * scale + oy;
+    return { vw: vw, vh: vh, scale: scale, x: Math.round(ox * 100) / 100, y: Math.round(oy * 100) / 100,
+             feetY: Math.round(feetY * 100) / 100, frac: frac, land: land };
+  }
   function drawLobbyPreview(t) {
     if (!elLobbyPreview) return;
     var cv = elLobbyPreview, g = cv.getContext('2d');
     if (!g) return;
-    /* v60: ☀️ 햇살 정글 하늘 배경(720×1280 · background-size: cover · center bottom)에서
-       나무 다리 윗면(이미지 y=1120)이 화면 y = vh − 160 × scale 에 온다 → --lb-deck-y 로 전달.
-       캔버스 높이를 그 지점까지로 맞춰 두 원숭이가 다리 위에 정확히 서게 한다. */
+    /* v69: 새 다리 배경 — cover 지오메트리를 계산해 배경 위치(px)와 캔버스(무대) 높이를 함께 맞춘다.
+       캔버스 아래 끝 = 나무 다리 판자 윗면(--lb-deck-y) → 두 원숭이 발이 판자 위에 1px 도 어긋남 없이 닿는다. */
+    var landScr = false;
     if (elLobby) {
       var lr = elLobby.getBoundingClientRect();
       var lw = lr.width || window.innerWidth, lh = lr.height || window.innerHeight;
-      var bgScale = Math.max(lw / 720, lh / 1280);
-      var deckY = Math.round(lh - 160 * bgScale);
+      var geo = lobby69Geom(lw, lh);
+      LB69_LAST = geo; landScr = geo.land;
+      var deckY = Math.round(geo.feetY);
+      var bxS = geo.x + 'px', byS = geo.y + 'px';
       if (deckY > 0 && elLobby.style.getPropertyValue('--lb-deck-y') !== deckY + 'px') elLobby.style.setProperty('--lb-deck-y', deckY + 'px');
+      if (elLobby.style.getPropertyValue('--lb69-bg-x') !== bxS) elLobby.style.setProperty('--lb69-bg-x', bxS);
+      if (elLobby.style.getPropertyValue('--lb69-bg-y') !== byS) elLobby.style.setProperty('--lb69-bg-y', byS);
     }
     var cw = cv.clientWidth, ch = cv.clientHeight;
     if (!cw || !ch) return;
@@ -10116,10 +10172,11 @@
       im1 = skinImgForFur(sk.id, 0, State.furId, furCtx(), ftLob); im2 = skinImgForFur(sk.id, 1, State.furId, furCtx(), ftLob);
     }
 
-    var mSize = Math.max(92, Math.min(ch * 0.88, cw * 0.46, 190));
-    var groundY = ch - 2;                                  // v60: 캔버스 아래 끝 = 나무 다리 윗면
+    /* v69: 원숭이 크기 ×1.27 (v68 190→240·390px 폭 179→228) — 다리 위에서 더 크게 */
+    var mSize = Math.max(96, Math.min(ch * 0.88, cw * 0.585, landScr ? 222 : 240));
+    var groundY = ch - 2;                                  // v69: 캔버스 아래 끝 = 새 나무 다리 판자 윗면
     var cx = cw / 2;
-    var gap = Math.min(cw * 0.20, mSize * 0.60);          // 두 원숭이 중심 사이 반거리
+    var gap = Math.min(cw * 0.215, mSize * 0.60);         // 두 원숭이 중심 사이 반거리 (커진 만큼 살짝 벌려 겹침 방지)
     /* 번갈아 통통 뛰기 — P1이 먼저, P2가 이어서 (부드러운 |sin| 바운스 + 착지 스쿼시) */
     var ph = t * 3.9;
     var b1 = Math.max(0, Math.sin(ph));
@@ -13098,6 +13155,7 @@
     loadFurLayers();  // v41: 전 스킨 34장 fur + overlay 레이어 로드 (종이인형 분리 합성)
     loadBgImages();   // v26: 6종 바이옴 일러스트 배경 로드
     loadSwimmerImage();   // v60: 🐡 가시복어 스위머 스프라이트 로드
+    loadBananaSprite();   // v69: 인게임 바나나 시안 B 스프라이트 로드
     initEoiAudio();
     initHearts();
     try {
@@ -13484,6 +13542,29 @@
         layers: V68_LAYERS.map(function (l) { return { px: l.c, width: l.w, opacity: l.o }; }),
         roundPath: v68RoundPath,
         layout: function (root) { return v68InitPlateTraces(root || document); }
+      };
+    },
+    /* v69 (#29570 · #29591 · #29668 · #29691 · #29694 · #29732): 로비 리뉴얼 · 보라 빛줄기 · 바나나 시안 B · 스페셜 1인 같은 성별 검수용 훅 */
+    get v69() {
+      var lg = LB69_LAST;
+      if (!lg && elLobby) {
+        var lr0 = elLobby.getBoundingClientRect();
+        lg = lobby69Geom(lr0.width || window.innerWidth, lr0.height || window.innerHeight);
+      }
+      return {
+        version: MJ.VERSION,
+        beam: { a: '#a85cff', b: '#a85cff', l4: '#e6cfff', core: '#ffffff', layers: V68_LAYERS.map(function (l) { return { px: l.c, width: l.w, opacity: l.o }; }) },
+        lobby: lg,
+        lobbyGeom: lobby69Geom,
+        deckSrcY: LB69_DECK_SRC_Y, bgW: LB69_BG_W, bgH: LB69_BG_H,
+        feetFrac: LB69_FEET_FRAC, feetFracLand: LB69_FEET_FRAC_LAND, monkeyScale: LB69_MONKEY_SCALE,
+        banana: { src: BANANA_SPRITE_SRC, ok: bananaSpriteReady(), normalSize: BANANA_SPRITE_SIZE, goldenSize: BANANA_SPRITE_GOLDEN_SIZE, goldenScale: Math.round(BANANA_SPRITE_GOLDEN_SIZE / BANANA_SPRITE_SIZE * 1000) / 1000, rot: BANANA_SPRITE_ROT,
+          natural: (BANANA_SPRITE && BANANA_SPRITE.naturalWidth) || 0 },
+        soloGenders: function (g) { return MJ.soloGenders(g); },
+        soloPair: function (skinId, gender) {
+          var sk = MJ.skinById(skinId);
+          return { skinId: sk.id, special: !!sk.isSpecial, genders: MJ.soloGenders(gender) };
+        }
       };
     },
     showAccountLevelToast: showAccountLevelToast,

@@ -890,7 +890,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261225v68');
+    url('assets/bg_jungle.jpg?v=20261225v69');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1086,7 +1086,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261225v68');
+    url('assets/bg_jungle.jpg?v=20261225v69');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1712,7 +1712,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v68') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v69') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1781,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v68') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v69') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2264,9 +2264,10 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 .overlay.lobby-v60 {
   background-color: #7cc8f0;
-  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v68');
+  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v69');
   background-size: cover;
-  background-position: center bottom;
+  /* v69 (#29570 #3): cover 지오메트리(다리 y=752/1280)를 JS 가 계산해 px 로 설정 — 어떤 화면 비율에서도 원숭이 발이 다리 위에 정확히 닿는다 */
+  background-position: var(--lb69-bg-x, 50%) var(--lb69-bg-y, 100%);
   background-repeat: no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
@@ -2480,7 +2481,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 #roulette-modal.v60-roulette {
   background: linear-gradient(180deg, rgba(46, 10, 10, 0.16) 0%, rgba(46, 10, 10, 0.26) 100%),
-    url('assets/ui/roulette_stage_A.jpg?v=20261225v68') center bottom / cover no-repeat;
+    url('assets/ui/roulette_stage_A.jpg?v=20261225v69') center bottom / cover no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 #roulette-modal.v60-roulette .modal-card.roulette-card {
@@ -3457,21 +3458,23 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   opacity: 0; pointer-events: none;
   animation: v68Comet 3.2s linear infinite; animation-delay: var(--v64-d, 0s);
 }
-/* 동심 5층 — 바깥 긴 꼬리(넓고 흐린 글로우) → 안쪽 밝은 층 → 순백/크림 코어 */
-.v68-path.l1 { stroke-width: 3.4px; stroke-opacity: 0.14; }
-.v68-path.l2 { stroke-width: 2.6px; stroke-opacity: 0.28; }
-.v68-path.l3 { stroke-width: 2.1px; stroke-opacity: 0.50; }
-.v68-path.l4 { stroke-width: 1.7px; stroke-opacity: 0.78; }
+/* 동심 5층 — 바깥 긴 꼬리(넓고 흐린 글로우) → 안쪽 밝은 층 → 순백/크림 코어
+   v69 (#29570 #1 · #29591): 바깥 층 투명도 소폭 보강(0.24/0.40/0.62/0.84/1.00) — 밝은 금테 위에서도 꼬리 길이가 똑같이 보이도록 */
+.v68-path.l1 { stroke-width: 3.4px; stroke-opacity: 0.24; }
+.v68-path.l2 { stroke-width: 2.6px; stroke-opacity: 0.40; }
+.v68-path.l3 { stroke-width: 2.1px; stroke-opacity: 0.62; }
+.v68-path.l4 { stroke-width: 1.7px; stroke-opacity: 0.84; }
 .v68-path.l5 { stroke-width: 1.4px; stroke-opacity: 1; }
-/* 기본(스페셜) 색 — 반시계(a) 샴페인 골드 · 시계(b) 라벤더. 바깥 3층은 몸통색, l4 는 밝은 층, l5 는 순백/크림 화이트 코어 */
-.v68-path.a { --v64-ca: #f3dfa4; --v64-cb: #fff8e0; --v68-core: #fffdf4; stroke: var(--v64-ca, #f3dfa4); }
-.v68-path.b { --v64-ca: #c9a6ff; --v64-cb: #f3e8ff; --v68-core: #ffffff; stroke: var(--v64-ca, #c9a6ff); }
-.v68-path.l4 { stroke: var(--v64-cb, #f3e8ff); }
+/* v69 기본(스페셜) 색 — 아래(a)·위(b) 모두 같은 선명한 로열 퍼플(#a85cff) → 라벤더(#e6cfff) → 순백 코어(#ffffff).
+   (v68 은 a 골드·b 연보라였고, 연보라 바깥 꼬리가 밝은 금테 위에서 묻혀 위 빛줄기가 짧아 보였다. 랭킹 1·2·3위는 아래에서 금·은·동 고유색으로 덮어쓴다.) */
+.v68-path.a { --v64-ca: #a85cff; --v64-cb: #e6cfff; --v68-core: #ffffff; stroke: var(--v64-ca, #a85cff); }
+.v68-path.b { --v64-ca: #a85cff; --v64-cb: #e6cfff; --v68-core: #ffffff; stroke: var(--v64-ca, #a85cff); }
+.v68-path.l4 { stroke: var(--v64-cb, #e6cfff); }
 .v68-path.l5 { stroke: var(--v68-core, #ffffff); }
 /* 은은한 후광 — 과하지 않게 바깥 꼬리·중간층·코어에만 */
-.v68-path.l1 { filter: drop-shadow(0 0 4px var(--v64-ca, #f3dfa4)); }
-.v68-path.l3 { filter: drop-shadow(0 0 2.5px var(--v64-ca, #f3dfa4)); }
-.v68-path.l5 { filter: drop-shadow(0 0 1.5px var(--v64-ca, #f3dfa4)); }
+.v68-path.l1 { filter: drop-shadow(0 0 4px var(--v64-ca, #a85cff)); }
+.v68-path.l3 { filter: drop-shadow(0 0 2.5px var(--v64-ca, #a85cff)); }
+.v68-path.l5 { filter: drop-shadow(0 0 1.5px var(--v64-ca, #a85cff)); }
 .v64-plate-star { position: absolute; top: 0; right: 0; width: 0; height: 0; z-index: 7; pointer-events: none; }
 .v64-star-core {
   position: absolute; left: -6px; top: -6px; width: 12px; height: 12px;
@@ -3712,4 +3715,141 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 @media (prefers-reduced-motion: reduce) {
   .go-acc-up.pop, .go-acc-exp.levelup, .go-acc-exp.levelup::after { animation: none !important; }
   .go-acc-fill.fill-anim { transition: none !important; }
+}
+
+/* =========================================================
+   v69 (#29570 · #29591 · #29668 · #29691 · #29694 · #29732)
+   ① 명패 빛줄기 위·아래 선명한 보라 통일 — 위 .v68-path 블록에서 처리
+   ② 로비 '다음 ??? · N점' 해금 줄 삭제 (스킨 선택 모달의 해금 조건·??? 표시는 그대로)
+   ③ 모바일 로비 중앙 리뉴얼 — 다리 올리기(새 배경 · JS cover 지오메트리) · 원숭이 크게 · 하단 플레이 바 시안 B
+   ========================================================= */
+
+/* ② 로비 해금 줄 숨김 — v60 스타일보다 우선 (DOM·JS 참조는 null-safe 하게 그대로 유지) */
+.lobby-v60 .lobby-card .lb32-meta .lb-unlock { display: none !important; }
+
+/* ③ 하단 플레이 바 — 묵직한 크림 트레이 제거, 계곡 위에 3D 버튼이 떠 있는 3줄 구성 (시안 B) */
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock {
+  left: 0; right: 0; bottom: clamp(48px, 8.5vh, 96px);
+  width: auto; margin: 0; gap: 8px; padding: 0;
+  align-items: center;
+  background: none; border-top: none; border-radius: 0; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.lobby-v60 .lb32-dock.v69-dock .lb60-cta-row.v69-hero-row { display: flex; width: 100%; justify-content: center; align-items: stretch; gap: 0; }
+
+/* 1) 히어로 버튼 — 1인 플레이 (에메랄드 3D 필 · ~90% 너비 · 원숭이 3D 아이콘 + 제목/서브) */
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock #btn-practice.solo-cta {
+  position: relative; flex: 0 1 auto; width: 90%; max-width: 360px; height: 58px;
+  margin: 0 auto; padding: 0 18px; gap: 11px; border-radius: 999px; border-width: 2px;
+  justify-content: center; overflow: visible;
+  background: linear-gradient(180deg, #a6ffc8 0%, #3fd97c 42%, #1fae57 68%, #128a41 100%);
+  border-color: #e3fff0; color: #ffffff;
+  box-shadow: 0 5px 0 #0b5e2c, 0 9px 16px rgba(20, 120, 60, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.72), inset 0 -5px 8px rgba(0, 60, 24, 0.22);
+  text-shadow: 0 2px 0 rgba(7, 70, 32, 0.7);
+}
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock #btn-practice.solo-cta::before {
+  content: ''; position: absolute; left: 12px; right: 12px; top: 3px; height: 42%;
+  border-radius: 999px 999px 50% 50%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0));
+}
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock #btn-practice.solo-cta > * { position: relative; z-index: 1; }
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock #btn-practice.solo-cta:active { transform: translateY(3px); box-shadow: 0 1px 0 #0b5e2c, 0 2px 6px rgba(20, 120, 60, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.5); }
+.lobby-v60 .lb32-dock.v69-dock #btn-practice .cta-ico { flex: none; width: 42px; height: 42px; display: grid; place-items: center; line-height: 0; }
+.lobby-v60 .lb32-dock.v69-dock #btn-practice .cta-ico img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(10, 50, 24, 0.45)); }
+.lobby-v60 .lb32-dock.v69-dock #btn-practice .cta-text { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.lobby-v60 .lb32-dock.v69-dock #btn-practice .cta-text b { font-size: 20px; font-weight: 900; letter-spacing: -0.4px; line-height: 1.08; color: #ffffff; text-shadow: 0 2px 0 rgba(7, 70, 32, 0.75); }
+.lobby-v60 .lb32-dock.v69-dock #btn-practice .cta-text small { font-size: 10.5px; font-weight: 800; line-height: 1.1; letter-spacing: -0.1px; color: #eafff3; opacity: 0.96; text-shadow: 0 1px 0 rgba(7, 70, 32, 0.6); }
+
+/* 2) 두 개 나란히 — 빠른 매칭 · 2× (골드-오렌지 3D 필) | 방 만들기 (따뜻한 앰버-우드 3D 필) */
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 {
+  display: flex; align-items: stretch; gap: 8px; width: 90%; max-width: 360px; margin: 0;
+}
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-quick.quick-btn,
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-create {
+  position: relative; flex: 1 1 48%; min-width: 0; height: 46px; padding: 0 8px; gap: 4px;
+  border-radius: 999px; border-width: 2px; justify-content: center; overflow: visible;
+  font-size: 14.5px; font-weight: 900; letter-spacing: -0.4px; white-space: nowrap;
+}
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-quick.quick-btn {
+  background: linear-gradient(180deg, #fff3a6 0%, #ffc44a 42%, #ff9e26 68%, #f07d10 100%);
+  border-color: #fffbe6; color: #ffffff;
+  box-shadow: 0 4px 0 #9c4c08, 0 7px 14px rgba(220, 120, 20, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.78), inset 0 -4px 7px rgba(170, 70, 0, 0.22);
+  text-shadow: 0 2px 0 rgba(120, 54, 0, 0.72);
+}
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-create {
+  background: linear-gradient(180deg, #ffe8b0 0%, #f6b24a 46%, #e28a18 70%, #c9730a 100%);
+  border-color: #fff3cf; color: #ffffff;
+  box-shadow: 0 4px 0 #8a4c08, 0 7px 14px rgba(120, 60, 0, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -4px 7px rgba(140, 60, 0, 0.22);
+  text-shadow: 0 2px 0 rgba(110, 52, 0, 0.72);
+}
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-quick.quick-btn::before,
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-create::before {
+  content: ''; position: absolute; left: 10px; right: 10px; top: 2px; height: 42%;
+  border-radius: 999px 999px 50% 50%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+}
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-quick.quick-btn > *,
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-create > * { position: relative; z-index: 1; }
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-quick.quick-btn:active,
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-create:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a4c08, inset 0 2px 0 rgba(255, 255, 255, 0.4); }
+.lobby-v60 .lb32-dock.v69-dock #btn-quick .cta-ico { flex: none; width: 28px; height: 28px; display: grid; place-items: center; line-height: 0; }
+.lobby-v60 .lb32-dock.v69-dock #btn-quick .cta-ico img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(90, 40, 0, 0.35)); }
+.lobby-v60 .lb32-dock.v69-dock #btn-quick .cta-text { flex: 0 1 auto; min-width: 0; display: block; }
+.lobby-v60 .lb32-dock.v69-dock #btn-quick .cta-text b { font-size: 14.5px; font-weight: 900; letter-spacing: -0.4px; line-height: 1.1; color: #ffffff; white-space: nowrap; }
+.lobby-v60 .lb32-dock.v69-dock .cta-inline-ico { flex: none; width: 24px; height: 24px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; filter: drop-shadow(0 1px 1px rgba(60, 30, 0, 0.3)); }
+
+/* 3) 슬림 캡슐 바 — 크림 '코드 입력' input + 통통한 에메랄드 '참여' 버튼 */
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join {
+  display: flex; align-items: center; gap: 5px; width: 90%; max-width: 360px; height: 42px;
+  margin: 0; padding: 3px 4px 3px 6px; border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf4 0%, #fff1cf 100%);
+  border: 1.5px solid #f3c656;
+  box-shadow: 0 4px 0 #cf8f2c, 0 7px 14px rgba(70, 40, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join input {
+  flex: 1 1 auto; min-width: 0; height: 34px; padding: 0 8px 0 12px; border: none; border-radius: 999px;
+  background: transparent; box-shadow: none; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #3b2412;
+}
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join input::placeholder { color: #b08a5e; letter-spacing: 0.3px; font-weight: 800; }
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join .btn {
+  flex: none; height: 34px; padding: 0 18px; border-radius: 999px; font-size: 13px; font-weight: 900;
+  background: linear-gradient(180deg, #b0ffcf 0%, #45db82 46%, #1fae57 70%, #128a41 100%);
+  border: 2px solid #e3fff0; color: #ffffff;
+  box-shadow: 0 3px 0 #0b5e2c, 0 5px 9px rgba(20, 110, 55, 0.26), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+  text-shadow: 0 1px 0 rgba(7, 70, 32, 0.7);
+}
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0b5e2c, inset 0 2px 0 rgba(255, 255, 255, 0.4); }
+/* 로비 메시지 — 도크 바로 위(계곡 위)에 뜨도록 */
+.lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .msg { bottom: calc(100% + 6px); color: #fff8e4; text-shadow: 0 1px 2px rgba(30, 20, 4, 0.85); }
+
+@media (max-width: 400px) {
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock #btn-practice.solo-cta { height: 56px; padding: 0 14px; gap: 8px; }
+  .lobby-v60 .lb32-dock.v69-dock #btn-practice .cta-ico { width: 38px; height: 38px; }
+  .lobby-v60 .lb32-dock.v69-dock #btn-practice .cta-text b { font-size: 18.5px; }
+  .lobby-v60 .lb32-dock.v69-dock #btn-practice .cta-text small { font-size: 10px; }
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-quick.quick-btn,
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-create { height: 44px; font-size: 13.5px; }
+  .lobby-v60 .lb32-dock.v69-dock #btn-quick .cta-ico { width: 25px; height: 25px; }
+  .lobby-v60 .lb32-dock.v69-dock #btn-quick .cta-text b { font-size: 13.5px; }
+  .lobby-v60 .lb32-dock.v69-dock .cta-inline-ico { width: 22px; height: 22px; }
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join { height: 40px; }
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join input { height: 32px; font-size: 12.5px; }
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join .btn { height: 32px; padding: 0 15px; font-size: 12.5px; }
+}
+@media (min-width: 768px) {
+  /* 데스크톱(1280×720) — 도크를 아래로 조금 내려 나무 다리 앞판·원숭이와 겹치지 않게 · 카드 440px 의 90% = 396px */
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock { bottom: clamp(24px, 5vh, 56px); }
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock #btn-practice.solo-cta { max-width: 396px; }
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2,
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join { max-width: 396px; }
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock #btn-practice.solo-cta { height: 60px; }
+  .lobby-v60 .lb32-dock.v69-dock #btn-practice .cta-text b { font-size: 21px; }
+  .lobby-v60 .lb32-dock.v69-dock #btn-practice .cta-text small { font-size: 11px; }
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-quick.quick-btn,
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .online-row.v69-row2 > #btn-create { height: 48px; font-size: 15px; }
+  .lobby-v60 .lb32-dock.v69-dock #btn-quick .cta-text b { font-size: 15px; }
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join { height: 44px; }
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join input { height: 36px; font-size: 13.5px; }
+  .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join .btn { height: 36px; font-size: 13.5px; }
 }
