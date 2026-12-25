@@ -774,7 +774,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 .rank-pts { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 .rank-pts b { display: block; font-size: 15px; font-weight: 900; color: #ffe15a; line-height: 1.1; }
 .rank-pts small { display: block; font-size: 10px; font-weight: 800; color: #ffd0a0; }
-.rank-empty { padding: 26px 10px; text-align: center; color: #a9d6bb; font-size: 12.5px; line-height: 1.55; }
+.rank-empty { padding: 26px 10px; text-align: center; color: #a9d6bb; font-size: 12.5px; line-height: 1.55; word-break: keep-all; overflow-wrap: break-word; }
 .rank-empty b { display: block; font-size: 26px; margin-bottom: 4px; }
 .rank-status { margin-top: 8px; font-size: 10.5px; line-height: 1.4; color: #ffcf8a; text-align: center; min-height: 14px; }
 .rank-status.ok { color: #9fe6bd; }
@@ -890,7 +890,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261226v71');
+    url('assets/bg_jungle.jpg?v=20261226v72');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1086,7 +1086,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261226v71');
+    url('assets/bg_jungle.jpg?v=20261226v72');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1712,7 +1712,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v71') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v72') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1781,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v71') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v72') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2264,7 +2264,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 .overlay.lobby-v60 {
   background-color: #7cc8f0;
-  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261226v71');
+  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261226v72');
   background-size: cover;
   /* v69 (#29570 #3): cover 지오메트리(다리 y=752/1280)를 JS 가 계산해 px 로 설정 — 어떤 화면 비율에서도 원숭이 발이 다리 위에 정확히 닿는다 */
   background-position: var(--lb69-bg-x, 50%) var(--lb69-bg-y, 100%);
@@ -2481,7 +2481,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 #roulette-modal.v60-roulette {
   background: linear-gradient(180deg, rgba(46, 10, 10, 0.16) 0%, rgba(46, 10, 10, 0.26) 100%),
-    url('assets/ui/roulette_stage_A.jpg?v=20261226v71') center bottom / cover no-repeat;
+    url('assets/ui/roulette_stage_A.jpg?v=20261226v72') center bottom / cover no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 #roulette-modal.v60-roulette .modal-card.roulette-card {
@@ -3975,3 +3975,10 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 
 /* ── 4) 랭킹 하단 안내 — '새 시/즌' 한 글자 줄바꿈 방지 (keep-all) ── */
 #rank-modal .rank-status { word-break: keep-all; overflow-wrap: break-word; }
+
+/* =========================================================
+   v72 (#30644) — 🔕 구출 토스트 제거 · 랭킹 빈 상태 안내문 .rank-empty keep-all
+   ========================================================= */
+
+/* ── 1) 랭킹 빈 상태 안내문 — '등록됩니/다.' 1글자 줄바꿈 방지 (keep-all) ── */
+#rank-modal .rank-empty { word-break: keep-all; overflow-wrap: break-word; }
