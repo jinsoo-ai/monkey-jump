@@ -14,22 +14,22 @@
 <meta property="og:site_name" content="몽키 점프">
 <meta property="og:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta property="og:description" content="누르는 순간 바로 점프! 오리지널 스킨 10종을 점수로 해금하고, 무한 스테이지에서 거리 점수를 쌓아 월간 시즌 랭킹에 도전! 고무줄 탄성으로 떨어진 친구를 구해주세요.">
-<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261225v59">
+<meta property="og:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261225v60">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://jinsoo-ai.github.io/monkey-jump/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="🐒 몽키 점프 — 누르면 바로 점프, 홀드하면 더 멀리!">
 <meta name="twitter:description" content="누르는 순간 바로 점프! 누르고 있으면 홀드 추진으로 더 높이·더 멀리! 원버튼 2인 협동 정글 점프 게임. 다섯 빛깔 구간을 하나로 이은 대장정!">
-<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261225v59">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261225v59">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261225v59">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261225v59">
-<link rel="manifest" href="manifest.webmanifest?v=20261225v59">
-<link rel="preload" href="eoi.mp3?v=20261225v59" as="audio">
-<link rel="preload" href="assets/bgm_main.mp3?v=20261225v59" as="audio">
-<link rel="preload" href="assets/bg_jungle.jpg?v=20261225v59" as="image">
-<link rel="stylesheet" href="style.css?v=20261225v59">
+<meta name="twitter:image" content="https://jinsoo-ai.github.io/monkey-jump/og-image.png?v=20261225v60">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261225v60">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261225v60">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261225v60">
+<link rel="manifest" href="manifest.webmanifest?v=20261225v60">
+<link rel="preload" href="eoi.mp3?v=20261225v60" as="audio">
+<link rel="preload" href="assets/bgm_main.mp3?v=20261225v60" as="audio">
+<link rel="preload" href="assets/bg_jungle.jpg?v=20261225v60" as="image">
+<link rel="stylesheet" href="style.css?v=20261225v60">
 </head>
 <body>
 <div id="app">
@@ -147,7 +147,7 @@
   <!-- v7: 점프 버튼 제거 — 게임 화면(캔버스) 아무 곳이나 누르면 점프/홀드 (상단 아이콘 제외) -->
 
   <!-- ================= 로비 (v32 풀스크린 앱 커버 타이틀: 전체 화면 정글 배경 위에 떠 있는 로고·타이틀·원숭이·하단 도크) ================= -->
-  <div id="lobby" class="overlay lobby-v18 lobby-v31 lobby-v32">
+  <div id="lobby" class="overlay lobby-v18 lobby-v31 lobby-v32 lobby-v60">
     <div class="lb32-fx" aria-hidden="true">
       <i class="lb32-beam beam1"></i><i class="lb32-beam beam2"></i>
       <i class="lb32-mote m1"></i><i class="lb32-mote m2"></i><i class="lb32-mote m3"></i><i class="lb32-mote m4"></i>
@@ -167,15 +167,19 @@
       </div>
 
       <header class="lb-head lb32-title">
-        <div class="lb-logo"><img src="assets/icon-192.png?v=20261225v59" alt="몽키 점프 앱 로고" width="48" height="48"></div>
+        <div class="lb-logo"><img src="assets/icon-192.png?v=20261225v60" alt="몽키 점프 앱 로고" width="48" height="48"></div>
         <div class="lb-title-wrap">
           <h1 data-text="몽키 점프">몽키 점프</h1>
           <p class="tagline">누르면 바로 점프 · 1인·2인 협동</p>
         </div>
       </header>
 
-      <div class="lb-preview-wrap">
-        <canvas id="lobby-preview" aria-label="선택한 스킨 미리보기"></canvas>
+      <!-- v60: 닉네임 입력창을 상단 플레이어 바(제목 아래)로 − 햇살 하늘·나무 다리 무대를 가리지 않게 -->
+      <div class="lb60-playerbar">
+        <label class="field nick-field">
+          <span>닉네임</span>
+          <input id="nickname" type="text" maxlength="10" placeholder="예: 몽키왕" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </label>
       </div>
 
       <div class="lb32-meta">
@@ -189,24 +193,26 @@
         </div>
       </div>
 
+      <div class="lb-preview-wrap">
+        <canvas id="lobby-preview" aria-label="선택한 스킨 미리보기"></canvas>
+      </div>
+
+      <!-- v60: 하단 도크 — 1인 플레이·빠른 매칭(2열) + 방 만들기/코드 입력/참여 (밝은 크림·골드 3D) -->
       <div class="lb32-dock">
-        <label class="field nick-field">
-          <span>닉네임</span>
-          <input id="nickname" type="text" maxlength="10" placeholder="예: 몽키왕" autocomplete="off" autocapitalize="off" spellcheck="false">
-        </label>
+        <div class="lb60-cta-row">
+          <button id="btn-practice" class="btn primary big v31-cta solo-cta">
+            <span class="cta-ico">🐒</span>
+            <span class="cta-text"><b>1인 플레이</b><small>혼자 두 마리 조작</small></span>
+            <span class="cta-arrow">▶</span>
+          </button>
 
-        <button id="btn-practice" class="btn primary big v31-cta solo-cta">
-          <span class="cta-ico">🐒</span>
-          <span class="cta-text"><b>1인 플레이</b><small>혼자 두 마리 조작</small></span>
-          <span class="cta-arrow">▶</span>
-        </button>
-
-        <!-- v19: 자동매칭 — 2인 협동의 기본 진입 버튼 -->
-        <button id="btn-quick" class="btn quick-btn v31-cta">
-          <span class="cta-ico">⚡</span>
-          <span class="cta-text"><b>빠른 매칭</b><small>자동으로 상대 찾기</small></span>
-          <span class="cta-pill" title="2인 협동 최종점수 2배">최종 2×</span>
-        </button>
+          <!-- v19: 자동매칭 — 2인 협동의 기본 진입 버튼 -->
+          <button id="btn-quick" class="btn quick-btn v31-cta">
+            <span class="cta-ico">⚡</span>
+            <span class="cta-text"><b>빠른 매칭</b><small>자동으로 상대 찾기</small></span>
+            <span class="cta-pill" title="2인 협동 최종점수 2배">최종 2×</span>
+          </button>
+        </div>
 
         <div class="online-row">
           <button id="btn-create" class="btn accent">🤝 방 만들기</button>
@@ -223,19 +229,19 @@
 
     <!-- v58: 좌·우 정사각형 핵심 메뉴 레일 — 타이틀 아래 빈 공간에 3개씩, 로비에서만 표시 -->
     <nav class="lobby-side lobby-side-left" aria-label="핵심 메뉴 왼쪽">
-      <button type="button" id="btn-ranking" class="lobby-side-btn side-core" aria-label="주간 랭킹"><span class="lsb-ico" aria-hidden="true">🏆</span><span class="lsb-label">랭킹</span></button>
-      <button type="button" id="btn-skins" class="lobby-side-btn side-core" aria-label="스킨·털색 선택"><span class="lsb-ico" aria-hidden="true">🎨</span><span class="lsb-label">스킨</span></button>
-      <button type="button" id="btn-missions" class="lobby-side-btn" aria-label="일일 미션"><span class="lsb-ico" aria-hidden="true">🎯</span><span class="lsb-label">미션</span><span id="lobby-mission-count" class="lsb-badge mission-count" aria-label="완료 미션">0/3</span><i id="mission-dot" class="lb53-dot hidden" aria-hidden="true"></i></button>
+      <button type="button" id="btn-ranking" class="lobby-side-btn side-core" aria-label="주간 랭킹"><span class="lsb-ico" aria-hidden="true"><img class="lsb-img" src="assets/ui/ico_rank.png?v=20261225v60" alt="" width="44" height="44" draggable="false"></span><span class="lsb-label">랭킹</span></button>
+      <button type="button" id="btn-skins" class="lobby-side-btn side-core" aria-label="스킨·털색 선택"><span class="lsb-ico" aria-hidden="true"><img class="lsb-img" src="assets/ui/ico_skin.png?v=20261225v60" alt="" width="44" height="44" draggable="false"></span><span class="lsb-label">스킨</span></button>
+      <button type="button" id="btn-missions" class="lobby-side-btn" aria-label="일일 미션"><span class="lsb-ico" aria-hidden="true"><img class="lsb-img" src="assets/ui/ico_mission.png?v=20261225v60" alt="" width="44" height="44" draggable="false"></span><span class="lsb-label">미션</span><span id="lobby-mission-count" class="lsb-badge mission-count" aria-label="완료 미션">0/3</span><i id="mission-dot" class="lb53-dot hidden" aria-hidden="true"></i></button>
     </nav>
     <nav class="lobby-side lobby-side-right" aria-label="핵심 메뉴 오른쪽">
-      <button type="button" id="btn-shop" class="lobby-side-btn side-core" aria-label="상점"><span class="lsb-ico" aria-hidden="true">🛒</span><span class="lsb-label">상점</span></button>
-      <button type="button" id="btn-roulette" class="lobby-side-btn" aria-label="가챠 룰렛"><span class="lsb-ico" aria-hidden="true">🎰</span><span class="lsb-label">룰렛</span><b id="lobby-tickets" class="lsb-badge ticket-count">0</b></button>
-      <button type="button" id="btn-invite" class="lobby-side-btn lb53-invite" aria-label="친구 초대 리워드"><span class="lsb-ico" aria-hidden="true">🤝</span><span class="lsb-label">초대</span><i id="invite-dot" class="lb53-dot hidden" aria-hidden="true"></i></button>
+      <button type="button" id="btn-shop" class="lobby-side-btn side-core" aria-label="상점"><span class="lsb-ico" aria-hidden="true"><img class="lsb-img" src="assets/ui/ico_shop.png?v=20261225v60" alt="" width="44" height="44" draggable="false"></span><span class="lsb-label">상점</span></button>
+      <button type="button" id="btn-roulette" class="lobby-side-btn" aria-label="가챠 룰렛"><span class="lsb-ico" aria-hidden="true"><img class="lsb-img" src="assets/ui/ico_roulette.png?v=20261225v60" alt="" width="44" height="44" draggable="false"></span><span class="lsb-label">룰렛</span><b id="lobby-tickets" class="lsb-badge ticket-count">0</b></button>
+      <button type="button" id="btn-invite" class="lobby-side-btn lb53-invite" aria-label="친구 초대 리워드"><span class="lsb-ico" aria-hidden="true"><img class="lsb-img" src="assets/ui/ico_invite.png?v=20261225v60" alt="" width="44" height="44" draggable="false"></span><span class="lsb-label">초대</span><i id="invite-dot" class="lb53-dot hidden" aria-hidden="true"></i></button>
     </nav>
   </div>
 
   <!-- ================= v18: 스킨 선택 모달 ================= -->
-  <div id="skin-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="스킨 선택">
+  <div id="skin-modal" class="overlay modal hidden v60m" role="dialog" aria-modal="true" aria-label="스킨 선택">
     <div class="modal-card skin-card">
       <div class="modal-head">
         <h2>🎨 스킨 선택</h2>
@@ -293,7 +299,7 @@
   </div>
 
   <!-- ================= v18: 시즌 랭킹 모달 ================= -->
-  <div id="rank-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="시즌 랭킹">
+  <div id="rank-modal" class="overlay modal hidden v60m" role="dialog" aria-modal="true" aria-label="시즌 랭킹">
     <div class="modal-card rank-card">
       <div class="modal-head">
         <h2>🏆 주간 랭킹</h2>
@@ -389,7 +395,7 @@
   </div>
 
   <!-- ================= v53: 상점 모달 (스타터 번들 ₩4,900 · 스킨 단품 ₩3,300 — 웹 모의 체험) ================= -->
-  <div id="shop-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="상점">
+  <div id="shop-modal" class="overlay modal hidden v60m" role="dialog" aria-modal="true" aria-label="상점">
     <div class="modal-card v53-card shop-card">
       <div class="modal-head">
         <h2>🛒 상점</h2>
@@ -422,7 +428,7 @@
   </div>
 
   <!-- ================= v55: 쿠폰 보상 팝업 ================= -->
-  <div id="coupon-reward-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="쿠폰 보상">
+  <div id="coupon-reward-modal" class="overlay modal hidden v60m" role="dialog" aria-modal="true" aria-label="쿠폰 보상">
     <div class="modal-card v53-card coupon-reward-card">
       <div class="modal-head">
         <h2>🎟️ 쿠폰 보상</h2>
@@ -439,16 +445,24 @@
   </div>
 
   <!-- ================= v53: 가챠 룰렛 모달 ================= -->
-  <div id="roulette-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="가챠 룰렛">
+  <div id="roulette-modal" class="overlay modal hidden v60-roulette" role="dialog" aria-modal="true" aria-label="럭키 룰렛">
     <div class="modal-card v53-card roulette-card">
       <div class="modal-head">
-        <h2>🎰 가챠 룰렛</h2>
+        <h2>🎡 럭키 룰렛</h2>
         <button id="btn-roulette-close" class="modal-close" aria-label="닫기">✕</button>
       </div>
       <div class="rl-top">
         <span class="rl-chip">🎟️ 가챠권 <b id="roulette-tickets">0</b></span>
-        <span class="rl-chip">🎲 고정 확률 · <b>천장 없음</b></span>
         <span class="rl-chip mock-chip">출시 준비 중 · 모의 체험</span>
+      </div>
+      <!-- v60 (#28376): 0.1% 한정 스킨 = 로열 백작 커플 미리보기 쇼케이스 (골드 프레임 배너) -->
+      <div class="rl-hero" role="group" aria-label="0.1% 한정 스킨 로열 백작 커플">
+        <img class="rl-hero-char m" src="assets/diff/sp_royal_m_base.png?v=20261225v60" alt="로열 백작" draggable="false">
+        <div class="rl-hero-text">
+          <b class="rl-hero-title">👑 0.1% · 로열 백작 커플</b>
+          <span class="rl-hero-sub">깃털 모자와 사파이어 눈동자의 18세기 귀족 커플 · 한정 스킨</span>
+        </div>
+        <img class="rl-hero-char f" src="assets/diff/sp_royal_f_base.png?v=20261225v60" alt="로열 공작부인" draggable="false">
       </div>
       <div class="rl-stage">
         <div class="rl-wheel-wrap">
@@ -464,13 +478,13 @@
       <div class="rl-prob">
         <div class="rl-prob-head"><b>📊 확률 공개</b><span>합계 <b id="roulette-pct-total">100.0%</b> · 고정 확률 · 천장 없음</span></div>
         <ul id="roulette-prob-list" class="rl-prob-list"></ul>
-        <div class="rl-note">· 9등분 원형 룰렛(각 40° 균등 배치) · 합계 100.0% · 매 회전은 위 고정 확률로만 추첨해요 (천장·확률 변동 없음).<br>· 🎨 얼굴색 변경권 1장 당첨(1.0%) 시 얼굴 색깔을 1회 바꿀 수 있어요 (기본 복귀는 무료).<br>· 이미 보유한 한정 스킨이 다시 나오면 🍌 300개를 환급해요.<br>· 보상형 광고 가챠권은 하루 최대 2장(매일 00:00 KST 초기화)이에요.</div>
+        <div class="rl-note">· 9등분 원형 룰렛(각 40° 균등 배치) · 합계 100.0% · 매 회전은 위 고정 확률로만 추첨해요 (천장·확률 변동 없음).<br>· 🎨 얼굴색 변경권 1장 당첨(1.0%) 시 얼굴 색깔을 1회 바꿀 수 있어요 (기본 복귀는 무료).<br>· 👑 로열 백작 커플을 이미 보유한 상태에서 다시 나오면 🍌 300개를 환급해요.<br>· 보상형 광고 가챠권은 하루 최대 2장(매일 00:00 KST 초기화)이에요.</div>
       </div>
     </div>
   </div>
 
   <!-- ================= v53: 일일 미션 모달 ================= -->
-  <div id="mission-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="일일 미션">
+  <div id="mission-modal" class="overlay modal hidden v60m" role="dialog" aria-modal="true" aria-label="일일 미션">
     <div class="modal-card v53-card mission-card">
       <div class="modal-head">
         <h2>🎯 일일 미션</h2>
@@ -483,7 +497,7 @@
   </div>
 
   <!-- ================= v56: 🤝 친구 초대 리워드 모달 ================= -->
-  <div id="invite-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="친구 초대 리워드">
+  <div id="invite-modal" class="overlay modal hidden v60m" role="dialog" aria-modal="true" aria-label="친구 초대 리워드">
     <div class="modal-card v53-card invite-card">
       <div class="modal-head">
         <h2>🤝 친구 초대 리워드</h2>
@@ -500,7 +514,7 @@
           <div class="invite-stamp" data-step="2"><span class="st-ico">🎟️</span><small>2명</small><em>가챠권 1장</em></div>
           <span class="invite-arrow" aria-hidden="true">→</span>
           <div class="invite-stamp milestone" data-step="3">
-            <span class="st-thumb"><img src="assets/sp_hanbok_m.png?v=20261225v59" alt="한복 선비"><img src="assets/sp_hanbok_f.png?v=20261225v59" alt="한복 아가씨"></span>
+            <span class="st-thumb"><img src="assets/sp_hanbok_m.png?v=20261225v60" alt="한복 선비"><img src="assets/sp_hanbok_f.png?v=20261225v60" alt="한복 아가씨"></span>
             <small>3명</small><em>🎎 한복 커플!</em>
           </div>
         </div>
@@ -543,7 +557,7 @@
   </div>
 
   <!-- ================= v56: 🤝 친구 초대 보상 수령 팝업 ================= -->
-  <div id="invite-reward-modal" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="친구 초대 보상">
+  <div id="invite-reward-modal" class="overlay modal hidden v60m" role="dialog" aria-modal="true" aria-label="친구 초대 보상">
     <div class="modal-card v53-card coupon-reward-card invite-reward-card">
       <div class="modal-head">
         <h2>🤝 친구 초대 보상</h2>
@@ -553,7 +567,7 @@
         <div id="invite-reward-ico" class="coupon-reward-ico">🎎</div>
         <div id="invite-reward-badge" class="coupon-reward-badge">🎉 보상 수령 완료</div>
         <div id="invite-reward-thumbs" class="invite-reward-thumbs hidden">
-          <img src="assets/sp_hanbok_m.png?v=20261225v59" alt="한복 선비"><img src="assets/sp_hanbok_f.png?v=20261225v59" alt="한복 아가씨">
+          <img src="assets/sp_hanbok_m.png?v=20261225v60" alt="한복 선비"><img src="assets/sp_hanbok_f.png?v=20261225v60" alt="한복 아가씨">
         </div>
         <div id="invite-reward-title" class="coupon-reward-title">보상</div>
         <div id="invite-reward-body" class="coupon-reward-body"></div>
@@ -563,7 +577,7 @@
   </div>
 
   <!-- ================= v54: 변경권 사용 확인 팝업 (얼굴색 · 성별 공용) ================= -->
-  <div id="v54-confirm" class="overlay modal hidden" role="dialog" aria-modal="true" aria-label="변경권 사용 확인">
+  <div id="v54-confirm" class="overlay modal hidden v60m" role="dialog" aria-modal="true" aria-label="변경권 사용 확인">
     <div class="modal-card v53-card v54-confirm-card">
       <div class="modal-head">
         <h2>🎫 변경권 사용</h2>
@@ -579,8 +593,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="engine.js?v=20261225v59" defer></script>
-<script src="bridges.js?v=20261225v59" defer></script>
-<script src="game.js?v=20261225v59" defer></script>
+<script src="engine.js?v=20261225v60" defer></script>
+<script src="bridges.js?v=20261225v60" defer></script>
+<script src="game.js?v=20261225v60" defer></script>
 </body>
 </html>
