@@ -3097,3 +3097,11 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 .lobby-v60 .lb-unlock.all-unlocked .ico-lock { display: none; }
 .lobby-v60 .lb-unlock.all-unlocked .ico-crown { display: block; }
 .lobby-v60 #lobby-skin-next { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* v61 데스크톱(≥768px) 도크: 카드 폭 440px에서도 빠른 매칭 부제가 잘리지 않게 간격·글자 미세 조정 */
+@media (min-width: 768px) {
+  .lobby-v60 .lobby-card.v32 .lb60-cta-row .btn.v31-cta { gap: 4px; }
+  .lobby-v60 .lb60-cta-row .v31-cta .cta-text b { font-size: 15px; }
+  .lobby-v60 .lb60-cta-row .v31-cta .cta-text small { font-size: 9.2px; letter-spacing: -0.35px; }
+  .lobby-v60 .lb60-cta-row .btn.quick-btn .cta-pill { font-size: 9px; padding: 4px 7px; }
+}
