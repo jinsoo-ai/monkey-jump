@@ -54,14 +54,14 @@
   - `releaseAllPointers()` = `State.pointerId = null; State.pointerHold = false; State.pressLatch = false;`
   - `pointerdown` 잔류 포인터 가드: 이전 `pointerId` 가 남아 있고 새 `pointerId` 와 다르면 — `e.isPrimary === false`(진짜 멀티터치 두 번째 손가락)는 기존처럼 무시, 그 외(잔류)는 `releaseAllPointers()` 후 새 탭 허용.
   - **`engine.js`는 `VERSION: 'v72' → 'v73'` 1줄만 변경**(`git diff 5160efb -- engine.js` = VERSION 1쌍뿐 · 물리·난이도·생성기 무변경).
-- **검증** — QuickJS `downloads/mj_v73/test_engine_v73.py` **__QJS__/__QJS__ PASS**(v72 스위트 268건 재사용 + v73 V73-1~10). Playwright `downloads/mj_v73/verify_v73.py` 로컬 **__LOCAL__/__LOCAL__ PASS** · 라이브 **__LIVE__/__LIVE__ PASS**(GitHub Pages).
+- **검증** — QuickJS `downloads/mj_v73/test_engine_v73.py` **277/277 PASS**(v72 스위트 268건 재사용 + v73 V73-1~10). Playwright `downloads/mj_v73/verify_v73.py` 로컬 **84/84 PASS** · 라이브 **84/84 PASS**(GitHub Pages).
   - **HUD 3D 버튼(런타임)**: `#btn-mute` · `#btn-leave` · `#btn-help` computed `border-radius 50%` · `border-color rgb(182, 126, 44)` · `background-image linear-gradient(rgb(255, 246, 226) 0%, rgb(251, 236, 205) 45%, rgb(242, 214, 158) 100%)` · `color rgb(104, 56, 16)` · `box-shadow … rgb(158, 108, 36) 0px 3px 0px` · 터치 36~38px · 음소거 상태 `.muted` 베이지/그레이 그라데이션 + `mute-x` 표시 · `360/390/412/1280` 겹침 0.
   - **여자 `'어이!'`(런타임)**: 1인 여자(`여+여`) `showEoi(0/1)` → `eoiAudioF` `eoi_f.mp3?v=20261226v73` 재생(`via tts` · `lastEoi.gender 'f'` · `src 'eoi_f.mp3'`), 1인 남자(`남+남`) `showEoi` → `eoi.mp3?v=20261226v73` 재생(`via tts` · `src 'eoi.mp3'`) · 2인 `idx` 별 성별 라우팅.
   - **터치 고착(런타임)**: 짧은 탭 → `pointerHold false` · `holdTime` 최소 스텝(≈1프레임 0.017s) 유지 · `pointerdown` 뒤 `lostpointercapture` / `window.pointercancel` / `touchcancel` / `visibilitychange(hidden)` / `blur` 각각 즉시 `pointerHold false && pointerId null && pressLatch false` · 잔류 pointerId 뒤 새 primary 탭 허용 · 두 번째 손가락(비주 포인터) 무시.
   - **회귀**: v72 구출 토스트 0 · v71 공지/종료 확인/해적 캡틴/정책 페이지 · OS 이모지 0 · 콘솔/페이지 에러 0 · 404 0 · Supabase 실 쓰기 0(모킹).
 - **캐시 버스팅** — `MJ.VERSION = 'v73'` · 활성 자산 전부 `?v=20261226v73` (index 54 · game 37 · style 6 · manifest 2 · admin 6 = 105건, 구 `20261226v72` 0건).
 - **변경 파일**: `engine.js`(VERSION v73 1줄) · `game.js`(v73 헤더 · `Audio.eoi(gender)`·`eoiAudioF`·`showEoi` 성별 라우팅 · 터치 해제 리스너 5종·`releaseAllPointers`·pointerdown 잔류 가드 · `__MJ.v73` 훅 · 캐시 v73) · `style.css`(`.icon-btn` 크림·골드 3D 원형 · `.muted` · v73 섹션) · `index.html`(HUD 버튼 SVG 아이콘 3종 · `eoi_f.mp3` preload · 캐시 v73) · `eoi_f.mp3`(신규) · `manifest.webmanifest`·`admin.html`(캐시 v73) · `README.md`.
-- **배포**: 커밋 `__SHA__` (main push → GitHub Pages 빌드 후 라이브 `?v=20261226v73` 응답 확인). **라이브 스크린샷**: `downloads/mj_v73_ingame_hud_390_live.png`(인게임 크림·골드 버튼 3종) · `downloads/mj_v73_ingame_hud_muted_live.png`(음소거 상태 버튼) · `downloads/mj_v73_ingame_hud_360_live.png`(좁은 폰 360px 겹침 0) · `downloads/mj_v73_lobby_390_live.png`(로비 무회귀).
+- **배포**: 커밋 `b67d0b7` (main push → GitHub Pages 빌드 후 라이브 `?v=20261226v73` 응답 확인). **라이브 스크린샷**: `downloads/mj_v73_ingame_hud_390_live.png`(인게임 크림·골드 버튼 3종) · `downloads/mj_v73_ingame_hud_muted_live.png`(음소거 상태 버튼) · `downloads/mj_v73_ingame_hud_360_live.png`(좁은 폰 360px 겹침 0) · `downloads/mj_v73_lobby_390_live.png`(로비 무회귀).
 
 ## v72 — 🔕 구출 토스트 제거(`한 원숭이가 다른 원숭이를 구출했어요!`) · 🏷️ 랭킹 빈 상태 안내문 `keep-all` (#30644)
 
