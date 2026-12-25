@@ -41,11 +41,14 @@
 - **② 🏷️ 랭킹 빈 상태 안내문 `keep-all`**
   - `.rank-empty` · `#rank-modal .rank-empty` 에 `word-break: keep-all; overflow-wrap: break-word;` — `닉네임을 설정하고 게임 오버하면 자동으로 등록됩니다.` 의 `등록됩니/다.` 1글자 줄바꿈 제거.
 - **③ 📱 18초 홍보 쇼츠 v3** — `v72` 코드로 `workspace_tmp/mj_shorts/` Take A(시드 12345, run 1332–1511 = 프레임 0–179, 0.0–6.0초)만 재캡처해 1·2구간에서 구출 토스트가 완전히 사라진 깨끗한 화면 확보 · 3·4구간(프레임 180–449)과 5구간 아웃트로(450–539, URL 칩 없음·정중앙)는 v2 그대로 재사용 · 오디오 `mix.wav` 그대로 · 1구간 `내가 구해줄게!` · 2구간 `줄 하나에 목숨 둘` 유지 · `구출!` 플로팅·분홍 버스트·빙하 협곡 진입 유지.
-- **검증 (예정)** — QuickJS `downloads/mj_v72/test_engine_v72.py` · Playwright `downloads/mj_v72/verify_v72.py` 로컬/라이브.
+- **검증** — QuickJS `downloads/mj_v72/test_engine_v72.py` **268/268 PASS** (v71 스위트 261건 재사용 + v72 V72-1~7 7건). Playwright `downloads/mj_v72/verify_v72.py` 로컬 **52/52 PASS** · 라이브 **52/52 PASS** (GitHub Pages).
+  - **구출(런타임·라이브)**: 시드 12345 가상시계로 촬영과 동일한 0–1511프레임 재생 — 프레임 110부터 `구출!` 플로팅 텍스트 · 분홍 버스트 `#ff9ad2` 유지(프레임 116 입자 26개) · `rescues 2`(이전 구간 1 + 이번 1 · 구간 내내 동일) · 프레임 116 `#toasts` = `['빙하 협곡 진입!']` 1건뿐(구출 토스트 0 — v71 구현이면 2건) · 토스트 로그 2건(`노을 화산 진입!` · `빙하 협곡 진입!`) 중 구출 문구 0건 · 상태 solo·code v72 · `vtErr` None · v70 촬영분(v2)과 같은 프레임 같은 점수(400)·위치(x0 10039.7 · x1 10239.0).
+  - **랭킹 빈 상태(라이브)**: `.rank-empty` `word-break keep-all` · `overflow-wrap break-word` · `등록됩니다.` Range rect 1개(한 줄) · `등록됩니/다.` 1글자 분리 0 · 가로 넘침 0 — `닉네임을 설정하고 게임 오버하면 자동으로` / `등록됩니다.` 로 자연스럽게 줄바꿈.
+  - **회귀**: 콘솔/페이지 에러 0 · 404 0 · 구 v71 응답 0 · OS 이모지 0 · Supabase 실 쓰기 0(모킹 — 읽기 전용 leaderboard RPC 3건) · v71 공지 팝업·나가기 확인 팝업(일시정지)·해적 캡틴·정책 페이지·랭킹 하단 keep-all 무회귀 · 360/390/412/1280 겹침 0.
 - **캐시 버스팅** — `MJ.VERSION = 'v72'` · 활성 자산 전부 `?v=20261226v72` (index 53 · game 36 · style 6 · manifest 2 · admin 6 = 103건, 구 `20261226v71` 0건).
 - **변경 파일**: `engine.js`(VERSION v72 1줄) · `game.js`(v72 헤더 · 구출 토스트 2줄 제거 · 캐시 v72) · `style.css`(`.rank-empty` keep-all · v72 섹션) · `index.html`·`manifest.webmanifest`·`admin.html`(캐시 v72) · `README.md`.
-- **배포**: 커밋 (예정) — 라이브 `?v=20261226v72` · 스크린샷 `downloads/mj_v72_*_live.png`.
-- **쇼츠 v3**: `downloads/mj_promo_shorts_18s_v3.mp4` · 검수 키프레임 `downloads/mj_shorts_check/check_2_rescue_v3.png`.
+- **배포**: 커밋 `7694d0c` (main push → GitHub Pages 빌드 후 라이브 `?v=20261226v72` 응답 확인). **라이브 스크린샷**: `downloads/mj_v72_rescue_116_live.png`(프레임 116 — `구출!`+분홍 버스트, 구출 토스트 0) · `downloads/mj_v72_rank_empty_live.png`(랭킹 빈 상태 keep-all) · `downloads/mj_v72_notice_modal_live.png` · `downloads/mj_v72_lobby_390_live.png` · `downloads/mj_v72_skins_pirate_live.png` · `downloads/mj_v72_rank_footer_live.png` · `downloads/mj_v72_privacy_mobile_live.png` · `downloads/mj_v72_exit_confirm_live.png`.
+- **쇼츠 v3**: `downloads/mj_promo_shorts_18s_v3.mp4` (14,800,178 B · 1080×1920 · 30fps · 540프레임 18.000000s · H.264 High yuv420p 6.37 Mbps + AAC LC 44.1 kHz 2ch 196 kbps 18.000000s · `moov` 36 < `mdat` 20,488 `+faststart`) · 검수 키프레임 `downloads/mj_shorts_check/check_2_rescue_v3.png`(3.85s = 프레임 116) · 1·2구간(프레임 0–179) v72 재캡처(토스트 0) · 3·4·5구간(180–539) v2와 디코드 비트 동일 · 오디오 v2와 바이트 동일(`mix.wav` lag 0).
 
 ## v71 — 📢 비공개 테스트 공지사항 팝업 · 🚪 인게임 X(나가기) 확인 팝업 · ✏️ 해적 캡틴 오타 수정 · 랭킹 하단 `keep-all` · 🌐 `privacy.html`·`account-delete.html` GitHub Pages 공개 (#30422 · #30427 · #30456 · #30513)
 
