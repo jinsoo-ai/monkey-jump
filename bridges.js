@@ -20,7 +20,7 @@
  *  ── StoreBridge ───────────────────────────────────────────────────────────
  *   StoreBridge.isMock        : true (모의 결제) / false (실 IAP 브리지)
  *   StoreBridge.provider      : 'mock' | 'play_billing' | 'storekit'
- *   StoreBridge.products      : { starter_bundle, skin_single, face_color_ticket, gender_change_ticket }
+ *   StoreBridge.products      : { starter_bundle, skin_single, face_color_ticket, gender_change_ticket, nick_change_ticket }
  *   StoreBridge.purchase(id)  : Promise<{ ok, productId, mock, token, reason? }>
  *   StoreBridge.restore()     : Promise<{ ok, owned: [productId...] }>
  *
@@ -65,7 +65,9 @@
     skin_single: { id: 'skin_single', title: '스페셜 스킨 단품', price: 3300, priceLabel: '₩3,300', consumable: false },
     /* v54: 소모형 변경권 2종 — 구매할 때마다 1장 지급 · 재구매 가능 */
     face_color_ticket: { id: 'face_color_ticket', title: '얼굴색 변경권 (1회)', price: 1100, priceLabel: '₩1,100', consumable: true },
-    gender_change_ticket: { id: 'gender_change_ticket', title: '성별 변경권 (1회)', price: 600, priceLabel: '₩600', consumable: true }
+    gender_change_ticket: { id: 'gender_change_ticket', title: '성별 변경권 (1회)', price: 600, priceLabel: '₩600', consumable: true },
+    /* v61 (#28519 #3): 닉네임 변경권 ₩600 — 구매할 때마다 1장 지급 · 재구매 가능 */
+    nick_change_ticket: { id: 'nick_change_ticket', title: '닉네임 변경권 (1회)', price: 600, priceLabel: '₩600', consumable: true }
   };
 
   var StoreBridge = {

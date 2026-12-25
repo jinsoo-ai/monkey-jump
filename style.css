@@ -890,7 +890,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261225v60');
+    url('assets/bg_jungle.jpg?v=20261225v61');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1086,7 +1086,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261225v60');
+    url('assets/bg_jungle.jpg?v=20261225v61');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1712,7 +1712,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v60') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v61') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1781,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v60') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v61') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2264,7 +2264,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 .overlay.lobby-v60 {
   background-color: #7cc8f0;
-  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v60');
+  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v61');
   background-size: cover;
   background-position: center bottom;
   background-repeat: no-repeat;
@@ -2480,7 +2480,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 #roulette-modal.v60-roulette {
   background: linear-gradient(180deg, rgba(46, 10, 10, 0.16) 0%, rgba(46, 10, 10, 0.26) 100%),
-    url('assets/ui/roulette_stage_A.jpg?v=20261225v60') center bottom / cover no-repeat;
+    url('assets/ui/roulette_stage_A.jpg?v=20261225v61') center bottom / cover no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 #roulette-modal.v60-roulette .modal-card.roulette-card {
@@ -2746,3 +2746,354 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .lobby-v60 .lb60-cta-row .v31-cta .cta-pill { padding: 2px 4px; font-size: 8px; }
   .lobby-v60 .lb60-cta-row .v31-cta .cta-ico { font-size: 18px; }
 }
+
+/* =========================================================
+   v61 — 🏆 랭킹 시상대 명판·머리 위 1·2·3위 리본 · ✏️ 닉네임 변경권 · 하단 3D 버튼 · 모달 3D 제목
+   (#28519 6대 요구사항 + #28550 선택 카드 + v60 모달 제목 이모지 깨짐 수정)
+   ========================================================= */
+
+/* ── 0) 모달 제목: 3D 아이콘(img) + 텍스트에만 그라데이션 (v60 제목 이모지 실루엣 깨짐 수정) ── */
+.overlay.modal.v60m .modal-head h2,
+#roulette-modal.v60-roulette .modal-head h2 {
+  display: flex; align-items: center; gap: 7px; min-width: 0;
+  background: none; -webkit-background-clip: border-box; background-clip: border-box;
+  color: #7a3a0c; filter: none;
+}
+.overlay.modal.v60m .modal-head h2 .v61-title-txt,
+#roulette-modal.v60-roulette .modal-head h2 .v61-title-txt {
+  background: linear-gradient(180deg, #b45309 0%, #7a3a0c 55%, #4a2208 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255, 250, 225, 0.9));
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.overlay.modal.v60m .modal-head h2 .v61-emo,
+#roulette-modal.v60-roulette .modal-head h2 .v61-emo {
+  flex: none; line-height: 1; -webkit-text-fill-color: initial;
+  filter: drop-shadow(0 2px 2px rgba(80, 44, 10, 0.28));
+}
+.overlay.modal.v60m .modal-head h2 .v61-h2-ico,
+#roulette-modal.v60-roulette .modal-head h2 .v61-h2-ico {
+  flex: none; width: 30px; height: 30px; object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgba(80, 44, 10, 0.28));
+  pointer-events: none; -webkit-user-drag: none;
+}
+
+/* ── 1) 주간 랭킹 시상대 — 머리 위 1·2·3위 메달 리본 · 명판엔 닉네임+점수만 ── */
+.rank-podium .podium-badge { top: 2%; gap: 3px; }
+.rank-podium .podium-slot.p1 .podium-badge { left: 49.6%; top: 1.4%; }
+.rank-podium .podium-slot.p2 .podium-badge { left: 28.0%; top: 17.0%; }
+.rank-podium .podium-slot.p3 .podium-badge { left: 71.0%; top: 21.6%; }
+
+.rank-podium .podium-rank-badge {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  padding: 2px 8px 2px 6px; border-radius: 999px;
+  line-height: 1; white-space: nowrap; font-weight: 900;
+  border: 1.5px solid #fff6d6;
+}
+.rank-podium .podium-rank-badge::after {
+  content: ''; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%);
+  border-left: 5px solid transparent; border-right: 5px solid transparent;
+  border-top: 6px solid var(--rib, #9a5a08);
+}
+.rank-podium .podium-rank-badge .podium-medal { font-size: clamp(9.5px, 2.75vw, 13px); line-height: 1; }
+.rank-podium .podium-rank-badge .podium-num { font-size: clamp(9px, 2.5vw, 12px); line-height: 1; letter-spacing: -0.2px; }
+.rank-podium .podium-rank-badge.p1 {
+  --rib: #9a5a08;
+  background: linear-gradient(180deg, #fff3a8 0%, #ffc93c 52%, #e08e10 100%);
+  color: #4a2200;
+  box-shadow: 0 2px 0 #9a5a08, 0 4px 8px rgba(80, 40, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 0 rgba(255, 248, 214, 0.65);
+}
+.rank-podium .podium-rank-badge.p2 {
+  --rib: #6b7888;
+  background: linear-gradient(180deg, #ffffff 0%, #d6dfea 52%, #98a6b8 100%);
+  color: #1d2833;
+  box-shadow: 0 2px 0 #6b7888, 0 4px 8px rgba(40, 60, 80, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.rank-podium .podium-rank-badge.p3 {
+  --rib: #7a4014;
+  background: linear-gradient(180deg, #ffd6a8 0%, #e59a5a 52%, #b0652a 100%);
+  color: #341404;
+  box-shadow: 0 2px 0 #7a4014, 0 4px 8px rgba(80, 40, 10, 0.3), inset 0 1px 0 rgba(255, 236, 210, 0.8);
+}
+.rank-podium .podium-badge .prev-badge { margin-left: 0; font-size: clamp(7px, 1.9vw, 10px); padding: 1px 5px; }
+
+/* 대리석 명판 — 깔끔한 크림 반투명 + 골드 라인 · 진한 다크브라운 텍스트(탁한 그림자 제거) */
+.rank-podium .podium-ped,
+.rank-podium .podium-slot.p1 .podium-ped,
+.rank-podium .podium-slot.p2 .podium-ped,
+.rank-podium .podium-slot.p3 .podium-ped {
+  background: linear-gradient(180deg, rgba(255, 253, 244, 0.95) 0%, rgba(255, 241, 210, 0.93) 55%, rgba(250, 226, 180, 0.93) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px rgba(150, 95, 25, 0.45), 0 2px 0 rgba(110, 66, 10, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  padding: 0 1px;
+  gap: 1px;
+  color: #3b2412;
+  text-shadow: none;
+}
+.rank-podium .podium-slot .podium-ped .podium-nick,
+.rank-podium .podium-slot .podium-ped .podium-pts { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+.rank-podium .podium-slot .podium-ped .podium-nick { font-size: clamp(8px, 1.95vw, 10.2px); line-height: 1.06; }
+.rank-podium .podium-slot .podium-ped .podium-pts { font-size: clamp(7px, 1.72vw, 9.2px); line-height: 1.06; color: #8a4410; }
+.rank-podium .podium-slot.p2 .podium-ped .podium-nick,
+.rank-podium .podium-slot.p3 .podium-ped .podium-nick { font-size: clamp(7.4px, 1.78vw, 9.4px); }
+.rank-podium .podium-slot.p2 .podium-ped .podium-pts,
+.rank-podium .podium-slot.p3 .podium-ped .podium-pts { font-size: clamp(6.6px, 1.58vw, 8.4px); }
+
+/* ── 2) 주간 랭킹 4위 이하 행 — 원형 얼굴 아이콘 유지 + 스킨명·모드 줄 제거 ── */
+#rank-modal.v60m .rank-row { padding: 6px 9px; }
+#rank-modal.v60m .rank-ava {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 32%, #fffdf6 0%, #ffeec5 58%, #f0c877 100%);
+  border: 1.5px solid #e0b25c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 3px rgba(120, 70, 10, 0.18);
+}
+#rank-modal.v60m .rank-row .rank-ava canvas { width: 36px; height: 36px; margin-top: 2px; }
+#rank-modal.v60m .rank-who { display: flex; align-items: center; min-height: 34px; }
+#rank-modal.v60m .rank-who b { font-size: 14px; line-height: 1.25; }
+#rank-modal.v60m .rank-pts { display: flex; flex-direction: column; justify-content: center; }
+
+/* ── 3) 로비 닉네임 표시 칩 (편집 입력창 제거) ── */
+.lobby-v60 .lobby-card .nick-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  max-width: 100%; height: 34px; margin: 0 auto; padding: 0 5px 0 9px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 253, 243, 0.97), rgba(255, 236, 197, 0.95));
+  border: 1.5px solid #f3c656; color: #4a2c14;
+  box-shadow: 0 3px 0 rgba(201, 138, 42, 0.9), 0 5px 11px rgba(70, 40, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  font-weight: 900; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: transform 0.08s ease;
+}
+.lobby-v60 .lobby-card .nick-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(201, 138, 42, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.95); }
+.lobby-v60 .nick-chip-ico { flex: none; width: 21px; height: 21px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(90, 50, 10, 0.25)); pointer-events: none; -webkit-user-drag: none; }
+.lobby-v60 .nick-chip-text { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; font-weight: 900; color: #6e4726; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lobby-v60 .nick-chip-text b { font-size: 14px; font-weight: 900; color: #3b2412; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.lobby-v60 .nick-chip-label { font-size: 10px; font-weight: 900; color: #8a4b1a; }
+.lobby-v60 .nick-chip-edit {
+  flex: none; display: inline-flex; align-items: center; height: 23px; padding: 0 9px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 900; color: #fff8e0;
+  background: linear-gradient(180deg, #ffb347 0%, #f08a1a 60%, #d9730c 100%);
+  border: 1px solid #fff0c4; box-shadow: 0 2px 0 #a55e0c, inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  text-shadow: 0 1px 0 rgba(90, 40, 0, 0.35);
+}
+.lobby-v60 .nick-chip-edit.hidden { display: none; }
+
+/* ── 4) ✏️ 닉네임 설정 / 변경 모달 ── */
+.v61-nick .nick-card { width: min(400px, 100%); }
+.nick-body { display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
+.nick-current-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.6); border: 1.5px solid rgba(214, 166, 84, 0.62); }
+.nick-current-row.hidden { display: none; }
+.nick-current-label { font-size: 11px; font-weight: 900; color: #8a4b1a; }
+.nick-current-row b { font-size: 15px; font-weight: 900; color: #3b2412; }
+.nick-input-wrap { position: relative; display: flex; align-items: center; }
+.nick-input-wrap input {
+  width: 100%; height: 46px; padding: 0 52px 0 14px; border-radius: 13px;
+  border: 2px solid #e0a53a; background: #fffdf6; color: #3b2412;
+  font-size: 16px; font-weight: 900; letter-spacing: 0.2px;
+  box-shadow: inset 0 3px 5px rgba(120, 70, 10, 0.14);
+}
+.nick-input-wrap input::placeholder { color: #b08a5e; font-weight: 700; font-size: 13px; }
+.nick-input-wrap input:focus { outline: none; border-color: #f08a1a; background: #fff; }
+.nick-input-count { position: absolute; right: 12px; font-size: 11px; font-weight: 900; color: #a35a10; font-variant-numeric: tabular-nums; pointer-events: none; }
+.nick-input-count.full { color: #b3261e; }
+.nick-rule { padding: 6px 10px; border-radius: 10px; background: #fff6dd; border: 1px solid #e0a53a; font-size: 11px; font-weight: 800; line-height: 1.4; color: #6e4726; text-align: center; }
+.nick-rule.free { background: #e3f6e9; border-color: #7cc79a; color: #1f6b3e; font-weight: 900; }
+.nick-ticket-line { display: flex; justify-content: center; }
+.nick-zero { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border-radius: 10px; background: #ffe6e0; border: 1px solid #e8907c; font-size: 10.5px; font-weight: 800; color: #8a2a18; }
+.nick-zero.hidden { display: none; }
+.nick-btns { display: flex; gap: 8px; margin-top: 2px; }
+.nick-btns .btn { flex: 1; height: 44px; }
+
+/* ── 5) 하단 도크 — 3D 베벨·두툼한 하단 림·상단 광택·프레스 버튼 (높이·곡률·그림자 통일) ── */
+.lobby-v60 .lobby-card.v32 .lb32-dock {
+  background:
+    repeating-linear-gradient(90deg, rgba(180, 120, 50, 0.05) 0 2px, rgba(255, 255, 255, 0) 2px 14px),
+    linear-gradient(180deg, rgba(255, 250, 236, 0.94) 0%, rgba(255, 236, 199, 0.97) 54%, rgba(243, 205, 142, 0.98) 100%);
+  border-top: 2px solid #e9b24a;
+  box-shadow: 0 -8px 20px rgba(70, 40, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -3px 0 rgba(180, 120, 40, 0.22);
+}
+.lobby-v60 .lb60-cta-row { gap: 7px; }
+.lobby-v60 .lobby-card.v32 .lb60-cta-row .btn.v31-cta {
+  position: relative; height: 48px; padding: 0 7px 0 8px; gap: 5px; border-radius: 16px;
+  border-width: 2px; overflow: visible;
+}
+.lobby-v60 .lobby-card.v32 .lb60-cta-row .btn.v31-cta::before {
+  content: ''; position: absolute; left: 6px; right: 6px; top: 2px; height: 42%;
+  border-radius: 12px 12px 50% 50%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0));
+}
+.lobby-v60 .lobby-card.v32 .lb60-cta-row .btn.v31-cta > * { position: relative; z-index: 1; }
+.lobby-v60 .lb60-cta-row .v31-cta .cta-ico { flex: none; width: 32px; height: 32px; display: grid; place-items: center; line-height: 0; }
+.lobby-v60 .lb60-cta-row .v31-cta .cta-ico img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; filter: drop-shadow(0 2px 2px rgba(30, 20, 0, 0.3)); }
+.lobby-v60 .lb60-cta-row .v31-cta .cta-text b { font-size: 14px; }
+.lobby-v60 .lb60-cta-row .v31-cta .cta-text small { font-size: 8.8px; letter-spacing: -0.3px; }
+.lobby-v60 .lb60-cta-row .v31-cta .cta-arrow { flex: none; display: grid; place-items: center; width: 19px; height: 19px; opacity: .95; color: #0b4a26; }
+.lobby-v60 .lb60-cta-row .v31-cta .cta-arrow svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.35)); }
+.lobby-v60 .lb60-cta-row .btn.quick-btn .cta-pill {
+  flex: none; padding: 5px 7px; border-radius: 999px; font-size: 9px; font-weight: 900; line-height: 1;
+  background: linear-gradient(180deg, #7a3a08 0%, #4a2000 100%); color: #ffe58a;
+  border: 1.5px solid rgba(255, 228, 150, 0.75);
+  box-shadow: 0 2px 0 #2a1000, inset 0 1px 0 rgba(255, 220, 150, 0.45);
+  text-shadow: none;
+}
+/* 1인 플레이 — 에메랄드 글로시 3D */
+.lobby-v60 .lobby-card.v32 .btn.solo-cta {
+  background: linear-gradient(180deg, #a6ffc8 0%, #3fd97c 42%, #1fae57 68%, #128a41 100%);
+  border-color: #e3fff0; color: #05301a;
+  box-shadow: 0 5px 0 #0b5e2c, 0 9px 16px rgba(20, 120, 60, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.72), inset 0 -5px 8px rgba(0, 60, 24, 0.22);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.lobby-v60 .lobby-card.v32 .btn.solo-cta:active { transform: translateY(4px); box-shadow: 0 1px 0 #0b5e2c, 0 2px 6px rgba(20, 120, 60, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.5); }
+/* 빠른 매칭 — 골든 오렌지 글로시 3D */
+.lobby-v60 .lobby-card.v32 .btn.quick-btn {
+  background: linear-gradient(180deg, #fff3a6 0%, #ffc44a 42%, #ff9e26 68%, #f07d10 100%);
+  border-color: #fffbe6; color: #3a1a00;
+  box-shadow: 0 5px 0 #9c4c08, 0 9px 16px rgba(220, 120, 20, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.78), inset 0 -5px 8px rgba(170, 70, 0, 0.22);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.lobby-v60 .lobby-card.v32 .btn.quick-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #9c4c08, 0 2px 6px rgba(200, 110, 20, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.5); }
+
+/* 방 만들기 · 코드 입력 · 참여 — 높이·곡률·입체 그림자 100% 통일 */
+.lobby-v60 .lobby-card.v32 .online-row { gap: 6px; }
+.lobby-v60 .lobby-card.v32 .online-row > .btn { display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+.lobby-v60 .lobby-card.v32 .online-row > .btn,
+.lobby-v60 .lobby-card.v32 .join-box input,
+.lobby-v60 .lobby-card.v32 .join-box .btn {
+  height: 36px; border-radius: 13px;
+}
+.lobby-v60 .lobby-card.v32 .online-row > #btn-create {
+  padding: 0 9px 0 5px; font-size: 12px; font-weight: 900;
+  background: linear-gradient(180deg, #ffe8b0 0%, #f6b24a 46%, #e28a18 70%, #c9730a 100%);
+  border: 2px solid #fff3cf; color: #3a1a00;
+  box-shadow: 0 4px 0 #8a4c08, 0 6px 10px rgba(120, 60, 0, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 6px rgba(140, 60, 0, 0.22);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.lobby-v60 .lobby-card.v32 .online-row > #btn-create:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a4c08, inset 0 2px 0 rgba(255, 255, 255, 0.4); }
+.lobby-v60 .cta-inline-ico { flex: none; width: 24px; height: 24px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; filter: drop-shadow(0 1px 1px rgba(60, 30, 0, 0.3)); }
+.lobby-v60 .lobby-card.v32 .join-box { gap: 6px; }
+.lobby-v60 .lobby-card.v32 .join-box input {
+  padding: 0 8px; font-size: 12px;
+  border: 2px solid #e0a53a; background: linear-gradient(180deg, #fffdf6, #fff3da); color: #3b2412;
+  box-shadow: inset 0 3px 5px rgba(120, 70, 10, 0.18), 0 2px 0 rgba(255, 255, 255, 0.55);
+}
+.lobby-v60 .lobby-card.v32 .join-box .btn {
+  padding: 0 11px; font-size: 12px; font-weight: 900;
+  background: linear-gradient(180deg, #b0ffcf 0%, #45db82 46%, #1fae57 70%, #128a41 100%);
+  border: 2px solid #e3fff0; color: #05301a;
+  box-shadow: 0 4px 0 #0b5e2c, 0 6px 10px rgba(20, 110, 55, 0.26), inset 0 2px 0 rgba(255, 255, 255, 0.65), inset 0 -3px 6px rgba(0, 60, 24, 0.2);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.lobby-v60 .lobby-card.v32 .join-box .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #0b5e2c, inset 0 2px 0 rgba(255, 255, 255, 0.4); }
+
+/* ── 6) 룰렛 하단 버튼 2개 — 3D 에메랄드 / 골든 오렌지 + 3D 아이콘 ── */
+#roulette-modal .rl-actions { gap: 7px; }
+#roulette-modal .rl-actions .btn.rl-spin-btn,
+#roulette-modal .rl-actions .btn.rl-ad-btn {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 4px;
+  height: 48px; border-radius: 15px; border-width: 2px; overflow: visible; font-size: 14.5px;
+}
+#roulette-modal .rl-actions .btn::before {
+  content: ''; position: absolute; left: 7px; right: 7px; top: 2px; height: 42%;
+  border-radius: 12px 12px 50% 50%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+}
+#roulette-modal .rl-actions .btn > * { position: relative; z-index: 1; }
+#roulette-modal .rl-actions .btn .rl-btn-ico { flex: none; width: 30px; height: 30px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; filter: drop-shadow(0 2px 2px rgba(30, 20, 0, 0.32)); }
+#roulette-modal .rl-actions .btn .rl-btn-txt { font-weight: 900; letter-spacing: -0.2px; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
+#roulette-modal .rl-actions .btn small { margin-left: 2px; font-size: 10.5px; font-weight: 800; opacity: .9; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
+#roulette-modal .rl-actions .btn.primary.rl-spin-btn {
+  background: linear-gradient(180deg, #a6ffc8 0%, #3fd97c 42%, #1fae57 68%, #128a41 100%);
+  border-color: #e3fff0; color: #05301a;
+  box-shadow: 0 5px 0 #0b5e2c, 0 9px 16px rgba(20, 120, 60, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.72), inset 0 -5px 8px rgba(0, 60, 24, 0.22);
+}
+#roulette-modal .rl-actions .btn.primary.rl-spin-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #0b5e2c; }
+#roulette-modal .rl-actions .btn.accent.rl-ad-btn {
+  background: linear-gradient(180deg, #fff3a6 0%, #ffc44a 42%, #ff9e26 68%, #f07d10 100%);
+  border-color: #fffbe6; color: #3a1a00;
+  box-shadow: 0 5px 0 #9c4c08, 0 9px 16px rgba(220, 120, 20, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.78), inset 0 -5px 8px rgba(170, 70, 0, 0.22);
+}
+#roulette-modal .rl-actions .btn.accent.rl-ad-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #9c4c08; }
+#roulette-modal .rl-actions .btn:disabled { opacity: .82; filter: saturate(0.72) brightness(0.97); }
+#roulette-modal .rl-actions .btn:disabled .rl-btn-ico { opacity: .82; filter: drop-shadow(0 2px 2px rgba(30, 20, 0, 0.22)); }
+#roulette-modal .rl-prob-list .rl-prob-ico { display: inline-block; width: 15px; height: 15px; vertical-align: -3px; object-fit: contain; margin-right: 1px; }
+
+/* ── 7) 상점 5번째 상품 — 닉네임 변경권 아이콘 ── */
+.overlay.modal.v60m .shop-ico.nick-ico { display: grid; place-items: center; }
+.overlay.modal.v60m .shop-ico.nick-ico img { width: 34px; height: 34px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+
+/* ── 8) 반응형 보정 (v61 버튼 높이·아이콘 크기) ── */
+@media (max-width: 400px) {
+  .lobby-v60 .lb60-cta-row .v31-cta .cta-ico { width: 28px; height: 28px; }
+  .lobby-v60 .lb60-cta-row .v31-cta .cta-text b { font-size: 13px; }
+  .lobby-v60 .lb60-cta-row .v31-cta .cta-text small { font-size: 8.2px; }
+  .lobby-v60 .lb60-cta-row .btn.quick-btn .cta-pill { font-size: 8.2px; padding: 4px 5px; }
+  .lobby-v60 .lb60-cta-row .v31-cta .cta-arrow { width: 17px; height: 17px; }
+  .lobby-v60 .cta-inline-ico { width: 22px; height: 22px; }
+}
+@media (max-height: 760px) and (max-aspect-ratio: 1/1) {
+  .lobby-v60 .lobby-card.v32 .lb60-cta-row .btn.v31-cta { height: 42px; }
+  .lobby-v60 .lb60-cta-row .v31-cta .cta-ico { width: 28px; height: 28px; }
+  .lobby-v60 .lobby-card.v32 .online-row > .btn,
+  .lobby-v60 .lobby-card.v32 .join-box input,
+  .lobby-v60 .lobby-card.v32 .join-box .btn { height: 32px; }
+}
+@media (max-height: 680px) and (max-aspect-ratio: 1/1) {
+  .lobby-v60 .lobby-card.v32 .lb60-cta-row .btn.v31-cta { height: 40px; }
+  .lobby-v60 .lb60-cta-row .v31-cta .cta-ico { width: 26px; height: 26px; }
+  .lobby-v60 .lobby-card.v32 .online-row > .btn,
+  .lobby-v60 .lobby-card.v32 .join-box input,
+  .lobby-v60 .lobby-card.v32 .join-box .btn { height: 30px; }
+}
+@media (min-width: 768px) {
+  .lobby-v60 .lobby-card.v32 .lb60-cta-row .btn.v31-cta { height: 54px; }
+  .lobby-v60 .lb60-cta-row .v31-cta .cta-ico { width: 36px; height: 36px; }
+  .lobby-v60 .lb60-cta-row .v31-cta .cta-text b { font-size: 16px; }
+  .lobby-v60 .lb60-cta-row .v31-cta .cta-text small { font-size: 10.5px; }
+  .lobby-v60 .lb60-cta-row .v31-cta .cta-arrow { width: 22px; height: 22px; }
+  .lobby-v60 .lb60-cta-row .btn.quick-btn .cta-pill { font-size: 10px; padding: 5px 9px; }
+  .lobby-v60 .lobby-card.v32 .online-row > .btn,
+  .lobby-v60 .lobby-card.v32 .join-box input,
+  .lobby-v60 .lobby-card.v32 .join-box .btn { height: 40px; font-size: 13px; }
+  .lobby-v60 .cta-inline-ico { width: 26px; height: 26px; }
+  .lobby-v60 .lobby-card .nick-chip { height: 38px; }
+  .lobby-v60 .nick-chip-text { font-size: 14px; }
+  .lobby-v60 .nick-chip-text b { font-size: 15px; }
+  .lobby-v60 .nick-chip-ico { width: 23px; height: 23px; }
+}
+
+/* ── 9) v61 (#28671·#28678): 잠긴 기본 스킨 검정 실루엣 + ??? 이름표 · 스페셜 잠금은 회색조 + 실제 이름 ── */
+.skin-item.basic.locked .skin-thumb img,
+.skin-item.basic.locked .skin-thumb canvas { filter: brightness(0); opacity: 0.85; }
+.skin-item.basic.locked .skin-thumb { background: radial-gradient(circle at 50% 35%, #ffffff 0%, #ffeecb 60%, #f3cf86 100%); }
+.skin-item.basic.locked .skin-name { letter-spacing: 1.5px; }
+.skin-item.basic.locked .skin-info b { color: #4a2c14; }
+.skin-item.special.locked .skin-thumb img,
+.skin-item.special.locked .skin-thumb canvas { filter: grayscale(0.85) brightness(0.76); }
+
+/* ── 10) v61 (#28690): 미보유 0.1% 한정 스킨(rl-hero 쇼케이스) 회색조 ── */
+.rl-hero.rl-unowned .rl-hero-char { filter: grayscale(0.92) brightness(0.82); }
+
+/* ── 11) v61 (#28714): 로비 상단 HUD·장착 스킨 태그·해금 배너 — 시스템 이모지 0 (3D 이미지·SVG·미니 얼굴) ── */
+.lobby-v60 .hud-ico-img { flex: none; width: 16px; height: 16px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; filter: drop-shadow(0 1px 1px rgba(90, 50, 10, 0.25)); }
+.lobby-v60 .hud-ico-rank { width: 16px; height: 16px; }
+.lobby-v60 .hud-ico-banana { width: 17px; height: 17px; }
+.lobby-v60 .hud-ico-svg { flex: none; display: block; filter: drop-shadow(0 1px 1px rgba(90, 50, 10, 0.25)); }
+.lobby-v60 .lobby58-badges .season-badge, .lobby-v60 .lobby58-badges .best-badge, .lobby-v60 .lobby58-banana { gap: 3px; }
+.lobby-v60 .lb-skin-face {
+  flex: none; width: 20px; height: 20px; border-radius: 50%; overflow: hidden;
+  display: inline-grid; place-items: center;
+  background: radial-gradient(circle at 50% 32%, #fffdf6 0%, #ffeec5 58%, #f0c877 100%);
+  border: 1.5px solid #e0b25c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(120, 70, 10, 0.22);
+}
+.lobby-v60 .lb-skin-face canvas { display: block; width: 20px; height: 20px; }
+.lobby-v60 .lobby-card .lb-skin-tag { gap: 5px; padding-left: 5px; }
+.lobby-v60 .lb-unlock-line { display: flex !important; align-items: center; gap: 4px; min-width: 0; }
+.lobby-v60 .lb-unlock-ico { flex: none; display: block; filter: drop-shadow(0 1px 1px rgba(90, 50, 10, 0.22)); }
+.lobby-v60 .lb-unlock .ico-crown { display: none; }
+.lobby-v60 .lb-unlock.all-unlocked .ico-lock { display: none; }
+.lobby-v60 .lb-unlock.all-unlocked .ico-crown { display: block; }
+.lobby-v60 #lobby-skin-next { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

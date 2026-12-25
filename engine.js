@@ -9102,15 +9102,15 @@
   /* v32: 우주비행사(astro)는 스페셜(유료) 스킨으로 예약 — 무료 점수 해금 10종 사다리에서는 빠지고 3,000점 자리를 '밀짚모자'(strawhat)가 대신한다. (skin_astro_* 자산은 assets/에 그대로 보존) */
   var SKINS = [
     { id: 'explorer', name: '탐험가', emoji: '🧭', unlock: 0, defaultFur: 'brown', tagline: '고글과 스카프를 멘 정글 탐험가', desc: 'P1 황금 카라멜 + 빨간 스카프 · P2 코코아 + 파란 스카프' },
-    { id: 'pirate', name: '해적 캡틴', emoji: '🏴‍☠️', unlock: 500, defaultFur: 'cocoa', tagline: '해적 모자와 안대를 쓴 카리브해의 원숭이 선장', desc: '500점 달성 시 해금' },
-    { id: 'frog', name: '개구리 우비', emoji: '🐸', unlock: 800, defaultFur: 'gold', tagline: '초록 개구리 우비와 눈망울 후드를 쓴 빗속의 원숭이', desc: '800점 달성 시 해금 · P1 연두 우비 / P2 하늘 우비' },
-    { id: 'chef', name: '요리사', emoji: '👨‍🍳', unlock: 1200, defaultFur: 'peach', tagline: '하얀 셰프 모자와 앞치마를 두른 주방 원숭이', desc: '1,200점 달성 시 해금 · P1 빨간 넥타이 / P2 하늘 넥타이' },
-    { id: 'ninja', name: '닌자', emoji: '🥷', unlock: 1500, defaultFur: 'charcoal', tagline: '머리띠와 복면을 쓴 그림자 원숭이', desc: '1,500점 달성 시 해금' },
-    { id: 'wizard', name: '마법사', emoji: '🧙', unlock: 2200, defaultFur: 'lavender', tagline: '별빛 마법 모자와 망토를 두른 원숭이 마법사', desc: '2,200점 달성 시 해금 · P1 보라 별빛 / P2 파랑 별빛' },
-    { id: 'strawhat', name: '밀짚모자', emoji: '👒', unlock: 3000, defaultFur: 'gold', tagline: '밀짚모자와 목 스카프를 멘 햇살 가득한 정글 원숭이', desc: '3,000점 달성 시 해금 · P1 빨간 리본 / P2 파란 리본' },
-    { id: 'knight', name: '기사', emoji: '🛡️', unlock: 3800, defaultFur: 'cream', tagline: '은빛 투구와 망토를 걸친 충성스러운 원숭이 기사', desc: '3,800점 달성 시 해금 · P1 붉은 깃털 / P2 푸른 깃털' },
-    { id: 'santa', name: '산타', emoji: '🎅', unlock: 4500, defaultFur: 'cream', tagline: '산타 모자와 목도리를 한 겨울 원숭이', desc: '4,500점 달성 시 해금 · P1 빨간 산타 / P2 파란 산타' },
-    { id: 'royal', name: '황금 왕관', emoji: '👑', unlock: 5000, defaultFur: 'pink', tagline: '황금 왕관과 망토를 두른 정글의 왕', desc: '5,000점 달성 시 해금' }
+    { id: 'pirate', name: '해적 캘틴', emoji: '🏴‍☠️', unlock: 2000, defaultFur: 'cocoa', tagline: '해적 모자와 안대를 쓴 카리브해의 원숭이 선장', desc: '2,000점 달성 시 해금' },
+    { id: 'frog', name: '개구리 우비', emoji: '🐸', unlock: 4000, defaultFur: 'gold', tagline: '초록 개구리 우비와 눈망울 후드를 쓴 빗속의 원숭이', desc: '4,000점 달성 시 해금 · P1 연두 우비 / P2 하늘 우비' },
+    { id: 'chef', name: '요리사', emoji: '👨‍🍳', unlock: 6000, defaultFur: 'peach', tagline: '하얀 셰프 모자와 앞치마를 두른 주방 원숭이', desc: '6,000점 달성 시 해금 · P1 빨간 넥타이 / P2 하늘 넥타이' },
+    { id: 'ninja', name: '닌자', emoji: '🥷', unlock: 8000, defaultFur: 'charcoal', tagline: '머리띠와 복면을 쓴 그림자 원숭이', desc: '8,000점 달성 시 해금' },
+    { id: 'wizard', name: '마법사', emoji: '🧙', unlock: 10000, defaultFur: 'lavender', tagline: '별빛 마법 모자와 망토를 두른 원숭이 마법사', desc: '10,000점 달성 시 해금 · P1 보라 별빛 / P2 파랑 별빛' },
+    { id: 'strawhat', name: '밀짚모자', emoji: '👒', unlock: 12000, defaultFur: 'gold', tagline: '밀짚모자와 목 스카프를 멘 햇살 가득한 정글 원숭이', desc: '12,000점 달성 시 해금 · P1 빨간 리본 / P2 파란 리본' },
+    { id: 'knight', name: '기사', emoji: '🛡️', unlock: 14000, defaultFur: 'cream', tagline: '은빛 투구와 망토를 걸친 충성스러운 원숭이 기사', desc: '14,000점 달성 시 해금 · P1 붉은 깃털 / P2 푸른 깃털' },
+    { id: 'santa', name: '산타', emoji: '🎅', unlock: 16000, defaultFur: 'cream', tagline: '산타 모자와 목도리를 한 겨울 원숭이', desc: '16,000점 달성 시 해금 · P1 빨간 산타 / P2 파란 산타' },
+    { id: 'royal', name: '황금 왕관', emoji: '👑', unlock: 18000, defaultFur: 'pink', tagline: '황금 왕관과 망토를 두른 정글의 왕', desc: '18,000점 달성 시 해금' }
   ];
   /* ---------------------------------------------------------------------
    *  v34: 스페셜 커플 스킨 6종 — 남·여 성별 전용 스프라이트(assets/sp_{id}_{m,f}.png)
@@ -9126,7 +9126,7 @@
       variants: { m: { name: '루돌프 소년', emoji: '🦌' }, f: { name: '루돌프 소녀', emoji: '🦌' } } },
     { id: 'sp_gentleman', spriteBase: 'sp_gentleman', name: '신사·숙녀 커플', emoji: '🎩', tagline: '실크 해트와 에메랄드 눈동자의 빅토리아 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
       variants: { m: { name: '신사', emoji: '🎩' }, f: { name: '숙녀', emoji: '👒' } } },
-    { id: 'sp_royal', spriteBase: 'sp_royal', name: '로열 백작 커플', emoji: '💎', tagline: '깃털 모자와 사파이어 눈동자의 18세기 귀족 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+    { id: 'sp_royal', spriteBase: 'sp_royal', name: '로열 백작 커플', emoji: '👑', tagline: '깃털 모자와 사파이어 눈동자의 18세기 귀족 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
       variants: { m: { name: '로열 백작', emoji: '🎩' }, f: { name: '로열 공작부인', emoji: '👒' } } },
     { id: 'sp_astro_sp', spriteBase: 'sp_astro_sp', name: '별빛 우주비행사 커플', emoji: '🪐', tagline: '은하빛 눈동자와 버블 헬멧의 우주 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
       variants: { m: { name: '별빛 우주비행사', emoji: '🚀' }, f: { name: '별빛 우주비행사 (로즈)', emoji: '🪐' } } }
@@ -9517,6 +9517,46 @@
     return { spGender: normGender(state.spGender), genderTickets: tk };
   }
 
+  /* ==========================================================================
+   *  v61 — ✏️ 닉네임 변경권 (₩600 · 1회성 소모형)
+   *   · 최초 1회 닉네임 설정은 무료 (저장된 닉네임이 없을 때)
+   *   · 저장된 닉네임을 다른 이름으로 바꿀 때만 변경권 1장 소모
+   *   · 동일 닉네임은 차감 0 · 빈 값/공백만/10자 초과는 거부
+   *   · 테스트 세션(opts.testMode)에서는 저장·차감 없이 연출만
+   * ========================================================================== */
+  var NICK_MAX_LEN = 10;
+  var NICK_TICKET_PRICE = 600;
+  function nicknameValidate(raw) {
+    var s = String(raw == null ? '' : raw).replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+    if (!s) return { ok: false, reason: 'empty', nickname: '' };
+    if (s.length > NICK_MAX_LEN) return { ok: false, reason: 'too_long', nickname: s };
+    if (/[\u0000-\u001f\u007f]/.test(s)) return { ok: false, reason: 'invalid', nickname: s };
+    return { ok: true, reason: 'ok', nickname: s };
+  }
+  /* 닉네임 변경 전이(순수): state {savedNick, nickTickets}, opts {testMode} */
+  function nicknameChangeApply(state, rawNext, opts) {
+    state = state || {}; opts = opts || {};
+    var prev = String(state.savedNick == null ? '' : state.savedNick).replace(/\s+/g, ' ').trim().slice(0, NICK_MAX_LEN);
+    var tk = Math.max(0, Math.floor(Number(state.nickTickets) || 0));
+    var v = nicknameValidate(rawNext);
+    if (!v.ok) return { ok: false, reason: v.reason, prevNick: prev, nextNick: prev, nickTickets: tk, consumed: 0, persisted: false, freeFirst: false, changed: false };
+    var next = v.nickname;
+    var firstFree = !prev;
+    if (opts.testMode) return { ok: true, reason: 'test-session', prevNick: prev, nextNick: next, nickTickets: tk, consumed: 0, persisted: false, freeFirst: firstFree, changed: next !== prev };
+    if (next === prev) return { ok: true, reason: 'same', prevNick: prev, nextNick: prev, nickTickets: tk, consumed: 0, persisted: false, freeFirst: false, changed: false };
+    if (firstFree) return { ok: true, reason: 'first-free', prevNick: '', nextNick: next, nickTickets: tk, consumed: 0, persisted: true, freeFirst: true, changed: true };
+    if (tk < 1) return { ok: false, reason: 'no-ticket', prevNick: prev, nextNick: prev, nickTickets: tk, consumed: 0, persisted: false, freeFirst: false, changed: false };
+    return { ok: true, reason: 'changed', prevNick: prev, nextNick: next, nickTickets: tk - 1, consumed: 1, persisted: true, freeFirst: false, changed: true };
+  }
+  function nickTicketsAdd(state, n) {
+    state = state || {};
+    var tk = Math.max(0, Math.floor(Number(state.nickTickets) || 0)) + Math.max(0, Math.floor(Number(n) || 0));
+    return { savedNick: String(state.savedNick == null ? '' : state.savedNick), nickTickets: tk };
+  }
+  function nicknameChangeConfirmText(prevNick, nextNick) {
+    return '변경권 1장을 사용해 ' + String(prevNick == null ? '' : prevNick) + ' → ' + String(nextNick == null ? '' : nextNick) + '로 바꿀까요?';
+  }
+
   var KST_OFFSET_MS = 9 * 60 * 60 * 1000;
   function _kstParts(ts) {
     var ms = (ts == null) ? Date.now() : (typeof ts === 'number' ? ts : new Date(ts).getTime());
@@ -9592,7 +9632,7 @@
   var GACHA_POOL = [
     { id: 'skin',        emoji: '👑', label: '로열 백작 커플 (한정)', kind: 'skin',      amount: 1,    pct: 0.1,  weight: 1,   skinId: GACHA_SKIN_ID },
     { id: 'face_ticket', emoji: '🎨', label: '얼굴색 변경권 1장', kind: 'face_ticket', amount: 1,    pct: 1.0,  weight: 10 },
-    { id: 'jackpot',     emoji: '💎', label: '바나나 1,000개',   kind: 'banana',      amount: 1000, pct: 2.0,  weight: 20 },
+    { id: 'jackpot',     emoji: '🍌', label: '바나나 1,000개',   kind: 'banana',      amount: 1000, pct: 2.0,  weight: 20 },
     { id: 'banana_xxl',  emoji: '🍌', label: '바나나 500개',     kind: 'banana',      amount: 500,  pct: 4.5,  weight: 45 },
     { id: 'banana_xl',   emoji: '🍌', label: '바나나 200개',     kind: 'banana',      amount: 200,  pct: 9.0,  weight: 90 },
     { id: 'ticket',      emoji: '🎟️', label: '가챠권 1장 환급', kind: 'ticket',      amount: 1,    pct: 12.0, weight: 120 },
@@ -9809,7 +9849,9 @@
   /* v54: 소모형 변경권 2종 — 얼굴색 변경권 ₩1,100 · 성별 변경권 ₩600 (재구매 가능 · 모의 체험 유지) */
   var SHOP_FACE_TICKET = { id: 'face_color_ticket', title: '얼굴색 변경권 (1회)', price: 1100, priceLabel: '₩1,100', once: false, consumable: true, grantFaceTickets: 1 };
   var SHOP_GENDER_TICKET = { id: 'gender_change_ticket', title: '성별 변경권 (1회)', price: 600, priceLabel: '₩600', once: false, consumable: true, grantGenderTickets: 1 };
-  var SHOP_PRODUCTS = [SHOP_STARTER, SHOP_SKIN_SINGLE, SHOP_FACE_TICKET, SHOP_GENDER_TICKET];
+  /* v61 (#28519 #3): 닉네임 변경권 ₩600 — 5번째 상품 (재구매 가능 · 모의 체험) */
+  var SHOP_NICK_TICKET = { id: 'nick_change_ticket', title: '닉네임 변경권 (1회)', price: 600, priceLabel: '₩600', once: false, consumable: true, grantNickTickets: 1 };
+  var SHOP_PRODUCTS = [SHOP_STARTER, SHOP_SKIN_SINGLE, SHOP_FACE_TICKET, SHOP_GENDER_TICKET, SHOP_NICK_TICKET];
   var AD_RULES = { revivePerRun: 1, gachaDaily: GACHA_AD_DAILY_LIMIT, interstitialStartGraceRuns: 1, interstitialEveryRuns: 3, reviveHp: 1.0 };
   function shopProductById(id) {
     for (var pi = 0; pi < SHOP_PRODUCTS.length; pi++) if (SHOP_PRODUCTS[pi].id === id) return SHOP_PRODUCTS[pi];
@@ -9820,7 +9862,7 @@
     var pr = shopProductById(productId);
     if (!pr) return { ok: false, reason: 'unknown-product' };
     return { ok: true, productId: pr.id, price: pr.price,
-      faceTickets: pr.grantFaceTickets || 0, genderTickets: pr.grantGenderTickets || 0,
+      faceTickets: pr.grantFaceTickets || 0, genderTickets: pr.grantGenderTickets || 0, nickTickets: pr.grantNickTickets || 0,
       tickets: pr.tickets || 0, skinId: pr.skinId || null, removeAds: !!pr.removeAds };
   }
 
@@ -9836,7 +9878,7 @@
    *     출시 후 유료 인앱 상품 프로모션 코드는 Google Play / App Store 의 공식
    *     프로모션 코드를 사용하는 것을 권장한다.
    * ========================================================================== */
-  var COUPON_REWARD_TYPES = ['bananas', 'gacha_tickets', 'face_tickets', 'gender_tickets', 'skin', 'starter_bundle'];
+  var COUPON_REWARD_TYPES = ['bananas', 'gacha_tickets', 'face_tickets', 'gender_tickets', 'nick_tickets', 'skin', 'starter_bundle'];
   var COUPON_CODE_RE = /^[A-Z0-9-]{4,32}$/;
   var COUPON_DUP_SKIN_PAYBACK_BANANAS = 300;
   var COUPON_DEMO_CODES = {
@@ -9863,6 +9905,7 @@
     if (type === 'gacha_tickets') return '🎟️ 가챠권 ' + couponPayloadAmount(payload) + '장';
     if (type === 'face_tickets') return '🎨 얼굴색 변경권 ' + couponPayloadAmount(payload) + '장';
     if (type === 'gender_tickets') return '⚥ 성별 변경권 ' + couponPayloadAmount(payload) + '장';
+    if (type === 'nick_tickets') return '✏️ 닉네임 변경권 ' + couponPayloadAmount(payload) + '장';
     if (type === 'skin') {
       var sk = specialSkinById(payload.skinId || '');
       return '✨ ' + (sk ? (sk.emoji + ' ' + sk.name) : '스페셜 스킨') + ' 해금';
@@ -9913,11 +9956,12 @@
       tickets: Math.max(0, Math.floor(Number(state.tickets) || 0)),
       faceTickets: Math.max(0, Math.floor(Number(state.faceTickets) || 0)),
       genderTickets: Math.max(0, Math.floor(Number(state.genderTickets) || 0)),
+      nickTickets: Math.max(0, Math.floor(Number(state.nickTickets) || 0)),
       ownedSkins: (Object.prototype.toString.call(state.ownedSkins) === '[object Array]') ? state.ownedSkins.slice() : [],
       starterPurchased: !!state.starterPurchased
     };
     var type = String(rewardType || '');
-    var granted = { bananas: 0, tickets: 0, faceTickets: 0, genderTickets: 0, skinId: null, noAds: false };
+    var granted = { bananas: 0, tickets: 0, faceTickets: 0, genderTickets: 0, nickTickets: 0, skinId: null, noAds: false };
     function fail(err) {
       return { ok: false, error: err, state: out, granted: granted, paybackBananas: 0, duplicate: false, label: '', reward_type: type, reward_payload: payload };
     }
@@ -9936,6 +9980,9 @@
     } else if (type === 'gender_tickets') {
       var a4 = couponPayloadAmount(payload); if (a4 < 1) return fail('invalid_payload');
       out.genderTickets += a4; granted.genderTickets = a4;
+    } else if (type === 'nick_tickets') {
+      var a5 = couponPayloadAmount(payload); if (a5 < 1) return fail('invalid_payload');
+      out.nickTickets += a5; granted.nickTickets = a5;
     } else if (type === 'skin') {
       var sid = String(payload.skinId || '');
       if (!specialSkinById(sid)) return fail('invalid_skin');
@@ -10533,6 +10580,7 @@
     SHOP_SKIN_SINGLE: SHOP_SKIN_SINGLE,
     SHOP_FACE_TICKET: SHOP_FACE_TICKET,
     SHOP_GENDER_TICKET: SHOP_GENDER_TICKET,
+    SHOP_NICK_TICKET: SHOP_NICK_TICKET,
     SHOP_PRODUCTS: SHOP_PRODUCTS,
     shopProductById: shopProductById,
     shopPurchaseGrant: shopPurchaseGrant,
@@ -10592,6 +10640,12 @@
     genderChangeCost: genderChangeCost,
     genderChangeApply: genderChangeApply,
     genderTicketsAdd: genderTicketsAdd,
+    NICK_MAX_LEN: NICK_MAX_LEN,
+    NICK_TICKET_PRICE: NICK_TICKET_PRICE,
+    nicknameValidate: nicknameValidate,
+    nicknameChangeApply: nicknameChangeApply,
+    nickTicketsAdd: nickTicketsAdd,
+    nicknameChangeConfirmText: nicknameChangeConfirmText,
     AD_RULES: AD_RULES,
     adInterstitialAfterRun: adInterstitialAfterRun,
     reviveAvailable: reviveAvailable,
@@ -10621,7 +10675,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v60',
+    VERSION: 'v61',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,

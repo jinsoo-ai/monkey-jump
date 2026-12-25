@@ -1,5 +1,5 @@
 /* =========================================================================
- *  🐒 몽키 점프 v59 — 게임 클라이언트 (화면 밖 간헐천·박자 발판·낙석·사라지는 발판 효과음 컬링 · ?v=20261225v60)
+ *  🐒 몽키 점프 v59 — 게임 클라이언트 (화면 밖 간헐천·박자 발판·낙석·사라지는 발판 효과음 컬링 · ?v=20261225v61)
  *  v59 핵심 —
  *   1) #28087: "효과음만 켜놓고 가만히 있는데 빵빵 거리는 소리는뭐야? 없애줘" — 엔진은 로드된 레벨 전체의 간헐천·박자 발판·낙석·사라지는 발판 이벤트를
  *      계속 만들지만(game.js processEvent), 이제 화면 시야(카메라 뷰포트 + 여유 pad) 밖이면 효과음·파티클·camShake 를 모두 조용히 건너뛴다.
@@ -26,7 +26,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261225v60.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261225v61.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -54,7 +54,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261225v60.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261225v61.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -225,6 +225,8 @@
   var elLobby = $('lobby'), elWaiting = $('waiting'), elResult = $('result'), elHud = $('hud'), elGameOver = $('gameover');
   var elToasts = $('toasts');
   var elNick = $('nickname'), elJoinCode = $('join-code'), elLobbyMsg = $('lobby-msg');
+  /* v61: 로비 닉네임 표시 칩 (편집 입력창 제거) */
+  var elNickChip = $('nick-chip'), elNickChipText = $('nick-chip-text'), elNickChipEdit = $('nick-chip-edit');
   var elRoomCode = $('room-code'), elInviteLink = $('invite-link'), elCopy = $('btn-copy');
   var elTime = $('hud-time'), elBananas = $('hud-bananas');
   // v17: 거리 점수 · 최고 기록 · 난이도 구간 HUD
@@ -236,7 +238,7 @@
   // v8: 하단 홀드 게이지 바(#chargebar) 제거 — DOM이 없어도 오류 없이 동작하도록 참조하지 않는다
   var elBtnMute = $('btn-mute'), elBtnHelp = $('btn-help'), elHelpPop = $('help-pop');
   /* v18: 로비 · 스킨 선택 모달 · 시즌 랭킹 모달 */
-  var elLobbyBest = $('lobby-best'), elSeasonBadge = $('season-badge');
+  var elLobbyBest = $('lobby-best'), elSeasonBadge = $('season-badge'), elSeasonBadgeTxt = $('season-badge-txt');
   var elBtnSkins = $('btn-skins'), elBtnRanking = $('btn-ranking');
   var elSkinModal = $('skin-modal'), elSkinGrid = $('skin-grid'), elSkinModalBest = $('skin-modal-best');
   var elRankModal = $('rank-modal'), elRankList = $('rank-list'), elRankStatus = $('rank-status'),
@@ -252,7 +254,27 @@
   var elWaitTitle = $('wait-title'), elWaitSub = $('wait-sub'), elBtnCancelWait = $('btn-cancel-wait');
   var elResultRematch = $('result-rematch'), elGoRematch = $('gameover-rematch');
   var elBtnQuick = $('btn-quick');
-  var elLobbySkinEmoji = $('lobby-skin-emoji'), elLobbySkinName = $('lobby-skin-name'), elLobbySkinNext = $('lobby-skin-next');
+  /* v61 (#28714): 장착 스킨 태그 — 이모지 대신 실제 스킨 미니 원형 얼굴 캔버스 */
+  var elLobbySkinFace = $('lobby-skin-face'), elLobbySkinName = $('lobby-skin-name'), elLobbySkinNext = $('lobby-skin-next');
+  var LOBBY_FACE = { lastTs: 0, sig: '' };
+  function paintLobbySkinFace() {
+    if (!elLobbySkinFace) return;
+    var sid = MJ.skinById(State.skinId).id;
+    var gd = MJ.onlineGenderFor(State.spGender, 0);
+    var ft = currentFaceTone();
+    var img = rankCharImage(sid, State.furId, gd, ft);
+    var cg = elLobbySkinFace.getContext('2d'); if (!cg) return;
+    var imgReady = !!(img && img.complete !== false && (img.naturalWidth == null || img.naturalWidth > 0));
+    var sig = sid + '|' + MJ.normFurId(State.furId) + '|' + gd + '|' + ft + '|' + (imgReady ? ((img.src || 'cv') + (img.naturalWidth || 0)) : 'none');
+    if (LOBBY_FACE.sig === sig) return;
+    LOBBY_FACE.sig = sig;
+    cg.clearRect(0, 0, elLobbySkinFace.width, elLobbySkinFace.height);
+    if (imgReady) {
+      cg.imageSmoothingEnabled = true; try { cg.imageSmoothingQuality = 'high'; } catch (e) {}
+      cg.drawImage(img, 0, 0, elLobbySkinFace.width, elLobbySkinFace.height);
+    }
+    if (sid === 'sp_rudolph') { cg.save(); cg.translate(elLobbySkinFace.width / 2, elLobbySkinFace.height / 2); drawRudolphNose(cg, gd, elLobbySkinFace.width, 0.21, false); cg.restore(); }
+  }
   /* v30: 털 색 팔레트 바 (스킨 모달 안) · v34: 진행 칩·탭·성별 선택 */
   var elFurPalette = $('fur-palette'), elFurCurName = $('fur-current-name'), elFurProgress = $('fur-progress'), elFurPicker = $('fur-picker');
   var elSkinTabBasic = $('skin-tab-basic'), elSkinTabSpecial = $('skin-tab-special'), elSkinGenderRow = $('skin-gender-row'), elSkinModalSub = $('skin-modal-sub');
@@ -273,10 +295,11 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261225v60',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261225v61',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
+    uiDeniedCount: 0,             // v61 (#28624): UI 잠금/거부음 호출 횟수 (인게임 "어이!" eoiCount 와 분리)
     bananaCombo: 0,
     bananaLast: -99,
     init: function () {
@@ -488,6 +511,13 @@
       } catch (e) {}
     },
     click: function () { this.toneEx({ f0: 680, f1: 960, dur: 0.07, type: 'triangle', vol: 0.07 }); },
+    /* v61 (#28624): UI 잠금/거부음 — 짧고 부드러운 220→150Hz (0.08초 · sine+triangle) · sfxEnabled 존중 · ctx 없으면 무시 */
+    uiDenied: function () {
+      this.uiDeniedCount++;
+      if (this.sfxEffective() <= 0 || !this.ctx) return;
+      this.toneEx({ f0: 220, f1: 150, dur: 0.08, type: 'sine', vol: 0.06, atk: 0.004 });
+      this.toneEx({ f0: 220, f1: 150, dur: 0.08, type: 'triangle', vol: 0.028, atk: 0.004 });
+    },
     /* v55: 원형 룰렛 섹터 경계 통과 틱 — 가볍게 '틱' */
     wheelTick: function (strong) {
       this.toneEx({ f0: strong ? 1500 : 1180, f1: strong ? 920 : 760, dur: 0.042, type: 'triangle', vol: strong ? 0.08 : 0.05, atk: 0.002 });
@@ -737,7 +767,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261225v60');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261225v61');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -836,6 +866,9 @@
     faceTickets: 0,               // 얼굴색 변경권 보유 장수 (mj_face_tickets_v54)
     genderTickets: 0,             // ⚥ 성별 변경권 보유 장수 (mj_gender_tickets_v54)
     genderPreview: null,          // 성별 무료 미리보기 ('m'|'f'|'couple'|null)
+    /* v61 (#28519 #3·#5): ✏️ 닉네임 변경권 · 저장 닉네임 (로비 편집 입력창 제거 — 변경권으로만 변경) */
+    savedNick: '',                // 저장된 닉네임 (localStorage mj_nick · 첫 1회 설정 무료)
+    nickTickets: 0,               // 닉네임 변경권 보유 장수 (mj_nick_tickets_v61)
     adBusy: false                 // 광고·결제 모의 진행 중 중복 클릭 방지
   };
   var particles = [];
@@ -861,7 +894,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261225v60', 'assets/monkey_p2.png?v=20261225v60'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261225v61', 'assets/monkey_p2.png?v=20261225v61'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -869,7 +902,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261225v60', 'assets/skin_' + sid + '_p2.png?v=20261225v60'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261225v61', 'assets/skin_' + sid + '_p2.png?v=20261225v61'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -879,7 +912,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261225v60', f: 'assets/' + spbase + '_f.png?v=20261225v60' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261225v61', f: 'assets/' + spbase + '_f.png?v=20261225v61' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -896,8 +929,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261225v60',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261225v60'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261225v61',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261225v61'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -952,13 +985,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261225v60';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261225v61';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261225v60', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261225v60' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261225v61', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261225v61' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1051,12 +1084,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261225v60',
-    maple: 'assets/bg_maple.jpg?v=20261225v60',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261225v60',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261225v60',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261225v60',
-    volcano: 'assets/bg_volcano.jpg?v=20261225v60'
+    jungle: 'assets/bg_jungle.jpg?v=20261225v61',
+    maple: 'assets/bg_maple.jpg?v=20261225v61',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261225v61',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261225v61',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261225v61',
+    volcano: 'assets/bg_volcano.jpg?v=20261225v61'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1207,8 +1240,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261225v60', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261225v60' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261225v60', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261225v60' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261225v61', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261225v61' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261225v61', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261225v61' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1220,8 +1253,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261225v60', ov: 'assets/' + spb + '_m_overlay.png?v=20261225v60' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261225v60', ov: 'assets/' + spb + '_f_overlay.png?v=20261225v60' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261225v61', ov: 'assets/' + spb + '_m_overlay.png?v=20261225v61' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261225v61', ov: 'assets/' + spb + '_f_overlay.png?v=20261225v61' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -5393,7 +5426,7 @@
    *   · r(= CFG.SWIMMER_R 13) 기준 dh = r * 2.65 (dw = dh * 160/124) → 둥근 몸통이 피격 반경 r 에 자연스럽게 맞는다
    *   · dir < 0 → 좌우 반전(g.scale(-1,1)) 후 앵커가 (sp.x, sp.y) 에 정확히 오도록 (-0.5719*dw, -0.4996*dh) 에 그린다
    *   · 살짝 위아래 까딱(bob) + 미세 회전(wobble) + 수면 물결 고리 · 이미지 로드 전/실패 시 기존 도형 폴백 */
-  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261225v60';
+  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261225v61';
   var SWIMMER_IMG = null, SWIMMER_IMG_OK = false;
   var SWIMMER_PUF = { ax: 0.5719, ay: 0.4996, aspect: 160 / 124, dhK: 2.65 };
   function loadSwimmerImage() {
@@ -7112,8 +7145,10 @@
   }
   function updateLobbySeason() {
     /* v53: 주간 시즌(매주 월요일 00:00 KST 리셋) 배지 + 카운트다운(D-N HH:MM) */
-    var txt = MJ.weeklyBadgeText(Date.now());
-    if (elSeasonBadge) elSeasonBadge.textContent = txt;
+    /* v61 (#28714): 🏆 이모지 → 3D ico_rank.png 아이콘은 HTML 에, 텍스트만 갱신 */
+    var txt = MJ.weeklyBadgeText(Date.now()).replace(/^🏆\s*/, '');
+    if (elSeasonBadgeTxt) elSeasonBadgeTxt.textContent = txt;
+    else if (elSeasonBadge) elSeasonBadge.textContent = txt;
     if (elRankSeason) {
       elRankSeason.innerHTML = '🏆 ' + MJ.weeklySeasonKey(Date.now()) + ' · ' + MJ.weeklyRangeShortLabel(Date.now()) + ' · <b>' + MJ.weeklyCountdown(Date.now()) + '</b>' + (State.rankDemo ? ' <span class="rank-demo-flag">DEMO</span>' : '');
     }
@@ -7145,12 +7180,15 @@
   function updateLobbyUI() { updateLobbyBest(); updateLobbySeason(); updateLobbySkinTag(); updateLobbyHud(); }
   function updateLobbySkinTag() {
     var sk = MJ.skinById(State.skinId);
-    if (elLobbySkinEmoji) elLobbySkinEmoji.textContent = sk.emoji;
     if (elLobbySkinName) elLobbySkinName.textContent = sk.name;
+    paintLobbySkinFace();
     var nx = MJ.nextLockedSkin(State.bestScore);
-    /* v31: 상단 왼쪽 해금 상태 배지 + 진행 게이지 */
+    /* v31: 상단 왼쪽 해금 상태 배지 + 진행 게이지 · v61 (#28671·#28714): 이모지 없이 인라인 SVG 아이콘 + ??? */
     if (elLobbySkinNext) {
-      elLobbySkinNext.textContent = nx ? ('🔒 다음 ' + nx.emoji + ' ' + nx.name + ' · ' + fmtNum(nx.unlock) + '점') : '👑 모든 스킨 해금!';
+      elLobbySkinNext.textContent = nx ? ('다음 ??? · ' + fmtNum(nx.unlock) + '점') : '모든 스킨 해금!';
+      var line = elLobbySkinNext.parentNode;
+      var box = line && line.parentNode;
+      if (box && box.classList) box.classList.toggle('all-unlocked', !nx);
     }
     if (elLobbyUnlockBar) {
       elLobbyUnlockBar.style.width = nx ? Math.round(MJ.skinProgress(nx.id, State.bestScore) * 100) + '%' : '100%';
@@ -7172,7 +7210,9 @@
   function equipSkin(id) {
     var sk = MJ.skinById(id);
     if (!MJ.skinUnlocked(sk.id, State.bestScore)) {
-      toast('🔒 ' + fmtNum(sk.unlock) + '점을 달성하면 ' + sk.name + ' 스킨이 해금돼요!', 'warn', 2200);
+      /* v61 (#28671): 잠긴 기본 스킨 클릭 → 이름 숨김 토스트 + 부드러운 UI 잠금음 */
+      if (Audio.uiDenied) Audio.uiDenied();
+      toast('🔒 최고 ' + fmtNum(sk.unlock) + '점 달성 시 해금돼요!', 'warn', 2200);
       return false;
     }
     State.skinId = sk.id;
@@ -7283,6 +7323,7 @@
    *   · 테스트 모드(?start=·?v53demo=1·?v54demo=1·?unlock=1 등)에서는 저장값·장수·지갑을 일절 건드리지 않는다.
    * ==================================================================== */
   var K_FACE_TONE = 'mj_face_tone_v54', K_FACE_TICKETS = 'mj_face_tickets_v54', K_GENDER_TICKETS = 'mj_gender_tickets_v54';
+  var K_NICK_V61 = 'mj_nick', K_NICK_TICKETS_V61 = 'mj_nick_tickets_v61';
   function isV54StorageLocked() {
     if (State.testStart > 0 || State.rankDemo || State.unlockAll || State.v54Demo || State.v55Demo || State.v56Demo || State.coopDemo || State.colorDemo || State.catDemo || State.twinDemo || State.syncDemo || State.elevDemo) return true;
     try {
@@ -7325,6 +7366,138 @@
     State.genderTickets = Math.max(0, Math.floor(State.genderTickets || 0)) + Math.max(0, Math.floor(Number(n) || 0));
     saveV54State(); updateLobbyHud(); renderGenderUI();
     return State.genderTickets;
+  }
+  /* ======================================================================
+   *  v61 — ✏️ 닉네임 변경권 · 저장 닉네임 (mj_nick · mj_nick_tickets_v61)
+   *   · 로비 편집 입력창 제거 → 표시 칩 클릭으로 모달 오픈
+   *   · 최초 1회 설정은 무료 · 저장된 닉네임을 바꿀 때만 변경권 1장 소모
+   *   · 테스트/데모 세션(nickStorageLocked)에서는 저장값·장수 미변경
+   * ==================================================================== */
+  var NICK = { open: false, mode: 'change', pendingAction: '' };
+  function nickStorageLocked() { return isV54StorageLocked(); }
+  function getSavedNick() {
+    var v = '';
+    try { v = String(State.savedNick || (elNick && elNick.value) || '').replace(/\s+/g, ' ').trim().slice(0, 10); } catch (e) { v = ''; }
+    return v;
+  }
+  function loadNickState() {
+    try {
+      var n = String(localStorage.getItem(K_NICK_V61) || '').replace(/\s+/g, ' ').trim().slice(0, 10);
+      State.savedNick = n;
+      State.nickTickets = Math.max(0, parseInt(localStorage.getItem(K_NICK_TICKETS_V61) || '0', 10) || 0);
+    } catch (e) { State.savedNick = ''; State.nickTickets = 0; }
+    if (elNick) elNick.value = State.savedNick;
+    renderNickChip();
+  }
+  function saveNickState() {
+    if (nickStorageLocked()) return;
+    try {
+      if (State.savedNick) localStorage.setItem(K_NICK_V61, State.savedNick); else localStorage.removeItem(K_NICK_V61);
+      localStorage.setItem(K_NICK_TICKETS_V61, String(Math.max(0, Math.floor(State.nickTickets || 0))));
+    } catch (e) {}
+  }
+  function addNickTickets(n) {
+    State.nickTickets = Math.max(0, Math.floor(State.nickTickets || 0)) + Math.max(0, Math.floor(Number(n) || 0));
+    saveNickState();
+    if (elShopModal && !elShopModal.classList.contains('hidden')) renderShopModal();
+    if (NICK.open) renderNickModal();
+    renderNickChip();
+    return State.nickTickets;
+  }
+  function setNickTickets(n) {
+    State.nickTickets = Math.max(0, Math.floor(Number(n) || 0)); saveNickState();
+    if (elShopModal && !elShopModal.classList.contains('hidden')) renderShopModal();
+    if (NICK.open) renderNickModal();
+    renderNickChip();
+    return State.nickTickets;
+  }
+  function renderNickChip() {
+    if (!elNickChip) return;
+    var saved = getSavedNick();
+    elNickChip.classList.toggle('set', !!saved);
+    if (saved) {
+      if (elNickChipText) elNickChipText.innerHTML = '<span class="nick-chip-label">닉네임</span> <b>' + escHtml(saved) + '</b>';
+      if (elNickChipEdit) elNickChipEdit.classList.remove('hidden');
+    } else {
+      if (elNickChipText) elNickChipText.textContent = '닉네임 설정 (첫 1회 무료)';
+      if (elNickChipEdit) elNickChipEdit.classList.add('hidden');
+    }
+  }
+  function openNickModal(pendingAction) {
+    Audio.init(); Audio.click();
+    if (!elNickModal) return;
+    var saved = getSavedNick();
+    NICK.open = true; NICK.mode = saved ? 'change' : 'first';
+    if (pendingAction) NICK.pendingAction = pendingAction;
+    elNickModal.classList.remove('hidden');
+    if (elNickInput) elNickInput.value = '';
+    renderNickModal();
+    try { if (elNickInput) elNickInput.focus(); } catch (e) {}
+  }
+  function closeNickModal(resetPending) {
+    NICK.open = false;
+    if (resetPending !== false) NICK.pendingAction = '';
+    if (elNickModal) elNickModal.classList.add('hidden');
+  }
+  function updateNickModalCount() {
+    if (!elNickInputCount || !elNickInput) return;
+    var len = String(elNickInput.value || '').length;
+    elNickInputCount.textContent = len + '/10';
+    elNickInputCount.classList.toggle('full', len >= 10);
+  }
+  function renderNickModal() {
+    if (!elNickModal || !NICK.open) return;
+    var saved = getSavedNick();
+    var first = !saved;
+    var tk = State.nickTickets || 0;
+    if (elNickCurrentRow) elNickCurrentRow.classList.toggle('hidden', first);
+    if (elNickCurrentName) elNickCurrentName.textContent = saved || '—';
+    if (elNickModalTitle) elNickModalTitle.textContent = first ? '닉네임 설정' : '닉네임 변경';
+    if (elNickRule) {
+      elNickRule.textContent = first ? '첫 1회 닉네임 설정은 무료예요! (공백 제외 1~10자)' : '닉네임을 바꾸려면 변경권 1장이 필요해요 (같은 닉네임은 차감 0) · 공백 제외 1~10자';
+      elNickRule.classList.toggle('free', first);
+    }
+    if (elNickTickets) elNickTickets.textContent = String(tk);
+    if (elNickZero) elNickZero.classList.toggle('hidden', first || tk > 0);
+    if (elBtnNickSubmit) {
+      elBtnNickSubmit.textContent = first ? '무료로 설정하기' : '변경권 1장 사용';
+      elBtnNickSubmit.disabled = (!first && tk < 1);
+    }
+    updateNickModalCount();
+  }
+  function submitNickModal() {
+    if (!NICK.open) return null;
+    var raw = elNickInput ? elNickInput.value : '';
+    var v = MJ.nicknameValidate(raw);
+    if (!v.ok) {
+      var msg = v.reason === 'empty' ? '닉네임을 입력해 주세요!' : (v.reason === 'too_long' ? '닉네임은 10자 이하로 입력해 주세요!' : '사용할 수 없는 문자가 들어 있어요!');
+      toast('✏️ ' + msg, 'warn', 2200);
+      try { if (elNickInput) elNickInput.focus(); } catch (e) {}
+      return null;
+    }
+    var saved = getSavedNick();
+    if (saved) {
+      if (v.nickname === saved) { toast('지금 쓰고 있는 닉네임이에요 — 변경권은 차감되지 않아요', 'warn', 2200); renderNickModal(); return null; }
+      if ((State.nickTickets || 0) < 1) { renderNickModal(); toast('✏️ 닉네임 변경권이 없어요 — 상점에서 ₩600으로 구매할 수 있어요!', 'warn', 2400); return null; }
+      closeNickModal();
+      openV54Confirm('nick', v.nickname);
+      return null;
+    }
+    /* 최초 1회 — 무료 등록 */
+    var res = MJ.nicknameChangeApply({ savedNick: '', nickTickets: State.nickTickets }, v.nickname, { testMode: nickStorageLocked() });
+    if (!res.ok) return null;
+    var pa = NICK.pendingAction;
+    State.savedNick = res.nextNick;
+    if (elNick) elNick.value = State.savedNick;
+    saveNickState();
+    closeNickModal();
+    renderNickChip(); updateLobbyUI();
+    Audio.click(); if (Audio.unlock) Audio.unlock();
+    toast('🎉 닉네임이 「' + State.savedNick + '」로 설정되었어요! (첫 1회 무료)', 'gold', 2600);
+    if (pa === 'quick') setTimeout(function () { startQuickMatch(); }, 0);
+    else if (pa === 'create') setTimeout(function () { createRoom(); }, 0);
+    else if (pa === 'join') setTimeout(function () { joinRoom(); }, 0);
+    return res;
   }
   function updateLocalMonkeyFace() {
     if (!world || !world.monkeys) return;
@@ -7442,12 +7615,12 @@
       var finfo = MJ.furLadderInfo(fid, State.furUnlockedList, State.bananas);
       var fname = MJ.furById(fid).name;
       if (!finfo.prevUnlocked) {
-        Audio.eoi ? Audio.eoi() : null;
+        Audio.uiDenied ? Audio.uiDenied() : null;   // v61 (#28624): 인게임 "어이!" 대신 부드러운 UI 잠금음
         toast('🔒 이전 색 「' + MJ.furById(finfo.prevId).name + '」을 먼저 해금해야 「' + fname + '」이 열려요!', 'warn', 2600);
         return false;
       }
       if (finfo.needMore > 0) {
-        Audio.eoi ? Audio.eoi() : null;
+        Audio.uiDenied ? Audio.uiDenied() : null;   // v61 (#28624): 인게임 "어이!" 대신 부드러운 UI 잠금음
         toast('🍌 「' + fname + '」 해금까지 바나나 ' + fmtNum(finfo.needMore) + '개 더 필요해요! (' + fmtNum(finfo.cost) + '개 · 보유 ' + fmtNum(State.bananas) + '개)', 'warn', 2600);
         return false;
       }
@@ -7629,9 +7802,10 @@
     V54CONFIRM = { kind: kind, target: target };
     if (elV54ConfirmText) {
       if (kind === 'face') elV54ConfirmText.textContent = MJ.faceToneConfirmText(target);
+      else if (kind === 'nick') elV54ConfirmText.textContent = MJ.nicknameChangeConfirmText(getSavedNick(), target);
       else elV54ConfirmText.textContent = '변경권 1장을 사용해 ' + genderLabel(target) + '로 바꿀까요? (무료 미리보기 무제한 · 최초 기본값 무료 · 변경 확정 시 1장 소모)';
     }
-    if (elBtnV54ConfirmOk) elBtnV54ConfirmOk.textContent = kind === 'face' ? '변경권 1장 사용' : '변경권 1장 사용해 적용';
+    if (elBtnV54ConfirmOk) elBtnV54ConfirmOk.textContent = kind === 'face' ? '변경권 1장 사용' : (kind === 'nick' ? '변경권 1장 사용해 변경' : '변경권 1장 사용해 적용');
     elV54Confirm.classList.remove('hidden');
   }
   function closeV54Confirm() { V54CONFIRM = null; if (elV54Confirm) elV54Confirm.classList.add('hidden'); }
@@ -7651,6 +7825,21 @@
       renderFacePalette(); renderSkinGrid(); updateLobbyHud();
       if (elShopModal && !elShopModal.classList.contains('hidden')) renderShopModal();
       return res;
+    }
+    if (kind === 'nick') {
+      var rn = MJ.nicknameChangeApply({ savedNick: State.savedNick || '', nickTickets: State.nickTickets }, target, { testMode: testMode });
+      closeV54Confirm();
+      if (!rn.ok) { toast('✏️ 닉네임 변경권이 부족해요', 'warn', 2200); if (NICK.open) renderNickModal(); return rn; }
+      State.savedNick = rn.nextNick || State.savedNick;
+      State.nickTickets = rn.nickTickets;
+      if (elNick) elNick.value = State.savedNick;
+      if (rn.persisted) saveNickState();
+      renderNickChip(); updateLobbyUI();
+      if (elShopModal && !elShopModal.classList.contains('hidden')) renderShopModal();
+      Audio.click(); if (Audio.unlock) Audio.unlock();
+      if (rn.changed) toast('✏️ 닉네임을 「' + State.savedNick + '」로 바꿨어요! 🎫 변경권 -' + rn.consumed + '장 (남은 ' + State.nickTickets + '장)', 'gold', 2800);
+      else toast('지금 쓰고 있는 닉네임이에요 — 변경권은 차감되지 않아요', 'warn', 2200);
+      return rn;
     }
     if (kind === 'gender') {
       var rg = MJ.genderChangeApply({ spGender: State.spGender, genderTickets: State.genderTickets }, target, { testMode: testMode });
@@ -7678,7 +7867,12 @@
       elRoulettePctTotal = $('roulette-pct-total');
   var elMissionModal = $('mission-modal'), elMissionList = $('mission-list'), elMissionClear = $('mission-clear'), elMissionReset = $('mission-reset');
   var elShopModal = $('shop-modal'), elShopList = $('shop-list'), elShopBananas = $('shop-bananas'), elShopTickets = $('shop-tickets'),
-      elShopFaceTickets = $('shop-face-tickets'), elShopGenderTickets = $('shop-gender-tickets');
+      elShopFaceTickets = $('shop-face-tickets'), elShopGenderTickets = $('shop-gender-tickets'), elShopNickTickets = $('shop-nick-tickets');
+  /* v61: ✏️ 닉네임 모달 DOM */
+  var elNickModal = $('nick-modal'), elNickModalTitle = $('nick-modal-title'), elNickCurrentRow = $('nick-current-row'),
+      elNickCurrentName = $('nick-current-name'), elNickInput = $('nick-input'), elNickInputCount = $('nick-input-count'),
+      elNickRule = $('nick-rule'), elNickTickets = $('nick-tickets'), elNickZero = $('nick-zero'),
+      elBtnNickSubmit = $('btn-nick-submit'), elBtnNickGotoShop = $('btn-nick-goto-shop');
   var elFacePicker = $('face-picker'), elFacePalette = $('face-palette'), elFaceCurrentName = $('face-current-name'),
       elFaceTicketBadge = $('face-ticket-badge'), elFacePreviewNote = $('face-preview-note'), elBtnFaceApply = $('btn-face-apply'),
       elFaceZero = $('face-zero'), elBtnFaceShop = $('btn-face-goto-shop'), elBtnFaceRoulette = $('btn-face-goto-roulette'),
@@ -7713,6 +7907,41 @@
     banana_s:    { inner: '#ffe9c0', mid: '#e8a83c', outer: '#7a4a0e', text: '#3a2004', sub: '#5a3408' }    // 29.4% 20 — 앰버
   };
   var WHEEL_BULBS = 18;
+  /* v61 (#28519 #4): 🍌 황금 왕관 바나나 아이콘 — 룰렛 1,000 슬롯 · 확률표 소형 아이콘 공용 */
+  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261225v61';
+  var JACKPOT_ICO = null, JACKPOT_ICO_OK = false;
+  function loadJackpotIcon() {
+    var im = new Image();
+    im.onload = function () { JACKPOT_ICO = im; JACKPOT_ICO_OK = true; };
+    im.onerror = function () { JACKPOT_ICO_OK = false; };
+    im.src = JACKPOT_ICO_SRC;
+    JACKPOT_ICO = im;
+  }
+  function jackpotIconReady() { return !!(JACKPOT_ICO_OK && JACKPOT_ICO && JACKPOT_ICO.complete && JACKPOT_ICO.naturalWidth > 0); }
+  /* v61 (#28690): 미보유 0.1% 한정 스킨(sp_royal) 초상화 회색조 — grayscale(0.92) × brightness(0.84)
+   *   · 오프스크린 캔버스 픽셀 변환으로 한 번 만들어 캐시(사파리/구형 WebView 의 ctx.filter 미지원 호환) */
+  var ROYAL_GRAY = { srcImg: null, cv: null, failed: false };
+  function royalPortraitGrayCanvas(img) {
+    if (ROYAL_GRAY.srcImg === img && ROYAL_GRAY.cv) return ROYAL_GRAY.cv;
+    if (ROYAL_GRAY.srcImg === img && ROYAL_GRAY.failed) return null;
+    try {
+      var cw = 150, ch = 150;
+      var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      var g = c.getContext('2d');
+      g.drawImage(img, 62, 30, 150, 150, 0, 0, cw, ch);
+      var id = g.getImageData(0, 0, cw, ch), d = id.data;
+      for (var i = 0; i < d.length; i += 4) {
+        var lum = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        var k = 0.08;   // grayscale(0.92)
+        d[i]     = Math.max(0, Math.min(255, (lum + (d[i]     - lum) * k) * 0.84));
+        d[i + 1] = Math.max(0, Math.min(255, (lum + (d[i + 1] - lum) * k) * 0.84));
+        d[i + 2] = Math.max(0, Math.min(255, (lum + (d[i + 2] - lum) * k) * 0.84));
+      }
+      g.putImageData(id, 0, 0);
+      ROYAL_GRAY = { srcImg: img, cv: c, failed: false };
+      return c;
+    } catch (e) { ROYAL_GRAY = { srcImg: img, cv: null, failed: true }; return null; }
+  }
 
   function rouletteSlotIndex(slotId) {
     for (var i = 0; i < MJ.GACHA_POOL.length; i++) if (MJ.GACHA_POOL[i].id === slotId) return i;
@@ -7813,7 +8042,9 @@
       var rx = Math.cos(mid), ry = Math.sin(mid);
       var ix = cx0 + rx * R_rim * 0.795, iy = cy0 + ry * R_rim * 0.795;
       if (sl2.id === 'skin' && royalImg && royalImg.naturalWidth > 0) {
-        /* sp_royal 칸: 실제 로열 백작 미니 초상화 (원형 골드 프레임) */
+        /* sp_royal 칸: 실제 로열 백작 미니 초상화 (원형 골드 프레임) · v61 (#28690) 미보유 시 회색조 */
+        var ownedRoyal = !!State.gachaSkinOwned;
+        var royalGray = ownedRoyal ? null : royalPortraitGrayCanvas(royalImg);
         g.save();
         g.translate(ix, iy); g.rotate(ta);
         var isz = Math.max(23, R_rim * 0.285);
@@ -7821,7 +8052,20 @@
         g.fillStyle = '#fff6d6'; g.fill();
         g.strokeStyle = '#8a5a10'; g.lineWidth = 2.2; g.stroke();
         g.beginPath(); g.arc(0, 0, isz * 0.56, 0, 6.283); g.clip();
-        g.drawImage(royalImg, 62, 30, 150, 150, -isz * 0.56, -isz * 0.64, isz * 1.12, isz * 1.12);
+        if (royalGray) g.drawImage(royalGray, 0, 0, 150, 150, -isz * 0.56, -isz * 0.64, isz * 1.12, isz * 1.12);
+        else if (!ownedRoyal) {
+          try { g.filter = 'grayscale(0.92) brightness(0.84)'; } catch (eF) {}
+          g.drawImage(royalImg, 62, 30, 150, 150, -isz * 0.56, -isz * 0.64, isz * 1.12, isz * 1.12);
+          try { g.filter = 'none'; } catch (eF2) {}
+        } else g.drawImage(royalImg, 62, 30, 150, 150, -isz * 0.56, -isz * 0.64, isz * 1.12, isz * 1.12);
+        g.restore();
+      } else if (sl2.id === 'jackpot' && jackpotIconReady()) {
+        /* v61 (#28519 #4): 1,000 칸 — 왕관 쓴 황금 바나나 송이 3D 아이콘 (크게 선명하게) */
+        g.save();
+        g.translate(ix, iy); g.rotate(ta);
+        var jsz = Math.max(26, R_rim * 0.40);
+        g.shadowColor = 'rgba(60,28,0,0.45)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
+        g.drawImage(JACKPOT_ICO, -jsz * 0.5, -jsz * 0.5, jsz, jsz);
         g.restore();
       } else {
         g.save();
@@ -7969,7 +8213,8 @@
     var html = '';
     for (var i = 0; i < MJ.GACHA_POOL.length; i++) {
       var c = MJ.GACHA_POOL[i];
-      html += '<li data-slot="' + c.id + '"><span>' + c.emoji + ' ' + c.label + '</span><b>' + c.pct.toFixed(1) + '%</b></li>';
+      var ico = (c.id === 'jackpot') ? '<img class="rl-prob-ico" src="' + JACKPOT_ICO_SRC + '" alt="" draggable="false">' : c.emoji;
+      html += '<li data-slot="' + c.id + '"><span>' + ico + ' ' + c.label + '</span><b>' + c.pct.toFixed(1) + '%</b></li>';
     }
     elRouletteProbList.innerHTML = html;
     if (elRoulettePctTotal) elRoulettePctTotal.textContent = MJ.gachaPctTotal().toFixed(1) + '%';
@@ -8003,10 +8248,14 @@
     }
     renderRouletteWheel();
     renderRouletteProbList();
+    /* v61 (#28690): 0.1% 한정 스킨 쇼케이스 배너 — 미보유면 회색조(.rl-unowned) · 보유 시 풀컬러 */
+    var hero = elRouletteModal.querySelector('.rl-hero');
+    if (hero) { hero.classList.toggle('rl-unowned', !State.gachaSkinOwned); hero.classList.toggle('rl-owned', !!State.gachaSkinOwned); }
   }
   function openRouletteModal() {
     Audio.init(); Audio.click();
     if (!elRouletteModal) return;
+    if (!JACKPOT_ICO) loadJackpotIcon();
     ROUL.open = true;
     updateDailyRollover();
     elRouletteModal.classList.remove('hidden');
@@ -8324,6 +8573,7 @@
     if (elShopTickets) elShopTickets.textContent = String(State.tickets || 0);
     if (elShopFaceTickets) elShopFaceTickets.textContent = String(State.faceTickets || 0);
     if (elShopGenderTickets) elShopGenderTickets.textContent = String(State.genderTickets || 0);
+    if (elShopNickTickets) elShopNickTickets.textContent = String(State.nickTickets || 0);
     if (!elShopList) return;
     var html = '';
     var prod = MJ.SHOP_STARTER;
@@ -8353,6 +8603,13 @@
       '<div class="shop-info"><b>' + gprod.title + ' <span class="shop-price">' + gprod.priceLabel + '</span> <span class="shop-own-badge" id="shop-gender-own">보유 ' + (State.genderTickets || 0) + '장</span></b>' +
       '<small>소모형 · 재구매 가능 — 스페셜 스킨 성별(♂ 남자 · ♀ 여자 · 💑 남·여) 변경 (확정 시 1장 소모)</small></div>' +
       '<button type="button" class="shop-buy" data-buy="' + gprod.id + '">' + gprod.priceLabel + ' 구매</button></div>';
+    /* v61 (#28519 #3): 5번째 상품 — 닉네임 변경권 ₩600 */
+    var nprod = MJ.SHOP_NICK_TICKET;
+    html += '<div class="shop-item consumable nick-ticket-item" data-product="' + nprod.id + '">' +
+      '<div class="shop-ico nick-ico"><img src="assets/ui/ico_nick_ticket.png?v=20261225v61" alt="" draggable="false"></div>' +
+      '<div class="shop-info"><b>' + nprod.title + ' <span class="shop-price">' + nprod.priceLabel + '</span> <span class="shop-own-badge" id="shop-nick-own">보유 ' + (State.nickTickets || 0) + '장</span></b>' +
+      '<small>소모형 · 재구매 가능 — 저장된 닉네임을 새 이름으로 변경 (최초 1회 설정은 무료)</small></div>' +
+      '<button type="button" class="shop-buy" data-buy="' + nprod.id + '">' + nprod.priceLabel + ' 구매</button></div>';
     elShopList.innerHTML = html;
     var buyBtns = elShopList.querySelectorAll('[data-buy]');
     for (var b = 0; b < buyBtns.length; b++) buyBtns[b].addEventListener('click', function () { buyShopProduct(this.getAttribute('data-buy')); });
@@ -8396,6 +8653,13 @@
         if (Audio.unlock) Audio.unlock();
         toast('⚥ 성별 변경권 1장 구매 완료(모의)! 보유 ' + State.genderTickets + '장', 'gold', 2400);
         renderGenderUI();
+      } else if (prod.id === 'nick_change_ticket') {
+        State.nickTickets = Math.max(0, Math.floor(State.nickTickets || 0)) + (prod.grantNickTickets || 1);
+        saveNickState();
+        if (Audio.unlock) Audio.unlock();
+        toast('✏️ 닉네임 변경권 1장 구매 완료(모의)! 보유 ' + State.nickTickets + '장', 'gold', 2400);
+        renderNickChip();
+        if (NICK.open) renderNickModal();
       } else {
         if (State.shop.ownedSkins.indexOf(prod.skinId) < 0) State.shop.ownedSkins.push(prod.skinId);
         saveShop();
@@ -8464,7 +8728,7 @@
   }
   function couponSnapshot() {
     return { bananas: State.bananas || 0, tickets: State.tickets || 0, faceTickets: State.faceTickets || 0,
-      genderTickets: State.genderTickets || 0, ownedSkins: (State.shop.ownedSkins || []).slice(), starterPurchased: !!State.shop.starterPurchased };
+      genderTickets: State.genderTickets || 0, nickTickets: State.nickTickets || 0, ownedSkins: (State.shop.ownedSkins || []).slice(), starterPurchased: !!State.shop.starterPurchased };
   }
   function couponGrantReward(type, payload, demo) {
     var res = MJ.couponApplyReward(couponSnapshot(), type, payload);
@@ -8473,12 +8737,13 @@
     if (demo) {
       /* ?v55demo=1 — 메모리에서만 반영, localStorage 저장 0 */
       State.bananas = st.bananas; State.tickets = st.tickets; State.faceTickets = st.faceTickets;
-      State.genderTickets = st.genderTickets; State.shop.ownedSkins = st.ownedSkins; State.shop.starterPurchased = st.starterPurchased;
+      State.genderTickets = st.genderTickets; State.nickTickets = st.nickTickets; State.shop.ownedSkins = st.ownedSkins; State.shop.starterPurchased = st.starterPurchased;
     } else {
       if (st.bananas !== (State.bananas || 0)) addBananas(st.bananas - (State.bananas || 0));
       if (st.tickets !== (State.tickets || 0)) addTickets(st.tickets - (State.tickets || 0));
       if (st.faceTickets !== (State.faceTickets || 0)) addFaceTickets(st.faceTickets - (State.faceTickets || 0));
       if (st.genderTickets !== (State.genderTickets || 0)) addGenderTickets(st.genderTickets - (State.genderTickets || 0));
+      if (st.nickTickets !== (State.nickTickets || 0)) addNickTickets(st.nickTickets - (State.nickTickets || 0));
       State.shop.ownedSkins = st.ownedSkins; State.shop.starterPurchased = st.starterPurchased;
       saveShop(); couponSaveOwnedSkins();
     }
@@ -8496,7 +8761,7 @@
     }
     if (elCouponRewardIco) {
       elCouponRewardIco.textContent = res.reward_type === 'skin' ? '✨' : (res.reward_type === 'starter_bundle' ? '🎁' :
-        (res.reward_type === 'bananas' ? '🍌' : (res.reward_type === 'gacha_tickets' ? '🎟️' : (res.reward_type === 'face_tickets' ? '🎨' : '⚥'))));
+        (res.reward_type === 'bananas' ? '🍌' : (res.reward_type === 'gacha_tickets' ? '🎟️' : (res.reward_type === 'face_tickets' ? '🎨' : (res.reward_type === 'nick_tickets' ? '✏️' : '⚥')))));
     }
     if (elCouponRewardTitle) elCouponRewardTitle.textContent = res.label;
     var lines = ['코드: ' + code];
@@ -8504,6 +8769,7 @@
     else if (res.reward_type === 'gacha_tickets') lines.push('🎟️ 가챠권 +' + res.granted.tickets + '장');
     else if (res.reward_type === 'face_tickets') lines.push('🎨 얼굴색 변경권 +' + res.granted.faceTickets + '장');
     else if (res.reward_type === 'gender_tickets') lines.push('⚥ 성별 변경권 +' + res.granted.genderTickets + '장');
+    else if (res.reward_type === 'nick_tickets') lines.push('✏️ 닉네임 변경권 +' + res.granted.nickTickets + '장');
     else if (res.reward_type === 'skin') {
       if (res.duplicate) lines.push('이미 보유한 스킨이에요 → 🍌 바나나 ' + res.paybackBananas + '개 환급!');
       else lines.push('✨ ' + MJ.specialSkinById(res.granted.skinId).name + ' 해금 완료!');
@@ -9010,12 +9276,17 @@
       var unlocked = MJ.skinUnlocked(sk.id, State.bestScore);
       var equipped = State.skinId === sk.id;
       var prog = Math.round(MJ.skinProgress(sk.id, State.bestScore) * 100);
-      return '<button type="button" class="skin-item' + (equipped ? ' equipped' : '') + (unlocked ? '' : ' locked') + '" data-skin="' + sk.id + '" title="' + sk.emoji + ' ' + sk.name + ' — ' + sk.tagline + (unlocked ? '' : ' (' + fmtNum(sk.unlock) + '점 해금)') + '">' +
+      /* v61 (#28671·#28678): 잠긴 기본 스킨은 검정 실루엣 + "???" — 이름·이모지·태그라인 스포일러 0 */
+      var lockTip = '잠긴 스킨 · ' + fmtNum(sk.unlock) + '점 달성 시 해금';
+      var tip = unlocked ? (sk.emoji + ' ' + sk.name + ' — ' + sk.tagline) : lockTip;
+      var aria = unlocked ? (sk.name + ' 스킨' + (equipped ? ' (장착 중)' : '')) : lockTip;
+      return '<button type="button" class="skin-item basic' + (equipped ? ' equipped' : '') + (unlocked ? '' : ' locked') + '" data-skin="' + sk.id + '" title="' + tip + '" aria-label="' + aria + '">' +
         '<div class="skin-thumb">' +
         '<canvas class="sp1" width="128" height="128" aria-hidden="true"></canvas>' +
         '<canvas class="sp2" width="128" height="128" aria-hidden="true"></canvas>' +
         '</div>' +
-        '<div class="skin-info"><b><span class="sk-emo">' + sk.emoji + '</span> ' + sk.name + '</b><small>' + sk.tagline + '</small>' +
+        '<div class="skin-info"><b>' + (unlocked ? '<span class="sk-emo">' + sk.emoji + '</span> ' : '') + '<span class="skin-name">' + (unlocked ? sk.name : '???') + '</span></b>' +
+        (unlocked ? '<small>' + sk.tagline + '</small>' : '') +
         (unlocked ? '' : '<div class="skin-progress"><i style="width:' + prog + '%"></i></div>') +
         '</div>' +
         '<div class="skin-state ' + (equipped ? 'on' : (unlocked ? '' : 'off')) + '">' +
@@ -9026,12 +9297,13 @@
     function specialCardHtml(sp) {
       var equipped = State.skinId === sp.id;
       var unlocked = MJ.specialSkinUnlocked(sp.id);
-      return '<button type="button" class="skin-item special-item' + (equipped ? ' equipped' : '') + (unlocked ? '' : ' locked') + '" data-skin="' + sp.id + '" title="' + sp.emoji + ' ' + sp.name + ' — ' + sp.tagline + '">' +
+      /* v61 (#28678): 스페셜은 basic 과 분리된 special 클래스 — 잠금 시 회색조 + 실제 이름 유지 */
+      return '<button type="button" class="skin-item special-item special' + (equipped ? ' equipped' : '') + (unlocked ? '' : ' locked') + '" data-skin="' + sp.id + '" title="' + sp.emoji + ' ' + sp.name + ' — ' + sp.tagline + '" aria-label="' + sp.name + ' 스페셜 스킨">' +
         '<div class="skin-thumb sp-thumb">' +
         '<canvas class="sp1" width="128" height="128" aria-hidden="true"></canvas>' +
         '<canvas class="sp2" width="128" height="128" aria-hidden="true"></canvas>' +
         '</div>' +
-        '<div class="skin-info"><b>' + sp.emoji + ' ' + sp.name + '</b></div>' +
+        '<div class="skin-info"><b><span class="skin-name">' + sp.emoji + ' ' + sp.name + '</span></b></div>' +
         '<div class="skin-state ' + (equipped ? 'on' : '') + '">' + (equipped ? '✓ 장착 중' : (unlocked ? '장착하기' : '🔒')) + '</div>' +
         '</button>';
     }
@@ -9443,7 +9715,7 @@
     }
     var mode = State.mode === 'solo' ? 'solo' : 'coop';
     var nick = State.mode === 'solo' ? String(State.gameNick || '').trim() : String(net.nick || '').trim();
-    if (!nick) { if (elGoRank) elGoRank.textContent = '닉네임을 입력하면 주간 랭킹에 기록돼요!'; return; }
+    if (!nick) { if (elGoRank) elGoRank.textContent = '닉네임을 설정하면 주간 랭킹에 기록돼요!'; return; }
     var s = MJ.getStats(world);
     if (s.finalScore <= 0) return;
     var now = Date.now();
@@ -9465,7 +9737,7 @@
     if (elGoRank) elGoRank.textContent = State.gameOverRankMsg;
   }
   function myNickNow() {
-    var n = (elNick && elNick.value ? elNick.value : '').trim();
+    var n = getSavedNick();
     if (State.mode === 'online' && net.nick) n = net.nick;
     return n.slice(0, 10);
   }
@@ -9603,26 +9875,28 @@
     for (var oi = 0; oi < order.length; oi++) {
       var pos = order[oi];
       var r = rows[pos - 1];
+      /* v61 (#28519 #1): 메달+순위 리본은 머리 위 플로팅 배지 · 명판에는 닉네임과 점수만 */
+      var rankBadge = '<div class="podium-badge"><span class="podium-rank-badge p' + pos + '"><span class="podium-medal">' + medals[pos - 1] + '</span><span class="podium-num">' + pos + '위</span></span>';
       if (!r) {
-        html += '<div class="podium-slot p' + pos + ' empty" data-rank="' + pos + '"><div class="podium-badge"></div><div class="podium-stage p' + pos + '"><div class="podium-char"></div></div><div class="podium-ped"><div class="podium-pos"><span class="podium-medal">' + medals[pos - 1] + '</span><span class="podium-num">' + pos + '위</span></div><div class="podium-nick">—</div></div></div>';
+        html += '<div class="podium-slot p' + pos + ' empty" data-rank="' + pos + '">' +
+          rankBadge + '</div>' +
+          '<div class="podium-stage p' + pos + '"><div class="podium-char"></div></div>' +
+          '<div class="podium-ped"><div class="podium-nick">—</div></div></div>';
         continue;
       }
       var nm = String(r.nickname || '플레이어');
       var isMe = myNick && nm.toLowerCase() === myNick;
-      var sk = rankSkin(r.skin_id);
       var sparkles = '';
       for (var spi = 0; spi < 6; spi++) sparkles += '<i></i>';
       html += '<div class="podium-slot p' + pos + (isMe ? ' me' : '') + '" data-rank="' + pos + '" data-nick="' + escHtml(nm) + '" data-face-tone="' + rankRowFaceTone(r) + '">' +
-        '<div class="podium-badge">' + prevBadgeFor(nm) + '</div>' +
+        rankBadge + prevBadgeFor(nm) + '</div>' +
         '<div class="podium-stage p' + pos + '">' +
         (pos === 1 ? '<div class="podium-rays" aria-hidden="true"></div>' : '') +
         '<div class="podium-sparkles p' + pos + '" aria-hidden="true">' + sparkles + '</div>' +
         '<div class="podium-char"><canvas width="144" height="144" aria-hidden="true"></canvas></div>' +
         '</div>' +
-        '<div class="podium-ped"><div class="podium-pos"><span class="podium-medal">' + medals[pos - 1] + '</span><span class="podium-num">' + pos + '위</span></div>' +
-        '<div class="podium-nick">' + escHtml(nm) + (isMe ? ' · 나' : '') + '</div>' +
-        '<div class="podium-pts">' + fmtNum(r.score) + '점</div>' +
-        '<div class="podium-skin">' + sk.emoji + ' ' + sk.name + ' · ' + (r.mode === 'solo' ? '1인' : '2인 협동') + '</div></div></div>';
+        '<div class="podium-ped"><div class="podium-nick">' + escHtml(nm) + (isMe ? ' · 나' : '') + '</div>' +
+        '<div class="podium-pts">' + fmtNum(r.score) + '점</div></div></div>';
     }
     elRankPodium.innerHTML = html;
     var slots = elRankPodium.querySelectorAll('.podium-slot');
@@ -9644,22 +9918,22 @@
     renderRankPodium(RANK.rows);
     if (!elRankList) { updateRankMe(); return; }
     if (!RANK.rows.length) {
-      elRankList.innerHTML = '<div class="rank-empty"><b>🐒</b>' + (RANK.season || '') + ' 주간의 첫 기록을 남겨 보세요!<br>닉네임을 입력하고 게임 오버하면 자동으로 등록됩니다.</div>';
+      elRankList.innerHTML = '<div class="rank-empty"><b>🐒</b>' + (RANK.season || '') + ' 주간의 첫 기록을 남겨 보세요!<br>닉네임을 설정하고 게임 오버하면 자동으로 등록됩니다.</div>';
     } else {
       var html = '';
       var medals = ['🥇', '🥈', '🥉'];
       for (var i = 0; i < RANK.rows.length; i++) {
         if (i < 3) continue;   // 1~3위는 단상(포디움)에 표시
         var r = RANK.rows[i] || {};
-        var sk = rankSkin(r.skin_id);
         var nm = String(r.nickname || '플레이어');
         var isMe = myNick && nm.toLowerCase() === myNick;
         var rankNo = r.rank || (i + 1);
         var topCls = rankNo <= 3 ? ' top' + rankNo : '';
+        /* v61 (#28519 #2): 원형 얼굴 아이콘 유지 · 스킨명+모드 글씨(<small>) 제거 → 닉네임 한 줄 + 수직 중앙 정렬 */
         html += '<div class="rank-row' + topCls + (isMe ? ' me' : '') + '" data-rank="' + rankNo + '" data-nick="' + escHtml(nm) + '">' +
           '<div class="rank-no' + (rankNo <= 3 ? ' medal' : '') + '">' + (rankNo <= 3 ? medals[rankNo - 1] : rankNo) + '</div>' +
           '<div class="rank-ava"><canvas width="72" height="72" aria-hidden="true"></canvas></div>' +
-          '<div class="rank-who"><b>' + escHtml(nm) + prevBadgeFor(nm) + (isMe ? ' · 나' : '') + '</b><small>' + sk.emoji + ' ' + sk.name + ' · ' + (r.mode === 'solo' ? '1인' : '2인 협동') + '</small></div>' +
+          '<div class="rank-who"><b>' + escHtml(nm) + prevBadgeFor(nm) + (isMe ? ' · 나' : '') + '</b></div>' +
           '<div class="rank-pts"><b>' + fmtNum(r.score) + '점</b><small>Lv.' + (r.tier || 1) + '</small></div>' +
           '</div>';
       }
@@ -9678,7 +9952,7 @@
     var season = RANK.season || MJ.weeklySeasonKey(Date.now());
     var mode = RANK.mode;
     var nick = myNickNow();
-    if (!nick) { elRankMe.innerHTML = '닉네임을 입력하면 이번 주 내 순위가 여기에 표시돼요.'; return; }
+    if (!nick) { elRankMe.innerHTML = '닉네임을 설정하면 이번 주 내 순위가 여기에 표시돼요.'; return; }
     var best = null;
     var src = loadLocalWeeklyScores();
     var pool = src.concat(RANK.rows || []);
@@ -9800,13 +10074,16 @@
   /* ======================================================================
    *  게임 흐름
    * ==================================================================== */
-  function getNick(required) {
-    var v = (elNick.value || '').trim().slice(0, 10);
+  function getNick(required, pendingAction) {
+    var v = getSavedNick();
     if (!v) {
-      if (required) { lobbyMsg('닉네임을 먼저 입력해 주세요!'); try { elNick.focus(); } catch (e) {} return ''; }
-      v = '플레이어';
+      if (required) {
+        lobbyMsg('닉네임을 먼저 설정해 주세요 (첫 1회 무료)!');
+        openNickModal(pendingAction || '');
+        return '';
+      }
+      return '플레이어';
     }
-    try { localStorage.setItem('mj_nick', v); } catch (e) {}
     return v;
   }
   function lobbyMsg(t) { elLobbyMsg.textContent = t || ''; }
@@ -9853,7 +10130,7 @@
     Audio.init(); Audio.click();
     leaveNet(true);
     State.mode = 'solo'; State.localIndex = 0;
-    var rawNick = (elNick.value || '').trim().slice(0, 10);
+    var rawNick = getSavedNick();
     State.gameNick = rawNick;                    // v18: 게임 오버 시 시즌 랭킹 자동 등록용 (빈 값이면 미등록)
     var nick = getNick(false);
     try { localStorage.setItem('mj_skin_v18', State.skinId); } catch (e) {}
@@ -10954,7 +11231,7 @@
   }
 
   function createRoom() {
-    var nick = getNick(true);
+    var nick = getNick(true, 'create');
     if (!nick) return;
     if (!ensureSupabase()) return;
     Audio.init(); Audio.click();
@@ -11012,7 +11289,7 @@
   }
 
   function joinRoom(codeRaw) {
-    var nick = getNick(true);
+    var nick = getNick(true, 'join');
     if (!nick) return;
     var code = ((codeRaw || '').trim() || elJoinCode.value || '').trim().toUpperCase();
     if (!/^[A-Z0-9]{4}$/.test(code)) { lobbyMsg('방 코드 4자리를 입력해 주세요.'); return; }
@@ -11025,7 +11302,7 @@
   function joinRoomFlow(code, opts) {
     opts = opts || {};
     var auto = !!opts.auto;
-    var nick = auto ? (net.nick || getNick(true)) : getNick(true);
+    var nick = auto ? (net.nick || getNick(true)) : getNick(true, 'join');
     if (!nick) return;
     if (auto && !ensureSupabase()) return;
     if (!auto) leaveNet();
@@ -11095,7 +11372,7 @@
     State.screen = 'matchmaking';
   }
   function startQuickMatch() {
-    var nick = getNick(true);
+    var nick = getNick(true, 'quick');
     if (!nick) return;
     if (!ensureSupabase()) return;
     Audio.init(); Audio.click();
@@ -11873,7 +12150,18 @@
   if ($('btn-gender-goto-shop')) $('btn-gender-goto-shop').addEventListener('click', function () { Audio.click(); closeSkinModal(); openShopModal(); });
   if (elBtnRouletteSpin) elBtnRouletteSpin.addEventListener('click', function () { Audio.init(); gachaSpin(); });
   if (elBtnRouletteAd) elBtnRouletteAd.addEventListener('click', function () { Audio.init(); rouletteAdTicket(); });
-  if (elBtnGoRevive) elBtnGoRevive.addEventListener('click', function () { Audio.init(); doAdRevive(); });
+    if (elBtnGoRevive) elBtnGoRevive.addEventListener('click', function () { Audio.init(); doAdRevive(); });
+  /* v61 (#28519 #3·#5): 로비 닉네임 칩 → 최초 무료 등록 / 변경권 사용 모달 */
+  if (elNickChip) elNickChip.addEventListener('click', function () { openNickModal(); });
+  if (elBtnNickSubmit) elBtnNickSubmit.addEventListener('click', function () { Audio.click(); submitNickModal(); });
+  if ($('btn-nick-cancel')) $('btn-nick-cancel').addEventListener('click', function () { Audio.click(); closeNickModal(); });
+  if ($('btn-nick-close')) $('btn-nick-close').addEventListener('click', function () { Audio.click(); closeNickModal(); });
+  if (elNickModal) elNickModal.addEventListener('click', function (e) { if (e.target === elNickModal) closeNickModal(); });
+  if (elBtnNickGotoShop) elBtnNickGotoShop.addEventListener('click', function () { Audio.click(); closeNickModal(); openShopModal(); });
+  if (elNickInput) {
+    elNickInput.addEventListener('input', function () { updateNickModalCount(); });
+    elNickInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitNickModal(); } });
+  }
 
   /* ======================================================================
    *  메인 루프
@@ -12045,6 +12333,8 @@
       updateCamera(dt, false);
       updateHearts();
     } else if (State.acc !== 0) State.acc = 0;
+    /* v61 (#28714): 로비 장착 스킨 미니 얼굴 — 이미지 로드·스킨 변경을 따라 가볍게 주기적 갱신 */
+    if (!world && State.screen === 'lobby' && (!LOBBY_FACE.lastTs || now - LOBBY_FACE.lastTs > 600)) { LOBBY_FACE.lastTs = now; paintLobbySkinFace(); }
     if (State.mode === 'online' && net.channel) onlineCoopAdTick(dt);   // v53: 광고/다시하기·부활 동시 대기 신호 + 상대 끊김 감시
     render(now);
   }
@@ -12064,8 +12354,6 @@
     initEoiAudio();
     initHearts();
     try {
-      var savedNick = localStorage.getItem('mj_nick');
-      if (savedNick) elNick.value = savedNick;
       Audio.loadSoundSettings();   // v42: BGM/SFX 볼륨·음소거 복원 (구 mj_muted 포함)
       var bs = parseInt(localStorage.getItem('mj_best_score_v17') || '0', 10);
       if (isFinite(bs) && bs > 0) { State.bestScore = bs; State.bestSaved = bs; }
@@ -12073,6 +12361,7 @@
       updateMuteIcon();
     } catch (e) {}
     loadSkinState();     // v18: 저장된 장착 스킨 복원 (해금 안 됐으면 기본 탐험가)
+    loadNickState();     // v61: 저장된 닉네임 · 닉네임 변경권 복원 (로비 표시 칩 갱신)
     updateLobbyUI();     // v18: 시즌 배지(D-xx) · 내 최고 기록 · 스킨 태그
     renderFurPalette();  // v30: 털 색 팔레트 초기 렌더 (v34: 진행 칩 포함)
     renderFacePalette(); // v54: 얼굴 색깔 8종 스와치 초기 렌더
@@ -12082,7 +12371,7 @@
       var room = (q.get('room') || '').trim().toUpperCase();
       if (/^[A-Z0-9]{4}$/.test(room)) {
         elJoinCode.value = room;
-        lobbyMsg('초대 코드 ' + room + ' — 닉네임을 입력하고 [참가]를 누르세요!');
+        lobbyMsg('초대 코드 ' + room + ' — 닉네임을 설정하고 [참가]를 누르세요!');
         elJoinCode.scrollIntoView({ block: 'center' });
       }
       /* v37: ?start=10000 · ?start=13000 … 테스트 시작 점수 모드 (v46: ?start=2000 · 4000 · 6000 · color 포함) */
@@ -12344,6 +12633,23 @@
     referralDemoCompleteStep: referralDemoCompleteStep, referralCopyLink: referralCopyLink, referralShareLink: referralShareLink,
     referralFetchProfile: referralFetchProfile, referralRefreshStatus: referralRefreshStatus,
     closeInviteReward: closeInviteReward, showInviteRewardPopup: showInviteRewardPopup,
+    /* v61 (#28519 #1·#3·#4·#5): 랭킹 명판 · 닉네임 변경권 · 황금 바나나 아이콘 검수용 훅 */
+    get v61() {
+      return {
+        savedNick: State.savedNick || '', nickTickets: State.nickTickets || 0, storageLocked: isV54StorageLocked(),
+        nickModalOpen: !!(elNickModal && !elNickModal.classList.contains('hidden')),
+        nickModalMode: NICK.mode, confirm: V54CONFIRM,
+        chipText: elNickChipText ? elNickChipText.textContent : '',
+        localStorageNick: (function () { try { return localStorage.getItem(K_NICK_V61); } catch (e) { return null; } })(),
+        localStorageNickTickets: (function () { try { return localStorage.getItem(K_NICK_TICKETS_V61); } catch (e) { return null; } })(),
+        shopNickTickets: elShopNickTickets ? elShopNickTickets.textContent : null,
+        jackpotIconOk: jackpotIconReady()
+      };
+    },
+    openNickModal: openNickModal, closeNickModal: closeNickModal, submitNickModal: submitNickModal,
+    addNickTickets: addNickTickets, setNickTickets: setNickTickets,
+    setSavedNick: function (v) { var s = MJ.nicknameValidate(v); State.savedNick = s.ok ? s.nickname : ''; if (elNick) elNick.value = State.savedNick; saveNickState(); renderNickChip(); updateLobbyUI(); return State.savedNick; },
+    loadNickState: loadNickState,
     /* v54: 얼굴색 8종·변경권·성별 변경권·포디움 라이브 애니메이션 검수용 훅 */
     get v54() {
       var fmOk = { n: 0, total: 0 };
