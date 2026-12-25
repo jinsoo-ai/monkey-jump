@@ -6,11 +6,11 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="theme-color" content="#06140f">
 <meta name="robots" content="noindex, nofollow">
-<title>🎟️ 몽키 점프 · 쿠폰 발급소 (관리자)</title>
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261225v61">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261225v61">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261225v61">
-<link rel="manifest" href="manifest.webmanifest?v=20261225v61">
+<title>몽키 점프 · 쿠폰 발급소 (관리자)</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261225v62">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261225v62">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261225v62">
+<link rel="manifest" href="manifest.webmanifest?v=20261225v62">
 <style>
 :root {
   --bg: #04110c;
@@ -47,7 +47,7 @@ body {
 body::before {
   content: "";
   position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .45;
-  background-image: url('assets/bg_jungle.jpg?v=20261225v61');
+  background-image: url('assets/bg_jungle.jpg?v=20261225v62');
   background-size: cover; background-position: center 35%;
   filter: saturate(.55) brightness(.38) blur(1px);
   mask-image: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.12) 45%, rgba(0,0,0,.5));
@@ -174,29 +174,29 @@ body.demo .demo-banner { display: flex; }
 <body>
 <div class="wrap">
   <div class="hero">
-    <img src="assets/icon-192.png?v=20261225v61" alt="몽키 점프 로고" width="54" height="54">
+    <img src="assets/icon-192.png?v=20261225v62" alt="몽키 점프 로고" width="54" height="54">
     <div>
-      <h1>🎟️ 몽키 점프 쿠폰 발급소</h1>
+      <h1>몽키 점프 쿠폰 발급소</h1>
       <p>관리자 전용 · 친구에게 선물 코드 한 장 뽑아 카톡으로 보내세요!</p>
     </div>
   </div>
 
-  <div class="demo-banner" id="demo-banner">🧪 DEMO MODE — 비밀번호 <b>demo</b> · 실제 DB 호출 0 · 새로고침하면 초기화돼요</div>
+  <div class="demo-banner" id="demo-banner">DEMO MODE — 비밀번호 <b>demo</b> · 실제 DB 호출 0 · 새로고침하면 초기화돼요</div>
 
   <!-- ================= 로그인 ================= -->
   <section id="login-view">
     <div class="card gold login-card">
-      <div class="lock" aria-hidden="true">🔐</div>
+      <div class="lock" aria-hidden="true"></div>
       <h2>관리자 비밀번호</h2>
       <p>비밀번호는 이 화면 메모리에만 보관돼요<br>(localStorage 저장 · 새로고침 시 지워짐)</p>
       <label class="fl" for="login-pw">관리자 비밀번호</label>
       <input id="login-pw" type="password" autocomplete="current-password" placeholder="관리자 비밀번호 입력" aria-label="관리자 비밀번호">
       <div style="margin-top:10px">
-        <button type="button" id="btn-login" class="btn emerald" style="width:100%">🔓 로그인</button>
+        <button type="button" id="btn-login" class="btn emerald" style="width:100%">로그인</button>
       </div>
       <div id="login-err" class="login-err" role="alert"></div>
     </div>
-    <p class="footer-note">비밀번호 설정은 Supabase SQL Editor → <span class="mono" style="text-transform:none">supabase/v55_coupons.sql</span> 상단 안내 참고</p>
+    <p class="footer-note">비밀번호 설정은 Supabase SQL Editor <span class="mono" style="text-transform:none">supabase/v55_coupons.sql</span> 상단 안내 참고</p>
   </section>
 
   <!-- ================= 관리자 앱 ================= -->
@@ -212,19 +212,19 @@ body.demo .demo-banner { display: flex; }
     <!-- 발급 폼 -->
     <div class="card gold">
       <div class="card-title">
-        <h2>🎁 새 쿠폰 발급</h2>
+        <h2>새 쿠폰 발급</h2>
         <small>발급 즉시 카톡 복붙용 한 줄 복사!</small>
       </div>
       <div class="grid">
         <div class="full">
           <label class="fl" for="in-type">보상 종류</label>
           <select id="in-type">
-            <option value="bananas">🍌 바나나</option>
-            <option value="gacha_tickets">🎟️ 가챠권</option>
-            <option value="face_tickets">🎨 얼굴색 변경권</option>
-            <option value="gender_tickets">⚥ 성별 변경권</option>
-            <option value="skin">✨ 스페셜 스킨 (6종)</option>
-            <option value="starter_bundle">🎁 스타터 번들 (광고제거+스킨+가챠권3)</option>
+            <option value="bananas">바나나</option>
+            <option value="gacha_tickets">가챠권</option>
+            <option value="face_tickets">얼굴색 변경권</option>
+            <option value="gender_tickets">성별 변경권</option>
+            <option value="skin">스페셜 스킨 (6종)</option>
+            <option value="starter_bundle">스타터 번들 (광고제거+스킨+가챠권3)</option>
           </select>
         </div>
         <div id="field-amount">
@@ -234,28 +234,28 @@ body.demo .demo-banner { display: flex; }
         <div id="field-skin" class="hidden">
           <label class="fl" for="in-skin">스페셜 스킨 선택</label>
           <select id="in-skin">
-            <option value="sp_astro_sp">🪐 별빛 우주비행사 커플</option>
-            <option value="sp_dracula">🧛 드라큘라 커플</option>
-            <option value="sp_hanbok">🎎 한복 커플</option>
-            <option value="sp_rudolph">🦌 루돌프 커플</option>
-            <option value="sp_gentleman">🎩 신사·숙녀 커플</option>
-            <option value="sp_royal">💎 로열 백작 커플</option>
+            <option value="sp_astro_sp">별빛 우주비행사 커플</option>
+            <option value="sp_dracula">드라큘라 커플</option>
+            <option value="sp_hanbok">한복 커플</option>
+            <option value="sp_rudolph">루돌프 커플</option>
+            <option value="sp_gentleman">신사·숙녀 커플</option>
+            <option value="sp_royal">로열 백작 커플</option>
           </select>
         </div>
         <div id="field-tickets" class="hidden">
-          <label class="fl" for="in-tickets">🎟️ 보너스 가챠권</label>
+          <label class="fl" for="in-tickets">보너스 가챠권</label>
           <input id="in-tickets" type="number" min="0" max="100" step="1" value="3" inputmode="numeric">
         </div>
         <div id="field-bundle-hint" class="full hidden">
-          <p class="hint">📺 전면광고 영구 제거 + 선택한 스페셜 스킨 1종 + 보너스 가챠권 포함 번들이에요.</p>
+          <p class="hint">전면광고 영구 제거 + 선택한 스페셜 스킨 1종 + 보너스 가챠권 포함 번들이에요.</p>
         </div>
         <div class="full">
           <label class="fl" for="in-code">쿠폰 코드 (대문자 영숫자·하이픈 4~32자)</label>
           <div class="row-inline">
             <input id="in-code" class="mono" type="text" maxlength="32" placeholder="MJ-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
-            <button type="button" id="btn-random-code" class="btn ghost icon" title="랜덤 코드 만들기">🎲 랜덤</button>
+            <button type="button" id="btn-random-code" class="btn ghost icon" title="랜덤 코드 만들기">랜덤</button>
           </div>
-          <p class="hint">예: <span class="mono" style="text-transform:none">MJ-X8K2-Q9P4</span> · 직접 정하거나 🎲 랜덤 버튼으로 만들 수 있어요.</p>
+          <p class="hint">예: <span class="mono" style="text-transform:none">MJ-X8K2-Q9P4</span> · 직접 정하거나 랜덤 버튼으로 만들 수 있어요.</p>
         </div>
         <div>
           <label class="fl" for="in-max">최대 사용 횟수 (0 = 무제한)</label>
@@ -273,7 +273,7 @@ body.demo .demo-banner { display: flex; }
         </div>
       </div>
       <div style="margin-top:11px">
-        <button type="button" id="btn-create" class="btn emerald" style="width:100%; min-height: 48px; font-size: 15px;">🎟️ 발급하기</button>
+        <button type="button" id="btn-create" class="btn emerald" style="width:100%; min-height: 48px; font-size: 15px;">발급하기</button>
       </div>
       <div id="create-err" class="hint" style="color:var(--danger); min-height:14px; text-align:center; margin-top:6px;"></div>
     </div>
@@ -281,13 +281,13 @@ body.demo .demo-banner { display: flex; }
     <!-- 즉시 발급 결과 + 한 줄 복사 -->
     <div id="issued-card" class="card issued">
       <div class="card-title">
-        <h2>✅ 방금 발급한 쿠폰</h2>
+        <h2>방금 발급한 쿠폰</h2>
         <span class="badge gold">카톡 복붙용</span>
       </div>
       <div id="issued-code" class="issued-code"></div>
       <div id="issued-line" class="issued-line"></div>
       <div class="issued-btns">
-        <button type="button" id="btn-copy-issued" class="btn">💬 한 줄 복사</button>
+        <button type="button" id="btn-copy-issued" class="btn">한 줄 복사</button>
         <button type="button" id="btn-close-issued" class="btn ghost">닫기</button>
       </div>
     </div>
@@ -295,14 +295,14 @@ body.demo .demo-banner { display: flex; }
     <!-- 발급 목록 -->
     <div class="card">
       <div class="card-title">
-        <h2>📋 발급 목록 <small id="list-count">(0)</small></h2>
-        <button type="button" id="btn-refresh" class="btn ghost sm">↻ 새로고침</button>
+        <h2>발급 목록 <small id="list-count">(0)</small></h2>
+        <button type="button" id="btn-refresh" class="btn ghost sm">새로고침</button>
       </div>
       <div id="coupon-list" class="coupon-list"><div class="empty">불러오는 중…</div></div>
       <p class="hint" style="text-align:center; margin-top:9px;">최신순 최대 200건 · 코드를 누르면 한 줄 복사 · ON/OFF로 즉시 중지할 수 있어요.</p>
     </div>
 
-    <p class="footer-note">🔒 관리자 비밀번호는 메모리에만 보관 · 서버에는 SHA-256 해시만 저장<br>정식 스토어 출시 후 유료 인앱 상품 프로모션은 Google Play / App Store 공식 프로모션 코드 사용을 권장해요.</p>
+    <p class="footer-note">관리자 비밀번호는 메모리에만 보관 · 서버에는 SHA-256 해시만 저장<br>정식 스토어 출시 후 유료 인앱 상품 프로모션은 Google Play / App Store 공식 프로모션 코드 사용을 권장해요.</p>
   </section>
 </div>
 
@@ -317,12 +317,12 @@ body.demo .demo-banner { display: flex; }
   var SB_KEY = 'sb_publishable_n5ut68CDrErDFgV-VaWGEA_3JWt_81V';
   var DEMO = /(?:\?|&)demo=1(?:&|$)/.test(location.search);
   var SKIN_NAMES = {
-    sp_dracula: '🧛 드라쿨라 커플', sp_hanbok: '🎎 한복 커플', sp_rudolph: '🦌 루돌프 커플',
-    sp_gentleman: '🎩 신사·숙녀 커플', sp_royal: '💎 로열 백작 커플', sp_astro_sp: '🪐 별빛 우주비행사 커플'
+    sp_dracula: '드라쿨라 커플', sp_hanbok: '한복 커플', sp_rudolph: '루돌프 커플',
+    sp_gentleman: '신사·숙녀 커플', sp_royal: '로열 백작 커플', sp_astro_sp: '별빛 우주비행사 커플'
   };
   var TYPE_NAMES = {
-    bananas: '🍌 바나나', gacha_tickets: '🎟️ 가챠권', face_tickets: '🎨 얼굴색 변경권',
-    gender_tickets: '⚥ 성별 변경권', skin: '✨ 스페셜 스킨', starter_bundle: '🎁 스타터 번들'
+    bananas: '바나나', gacha_tickets: '가챠권', face_tickets: '얼굴색 변경권',
+    gender_tickets: '성별 변경권', skin: '스페셜 스킨', starter_bundle: '스타터 번들'
   };
   var AMOUNT_DEFAULTS = { bananas: 500, gacha_tickets: 3, face_tickets: 1, gender_tickets: 1 };
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -370,13 +370,13 @@ body.demo .demo-banner { display: flex; }
         document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length);
         var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
         document.body.removeChild(ta);
-        if (ok) toast('💬 복사했어요! 카톡에 붙여넣기 하세요');
+        if (ok) toast('복사했어요! 카톡에 붙여넣기 하세요');
         else toast('복사 버튼을 누르지 못했어요 — 길게 눌러 복사해 주세요', true);
       } catch (e2) { toast('복사하지 못했어요', true); }
     }
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(lastCopied).then(function () { toast('💬 복사했어요! 카톡에 붙여넣기 하세요'); }, fallback);
+        navigator.clipboard.writeText(lastCopied).then(function () { toast('복사했어요! 카톡에 붙여넣기 하세요'); }, fallback);
       } else fallback();
     } catch (e) { fallback(); }
   }
@@ -386,16 +386,16 @@ body.demo .demo-banner { display: flex; }
   function payloadAmount(p) { var n = parseInt(p && p.amount, 10); return (isFinite(n) && n > 0) ? Math.floor(n) : 0; }
   function rewardLabel(type, p) {
     p = p || {};
-    if (type === 'bananas') return '🍌 바나나 ' + payloadAmount(p) + '개';
-    if (type === 'gacha_tickets') return '🎟️ 가챠권 ' + payloadAmount(p) + '장';
-    if (type === 'face_tickets') return '🎨 얼굴색 변경권 ' + payloadAmount(p) + '장';
-    if (type === 'gender_tickets') return '⚥ 성별 변경권 ' + payloadAmount(p) + '장';
-    if (type === 'skin') return '✨ ' + (SKIN_NAMES[p.skinId] || '스페셜 스킨') + ' 해금';
+    if (type === 'bananas') return '바나나 ' + payloadAmount(p) + '개';
+    if (type === 'gacha_tickets') return '가챠권 ' + payloadAmount(p) + '장';
+    if (type === 'face_tickets') return '얼굴색 변경권 ' + payloadAmount(p) + '장';
+    if (type === 'gender_tickets') return '성별 변경권 ' + payloadAmount(p) + '장';
+    if (type === 'skin') return '' + (SKIN_NAMES[p.skinId] || '스페셜 스킨') + ' 해금';
     if (type === 'starter_bundle') {
       var tk = (p.tickets == null) ? 3 : (parseInt(p.tickets, 10) || 0);
-      return '🎁 스타터 번들 (전면광고 제거 + ' + (SKIN_NAMES[p.skinId || 'sp_astro_sp'] || '스페셜 스킨') + ' + 🎟️ 가챠권 ' + tk + '장)';
+      return '스타터 번들 (전면광고 제거 + ' + (SKIN_NAMES[p.skinId || 'sp_astro_sp'] || '스페셜 스킨') + ' + 가챠권 ' + tk + '장)';
     }
-    return TYPE_NAMES[type] || '🎟️ 쿠폰 보상';
+    return TYPE_NAMES[type] || '쿠폰 보상';
   }
   function fmtDate(iso) {
     if (!iso) return '';
@@ -409,10 +409,10 @@ body.demo .demo-banner { display: flex; }
   }
   function couponStatus(c) {
     var now = Date.now();
-    if (!c.active) return { key: 'off', label: '⏸ 꺼짐', cls: 'muted' };
-    if (c.expires_at && new Date(c.expires_at).getTime() <= now) return { key: 'expired', label: '⏰ 만료', cls: 'red' };
-    if ((parseInt(c.max_uses, 10) || 0) > 0 && (parseInt(c.used_count, 10) || 0) >= (parseInt(c.max_uses, 10) || 0)) return { key: 'soldout', label: '🚫 소진', cls: 'red' };
-    return { key: 'active', label: '✅ 활성', cls: 'green' };
+    if (!c.active) return { key: 'off', label: '꺼짐', cls: 'muted' };
+    if (c.expires_at && new Date(c.expires_at).getTime() <= now) return { key: 'expired', label: '만료', cls: 'red' };
+    if ((parseInt(c.max_uses, 10) || 0) > 0 && (parseInt(c.used_count, 10) || 0) >= (parseInt(c.max_uses, 10) || 0)) return { key: 'soldout', label: '소진', cls: 'red' };
+    return { key: 'active', label: '활성', cls: 'green' };
   }
   function demoSeed() {
     var now = Date.now();
@@ -433,7 +433,7 @@ body.demo .demo-banner { display: flex; }
     $('login-view').classList.add('hidden');
     $('app-view').classList.remove('hidden');
     $('login-who').textContent = DEMO ? '데모 모드' : '세션 메모리 보관';
-    $('login-badge').textContent = DEMO ? '🧪 DEMO' : '🔓 관리자';
+    $('login-badge').textContent = DEMO ? 'DEMO' : '관리자';
     $('login-badge').className = 'badge ' + (DEMO ? 'blue' : 'green');
   }
 
@@ -443,7 +443,7 @@ body.demo .demo-banner { display: flex; }
     if (!box) return;
     $('list-count').textContent = '(' + coupons.length + ')';
     if (!coupons.length) {
-      box.innerHTML = '<div class="empty">아직 발급한 쿠폰이 없어요 — 위에서 첫 쿠폰을 뽑아 보세요! 🎟️</div>';
+      box.innerHTML = '<div class="empty">아직 발급한 쿠폰이 없어요 — 위에서 첫 쿠폰을 뽑아 보세요! </div>';
       return;
     }
     var html = '';
@@ -461,11 +461,11 @@ body.demo .demo-banner { display: flex; }
           '<span class="badge ' + st.cls + '">' + st.label + '</span>' +
         '</div>' +
         '<div class="cp-reward">' + esc(rewardLabel(c.reward_type, c.reward_payload)) + '</div>' +
-        '<div class="cp-meta"><span>사용 <b>' + esc(usage) + '</b></span><span>⏰ ' + esc(expText) + '</span></div>' +
-        (c.note ? '<div class="cp-note">📝 ' + esc(c.note) + '</div>' : '') +
+        '<div class="cp-meta"><span>사용 <b>' + esc(usage) + '</b></span><span>' + esc(expText) + '</span></div>' +
+        (c.note ? '<div class="cp-note">' + esc(c.note) + '</div>' : '') +
         '<div class="cp-actions">' +
-          '<button type="button" class="btn sm ' + (c.active ? 'danger' : 'emerald') + '" data-toggle="' + esc(c.code) + '" data-next="' + (c.active ? '0' : '1') + '">' + (c.active ? '⏸ OFF 끄기' : '▶ ON 켜기') + '</button>' +
-          '<button type="button" class="btn sm" data-copy="' + esc(c.code) + '">💬 복사</button>' +
+          '<button type="button" class="btn sm ' + (c.active ? 'danger' : 'emerald') + '" data-toggle="' + esc(c.code) + '" data-next="' + (c.active ? '0' : '1') + '">' + (c.active ? 'OFF 끄기' : '▶ ON 켜기') + '</button>' +
+          '<button type="button" class="btn sm" data-copy="' + esc(c.code) + '">복사</button>' +
         '</div>' +
       '</div>';
     }
@@ -521,18 +521,18 @@ body.demo .demo-banner { display: flex; }
     var btn = $('btn-login'); btn.disabled = true; btn.textContent = '확인 중…';
     var cl;
     try { cl = client(); } catch (e) {
-      btn.disabled = false; btn.textContent = '🔓 로그인';
+      btn.disabled = false; btn.textContent = '로그인';
       $('login-err').textContent = 'Supabase 라이브러리를 불러오지 못했어요'; return;
     }
     cl.rpc('admin_list_coupons', { p_admin_pw: pw }).then(function (r) {
-      btn.disabled = false; btn.textContent = '🔓 로그인';
+      btn.disabled = false; btn.textContent = '로그인';
       if (r && r.error) { $('login-err').textContent = rpcErrorMessage(r.error); return; }
       adminPw = pw;   // 메모리에만 보관
       coupons = (r && r.data) ? r.data.slice(0, 200) : [];
       $('login-pw').value = '';
       showApp(); renderList();
     }, function (err) {
-      btn.disabled = false; btn.textContent = '🔓 로그인';
+      btn.disabled = false; btn.textContent = '로그인';
       $('login-err').textContent = rpcErrorMessage(err);
     });
   }
@@ -611,7 +611,7 @@ body.demo .demo-banner { display: flex; }
     var btn = $('btn-create'); btn.disabled = true; btn.textContent = '발급 중…';
 
     function done(coupon) {
-      btn.disabled = false; btn.textContent = '🎟️ 발급하기';
+      btn.disabled = false; btn.textContent = '발급하기';
       coupons.unshift(coupon);
       if (coupons.length > 200) coupons.length = 200;
       renderList();
@@ -620,10 +620,10 @@ body.demo .demo-banner { display: flex; }
       $('in-note').value = '';
       $('in-expires').value = '';
       $('in-max').value = '1';
-      toast('🎟️ 쿠폰 발급 완료! ' + coupon.code);
+      toast('쿠폰 발급 완료! ' + coupon.code);
     }
     function fail(msg) {
-      btn.disabled = false; btn.textContent = '🎟️ 발급하기';
+      btn.disabled = false; btn.textContent = '발급하기';
       errEl.textContent = msg;
       toast(msg, true);
     }
@@ -656,7 +656,7 @@ body.demo .demo-banner { display: flex; }
     function apply(active) {
       c.active = active;
       renderList();
-      toast(active ? '▶ 쿠폰을 다시 켰어요' : '⏸ 쿠폰을 껐어요 (즉시 사용 중지)');
+      toast(active ? '▶ 쿠폰을 다시 켰어요' : '쿠폰을 껐어요 (즉시 사용 중지)');
     }
     if (DEMO) { apply(nextActive); return; }
     client().rpc('admin_toggle_coupon', { p_admin_pw: adminPw, p_code: code, p_active: nextActive }).then(function (r) {
