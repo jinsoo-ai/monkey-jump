@@ -9162,7 +9162,7 @@
   /* v32: 우주비행사(astro)는 스페셜(유료) 스킨으로 예약 — 무료 점수 해금 10종 사다리에서는 빠지고 3,000점 자리를 '밀짚모자'(strawhat)가 대신한다. (skin_astro_* 자산은 assets/에 그대로 보존) */
   var SKINS = [
     { id: 'explorer', name: '탐험가', emoji: '🧭', unlock: 0, defaultFur: 'brown', tagline: '고글과 스카프를 멘 정글 탐험가', desc: 'P1 황금 카라멜 + 빨간 스카프 · P2 코코아 + 파란 스카프' },
-    { id: 'pirate', name: '해적 캘틴', emoji: '🏴‍☠️', unlock: 2000, defaultFur: 'cocoa', tagline: '해적 모자와 안대를 쓴 카리브해의 원숭이 선장', desc: '2,000점 달성 시 해금' },
+    { id: 'pirate', name: '해적 캡틴', emoji: '🏴‍☠️', unlock: 2000, defaultFur: 'cocoa', tagline: '해적 모자와 안대를 쓴 카리브해의 원숭이 선장', desc: '2,000점 달성 시 해금' },
     { id: 'frog', name: '개구리 우비', emoji: '🐸', unlock: 4000, defaultFur: 'gold', tagline: '초록 개구리 우비와 눈망울 후드를 쓴 빗속의 원숭이', desc: '4,000점 달성 시 해금 · P1 연두 우비 / P2 하늘 우비' },
     { id: 'chef', name: '요리사', emoji: '👨‍🍳', unlock: 6000, defaultFur: 'peach', tagline: '하얀 셰프 모자와 앞치마를 두른 주방 원숭이', desc: '6,000점 달성 시 해금 · P1 빨간 넥타이 / P2 하늘 넥타이' },
     { id: 'ninja', name: '닌자', emoji: '🥷', unlock: 8000, defaultFur: 'charcoal', tagline: '머리띠와 복면을 쓴 그림자 원숭이', desc: '8,000점 달성 시 해금' },
@@ -10780,7 +10780,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v70',
+    VERSION: 'v71',
     /* v66 (#29236): 누적 점수 계정 레벨링 (+20% 복리) — 순수 함수/상수 (테스트·디버그용) */
     ACCOUNT_LVL_BASE: ACCOUNT_LVL_BASE,
     ACCOUNT_LVL_GROWTH: ACCOUNT_LVL_GROWTH,

@@ -890,7 +890,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261225v70');
+    url('assets/bg_jungle.jpg?v=20261226v71');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1086,7 +1086,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261225v70');
+    url('assets/bg_jungle.jpg?v=20261226v71');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1712,7 +1712,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v70') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v71') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1781,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v70') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v71') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2264,7 +2264,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 .overlay.lobby-v60 {
   background-color: #7cc8f0;
-  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v70');
+  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261226v71');
   background-size: cover;
   /* v69 (#29570 #3): cover 지오메트리(다리 y=752/1280)를 JS 가 계산해 px 로 설정 — 어떤 화면 비율에서도 원숭이 발이 다리 위에 정확히 닿는다 */
   background-position: var(--lb69-bg-x, 50%) var(--lb69-bg-y, 100%);
@@ -2481,7 +2481,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 #roulette-modal.v60-roulette {
   background: linear-gradient(180deg, rgba(46, 10, 10, 0.16) 0%, rgba(46, 10, 10, 0.26) 100%),
-    url('assets/ui/roulette_stage_A.jpg?v=20261225v70') center bottom / cover no-repeat;
+    url('assets/ui/roulette_stage_A.jpg?v=20261226v71') center bottom / cover no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 #roulette-modal.v60-roulette .modal-card.roulette-card {
@@ -3852,3 +3852,126 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join input { height: 36px; font-size: 13.5px; }
   .lobby-v60 .lobby-card.v32 .lb32-dock.v69-dock .join-box.v69-join .btn { height: 36px; font-size: 13.5px; }
 }
+
+/* =========================================================
+   v71 (#30422 · #30427 · #30456 · #30513) — 📢 비공개 테스트 공지사항 팝업(시안 1) ·
+   인게임 X(나가기) 확인 팝업(시안 2) · 로비 '공지' 다시보기 버튼 ·
+   랭킹 하단 '새 시즌' 한글 줄바꿈(keep-all) · 해적 캡틴 오타 수정
+   ========================================================= */
+
+/* ── 1) 로비 상단 우측 '공지' 다시보기 버튼 — 사운드 옆 크림·골드 필 (기존 v69 로비 겹침 0 유지) ── */
+.lobby-card.v32 .lobby58-actions { gap: 4px; }
+.lobby-v60 .lobby58-actions .lb32-notice-pill {
+  height: 30px; padding: 0 9px 0 7px; min-width: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  background: linear-gradient(180deg, #fffdf3 0%, #fff0cc 55%, #f8d182 100%);
+  border: 1.5px solid #f3c656; color: #4a2c14;
+  box-shadow: 0 3px 0 #cf8f2c, 0 5px 11px rgba(70, 40, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  font-size: 10.5px; font-weight: 900; letter-spacing: -0.2px; line-height: 1;
+  text-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.lobby-v60 .lobby58-actions .lb32-notice-pill:active { transform: scale(0.95); }
+.lobby-v60 .lb32-notice-pill .notice-pill-ico { line-height: 0; flex: none; }
+.lobby-v60 .lb32-notice-pill .mj-svg-ico { width: 14px; height: 14px; vertical-align: middle; }
+@media (max-width: 400px) {
+  .lobby-v60 .lobby58-actions .lb32-notice-pill { height: 28px; padding: 0 7px 0 5px; font-size: 9.5px; }
+  .lobby-v60 .lb32-notice-pill .mj-svg-ico { width: 13px; height: 13px; }
+}
+
+/* ── 2) 📢 비공개 테스트 공지사항 팝업 — 시안 1 그대로 (크림·골드·우드) ── */
+#notice-modal .notice-card {
+  width: 100%; max-width: 340px; max-height: 92vh; overflow-y: auto;
+  padding: 22px 20px 20px; text-align: center; color: #4b2d12;
+  background: linear-gradient(180deg, #fffaf0 0%, #f7e6c4 100%);
+  border: 3.5px solid #c9923a; border-radius: 26px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.9), inset 0 -4px 0 rgba(168, 112, 35, 0.28);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#notice-modal .notice-title,
+#exit-confirm-modal .exit-title {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 22px; font-weight: 900; letter-spacing: -0.4px; color: #5a3210; line-height: 1.2; margin: 0 0 10px;
+}
+#notice-modal .notice-ico,
+#exit-confirm-modal .notice-ico { width: 26px; height: 26px; flex: none; filter: drop-shadow(0 2px 2px rgba(80, 44, 10, 0.25)); }
+#notice-modal .notice-badge {
+  display: inline-block; margin-bottom: 14px; padding: 4px 12px; border-radius: 999px;
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+  border: 2px solid #92400e; box-shadow: 0 2px 0 rgba(146, 64, 14, 0.35);
+  color: #ffffff; font-size: 12px; font-weight: 800; line-height: 1.25; white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(120, 50, 0, 0.35);
+}
+#notice-modal .notice-panel {
+  background: rgba(255, 255, 255, 0.72); border: 2px solid #e0be82; border-radius: 16px;
+  padding: 13px 14px 12px; margin-bottom: 16px; text-align: left;
+  line-height: 1.58; font-size: 13.5px; color: #5b3818;
+  word-break: keep-all; overflow-wrap: break-word;
+}
+#notice-modal .notice-lead { margin: 0 0 6px; text-align: center; font-size: 14px; font-weight: 900; color: #4b2d12; }
+#notice-modal .notice-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px dashed #e2c590; font-size: 13.5px; }
+#notice-modal .notice-row-label { flex: none; color: #5b3818; font-weight: 700; }
+#notice-modal .notice-row-value { color: #7c4714; font-weight: 800; text-align: right; min-width: 0; }
+#notice-modal .notice-row-value.highlight { color: #b45309; font-weight: 900; font-size: 14.5px; white-space: nowrap; }
+#notice-modal .notice-row-mail .notice-row-value { font-size: clamp(11.5px, 3.35vw, 13.5px); overflow-wrap: anywhere; }
+#notice-modal .notice-note { margin-top: 8px; text-align: center; font-size: 12.2px; color: #7a5836; line-height: 1.5; }
+#notice-modal .notice-actions { display: flex; gap: 10px; }
+#notice-modal .notice-actions .btn {
+  height: auto; min-height: 48px; padding: 12px 10px; border-radius: 16px;
+  border: 2.5px solid; font-size: 15px; font-weight: 900; letter-spacing: -0.3px; line-height: 1.15; white-space: nowrap;
+}
+#notice-modal .notice-btn-sub {
+  flex: 1.15; background: linear-gradient(180deg, #fff7e6 0%, #efd6a7 100%);
+  border-color: #b98332; color: #5a3210; box-shadow: 0 4px 0 #b98332;
+}
+#notice-modal .notice-btn-sub:active { transform: translateY(2px); box-shadow: 0 2px 0 #b98332; }
+#notice-modal .notice-btn-main {
+  flex: 0.85; background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+  border-color: #047857; color: #ffffff; box-shadow: 0 4px 0 #047857;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+}
+#notice-modal .notice-btn-main:active { transform: translateY(2px); box-shadow: 0 2px 0 #047857; }
+@media (max-width: 400px) {
+  #notice-modal .notice-card { padding: 20px 16px 18px; }
+  #notice-modal .notice-actions { gap: 8px; }
+  #notice-modal .notice-actions .btn { font-size: 13.5px; padding: 12px 6px; }
+  #notice-modal .notice-row-value.highlight { font-size: 13.5px; }
+}
+
+/* ── 3) 인게임 X(나가기) 확인 팝업 — 시안 2 그대로 (크림·골드·우드) ── */
+#exit-confirm-modal .exit-confirm-card {
+  width: 100%; max-width: 320px; max-height: 92vh; overflow-y: auto;
+  padding: 22px 20px 20px; text-align: center; color: #4b2d12;
+  background: linear-gradient(180deg, #fffaf0 0%, #f7e6c4 100%);
+  border: 3.5px solid #c9923a; border-radius: 26px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.9), inset 0 -4px 0 rgba(168, 112, 35, 0.28);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#exit-confirm-modal .exit-confirm-panel {
+  background: rgba(255, 255, 255, 0.72); border: 2px solid #e0be82; border-radius: 16px;
+  padding: 18px 14px; margin-bottom: 16px; text-align: center;
+  word-break: keep-all; overflow-wrap: break-word;
+}
+#exit-confirm-modal .exit-confirm-q { font-size: 17px; font-weight: 900; color: #4b2d12; margin: 0 0 6px; line-height: 1.35; }
+#exit-confirm-modal .exit-confirm-warn {
+  background: #fff1e6; border: 2px solid #f5b384; border-radius: 12px; padding: 9px 10px; margin-top: 10px;
+  font-size: 13px; font-weight: 700; color: #9a3412; line-height: 1.5;
+}
+#exit-confirm-modal .exit-confirm-pause { margin-top: 9px; font-size: 12px; color: #7a5836; line-height: 1.45; }
+#exit-confirm-modal .exit-confirm-btns { display: flex; gap: 10px; }
+#exit-confirm-modal .exit-confirm-btns .btn {
+  height: auto; min-height: 48px; padding: 12px 10px; border-radius: 16px;
+  border: 2.5px solid; font-size: 15px; font-weight: 900; letter-spacing: -0.3px; line-height: 1.15; white-space: nowrap;
+}
+#exit-confirm-modal .exit-btn-yes {
+  flex: 0.9; background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+  border-color: #9a3412; color: #ffffff; box-shadow: 0 4px 0 #9a3412; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+}
+#exit-confirm-modal .exit-btn-yes:active { transform: translateY(2px); box-shadow: 0 2px 0 #9a3412; }
+#exit-confirm-modal .exit-btn-no {
+  flex: 1.1; background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+  border-color: #047857; color: #ffffff; box-shadow: 0 4px 0 #047857; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+}
+#exit-confirm-modal .exit-btn-no:active { transform: translateY(2px); box-shadow: 0 2px 0 #047857; }
+
+/* ── 4) 랭킹 하단 안내 — '새 시/즌' 한 글자 줄바꿈 방지 (keep-all) ── */
+#rank-modal .rank-status { word-break: keep-all; overflow-wrap: break-word; }

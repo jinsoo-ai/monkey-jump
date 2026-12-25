@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>몽키 점프 데이터·닉네임 삭제 안내 · Monkey Jump Account &amp; Data Deletion</title>
+<meta name="description" content="몽키 점프(Monkey Jump) 데이터·닉네임 삭제 방법 — 기기 데이터 초기화와 서버 기록(주간·월간 랭킹, 친구 초대, 쿠폰) 삭제 요청 안내">
+<style>
+  :root{
+    --bg:#fbf6e9; --card:#ffffff; --ink:#2c2417; --muted:#6f6353;
+    --green:#1f7a4d; --green-deep:#145434; --amber:#f4b400; --amber-soft:#fff4d6;
+    --line:#e9dcc0; --chip:#eef7f1;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.75;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",Roboto,Arial,sans-serif;
+    font-size:16px;-webkit-text-size-adjust:100%;word-break:keep-all}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 72px}
+  header.top{background:linear-gradient(160deg,#b45309 0%,#7c2d12 100%);color:#fff;border-radius:22px;padding:30px 26px 26px;position:relative;overflow:hidden}
+  header.top:after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.08)}
+  .eyebrow{display:inline-block;background:rgba(255,255,255,.2);padding:4px 12px;border-radius:999px;font-size:13px;letter-spacing:.02em}
+  h1{font-size:26px;line-height:1.35;margin:12px 0 6px;letter-spacing:-.01em}
+  .sub{opacity:.94;font-size:15px;margin:0}
+  .meta{margin-top:14px;font-size:13.5px;opacity:.9}
+  .langnav{margin:18px 0 0;display:flex;gap:8px;flex-wrap:wrap}
+  .langnav a{color:#7c2d12;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;text-decoration:none;font-weight:600}
+  .langnav a:hover{background:var(--amber-soft)}
+  section.doc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 24px 12px;margin:20px 0 0}
+  section.doc h2{font-size:20px;margin:0 0 12px;color:var(--green-deep);letter-spacing:-.01em;padding-bottom:8px;border-bottom:2px solid var(--amber)}
+  section.doc h3{font-size:16.5px;margin:20px 0 6px;color:var(--ink)}
+  section.doc p{margin:8px 0}
+  section.doc ul,section.doc ol{margin:8px 0;padding-left:22px}
+  li{margin:3px 0}
+  table{border-collapse:collapse;width:100%;margin:10px 0 14px;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--amber-soft);font-weight:700}
+  code{background:#f3eddc;border-radius:5px;padding:1px 5px;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}
+  .note{background:var(--chip);border-left:4px solid var(--green);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14.5px}
+  .steps{counter-reset:st;list-style:none;padding-left:0!important;margin:10px 0}
+  .steps li{counter-increment:st;position:relative;padding:10px 14px 10px 46px;background:#fbf8ef;border:1px solid var(--line);border-radius:12px;margin:8px 0}
+  .steps li:before{content:counter(st);position:absolute;left:12px;top:11px;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font-weight:800;font-size:13px;text-align:center;line-height:24px}
+  .mailbox{background:#eef7f1;border:2px dashed var(--green);border-radius:14px;padding:14px 16px;margin:12px 0}
+  .mailbox dl{margin:0;display:grid;grid-template-columns:86px 1fr;gap:6px 10px;font-size:14.5px}
+  .mailbox dt{font-weight:700;color:var(--green-deep)}
+  .mailbox dd{margin:0}
+  a{color:var(--green-deep)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
+  .btnrow a{display:inline-block;background:var(--green);color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:10px 16px;font-size:14.5px}
+  .btnrow a.alt{background:#fff;color:var(--green-deep);border:2px solid var(--green)}
+  footer.foot{margin:26px 0 0;color:var(--muted);font-size:13.5px;text-align:center}
+  .en{border-top:4px double var(--line)}
+  @media (max-width:560px){
+    h1{font-size:22px}
+    section.doc{padding:20px 16px 10px}
+    table{font-size:13.5px}
+    .mailbox dl{grid-template-columns:1fr}
+  }
+  @media print{body{background:#fff}header.top{background:#fff;color:#000;border:1px solid #999}section.doc{border:none;padding-left:0;padding-right:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <span class="eyebrow">데이터 삭제 안내 · Data Deletion</span>
+  <h1>몽키 점프 데이터·닉네임 삭제 안내</h1>
+  <p class="sub">Monkey Jump — Account &amp; Data Deletion</p>
+  <div class="meta">시행일: 2026년 12월 26일 · 앱 이름: 몽키 점프 (Monkey Jump) · 문의: <a href="mailto:sdfghjkl1471@gmail.com" style="color:#fff">sdfghjkl1471@gmail.com</a></div>
+  <nav class="langnav">
+    <a href="#ko">한국어</a>
+    <a href="#en">English</a>
+    <a href="privacy.html">개인정보처리방침 / Privacy Policy</a>
+  </nav>
+</header>
+
+<section class="doc" id="ko">
+  <h2>1. 먼저 알아 두세요</h2>
+  <p>몽키 점프는 <b>회원가입·로그인이 없는 게임</b>이라서 별도의 "계정"이 없습니다. 그래서 "계정 삭제"는 곧 <b>이 기기에 저장된 게임 데이터와 닉네임 기록을 지우고, 서버에 올라간 랭킹·초대·쿠폰 기록의 삭제를 요청하는 것</b>을 뜻합니다.</p>
+  <ul>
+    <li><b>기기 데이터</b>(닉네임, 최고 기록, 스킨·재화·설정, 익명 기기 ID) → 아래 <b>2번</b>으로 즉시 지울 수 있습니다.</li>
+    <li><b>서버 기록</b>(주간·월간 랭킹, 친구 초대, 쿠폰 사용 기록) → 아래 <b>3번</b>처럼 이메일로 요청하면 <b>7일 이내</b> 처리합니다.</li>
+  </ul>
+
+  <h2>2. 기기 데이터 지우기 (바로 하기 — 1분)</h2>
+  <h3>Android 앱을 쓰는 경우</h3>
+  <ol class="steps">
+    <li>휴대폰 <b>설정</b> → <b>애플리케이션</b> → <b>몽키 점프</b> → <b>저장공간</b> → <b>데이터 삭제</b>를 누릅니다. (또는 앱을 삭제)</li>
+    <li>게임을 다시 열면 처음 상태로 시작합니다.</li>
+  </ol>
+  <h3>웹 버전을 쓰는 경우</h3>
+  <ol class="steps">
+    <li>브라우저의 사이트 데이터 삭제에서 사이트 <code>jinsoo-ai.github.io</code>의 데이터를 지웁니다. (크롬: 설정 → 인터넷 사용 기록 삭제 → 사이트 데이터)</li>
+  </ol>
+  <p>이렇게 하면 다음 정보가 <b>즉시</b> 지워집니다: 닉네임, 최고 점수·기기 내 기록, 누적 바나나·계정 경험치, 스킨·털 색·얼굴색·성별 설정, 가챠권·변경권, 일일 미션 진행, 쿠폰 사용 기록, 초대 코드, 무작위 익명 기기 ID, 사운드 설정.</p>
+  <div class="note">기기 데이터만 지우면 <b>이미 서버(랭킹)에 올라간 기록은 남아 있습니다.</b> 그 기록까지 지우려면 3번의 이메일 요청을 함께 해 주세요.</div>
+
+  <h2>3. 서버 기록 삭제 요청 (이메일)</h2>
+  <p>아래 메일 주소로 삭제를 요청해 주세요. 접수 후 본인 확인을 거쳐 <b>7일 이내</b> 처리하고, 완료 사실을 회신드립니다.</p>
+  <div class="mailbox">
+    <dl>
+      <dt>받는 사람</dt><dd><a href="mailto:sdfghjkl1471@gmail.com?subject=%5B%EB%AA%BD%ED%82%A4%20%EC%A0%90%ED%94%84%5D%20%EB%8D%B0%EC%9D%B4%ED%84%B0%20%EC%82%AD%EC%A0%9C%20%EC%9A%94%EC%B2%AD">sdfghjkl1471@gmail.com</a></dd>
+      <dt>제목</dt><dd>[몽키 점프] 데이터 삭제 요청</dd>
+      <dt>본문 예시</dt><dd>안녕하세요. 몽키 점프 데이터 삭제를 요청합니다.<br>· 게임 닉네임: (게임에서 쓴 닉네임)<br>· 랭킹 점수·시즌: (예: 2026-W52 · 4,228점 → 모르면 "모름"이라고 적어 주셔도 됩니다)<br>· 삭제 범위: 전체 (랭킹·친구 초대·쿠폰 기록 모두)</dd>
+    </dl>
+  </div>
+  <ul>
+    <li><b>본인 확인</b>: 닉네임과 랭킹 기록(점수·시즌)이 일치하는지로 확인합니다. <b>주민등록번호, 신분증 사본, 전화번호 같은 민감한 정보는 절대 요구하지 않으며, 보내지 않으셔도 됩니다.</b></li>
+    <li>기기 ID는 게임 화면에 표시되지 않으므로 적지 않으셔도 됩니다. (닉네임·점수로 찾습니다.)</li>
+  </ul>
+
+  <h3>삭제되는 항목</h3>
+  <table>
+    <tr><th>구분</th><th>서버 저장 위치</th><th>내용</th></tr>
+    <tr><td>주간 랭킹 기록</td><td><code>monkey_weekly_scores</code></td><td>닉네임, 시즌, 모드, 점수, 구간, 바나나, 계정 레벨, 스킨·털 색, 시각</td></tr>
+    <tr><td>월간 랭킹 기록</td><td><code>monkey_jump_scores</code></td><td>닉네임, 시즌, 모드, 점수, 구간, 바나나, 스킨, 시각</td></tr>
+    <tr><td>친구 초대 프로필·기록</td><td><code>monkey_referral_profiles</code>, <code>monkey_referrals</code></td><td>익명 기기 ID, 초대 코드, 닉네임, 초대 성공 수, 보상 수령 기록, 시각</td></tr>
+    <tr><td>쿠폰 사용 기록</td><td><code>monkey_coupon_redemptions</code></td><td>쿠폰 코드, 익명 기기 ID, 닉네임, 사용 시각</td></tr>
+  </table>
+  <p>삭제 요청을 처리하면 해당 기록은 데이터베이스에서 삭제되어 랭킹 화면에서도 사라지며, 복구할 수 없습니다. 온라인 협동 플레이 중 실시간으로 전달된 정보는 데이터베이스에 저장되지 않으므로 방이 닫히면 남지 않습니다.</p>
+  <div class="btnrow">
+    <a href="mailto:sdfghjkl1471@gmail.com?subject=%5B%EB%AA%BD%ED%82%A4%20%EC%A0%90%ED%94%84%5D%20%EB%8D%B0%EC%9D%B4%ED%84%B0%20%EC%82%AD%EC%A0%9C%20%EC%9A%94%EC%B2%AD&amp;body=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94.%20%EB%AA%BD%ED%82%A4%20%EC%A0%90%ED%94%84%20%EB%8D%B0%EC%9D%B4%ED%84%B0%20%EC%82%AD%EC%A0%9C%EB%A5%BC%20%EC%9A%94%EC%B2%AD%ED%95%A9%EB%8B%88%EB%8B%A4.%0A%C2%B7%20%EA%B2%8C%EC%9E%84%20%EB%8B%89%EB%84%A4%EC%9E%84%3A%20%0A%C2%B7%20%EB%9E%AD%ED%82%B9%20%EC%A0%90%EC%88%98%C2%B7%EC%8B%9C%EC%A6%8C%3A%20%0A%C2%B7%20%EC%82%AD%EC%A0%9C%20%EB%B2%94%EC%9C%84%3A%20%EC%A0%84%EC%B2%B4%20(%EB%9E%AD%ED%82%B9%C2%B7%EC%B9%9C%EA%B5%AC%20%EC%B4%88%EB%8C%80%C2%B7%EC%BF%A0%ED%8F%B0%20%EA%B8%B0%EB%A1%9D%20%EB%AA%A8%EB%91%90)">삭제 요청 이메일 쓰기</a>
+    <a class="alt" href="privacy.html">개인정보처리방침 보기</a>
+  </div>
+</section>
+
+<section class="doc en" id="en" lang="en">
+  <h2>Monkey Jump — Account &amp; Data Deletion (English)</h2>
+  <p><b>Effective date:</b> December 26, 2026 · App: Monkey Jump · Contact: <a href="mailto:sdfghjkl1471@gmail.com">sdfghjkl1471@gmail.com</a></p>
+  <p>Monkey Jump has <b>no sign-up or login</b> and no separate account. "Account deletion" here means deleting the game data stored on your device (including your nickname) and requesting deletion of records stored on our server (leaderboard, referrals, coupons).</p>
+
+  <h3>1. Delete data stored on your device (takes about a minute)</h3>
+  <ul>
+    <li><b>Android app:</b> Phone <b>Settings</b> → <b>Apps</b> → <b>Monkey Jump</b> → <b>Storage</b> → <b>Clear data</b> (or uninstall the app). Reopening the game starts fresh.</li>
+    <li><b>Web version:</b> clear the site data for <code>jinsoo-ai.github.io</code> in your browser settings.</li>
+  </ul>
+  <p>This immediately removes: your nickname, best score and local records, total bananas and account XP, skin/fur/face/gender settings, gacha and change tickets, daily mission progress, coupon redemption records, referral code, the random anonymous device ID, and volume settings.</p>
+  <p>Clearing device data does <b>not</b> remove records already submitted to the server leaderboard. To remove those, also send the email request below.</p>
+
+  <h3>2. Request deletion of server records (email)</h3>
+  <p>Email <a href="mailto:sdfghjkl1471@gmail.com?subject=Monkey%20Jump%20-%20Data%20deletion%20request">sdfghjkl1471@gmail.com</a> with the subject <b>[Monkey Jump] Data deletion request</b> and include:</p>
+  <ul>
+    <li>the nickname you use in the game,</li>
+    <li>the leaderboard score and season if you know it (e.g. 2026-W52 · 4,228 points),</li>
+    <li>the scope: all records (leaderboard, referrals, coupons) or only some of them.</li>
+  </ul>
+  <p>We verify the request by matching the nickname and record details. <b>We never ask for ID documents, resident registration numbers, or phone numbers.</b> We process requests <b>within 7 days</b> and reply when completed.</p>
+
+  <h3>3. What is deleted</h3>
+  <table>
+    <tr><th>Data</th><th>Server table</th><th>Contents</th></tr>
+    <tr><td>Weekly leaderboard</td><td><code>monkey_weekly_scores</code></td><td>Nickname, season, mode, score, tier, bananas, account level, skin/fur IDs, timestamps</td></tr>
+    <tr><td>Monthly leaderboard</td><td><code>monkey_jump_scores</code></td><td>Nickname, season, mode, score, tier, bananas, skin ID, timestamps</td></tr>
+    <tr><td>Friend referrals</td><td><code>monkey_referral_profiles</code>, <code>monkey_referrals</code></td><td>Anonymous device ID, referral code, nickname, referral counts, reward claims, timestamps</td></tr>
+    <tr><td>Coupon redemptions</td><td><code>monkey_coupon_redemptions</code></td><td>Coupon code, anonymous device ID, nickname, redemption time</td></tr>
+  </table>
+  <p>Deleted records are removed from the database (and from the leaderboard) and cannot be recovered. Data relayed in real time during online 2-player co-op is not stored in database tables and disappears when the room closes.</p>
+  <div class="btnrow">
+    <a href="mailto:sdfghjkl1471@gmail.com?subject=Monkey%20Jump%20-%20Data%20deletion%20request&amp;body=Hello%2C%20I%20would%20like%20to%20request%20deletion%20of%20my%20Monkey%20Jump%20data.%0A%C2%B7%20Nickname%3A%20%0A%C2%B7%20Leaderboard%20score%20%2F%20season%3A%20%0A%C2%B7%20Scope%3A%20All%20(leaderboard%2C%20referrals%2C%20coupons)">Email a deletion request</a>
+    <a class="alt" href="privacy.html">Privacy Policy</a>
+  </div>
+</section>
+
+<footer class="foot">
+  몽키 점프 (Monkey Jump) · 데이터 삭제 안내 v1.0 · 시행일 2026-12-26<br>
+  <a href="#ko">한국어</a> · <a href="#en">English</a> · <a href="privacy.html">개인정보처리방침</a>
+</footer>
+
+</div>
+</body>
+</html>
