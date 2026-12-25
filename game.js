@@ -1,5 +1,13 @@
 /* =========================================================================
- *  🐒 몽키 점프 v58 — 게임 클라이언트 (로비 상단 1줄 HUD + 좌·우 정사각형 핵심 메뉴 레일 · ?v=20261225v58)
+ *  🐒 몽키 점프 v59 — 게임 클라이언트 (화면 밖 간헐천·박자 발판·낙석·사라지는 발판 효과음 컬링 · ?v=20261225v59)
+ *  v59 핵심 —
+ *   1) #28087: "효과음만 켜놓고 가만히 있는데 빵빵 거리는 소리는뭐야? 없애줘" — 엔진은 로드된 레벨 전체의 간헐천·박자 발판·낙석·사라지는 발판 이벤트를
+ *      계속 만들지만(game.js processEvent), 이제 화면 시야(카메라 뷰포트 + 여유 pad) 밖이면 효과음·파티클·camShake 를 모두 조용히 건너뛴다.
+ *      isSfxVisible(x, y, padX, padY) → MJ.sfxVisibleInView(engine.js 순수 헬퍼).
+ *   2) 엔진 물리·결정론·이벤트 생성은 무변경(온라인 동기화 안정 유지) — VERSION 'v59' 만 갱신.
+ *   3) BGM 음소거(bgmMuted 또는 볼륨 0) 상태에서는 BGM 소스 자체를 시작하지 않는다(startBgm/scheduleBgm/useFallbackBgm 가드).
+ *      음소거 해제·볼륨 상향 시 Audio.ensureBgm() 이 재생을 시작한다. 화면 안 간헐천 분사음은 노이즈 중심 '쉬익—후욱'으로 다듬음(sawtooth 130→320Hz 제거).
+ *
  *  v58 핵심 —
  *   1) 로비 상단을 시즌·최고·바나나·사운드 1줄 슬림 HUD로 통합(2줄 HUD 제거, 360~1280px 무줄바꿈).
  *   2) 좌측 랭킹·스킨·미션, 우측 상점·룰렛·초대 — 1:1 정사각형 버튼 6개를 양옆 레일로 배치(모바일 54×54·412+ 56×56·태블릿 56·데스크톱 68×68·max-height 680 48×48).
@@ -18,7 +26,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261225v58.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261225v59.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -46,7 +54,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261225v58.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261225v59.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -265,7 +273,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261225v58',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261225v59',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -299,6 +307,8 @@
     sfxEffective: function () { return this.sfxMuted ? 0 : Math.max(0, Math.min(1, this.sfxVol)); },
     bgmEffective: function () { return this.bgmMuted ? 0 : Math.max(0, Math.min(1, this.bgmVol)); },
     allSilent: function () { return this.sfxEffective() <= 0 && this.bgmEffective() <= 0; },
+    /* v59 (#28087): 음소거 해제·볼륨 상향 뒤 배경음 재생을 보장한다(음소거 중엔 startBgm 이 아무것도 하지 않는다) */
+    ensureBgm: function () { if (this.bgmEffective() > 0) { try { this.startBgm(); } catch (e) {} } },
     applyVolumes: function () {
       try {
         if (this.master) this.master.gain.value = this.sfxEffective();
@@ -338,6 +348,7 @@
     startBgm: function () {
       var b = this.bgm, self = this;
       if (!b) return;
+      if (this.bgmEffective() <= 0) return;   // v59 (#28087): 배경음 음소거·볼륨 0이면 디코드·소스 시작 자체를 하지 않는다
       if (b.started || b.loading) return;
       if (b.buffer && this.ctx) { this.scheduleBgm(this.ctx.currentTime + 0.05); return; }
       if (b.failed || !this.ctx) { this.useFallbackBgm(); return; }
@@ -366,6 +377,7 @@
     scheduleBgm: function (t0) {
       var b = this.bgm, c = this.ctx, self = this;
       if (!c || !b.buffer) return;
+      if (this.bgmEffective() <= 0) { b.started = false; return; }   // v59 (#28087): 음소거 중이면 다음 루프 소스 예약을 중단한다
       var dur = b.buffer.duration || 137.5;
       var ov = this.BGM_OVERLAP;
       if (!(t0 > c.currentTime)) t0 = c.currentTime + 0.03;
@@ -386,6 +398,7 @@
     },
     useFallbackBgm: function () {
       var b = this.bgm, self = this;
+      if (this.bgmEffective() <= 0) return;   // v59 (#28087): 음소거 중이면 HTMLAudio 폴백도 재생하지 않는다
       if (b.fallback) {
         try {
           var p2 = b.fallback.play();
@@ -641,8 +654,11 @@
       this.noise({ f0: 420, f1: 900, dur: 0.35, vol: 0.02, type: 'bandpass', q: 1.1, atk: 0.08 });
     },
     fireLaunch: function () {
-      this.noise({ f0: 300, f1: 1400, dur: 0.35, vol: 0.055, type: 'bandpass', q: 0.9, atk: 0.02 });
-      this.toneEx({ f0: 130, f1: 320, dur: 0.30, type: 'sawtooth', vol: 0.045, atk: 0.02, lp: 800 });
+      /* v59 (#28087): 화면 안에서 볼 때의 분사음은 노이즈 중심의 '쉬익—후욱'으로 다듬었다.
+       *  기존 sawtooth 130→320Hz(낮은 호른처럼 "빵—") 톤은 제거하고, 낮은 사인 숨결 + 높은 김 날림을 더한다. */
+      this.noise({ f0: 320, f1: 1500, dur: 0.36, vol: 0.058, type: 'bandpass', q: 0.85, atk: 0.018 });
+      this.noise({ f0: 2400, f1: 1100, dur: 0.20, vol: 0.022, type: 'highpass', atk: 0.012, delay: 0.015 });
+      this.toneEx({ f0: 105, f1: 180, dur: 0.30, type: 'sine', vol: 0.038, atk: 0.03, lp: 600 });
     },
     /* v17: 난이도 구간 돌파 팡파르 */
     tierUp: function () {
@@ -721,7 +737,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261225v58');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261225v59');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -845,7 +861,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261225v58', 'assets/monkey_p2.png?v=20261225v58'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261225v59', 'assets/monkey_p2.png?v=20261225v59'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -853,7 +869,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261225v58', 'assets/skin_' + sid + '_p2.png?v=20261225v58'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261225v59', 'assets/skin_' + sid + '_p2.png?v=20261225v59'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -863,7 +879,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261225v58', f: 'assets/' + spbase + '_f.png?v=20261225v58' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261225v59', f: 'assets/' + spbase + '_f.png?v=20261225v59' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -880,8 +896,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261225v58',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261225v58'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261225v59',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261225v59'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -936,13 +952,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261225v58';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261225v59';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261225v58', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261225v58' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261225v59', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261225v59' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1035,12 +1051,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261225v58',
-    maple: 'assets/bg_maple.jpg?v=20261225v58',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261225v58',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261225v58',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261225v58',
-    volcano: 'assets/bg_volcano.jpg?v=20261225v58'
+    jungle: 'assets/bg_jungle.jpg?v=20261225v59',
+    maple: 'assets/bg_maple.jpg?v=20261225v59',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261225v59',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261225v59',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261225v59',
+    volcano: 'assets/bg_volcano.jpg?v=20261225v59'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1191,8 +1207,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261225v58', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261225v58' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261225v58', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261225v58' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261225v59', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261225v59' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261225v59', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261225v59' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1204,8 +1220,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261225v58', ov: 'assets/' + spb + '_m_overlay.png?v=20261225v58' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261225v58', ov: 'assets/' + spb + '_f_overlay.png?v=20261225v58' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261225v59', ov: 'assets/' + spb + '_m_overlay.png?v=20261225v59' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261225v59', ov: 'assets/' + spb + '_f_overlay.png?v=20261225v59' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -10283,6 +10299,18 @@
     if (m) spawnBurst(m.x, m.y - 30, 6, '#ffd84d');
   }
 
+  /* v59 (#28087): 화면(시야) 밖 기믹 사운드 컬링 — world 좌표 (x, y)가 현재 카메라 뷰포트
+   *  [cam.x, cam.x+view.w] × [cam.y, cam.y+view.h] (world 단위 · render 의 setWorldTransform(c.x, c.y) 와 동일 좌표계)와
+   *  여유 pad 안에서 겹치는지. view.w/h 는 applyViewZoom 이 zoomK 를 반영해 갱신하므로 zoom 도 함께 반영된다.
+   *  화면 밖 간헐천·박자 발판·낙석·사라지는 발판은 효과음·파티클·camShake 를 모두 건너뛴다.
+   *  위치가 없는 이벤트나 월드 밖(로비)에서는 기존처럼 true. */
+  var SFX_VIEW_PAD_X = 80, SFX_VIEW_PAD_Y = 80;
+  function isSfxVisible(x, y, padX, padY) {
+    if (!world) return true;
+    return MJ.sfxVisibleInView(x, y, cam.x, cam.y, view.w, view.h,
+      padX == null ? SFX_VIEW_PAD_X : padX, padY == null ? SFX_VIEW_PAD_Y : padY);
+  }
+
   function processEvent(e) {
     var online = State.mode === 'online';
     var isHost = !online || net.role === 'host';
@@ -10325,9 +10353,11 @@
         if (online && isLocal) sendEvt({ type: 'zipEnd', idx: e.idx });
         break;
       case 'beatOff':
+        if (!isSfxVisible(e.x, e.y, 80, 60)) break;   // v59 (#28087): 화면 밖 박자 발판 소리 차단
         Audio.beatOff();
         break;
       case 'beatOn':
+        if (!isSfxVisible(e.x, e.y, 80, 60)) break;
         Audio.beatOn();
         break;
       case 'twang':
@@ -10392,6 +10422,7 @@
         State.camShake = Math.max(State.camShake, 3);
         break;
       case 'crumbleShake':
+        if (!isSfxVisible(e.x, e.y, 90, 60)) break;   // v59 (#28087): 화면 밖 사라지는 발판 소리·연출 차단
         // v16: 사라지는 발판 착지 — 드르륵 흔들림 (같은 발판 소리는 0.22초 간격으로 조절)
         var nowSh = (State.lastTime || 0) / 1000;
         if (!State.crumbleSoundAt[e.id] || nowSh - State.crumbleSoundAt[e.id] > 0.22) {
@@ -10401,6 +10432,7 @@
         spawnDust(e.x, e.y, 3, 'rgba(205,176,140,0.9)');
         break;
       case 'crumbleBreak':
+        if (!isSfxVisible(e.x, e.y, 90, 60)) break;   // v59 (#28087)
         // v16: 발판이 아래로 부서지며 사라짐 — 나무 부스러기 파티클
         Audio.crumbleBreak();
         for (var cb = 0; cb < vfxCount(10); cb++) {
@@ -10409,17 +10441,21 @@
         State.camShake = Math.max(State.camShake, 4);
         break;
       case 'crumbleRevive':
+        if (!isSfxVisible(e.x, e.y, 90, 60)) break;   // v59 (#28087)
         Audio.crumbleRevive();
         break;
       case 'rockWobble':
+        if (!isSfxVisible(e.x, e.y, 80, 80)) break;   // v59 (#28087): 화면 밖 낙석 소리·파티클 차단
         // v23: 낙석이 흔들리기 시작 — 낮은 울림 + v41: 돌 밑에서 떨어지는 첫 먼지·부스러기(이후 흔들리는 동안 emitRockDebris 가 계속 쏟아낸다)
         Audio.rockWobble();
         for (var rw = 0; rw < vfxCount(8); rw++) spawnParticle(e.x + (Math.random() - 0.5) * 44, e.y + CFG.ROCK_H * 0.42 + Math.random() * 6, (Math.random() - 0.5) * 36, 24 + Math.random() * 64, 0.6 + Math.random() * 0.4, rw % 2 ? '#b8b0a4' : '#8f877e', 1.8 + Math.random() * 2.2, 520, rw % 3 === 0 ? 'rect' : 'circle');
         break;
       case 'rockFall':
+        if (!isSfxVisible(e.x, e.y, 80, 80)) break;   // v59 (#28087)
         Audio.release();
         break;
       case 'rockShatter':
+        if (!isSfxVisible(e.x, (e.ground != null ? e.ground : e.y), 80, 80)) break;   // v59 (#28087): 화면 밖 부서짐 소리·camShake 차단
         // v23: 낙석이 바닥·용암에 부딪혀 부서짐 — v41: 실제 부딪힌 지점(e.ground)에서만 짧게 튀는 돌 조각 + 먼지
         Audio.rockShatter();
         (function () {
@@ -10436,15 +10472,19 @@
         break;
       case 'fireWarn':
         // v23: 용암 간헐천이 부글거리기 시작
+        if (!isSfxVisible(e.x, e.y, 80, 80)) break;   // v59 (#28087): 화면 밖 간헐천은 소리·연출 생략
         Audio.fireWarn();
         break;
       case 'fireLaunch':
         // v23: 불덩이 발사
+        // v59 (#28087): 불덩이는 용암면(e.y)에서 최대 261px 위까지 솟는다 → 상승 구간 중앙(e.y-130)을 여유 150px 로 판정
+        if (!isSfxVisible(e.x, (e.y != null ? e.y - 130 : e.y), 80, 150)) break;
         Audio.fireLaunch();
         spawnBurst(e.x, e.y - 4, 10, '#ffb347');
         State.camShake = Math.max(State.camShake, 2.5);
         break;
       case 'fireSplash':
+        if (!isSfxVisible(e.x, e.y, 80, 80)) break;   // v59 (#28087)
         Audio.hazardBurn();
         for (var fsp = 0; fsp < vfxCount(10); fsp++) spawnParticle(e.x + (Math.random() - 0.5) * 26, e.y + 2, (Math.random() - 0.5) * 140, -80 - Math.random() * 150, 0.3 + Math.random() * 0.25, fsp % 2 ? '#ffb347' : '#ff6a2a', 2.5 + Math.random() * 2.5, 700, 'circle');
         break;
@@ -11558,6 +11598,7 @@
     Audio.bgmVol = v;
     if (v > 0 && Audio.bgmMuted) Audio.bgmMuted = false;
     Audio.applyVolumes(); Audio.saveSoundSettings(); syncSoundUI();
+    Audio.ensureBgm();   // v59 (#28087): 0 → 양수로 올리면 배경음 재생 시작
   }
   function setSfxVol(v) {
     v = Math.max(0, Math.min(1, Number(v) || 0));
@@ -11565,7 +11606,7 @@
     if (v > 0 && Audio.sfxMuted) Audio.sfxMuted = false;
     Audio.applyVolumes(); Audio.saveSoundSettings(); syncSoundUI();
   }
-  function toggleBgmMute() { Audio.bgmMuted = !Audio.bgmMuted; Audio.applyVolumes(); Audio.saveSoundSettings(); syncSoundUI(); }
+  function toggleBgmMute() { Audio.bgmMuted = !Audio.bgmMuted; Audio.applyVolumes(); Audio.saveSoundSettings(); syncSoundUI(); Audio.ensureBgm(); }
   function toggleSfxMute() { Audio.sfxMuted = !Audio.sfxMuted; Audio.applyVolumes(); Audio.saveSoundSettings(); syncSoundUI(); }
 
   function toggleMute() {
@@ -11573,6 +11614,7 @@
     var toMute = !Audio.allSilent();
     Audio.bgmMuted = toMute; Audio.sfxMuted = toMute;
     Audio.applyVolumes(); Audio.saveSoundSettings(); syncSoundUI();
+    Audio.ensureBgm();   // v59 (#28087): 전체 음소거 해제 시 배경음 재생 재개
   }
   function updateMuteIcon() { if (elBtnMute) elBtnMute.classList.toggle('muted', Audio.allSilent()); }
   if (elSpBgmRange) {
@@ -12016,6 +12058,7 @@
   // 디버그/테스트 훅 (헤드리스 검증용)
   window.__MJ = {
     State: State,
+    isSfxVisible: isSfxVisible,   // v59 (#28087): 화면 시야 기반 사운드 컬링 검수용
     get world() { return world; },
     get fallLine() { return world ? world.fallY : 0; },   // v24: 현재 화면 기준 공중 추락 사망선(디버그/검수용)
     get net() { return net; },

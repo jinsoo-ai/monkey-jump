@@ -1966,6 +1966,27 @@
     }
     return { phase: 'idle', y: g.y, u: u, k: 0 };
   }
+
+  /* v59 (#28087): 화면 시야 기반 사운드 컬링 — 순수 헬퍼(물리·결정론·이벤트 생성과 완전히 무관).
+   *  world 좌표 (x, y)가 카메라 뷰포트 [camX, camX+vw] × [camY, camY+vh] 와 여유 pad 안에서 겹치는지 판정한다.
+   *  · game.js processEvent()가 화면 밖 간헐천(fireWarn/fireLaunch/fireSplash)·박자 발판(beatOff/beatOn)·
+   *    낙석(rockWobble/rockFall/rockShatter)·사라지는 발판(crumbleShake/crumbleBreak/crumbleRevive)의
+   *    효과음·파티클·화면 흔들림을 조용히 건너뛸 때 쓴다.
+   *  · camX·camY 는 뷰포트 왼쪽·위쪽의 world 좌표(setWorldTransform(cam.x, cam.y)), vw·vh 는 world 단위 시야 크기
+   *    (game.js view.w/h — applyViewZoom 이 zoomK 를 반영해 갱신하므로 별도 zoom 계산이 필요 없다).
+   *  · x 가 숫자가 아니면(위치 없는 이벤트) 기존처럼 재생(true) · vw 가 0 이하면 판정 불가라 재생(true).
+   *  · y 가 없거나 숫자가 아니면 가로(x)만으로 판정한다. */
+  function sfxVisibleInView(x, y, camX, camY, vw, vh, padX, padY) {
+    if (typeof x !== 'number' || !isFinite(x)) return true;
+    if (!(vw > 0) || !isFinite(camX)) return true;
+    var px = (typeof padX === 'number' && isFinite(padX)) ? padX : 80;
+    var py = (typeof padY === 'number' && isFinite(padY)) ? padY : px;
+    if (x < camX - px || x > camX + vw + px) return false;
+    if (typeof y === 'number' && isFinite(y) && vh > 0 && isFinite(camY)) {
+      if (y < camY - py || y > camY + vh + py) return false;
+    }
+    return true;
+  }
   /* =====================================================================
    * v22: 시드 기반 다채로운 단락(섹션) 믹스 — 맵 전체(손제작 초반부 0~25,200px + 무한 생성 구간)
    *
@@ -10600,7 +10621,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v58',
+    VERSION: 'v59',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,
@@ -10756,6 +10777,7 @@
     addGeyser: addGeyser,
     addRock: addRock,
     fireballStateAt: fireballStateAt,
+    sfxVisibleInView: sfxVisibleInView,
     updateHazards: updateHazards,
     hazardKill: hazardKill,
     restoreAllHazards: restoreAllHazards,
