@@ -1,9 +1,16 @@
 /* =========================================================================
- *  🐒 몽키 점프 v67 — 게임 클라이언트 (계정 레벨 주간 랭킹 전송 p_account_level · 단일 줄기 혜성 테두리 빛 · ?v=20261225v67)
+ *  🐒 몽키 점프 v68 — 게임 클라이언트 (명패 빛 양끝 그라데이션·둥근 모서리 곡률 일치 · 단일 줄기 혜성 · 계정 레벨 주간 랭킹 전송 p_account_level · ?v=20261225v68)
+ *  v68 핵심 —
+ *   1) #29506: "빛줄기가 양끝단 그라데이션식으로 되었으면 좋겠는데 어때??" — v67 단일 줄기 SVG 혜성 경로 2개(반시계 a · 시계 b)는 그대로 두고
+ *      같은 d 경로 위에 동심 5층 dash 스택(30px 0.14 → 23px 0.28 → 17px 0.50 → 11px 0.78 → 5px 1.0 순백/크림 코어)을 겹쳐
+ *      양끝이 스르르 사라지고 가운데만 밝게 빛나는 하나의 혜성으로 완성. 각 층은 offset_i=(Cmax+Ci)/2−t·L 로 중심이 정확히 겹치고
+ *      0→42% 이동해 42% TR 호 중점 도착 · 44% 별 피크 · 48% 페이드(v64TextSweep·v64Star 와 같은 3.2s·--v64-d).
+ *      모서리는 명패 실제 border-radius(보더 안쪽 보정)를 clamp(r, W/2, H/2) 한 A(arc) 둥근 경로(v68RoundPath)로 맞춰
+ *      빛이 명패 테두리 곡률 위를 정확히 흐른다. 스페셜 카드 6장 · 획득처 팝업 · 랭킹 1·2·3위 명판 전부.
  *  v67 핵심 —
  *   1) #29458: "위아래로 한줄기씩 가야하는데 각 라인에 두줄기로 나눠지네.." — 명패 테두리 빛을 실제 픽셀 크기(W×H) viewBox 의 SVG path 2개
- *      (아래→오른 a · 왼→위 b)로 교체. 경로마다 짧은 대시 1개(18px)만 0→L 로 이동 → 모서리(BR/TL)를 지날 때 두 조각으로 갈라지지 않고
- *      연속 1줄기로 꺾여 42% 오른쪽 위 모서리(TR)에서 두 빛이 만나고 44% 별 피크. 스페셜 카드 6장 · 획득처 팝업 · 랭킹 1·2·3위 전부.
+ *      (아래→오른 a · 왼→위 b)로 교체. 경로마다 짧은 대시 1개만 0→L 로 이동 → 모서리(BR/TL)를 지날 때 두 조각으로 갈라지지 않고
+ *      연속 1줄기로 꺾여 42% 오른쪽 위 모서리(TR)에서 두 빛이 만나고 44% 별 피크. (v68 에서 다층 그라데이션·둥근 곡률로 확장)
  *   2) v66 SQL(account_level) 적용 후 — 주간 랭킹 제출 submit_monkey_weekly_score 에 9번째 인자 p_account_level(정수 1~9999 · 게임오버 시점 계정 레벨) 전송.
  *  v66 핵심 —
  *   1) #29236: "도달한거리가 아니라 성취감있도록 많이 플레이하고 그거리를 합산한 점수로 레벨링을 했으면 좋겠어
@@ -42,7 +49,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261225v67.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261225v68.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -70,7 +77,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261225v67.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261225v68.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -214,7 +221,7 @@
    *   · MJ_ICO(name, size) / v62Icon(name, size) → 3D PNG(있으면) 또는 카툰 SVG
    *   · v62Fix(html) → 남은 OS 이모티콘을 같은 톤의 아이콘으로 치환 + 스페셜 스킨명 .sp-rare-name 강조
    * ==================================================================== */
-  var MJ62_VER = '20261225v67';
+  var MJ62_VER = '20261225v68';
   var MJ3D_UI = { banana: 'ico_banana', ticket: 'ico_ticket', crown: 'ico_crown', lock: 'ico_lock', rank: 'ico_rank', skin: 'ico_skin', mission: 'ico_mission', shop: 'ico_shop', roulette: 'ico_roulette', invite: 'ico_invite', solo_monkey: 'ico_solo_monkey', quick_bolt: 'ico_quick_bolt', create_room: 'ico_create_room', banana_jackpot: 'ico_banana_jackpot', spin_btn: 'ico_spin_btn', ad_tv: 'ico_ad_tv', nick_ticket: 'ico_nick_ticket' };
   var MJ_BR = '#6b3a12';
   function _mjSvg(body) { return '<g fill="none" stroke="' + MJ_BR + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>'; }
@@ -481,7 +488,7 @@
     bgmMuted: false,
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
-    BGM_URL: 'assets/bgm_main.mp3?v=20261225v67',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261225v68',
     bgm: { buffer: null, loading: false, loaded: false, failed: false, started: false, src: null, timer: null, starts: [], lastDur: 0, lastOverlap: 0, fallback: null, usingFallback: false },
     lastEoiVia: '',
     eoiCount: 0,
@@ -961,7 +968,7 @@
   var eoiAudio = null, eoiAudioReady = false;
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261225v67');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261225v68');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -1095,7 +1102,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261225v67', 'assets/monkey_p2.png?v=20261225v67'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261225v68', 'assets/monkey_p2.png?v=20261225v68'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -1103,7 +1110,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261225v67', 'assets/skin_' + sid + '_p2.png?v=20261225v67'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261225v68', 'assets/skin_' + sid + '_p2.png?v=20261225v68'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1113,7 +1120,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261225v67', f: 'assets/' + spbase + '_f.png?v=20261225v67' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261225v68', f: 'assets/' + spbase + '_f.png?v=20261225v68' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -1130,8 +1137,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261225v67',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261225v67'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261225v68',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261225v68'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -1186,13 +1193,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261225v67';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261225v68';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261225v67', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261225v67' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261225v68', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261225v68' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1285,12 +1292,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261225v67',
-    maple: 'assets/bg_maple.jpg?v=20261225v67',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261225v67',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261225v67',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261225v67',
-    volcano: 'assets/bg_volcano.jpg?v=20261225v67'
+    jungle: 'assets/bg_jungle.jpg?v=20261225v68',
+    maple: 'assets/bg_maple.jpg?v=20261225v68',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261225v68',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261225v68',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261225v68',
+    volcano: 'assets/bg_volcano.jpg?v=20261225v68'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1441,8 +1448,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261225v67', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261225v67' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261225v67', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261225v67' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261225v68', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261225v68' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261225v68', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261225v68' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1454,8 +1461,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261225v67', ov: 'assets/' + spb + '_m_overlay.png?v=20261225v67' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261225v67', ov: 'assets/' + spb + '_f_overlay.png?v=20261225v67' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261225v68', ov: 'assets/' + spb + '_m_overlay.png?v=20261225v68' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261225v68', ov: 'assets/' + spb + '_f_overlay.png?v=20261225v68' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -5629,7 +5636,7 @@
    *   · r(= CFG.SWIMMER_R 13) 기준 dh = r * 2.65 (dw = dh * 160/124) → 둥근 몸통이 피격 반경 r 에 자연스럽게 맞는다
    *   · dir < 0 → 좌우 반전(g.scale(-1,1)) 후 앵커가 (sp.x, sp.y) 에 정확히 오도록 (-0.5719*dw, -0.4996*dh) 에 그린다
    *   · 살짝 위아래 까딱(bob) + 미세 회전(wobble) + 수면 물결 고리 · 이미지 로드 전/실패 시 기존 도형 폴백 */
-  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261225v67';
+  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261225v68';
   var SWIMMER_IMG = null, SWIMMER_IMG_OK = false;
   var SWIMMER_PUF = { ax: 0.5719, ay: 0.4996, aspect: 160 / 124, dhK: 2.65 };
   function loadSwimmerImage() {
@@ -8251,7 +8258,7 @@
   };
   var WHEEL_BULBS = 18;
   /* v61 (#28519 #4): 🍌 황금 왕관 바나나 아이콘 — 룰렛 1,000 슬롯 · 확률표 소형 아이콘 공용 */
-  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261225v67';
+  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261225v68';
   var JACKPOT_ICO = null, JACKPOT_ICO_OK = false;
   function loadJackpotIcon() {
     var im = new Image();
@@ -9698,52 +9705,107 @@
          대시 길이/오프셋이 서로 다른 단위로 계산돼 첫 번째 수직 변(왼쪽)이 그려지지 않고 한 갈래만 보였다.
        · 42%에 두 갈래가 오른쪽 위 모서리에서 만나고 44%에 별이 피크 → 48% 페이드. 스페셜 카드 6장·랭킹 1·2·3위·획득처 팝업 모두 동일. */
   function v64PlateDelaySec(idx) { return ((Number(idx) || 0) % 6) * -0.46; }
-  /* v67 (#29458): 단일 줄기 혜성 테두리 빛 — 실제 픽셀 크기(W×H) viewBox 의 SVG path 2개.
-     · a(반시계): 아래변 BL→BR → 오른변 BR→TR · b(시계): 왼변 BL→TL → 위변 TL→TR — 각 경로 = path 1개 + 짧은 대시 1개.
-       (v66 CSS 4세그먼트는 16~30% 구간에 아래변·오른변(왼변·위변) 두 조각이 동시에 켜져 '두줄기'로 보였다.)
-     · 대시 길이 C=18px · 경로 길이 L=W+H · stroke-dashoffset C → C−L 로 0~42% 이동 → 모서리(BR=W/(W+H) · TL=H/(W+H))를
-       한 조각이 매끄럽게 통과한다. 44% TR 도착 유지·별 피크 → 48% 페이드. */
-  var V67_COMET_PX = 18;
-  var V67_TRACE_RO = (typeof ResizeObserver !== 'undefined') ? new ResizeObserver(function (entries) {
-    for (var i = 0; i < entries.length; i++) v67LayoutPlateTrace(entries[i].target);
+  /* v67 (#29458): 단일 줄기 혜성 테두리 빛 — 실제 픽셀 크기(W×H) viewBox 의 SVG 경로 2개(a 반시계 · b 시계).
+     v68 (#29506): "빛줄기가 양끝단 그라데이션식으로 되었으면 좋겠는데 어때??" —
+       · 같은 d 경로 위에 동심 5층 dash 스택(V68_LAYERS: l1 30px 0.14 → l5 5px 1.0 · 순백/크림 코어)을 겹쳐
+         양끝이 스르르 페이드인/아웃하고 가운데만 밝은 하나의 혜성이 된다. 단일 경로라 두 조각으로 안 쪼개진다.
+       · 각 층 Ci 의 중심이 최대층 Cmax 와 정확히 같도록 offset_i = (Cmax+Ci)/2 − t·L (t: 0→1) — 즉 v67 대비 (Cmax−Ci)/2 만큼 보정.
+         0→42% 이동해 42% 최대층 머리가 TR 호 중점에 닿고 44% 별 피크까지 유지 → 48% 페이드(v64TextSweep·v64Star 와 같은 3.2s·--v64-d).
+       · 모서리는 명패 실제 border-radius(보더 안쪽 보정 r = br − borderWidth)를 clamp(r, W/2, H/2) 해 A(arc) 둥근 경로로 맞춘다.
+         경로 a: BL 호 중점 → BL 45° 호 → 아래변 → BR 90° 호 → 오른변 → TR 45° 호 중점.
+         경로 b: BL 호 중점 → BL 45° 호 → 왼변 → TL 90° 호 → 위변 → TR 45° 호 중점 — 두 경로가 BL·TR 호 중점을 공유한다.
+         경로 길이 L = W + H − 4r + πr (r=0 이면 직각 경로 M0 H L W H L W 0 / M0 H L0 0 L W 0).
+       · SVG 좌표는 svg 자신의 픽셀 박스(랭킹 명판은 1px 보더 안쪽 패딩 박스) 1:1 실측. 스페셜 카드 6장·획득처 팝업·랭킹 1·2·3위 전부. */
+  var V68_COMET_PX = 30;
+  var V68_LAYERS = [
+    { c: 30, w: 3.4, o: 0.14 },
+    { c: 23, w: 2.6, o: 0.28 },
+    { c: 17, w: 2.1, o: 0.50 },
+    { c: 11, w: 1.7, o: 0.78 },
+    { c: 5, w: 1.4, o: 1.00 }
+  ];
+  var V68_TRACE_RO = (typeof ResizeObserver !== 'undefined') ? new ResizeObserver(function (entries) {
+    for (var i = 0; i < entries.length; i++) v68LayoutPlateTrace(entries[i].target);
   }) : null;
-  function v67LayoutPlateTrace(svg) {
+  /* 둥근 모서리 경로 — 반지름 rr(클램프 완료) 기준 두 경로 d 문자열과 정확한 경로 길이 L */
+  function v68RoundPath(w, h, r) {
+    var rr = Math.max(0, Math.min(Number(r) || 0, w / 2, h / 2));
+    var f = function (v) { return Math.round(v * 100) / 100; };
+    if (!(rr >= 0.5)) {
+      return { a: 'M0 ' + h + ' L' + w + ' ' + h + ' L' + w + ' 0', b: 'M0 ' + h + ' L0 0 L' + w + ' 0', r: 0, L: w + h };
+    }
+    var k = 0.29289322 * rr;              // (1 − cos45°)·rr — 모서리 45° 호 중점 오프셋
+    var ax = rr - k, ay = h - rr + k;     // BL 호 중점 (두 경로 공통 출발)
+    var bx = w - k, by = k;               // TR 호 중점 (두 경로 공통 도착)
+    var A = ' A' + f(rr) + ' ' + f(rr) + ' ';
+    var a = 'M' + f(ax) + ' ' + f(ay) + A + '0 0 0 ' + f(rr) + ' ' + f(h) +
+            ' L' + f(w - rr) + ' ' + f(h) + A + '0 0 0 ' + f(w) + ' ' + f(h - rr) +
+            ' L' + f(w) + ' ' + f(rr) + A + '0 0 0 ' + f(bx) + ' ' + f(by);
+    var b = 'M' + f(ax) + ' ' + f(ay) + A + '0 0 1 0 ' + f(h - rr) +
+            ' L0 ' + f(rr) + A + '0 0 1 ' + f(rr) + ' 0' +
+            ' L' + f(w - rr) + ' 0' + A + '0 0 1 ' + f(bx) + ' ' + f(by);
+    var L = w + h - 4 * rr + Math.PI * rr;
+    return { a: a, b: b, r: rr, L: L };
+  }
+  function v68LayoutPlateTrace(svg) {
     if (!svg || !svg.parentElement) return false;
-    var r = svg.parentElement.getBoundingClientRect();
-    var w = Math.round(r.width * 100) / 100, h = Math.round(r.height * 100) / 100;
-    if (!(w >= 4 && h >= 4)) return false;
-    var pa = svg.querySelector('path.v67-path.a'), pb = svg.querySelector('path.v67-path.b');
-    if (!pa || !pb) return false;
+    var sr = svg.getBoundingClientRect();
+    var pr = svg.parentElement.getBoundingClientRect();
+    var w = Math.round(sr.width * 100) / 100, h = Math.round(sr.height * 100) / 100;
+    if (!(w >= 4 && h >= 4)) {
+      w = Math.round(pr.width * 100) / 100; h = Math.round(pr.height * 100) / 100;
+      if (!(w >= 4 && h >= 4)) return false;
+    }
+    var aPaths = svg.querySelectorAll('path.v68-path.a'), bPaths = svg.querySelectorAll('path.v68-path.b');
+    if (!aPaths.length || aPaths.length !== bPaths.length) return false;
+    var br = 0, bx = 0, by = 0;
+    try {
+      var cs = getComputedStyle(svg.parentElement);
+      br = parseFloat(cs.borderTopLeftRadius) || 0;
+      bx = Math.max(0, sr.left - pr.left);
+      by = Math.max(0, sr.top - pr.top);
+    } catch (e) {}
+    var geo = v68RoundPath(w, h, Math.max(0, br - Math.max(bx, by)));
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-    pa.setAttribute('d', 'M0 ' + h + ' L' + w + ' ' + h + ' L' + w + ' 0');
-    pb.setAttribute('d', 'M0 ' + h + ' L0 0 L' + w + ' 0');
-    var L = w + h;
-    var C = Math.max(6, Math.min(V67_COMET_PX, Math.round(L * 0.22)));
-    var dash = C + ' ' + (L + C);
-    pa.setAttribute('stroke-dasharray', dash);
-    pb.setAttribute('stroke-dasharray', dash);
-    svg.style.setProperty('--v67-c', C + 'px');
-    svg.style.setProperty('--v67-end', (C - L).toFixed(2) + 'px');
-    svg.setAttribute('data-v67-w', String(w)); svg.setAttribute('data-v67-h', String(h));
-    svg.setAttribute('data-v67-len', String(Math.round(L * 100) / 100)); svg.setAttribute('data-v67-c', String(C));
+    var L = geo.L;
+    var Cmax = Math.max(7, Math.min(V68_COMET_PX, Math.round(L * 0.24)));
+    for (var j = 0; j < aPaths.length; j++) {
+      var spec = V68_LAYERS[Math.min(j, V68_LAYERS.length - 1)];
+      var Ci = (j === 0) ? Cmax : Math.max(2, Math.round(Cmax * spec.c / V68_COMET_PX));
+      var off0 = (Cmax + Ci) / 2;                       // (Cmax−Ci)/2 보정 = 최대층과 중심 일치
+      var dash = Ci + ' ' + (L + Ci);
+      var st = '--v68-s:' + off0.toFixed(2) + 'px;--v68-e:' + (off0 - L).toFixed(2) + 'px;';
+      var pa = aPaths[j], pb = bPaths[j];
+      pa.setAttribute('d', geo.a); pa.setAttribute('stroke-dasharray', dash); pa.setAttribute('style', st);
+      pb.setAttribute('d', geo.b); pb.setAttribute('stroke-dasharray', dash); pb.setAttribute('style', st);
+      pa.setAttribute('data-v68-c', String(Ci)); pb.setAttribute('data-v68-c', String(Ci));
+    }
+    svg.setAttribute('data-v68-w', String(w)); svg.setAttribute('data-v68-h', String(h));
+    svg.setAttribute('data-v68-r', String(Math.round(geo.r * 100) / 100));
+    svg.setAttribute('data-v68-len', String(Math.round(L * 100) / 100));
+    svg.setAttribute('data-v68-cmax', String(Cmax));
     return true;
   }
-  function v67InitPlateTraces(root) {
+  function v68InitPlateTraces(root) {
     if (!root || !root.querySelectorAll) return 0;
     var list = root.querySelectorAll('.v64-plate-trace');
     var n = 0;
     for (var i = 0; i < list.length; i++) {
       var svg = list[i];
-      if (!svg.__v67Obs) { svg.__v67Obs = true; if (V67_TRACE_RO) V67_TRACE_RO.observe(svg); }
-      v67LayoutPlateTrace(svg); n++;
+      if (!svg.__v68Obs) { svg.__v68Obs = true; if (V68_TRACE_RO) V68_TRACE_RO.observe(svg); }
+      v68LayoutPlateTrace(svg); n++;
     }
     return n;
   }
   function v64PlateDecoAt(delaySec) {
     var st = '--v64-d:' + (Number(delaySec) || 0).toFixed(2) + 's';
-    return '<svg class="v64-plate-trace v67-trace" aria-hidden="true" focusable="false" style="' + st + '" viewBox="0 0 96 30">' +
-      '<path class="v67-path a" fill="none" d="M0 30 L96 30 L96 0"/>' +
-      '<path class="v67-path b" fill="none" d="M0 30 L0 0 L96 0"/>' +
+    var paths = '';
+    for (var i = 0; i < V68_LAYERS.length; i++) {
+      var ln = 'l' + (i + 1);
+      paths += '<path class="v68-path a ' + ln + '" fill="none" d="M0 30 L96 30 L96 0"/>' +
+               '<path class="v68-path b ' + ln + '" fill="none" d="M0 30 L0 0 L96 0"/>';
+    }
+    return '<svg class="v64-plate-trace v68-trace" aria-hidden="true" focusable="false" style="' + st + '" viewBox="0 0 96 30">' + paths +
       '</svg>' +
       '<span class="v64-plate-star" aria-hidden="true" style="' + st + '"><span class="v64-star-core"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M12 1.5 L14.4 9.6 L22.5 12 L14.4 14.4 L12 22.5 L9.6 14.4 L1.5 12 L9.6 9.6 Z"/></svg></span></span>';
   }
@@ -9764,7 +9826,7 @@
       var acqDelay = v64PlateDelaySec(MJ.SPECIAL_SKINS.indexOf(sp) + 3);
       elSpAcqName.style.setProperty('--v64-d', acqDelay.toFixed(2) + 's');
       elSpAcqName.innerHTML = v64PlateNameHtml(MJ.specialSkinSetName(id, true), acqDelay);
-      v67InitPlateTraces(elSpAcqName);
+      v68InitPlateTraces(elSpAcqName);
     }
     if (elSpAcqChannel) elSpAcqChannel.textContent = acq.channel || '획득처';
     if (elSpAcqTitle) elSpAcqTitle.textContent = acq.title || MJ.specialSkinSetName(id, false);
@@ -9932,7 +9994,7 @@
     }
     elSkinGrid.classList.toggle('special-grid', specialTab);
     elSkinGrid.innerHTML = v62Fix(html, { dark: specialTab });
-    v67InitPlateTraces(elSkinGrid);
+    v68InitPlateTraces(elSkinGrid);
     if (elSkinModalBest) elSkinModalBest.textContent = '내 최고 기록 ' + fmtNum(State.bestScore) + '점';
     var items = elSkinGrid.querySelectorAll('.skin-item');
     for (var k = 0; k < items.length; k++) {
@@ -10541,7 +10603,7 @@
     }
     elRankPodium.innerHTML = v62Fix(html);
     fitPodiumNames();
-    v67InitPlateTraces(elRankPodium);
+    v68InitPlateTraces(elRankPodium);
     var slots = elRankPodium.querySelectorAll('.podium-slot');
     for (var i = 0; i < slots.length; i++) {
       var posN = parseInt(slots[i].getAttribute('data-rank'), 10);
@@ -13406,13 +13468,22 @@
         clearGrant: function () { State.runXpBanked = 0; State.lastAccountGrant = null; return true; }
       };
     },
-    /* v67 (#29458): 단일 줄기 혜성 테두리 빛 + p_account_level 제출 검수용 훅 */
+    /* v67 (#29458): 단일 줄기 혜성 테두리 빛 + p_account_level 제출 검수용 훅 (layout 은 v68 로 연결) */
     get v67() {
       return {
-        version: MJ.VERSION, traceMode: 'svg-single-path', cometPx: V67_COMET_PX,
+        version: MJ.VERSION, traceMode: 'svg-single-path', cometPx: 18,
         weeklySubmitAccountLevel: weeklySubmitAccountLevel,
         accountLevel: accountLevelNow().level,
-        layout: function (root) { return v67InitPlateTraces(root || document); }
+        layout: function (root) { return v68InitPlateTraces(root || document); }
+      };
+    },
+    /* v68 (#29506): 명패 빛 양끝 그라데이션(동심 5층 dash) + 둥근 모서리 곡률 일치 검수용 훅 */
+    get v68() {
+      return {
+        version: MJ.VERSION, traceMode: 'svg-multilayer-dash-rounded', cometPx: V68_COMET_PX,
+        layers: V68_LAYERS.map(function (l) { return { px: l.c, width: l.w, opacity: l.o }; }),
+        roundPath: v68RoundPath,
+        layout: function (root) { return v68InitPlateTraces(root || document); }
       };
     },
     showAccountLevelToast: showAccountLevelToast,

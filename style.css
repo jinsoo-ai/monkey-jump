@@ -890,7 +890,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261225v67');
+    url('assets/bg_jungle.jpg?v=20261225v68');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1086,7 +1086,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261225v67');
+    url('assets/bg_jungle.jpg?v=20261225v68');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1712,7 +1712,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v67') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v68') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1781,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v67') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v68') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2264,7 +2264,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 .overlay.lobby-v60 {
   background-color: #7cc8f0;
-  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v67');
+  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v68');
   background-size: cover;
   background-position: center bottom;
   background-repeat: no-repeat;
@@ -2480,7 +2480,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 #roulette-modal.v60-roulette {
   background: linear-gradient(180deg, rgba(46, 10, 10, 0.16) 0%, rgba(46, 10, 10, 0.26) 100%),
-    url('assets/ui/roulette_stage_A.jpg?v=20261225v67') center bottom / cover no-repeat;
+    url('assets/ui/roulette_stage_A.jpg?v=20261225v68') center bottom / cover no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 #roulette-modal.v60-roulette .modal-card.roulette-card {
@@ -3413,9 +3413,10 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 
 /* ── 1) 명패 빛 모션 키프레임 (GPU 친화: background-position · stroke-dashoffset · transform · opacity) ── */
 /* v65 (#29181): background-size 260% 기준 빛 띠 중심 = 1.3 − 1.6×(P/100) → P 18.75% = 글씨 오른쪽 끝(100%) · P 13% = 109%.
-   0%→42% 선형 스윕으로 빛 띠가 오른쪽 끝에 닿는 순간을 두 갈래 테두리 빛의 오른쪽 위 모서리 도착(42%, v67Comet)과 v64Star 피크(44%)에 정확히 맞춘다.
+   0%→42% 선형 스윕으로 빛 띠가 오른쪽 끝에 닿는 순간을 두 갈래 테두리 빛의 오른쪽 위 모서리 도착(42%, v68Comet)과 v64Star 피크(44%)에 정확히 맞춘다.
    (42% 이후는 같은 속도로 빠져나가 62%에 완전히 벗어난 뒤 100%까지 대기 — 시작(140%)·끝(−40%) 모두 화면 밖이라 루프 이음새 없음)
-   v64Trace(구 SVG) → v67 (#29458) 단일 줄기 SVG 혜성: 42% 오른쪽 위 모서리 도착 후 44%(별 피크)까지 유지 → 48%에 사라짐 (세 효과 동시 피크 = 44%) */
+   v64Trace(구 SVG) → v67 (#29458) 단일 줄기 SVG 혜성 → v68 (#29506) 동심 5층 그라데이션 + 둥근 모서리 곡률:
+   42% 오른쪽 위 모서리(TR 호 중점) 도착 후 44%(별 피크)까지 유지 → 48%에 사라짐 (세 효과 동시 피크 = 44%) */
 @keyframes v64TextSweep {
   0% { background-position: 140% 50%; }
   42% { background-position: 18.75% 50%; }
@@ -3430,33 +3431,47 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   100% { transform: scale(0) rotate(44deg); opacity: 0; }
 }
 
-/* v67 (#29458): 테두리 빛 이동 — '단일 줄기 혜성' 2경로(a 반시계 BL→BR→TR · b 시계 BL→TL→TR).
-   · v66 CSS 4세그먼트는 16~30% 구간에 아래변·오른변(왼변·위변) 두 조각이 동시에 켜져 각 라인이 '두줄기'로 나뉘어 보였다.
-   · 각 경로 = 실제 픽셀 크기 viewBox("0 0 W H")의 SVG <path> 1개 + 짧은 대시 1개(C=18px · 갭 L+C).
-     stroke-dashoffset C → C−L 로 0→42% 이동 → 모서리(BR = W/(W+H) · TL = H/(W+H))를 한 조각이 연속으로 통과한다.
-   · 42% 두 빛 모두 오른쪽 위 모서리 도착 → 44% 별 피크까지 유지 → 48% 페이드. 글씨 스윕(v64TextSweep)·별(v64Star)과 같은 3.2s·--v64-d. */
-@keyframes v67Comet {
-  0% { stroke-dashoffset: var(--v67-c, 18px); opacity: 0; }
+/* v68 (#29506): 테두리 빛 이동 — '양끝 그라데이션 혜성' 2경로(a 반시계 · b 시계) × 동심 5층 dash 스택.
+   · v67 단일 경로(path a/b) 위에 같은 d 를 가진 5층(l1 가장 바깥 긴 꼬리 → l5 순백/크림 코어)을 겹쳐,
+     가운데만 밝고 양끝은 스르르 사라지는 그라데이션 꼬리로 만든다.
+   · 각 층 Ci 의 중심이 최대층 Cmax 와 정확히 같도록 JS 가 offset_i = (Cmax+Ci)/2 − t·L 로 보정 —
+     모든 층이 같은 중심으로 0→42% 이동해 42% 최대층 머리가 TR 호 중점에 이른다.
+   · 모서리는 부모 실제 border-radius 로 만든 A(arc) 둥근 경로. 44% 별 피크까지 유지 → 48% 페이드.
+     글씨 스윕(v64TextSweep)·별(v64Star)과 같은 3.2s·--v64-d. */
+@keyframes v68Comet {
+  0% { stroke-dashoffset: var(--v68-s, 15px); opacity: 0; }
   4% { opacity: 1; }
-  42% { stroke-dashoffset: var(--v67-end, -100px); opacity: 1; }
-  44% { stroke-dashoffset: var(--v67-end, -100px); opacity: 1; }
-  48% { stroke-dashoffset: var(--v67-end, -100px); opacity: 0; }
-  100% { stroke-dashoffset: var(--v67-end, -100px); opacity: 0; }
+  42% { stroke-dashoffset: var(--v68-e, -100px); opacity: 1; }
+  44% { stroke-dashoffset: var(--v68-e, -100px); opacity: 1; }
+  48% { stroke-dashoffset: var(--v68-e, -100px); opacity: 0; }
+  100% { stroke-dashoffset: var(--v68-e, -100px); opacity: 0; }
 }
 
-/* 테두리 빛 이동(왼쪽 아래에서 출발한 두 갈래 단일 줄기 · 오른쪽 위 모서리에서 만남) + 오른쪽 위 모서리 4각 별 */
+/* 테두리 빛 이동(왼쪽 아래에서 출발한 두 갈래 혜성 · 오른쪽 위 모서리에서 만남) + 오른쪽 위 모서리 4각 별 */
 .v64-plate-trace {
   position: absolute; inset: 0; width: 100%; height: 100%;
   pointer-events: none; overflow: visible; z-index: 6; display: block;
 }
-.v67-path {
-  fill: none; stroke-width: 2.4px; stroke-linecap: round; stroke-linejoin: round;
+.v68-path {
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
   opacity: 0; pointer-events: none;
-  animation: v67Comet 3.2s linear infinite; animation-delay: var(--v64-d, 0s);
+  animation: v68Comet 3.2s linear infinite; animation-delay: var(--v64-d, 0s);
 }
-/* 기본(스페셜) 색 — 반시계(a) 샴페인 골드 · 시계(b) 라벤더 */
-.v67-path.a { --v64-ca: #f3dfa4; --v64-cb: #fff8e0; stroke: var(--v64-cb, #fff8e0); filter: drop-shadow(0 0 2.5px var(--v64-ca, #f3dfa4)) drop-shadow(0 0 4px var(--v64-ca, #f3dfa4)); }
-.v67-path.b { --v64-ca: #c9a6ff; --v64-cb: #f3e8ff; stroke: var(--v64-cb, #f3e8ff); filter: drop-shadow(0 0 2.5px var(--v64-ca, #c9a6ff)) drop-shadow(0 0 4px var(--v64-ca, #c9a6ff)); }
+/* 동심 5층 — 바깥 긴 꼬리(넓고 흐린 글로우) → 안쪽 밝은 층 → 순백/크림 코어 */
+.v68-path.l1 { stroke-width: 3.4px; stroke-opacity: 0.14; }
+.v68-path.l2 { stroke-width: 2.6px; stroke-opacity: 0.28; }
+.v68-path.l3 { stroke-width: 2.1px; stroke-opacity: 0.50; }
+.v68-path.l4 { stroke-width: 1.7px; stroke-opacity: 0.78; }
+.v68-path.l5 { stroke-width: 1.4px; stroke-opacity: 1; }
+/* 기본(스페셜) 색 — 반시계(a) 샴페인 골드 · 시계(b) 라벤더. 바깥 3층은 몸통색, l4 는 밝은 층, l5 는 순백/크림 화이트 코어 */
+.v68-path.a { --v64-ca: #f3dfa4; --v64-cb: #fff8e0; --v68-core: #fffdf4; stroke: var(--v64-ca, #f3dfa4); }
+.v68-path.b { --v64-ca: #c9a6ff; --v64-cb: #f3e8ff; --v68-core: #ffffff; stroke: var(--v64-ca, #c9a6ff); }
+.v68-path.l4 { stroke: var(--v64-cb, #f3e8ff); }
+.v68-path.l5 { stroke: var(--v68-core, #ffffff); }
+/* 은은한 후광 — 과하지 않게 바깥 꼬리·중간층·코어에만 */
+.v68-path.l1 { filter: drop-shadow(0 0 4px var(--v64-ca, #f3dfa4)); }
+.v68-path.l3 { filter: drop-shadow(0 0 2.5px var(--v64-ca, #f3dfa4)); }
+.v68-path.l5 { filter: drop-shadow(0 0 1.5px var(--v64-ca, #f3dfa4)); }
 .v64-plate-star { position: absolute; top: 0; right: 0; width: 0; height: 0; z-index: 7; pointer-events: none; }
 .v64-star-core {
   position: absolute; left: -6px; top: -6px; width: 12px; height: 12px;
@@ -3495,7 +3510,8 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 }
 
 /* ── 3) 주간 랭킹 1·2·3위 명판: 글씨 빛 오버레이 + 테두리 빛 + 모서리 별 ── */
-.rank-podium .podium-ped.has-plate { overflow: visible; }
+.rank-podium .podium-ped.has-plate,
+.rank-podium .podium-slot .podium-ped.has-plate { overflow: visible; }   /* v68: 1878줄(0,4,0) overflow:hidden 이 3513줄 규칙을 덮어쓰던 것을 막아 빛 후광·TR 별이 명판 밖으로 온전히 보이게 */
 .rank-podium .podium-ped.has-plate .podium-nick { position: relative; }
 .rank-podium .podium-ped.has-plate .podium-nick::after {
   content: attr(data-text);
@@ -3510,20 +3526,20 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   animation: v64TextSweep 3.2s linear infinite; animation-delay: var(--v64-d, 0s);
 }
 .rank-podium .podium-slot.p1 .podium-ped { --v64-star: #fffbe8; --v64-glow: rgba(255, 232, 150, 0.9); }
-.rank-podium .podium-slot.p1 .v67-path.a { --v64-ca: #fff4c8; --v64-cb: #fffef2; }
-.rank-podium .podium-slot.p1 .v67-path.b { --v64-ca: #ffdf8a; --v64-cb: #fff3c8; }
+.rank-podium .podium-slot.p1 .v68-path.a { --v64-ca: #fff4c8; --v64-cb: #fffef2; }
+.rank-podium .podium-slot.p1 .v68-path.b { --v64-ca: #ffdf8a; --v64-cb: #fff3c8; }
 .rank-podium .podium-slot.p1 .podium-nick::after {
   background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 246, 200, 0.65) 42%, #fffdf0 50%, rgba(255, 246, 200, 0.65) 58%, rgba(255, 255, 255, 0) 70%);
 }
 .rank-podium .podium-slot.p2 .podium-ped { --v64-star: #f2f9ff; --v64-glow: rgba(190, 220, 255, 0.85); }
-.rank-podium .podium-slot.p2 .v67-path.a { --v64-ca: #eaf6ff; --v64-cb: #ffffff; }
-.rank-podium .podium-slot.p2 .v67-path.b { --v64-ca: #b9d8ff; --v64-cb: #eaf6ff; }
+.rank-podium .podium-slot.p2 .v68-path.a { --v64-ca: #eaf6ff; --v64-cb: #ffffff; }
+.rank-podium .podium-slot.p2 .v68-path.b { --v64-ca: #b9d8ff; --v64-cb: #eaf6ff; }
 .rank-podium .podium-slot.p2 .podium-nick::after {
   background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(235, 245, 255, 0.65) 42%, #ffffff 50%, rgba(235, 245, 255, 0.65) 58%, rgba(255, 255, 255, 0) 70%);
 }
 .rank-podium .podium-slot.p3 .podium-ped { --v64-star: #ffe8cf; --v64-glow: rgba(255, 190, 130, 0.8); }
-.rank-podium .podium-slot.p3 .v67-path.a { --v64-ca: #ffd9b3; --v64-cb: #fff0dc; }
-.rank-podium .podium-slot.p3 .v67-path.b { --v64-ca: #e6a665; --v64-cb: #ffd9b3; }
+.rank-podium .podium-slot.p3 .v68-path.a { --v64-ca: #ffd9b3; --v64-cb: #fff0dc; }
+.rank-podium .podium-slot.p3 .v68-path.b { --v64-ca: #e6a665; --v64-cb: #ffd9b3; }
 .rank-podium .podium-slot.p3 .podium-nick::after {
   background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 214, 170, 0.65) 42%, #fff0dc 50%, rgba(255, 214, 170, 0.65) 58%, rgba(255, 255, 255, 0) 70%);
 }
@@ -3599,10 +3615,10 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 
 /* ── 8) prefers-reduced-motion 존중 ── */
 @media (prefers-reduced-motion: reduce) {
-  .v67-path, .v64-star-core, .rank-podium .podium-ped.has-plate .podium-nick::after,
+  .v68-path, .v64-star-core, .rank-podium .podium-ped.has-plate .podium-nick::after,
   .overlay.modal.v60m .skin-item.special-item .skin-info.sp-nameplate .sp-rare-name.on-dark,
   #sp-acquire-modal .sp-acq-name .sp-rare-name.on-dark { animation: none !important; }
-  .v67-path { opacity: 0.85; stroke-dashoffset: var(--v67-end, -100px); }
+  .v68-path { opacity: 0.9; stroke-dashoffset: var(--v68-e, -100px); }
   .v64-star-core { opacity: 0.9; transform: scale(1); }
 }
 
