@@ -890,7 +890,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261225v62');
+    url('assets/bg_jungle.jpg?v=20261225v63');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1086,7 +1086,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261225v62');
+    url('assets/bg_jungle.jpg?v=20261225v63');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1712,7 +1712,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v62') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v63') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1781,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v62') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v63') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2264,7 +2264,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 .overlay.lobby-v60 {
   background-color: #7cc8f0;
-  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v62');
+  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v63');
   background-size: cover;
   background-position: center bottom;
   background-repeat: no-repeat;
@@ -2480,7 +2480,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 #roulette-modal.v60-roulette {
   background: linear-gradient(180deg, rgba(46, 10, 10, 0.16) 0%, rgba(46, 10, 10, 0.26) 100%),
-    url('assets/ui/roulette_stage_A.jpg?v=20261225v62') center bottom / cover no-repeat;
+    url('assets/ui/roulette_stage_A.jpg?v=20261225v63') center bottom / cover no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 #roulette-modal.v60-roulette .modal-card.roulette-card {
@@ -3194,3 +3194,213 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 .sp-head .mj-svg-ico, .sp-name .mj-svg-ico { width: 14px; height: 14px; vertical-align: -0.18em; }
 .sp-name .mj-svg-ico { margin-right: 2px; }
 #waiting .logo .mj-svg-ico, #matchmaking .logo .mj-svg-ico { width: 34px; height: 34px; }
+
+/* =========================================================
+   v63 (#28868 · #28919 · #28967 · #28977 · #28986 · #28995)
+   스페셜 테마배경 카드 6종 · 고급 레어 명패 · 남자|여자 단독 · 첫 프로필 · 획득처 안내
+   ========================================================= */
+
+/* ── 0) v62 눈 검수 미세: 랭킹 내 기록 안내 bar 1글자 줄바꿈 방지 ── */
+.rank-me, .rank-me-bar { word-break: keep-all; }
+
+/* ── 1) .sp-rare-name — 밝은 크림 배경(상점·룰렛·초대·로비) 기본은 진보라 대비 ≥4.5:1
+       어두운 딥퍼플 명패 위(.on-dark)는 밝은 연보라~라일락~화이트 쉬머 ── */
+.sp-rare-name {
+  background-image: linear-gradient(90deg, #5b21b6 0%, #7c3aed 28%, #6d28d9 50%, #7c3aed 72%, #5b21b6 100%);
+  background-size: 220% 100%;
+  background-repeat: repeat-x;
+  -webkit-background-clip: text; background-clip: text;
+  color: #5b21b6; -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.45px rgba(59, 15, 110, 0.72);
+  text-shadow: 0 1px 0 rgba(255, 250, 235, 0.72), 0 0 4px rgba(167, 139, 250, 0.35);
+}
+.sp-rare-name.on-dark {
+  background-image: linear-gradient(90deg, #e9d5ff 0%, #c084fc 28%, #ffffff 50%, #d8b4fe 72%, #e9d5ff 100%);
+  background-size: 220% 100%;
+  background-repeat: repeat-x;
+  -webkit-background-clip: text; background-clip: text;
+  color: #e9d5ff; -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+/* ── 2) 스페셜 스킨 카드 6종 — 테마 배경 + 이중 골드/퍼플 메탈릭 레어 프레임 + 딥퍼플 벨벳 명패 ── */
+.overlay.modal.v60m .skin-grid.special-grid { gap: 8px; }
+.overlay.modal.v60m .skin-item.special-item {
+  position: relative;
+  padding: 4px 4px 5px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #2a1458 0%, #1b0d3a 55%, #120827 100%);
+  border: 2px solid #d9b45c;
+  color: #f4eaff;
+  opacity: 1;
+  overflow: hidden;
+  box-shadow: 0 0 0 1.5px #6d3fd0, 0 0 0 2.5px rgba(240, 210, 130, 0.85), 0 5px 12px rgba(20, 8, 50, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.overlay.modal.v60m .skin-item.special-item::before {
+  content: ''; position: absolute; inset: 2px; border-radius: 11px;
+  border: 1px solid rgba(246, 220, 152, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(155, 109, 255, 0.55);
+  pointer-events: none; z-index: 4;
+}
+.overlay.modal.v60m .skin-item.special-item.equipped {
+  background: linear-gradient(180deg, #3c1f80 0%, #241055 60%, #180a36 100%);
+  border-color: #ffe28a;
+  box-shadow: 0 0 0 1.5px #ffd76a, 0 0 14px 3px rgba(192, 132, 252, 0.8), 0 0 24px 6px rgba(255, 215, 106, 0.45), inset 0 0 14px rgba(192, 132, 252, 0.4);
+}
+.overlay.modal.v60m .skin-item.special-item .skin-thumb {
+  height: clamp(58px, 18.5vw, 80px);
+  border-radius: 11px;
+  border: 1px solid rgba(255, 224, 150, 0.5);
+  background-color: #1b0d3a;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 14px rgba(150, 100, 255, 0.4), inset 0 -12px 12px rgba(12, 5, 34, 0.42);
+  overflow: hidden;
+}
+.overlay.modal.v60m .skin-item.special-item[data-skin="sp_dracula"] .skin-thumb {
+  background-image: linear-gradient(180deg, rgba(46, 14, 78, 0.06), rgba(18, 6, 44, 0.34)), url("assets/ui/card_bg/bg_sp_dracula_360.jpg");
+}
+.overlay.modal.v60m .skin-item.special-item[data-skin="sp_hanbok"] .skin-thumb {
+  background-image: linear-gradient(180deg, rgba(60, 22, 14, 0.04), rgba(30, 10, 24, 0.28)), url("assets/ui/card_bg/bg_sp_hanbok_360.jpg");
+}
+.overlay.modal.v60m .skin-item.special-item[data-skin="sp_rudolph"] .skin-thumb {
+  background-image: linear-gradient(180deg, rgba(12, 30, 66, 0.04), rgba(8, 18, 46, 0.3)), url("assets/ui/card_bg/bg_sp_rudolph_360.jpg");
+}
+.overlay.modal.v60m .skin-item.special-item[data-skin="sp_gentleman"] .skin-thumb {
+  background-image: linear-gradient(180deg, rgba(20, 66, 52, 0.04), rgba(12, 34, 30, 0.26)), url("assets/ui/card_bg/bg_sp_gentleman_360.jpg");
+}
+.overlay.modal.v60m .skin-item.special-item[data-skin="sp_royal"] .skin-thumb {
+  background-image: linear-gradient(180deg, rgba(28, 14, 70, 0.04), rgba(16, 8, 46, 0.3)), url("assets/ui/card_bg/bg_sp_royal_360.jpg");
+}
+.overlay.modal.v60m .skin-item.special-item[data-skin="sp_astro_sp"] .skin-thumb {
+  background-image: linear-gradient(180deg, rgba(14, 10, 58, 0.04), rgba(8, 6, 36, 0.3)), url("assets/ui/card_bg/bg_sp_astro_360.jpg");
+}
+.overlay.modal.v60m .skin-item.special-item .skin-thumb canvas.sp1 {
+  position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%);
+  height: clamp(54px, 17.2vw, 74px); width: clamp(54px, 17.2vw, 74px);
+  filter: drop-shadow(0 3px 4px rgba(10, 4, 30, 0.6));
+}
+.overlay.modal.v60m .skin-item.special-item .skin-thumb .sp2 { display: none; }
+/* 잠금: 테마 배경은 살짝 톤다운(무슨 테마인지 보이게) + 캐릭터 회색조 */
+.overlay.modal.v60m .skin-item.special-item.locked .skin-thumb { filter: saturate(0.74) brightness(0.84); }
+.overlay.modal.v60m .skin-item.special-item.locked .skin-thumb canvas.sp1 { filter: grayscale(0.88) brightness(0.8); }
+.skin-item.special-item .sp-lock-badge {
+  position: absolute; top: 4px; right: 4px; width: 21px; height: 21px; border-radius: 50%;
+  display: grid; place-items: center; z-index: 3;
+  background: linear-gradient(180deg, #4b2a8f, #241046);
+  border: 1px solid rgba(255, 224, 150, 0.8);
+  box-shadow: 0 1px 4px rgba(8, 3, 26, 0.65);
+}
+.skin-item.special-item .sp-lock-badge .mj3d-ico { width: 12px; height: 12px; vertical-align: 0; }
+.skin-item.special-item .sp-check-badge {
+  position: absolute; top: 4px; right: 4px; width: 23px; height: 23px; border-radius: 50%;
+  display: grid; place-items: center; z-index: 3;
+  background: linear-gradient(180deg, #fff3c0, #ffc84d);
+  border: 1.5px solid #fff8dc;
+  box-shadow: 0 0 9px rgba(255, 215, 106, 0.9);
+}
+.skin-item.special-item .sp-check-badge .mj-svg-ico { width: 17px; height: 17px; vertical-align: 0; }
+/* 하단 명패 — 딥퍼플/미드나잇 벨벳 + 얇은 금박 상단 구분선 */
+.overlay.modal.v60m .skin-item.special-item .skin-info.sp-nameplate {
+  position: relative;
+  padding: 5px 2px 4px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #3a1d78 0%, #241046 55%, #170a31 100%);
+  box-shadow: inset 0 0 0 1px rgba(155, 109, 255, 0.4), inset 0 -6px 8px rgba(8, 3, 26, 0.35);
+  overflow: hidden;
+}
+.overlay.modal.v60m .skin-item.special-item .skin-info.sp-nameplate::before {
+  content: ''; position: absolute; left: 5px; right: 5px; top: 0; height: 1.5px;
+  background: linear-gradient(90deg, rgba(231, 195, 106, 0), #f0d38a 22%, #fff2c4 50%, #f0d38a 78%, rgba(231, 195, 106, 0));
+}
+.overlay.modal.v60m .skin-item.special-item .skin-info.sp-nameplate b {
+  color: #f4eaff; white-space: normal; word-break: keep-all; overflow: visible; text-overflow: clip;
+  min-height: 24px; line-height: 1.16;
+}
+.overlay.modal.v60m .skin-item.special-item .skin-name .sp-rare-name { font-size: clamp(8.6px, 2.5vw, 10.4px); letter-spacing: -0.25px; }
+.overlay.modal.v60m .skin-item.special-item .skin-state { font-size: 9.2px; color: #e9d5ff; min-height: 12px; }
+.overlay.modal.v60m .skin-item.special-item .skin-state.on { color: #ffe28a; text-shadow: 0 0 6px rgba(255, 215, 106, 0.55); }
+.overlay.modal.v60m .skin-item.special-item .skin-state.sp-state-locked .sp-acq-short { color: #ffd98a; font-weight: 900; }
+
+/* ── 3) 상점 스페셜 스킨 단품 — 선택 구매 칩 ── */
+.shop-single-choices { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 3px; }
+.shop-skin-chip {
+  height: 25px; padding: 0 8px; border-radius: 999px; font-size: 10px; font-weight: 900; white-space: nowrap;
+  background: #fff6dd; border: 1.5px solid #e0a53a; color: #5a3512;
+}
+.shop-skin-chip.active { background: linear-gradient(180deg, #ffe58a, #ffb347); border-color: #fff1c4; color: #3a1a00; box-shadow: 0 2px 0 #c98a2a; }
+.shop-skin-chip .sp-rare-name { font-size: 10px; }
+
+/* ── 4) 첫 접속 프로필 설정 팝업 (닉네임 + 성별 · 첫 1회 무료) ── */
+#first-profile-modal .fp-card { width: min(400px, 100%); }
+#first-profile-modal .fp-badge {
+  display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 8px; padding: 4px 10px; border-radius: 999px;
+  background: linear-gradient(180deg, #fff3c0, #ffd76a); border: 1.5px solid #e0a53a; color: #6a3a06;
+  font-size: 11px; font-weight: 900; box-shadow: 0 2px 0 #c98a2a;
+}
+#first-profile-modal .fp-badge .mj-svg-ico { width: 13px; height: 13px; vertical-align: -0.16em; }
+#first-profile-modal .fp-body { display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
+#first-profile-modal .fp-label { font-size: 12px; font-weight: 900; color: #5a3512; margin-top: 2px; }
+#first-profile-modal .nick-input-wrap input { height: 46px; font-size: 15px; }
+#first-profile-modal .fp-gender { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#first-profile-modal .fp-gender-card {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px 9px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.65); border: 2px solid #e2b765; color: #6e4726;
+  transition: transform .06s, box-shadow .12s, border-color .12s, background .12s;
+}
+#first-profile-modal .fp-gender-card:active { transform: scale(0.98); }
+#first-profile-modal .fp-gender-card.active {
+  background: linear-gradient(180deg, #fff6d6, #ffe6a6); border-color: #e0a52c; color: #4a2400;
+  box-shadow: 0 0 0 2px rgba(224, 165, 44, 0.45), 0 3px 0 #c98a2a;
+}
+#first-profile-modal .fp-face {
+  width: 78px; height: 78px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #ffedc2 60%, #eec36e 100%);
+  border: 2px solid #e0b25c; box-shadow: inset 0 2px 4px rgba(120, 70, 10, 0.18);
+}
+#first-profile-modal .fp-face canvas { width: 70px; height: 70px; display: block; }
+#first-profile-modal .fp-gender-txt { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 900; }
+#first-profile-modal .fp-gender-txt .mj-svg-ico { width: 15px; height: 15px; vertical-align: middle; }
+#first-profile-modal .fp-start-btn { width: 100%; height: 46px; margin-top: 10px; font-size: 15px; }
+#first-profile-modal .fp-start-btn:disabled { opacity: 0.5; filter: grayscale(0.4); }
+
+/* ── 5) 잠긴 스페셜 스킨 획득처 안내 팝업 ── */
+#sp-acquire-modal .sp-acq-card { position: relative; width: min(360px, 100%); padding: 10px 12px 14px; }
+#sp-acquire-modal .sp-acq-close { position: absolute; top: 8px; right: 8px; z-index: 6; }
+#sp-acquire-modal .sp-acq-preview {
+  position: relative; width: 100%; height: 184px; border-radius: 16px; overflow: hidden;
+  background-color: #1b0d3a; background-size: cover; background-position: center; background-repeat: no-repeat;
+  border: 2px solid #d9b45c;
+  box-shadow: 0 0 0 1.5px #6d3fd0, 0 0 0 2.5px rgba(240, 210, 130, 0.85), inset 0 0 24px rgba(150, 100, 255, 0.45), 0 4px 12px rgba(20, 8, 50, 0.4);
+}
+#sp-acquire-modal .sp-acq-char {
+  position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%);
+  height: 162px; width: 162px; object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgba(10, 4, 30, 0.6));
+}
+#sp-acquire-modal .sp-acq-preview-badge {
+  position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 900;
+  background: rgba(20, 8, 46, 0.8); border: 1px solid rgba(255, 224, 150, 0.72); color: #ffe9b8;
+}
+#sp-acquire-modal .sp-acq-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 8px; }
+#sp-acquire-modal .sp-acq-gender {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 900;
+  background: linear-gradient(180deg, #3a1d78, #241046); border: 1px solid rgba(255, 224, 150, 0.6); color: #f0e2ff;
+}
+#sp-acquire-modal .sp-acq-gender .mj-svg-ico { width: 12px; height: 12px; vertical-align: -0.16em; }
+#sp-acquire-modal .sp-acq-name {
+  padding: 3px 10px; border-radius: 10px;
+  background: linear-gradient(180deg, #3a1d78 0%, #241046 60%, #170a31 100%);
+  box-shadow: inset 0 0 0 1px rgba(155, 109, 255, 0.42);
+}
+#sp-acquire-modal .sp-acq-name .sp-rare-name { font-size: 16px; }
+#sp-acquire-modal .sp-acq-info {
+  display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 14px; text-align: center;
+  background: #fff6dd; border: 1.5px solid #e0a53a;
+}
+#sp-acquire-modal .sp-acq-channel { font-size: 10.5px; font-weight: 900; color: #a35a10; letter-spacing: 0.2px; }
+#sp-acquire-modal .sp-acq-title { font-size: 14px; font-weight: 900; color: #4a2400; word-break: keep-all; }
+#sp-acquire-modal .sp-acq-desc { margin: 0; font-size: 11.5px; font-weight: 800; color: #6e4726; line-height: 1.45; word-break: keep-all; }
+#sp-acquire-modal .sp-acq-btn { width: 100%; height: 44px; margin-top: 10px; font-size: 14px; }

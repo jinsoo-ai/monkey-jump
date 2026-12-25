@@ -9114,21 +9114,28 @@
   ];
   /* ---------------------------------------------------------------------
    *  v34: 스페셜 커플 스킨 6종 — 남·여 성별 전용 스프라이트(assets/sp_{id}_{m,f}.png)
-   *   · 출시 전 체험용으로 전부 해금(unlockedForTest: true). 나중에 유료(IAP)로 전환할 때는
-   *     unlockedForTest:false 로 바꾸고 owned/구매 검사만 붙이면 된다.
+   *  v63 (#28919): 출시 전 스페셜 6종 전부 잠금 — unlockedForTest: false.
+   *    · 획득 경로는 acquireInfo (스타터 번들 · 상점 단품 · 겨울 시즌 · 초대 3명 · 룰렛 0.1%).
+   *    · ?unlock=1 (세션 한정) · 보유(owned / 소유 목록)일 때만 해금 — localStorage 영구 저장 X.
    * ------------------------------------------------------------------- */
   var SPECIAL_SKINS = [
-    { id: 'sp_dracula', spriteBase: 'sp_dracula', name: '드라큘라 커플', emoji: '🧛', tagline: '핏빛 루비 눈동자와 고딕 망토의 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+    { id: 'sp_dracula', spriteBase: 'sp_dracula', name: '드라큘라 커플', emoji: '🧛', tagline: '핏빛 루비 눈동자와 고딕 망토의 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
+      acquireInfo: { kind: 'shop', channel: '상점 스페셜 단품', priceLabel: '₩3,300', title: '상점 스페셜 단품 ₩3,300', desc: '스페셜 스킨 1종 선택 구매 — 상점에서 바로 구매할 수 있어요', short: '상점 ₩3,300', button: '상점에서 보기', action: 'shop' },
       variants: { m: { name: '드라큘라 백작', emoji: '🧛' }, f: { name: '드라큘라 백작부인', emoji: '🧛‍♀️' } } },
-    { id: 'sp_hanbok', spriteBase: 'sp_hanbok', name: '한복 커플', emoji: '🎎', tagline: '갓과 쪽빛 도포, 꽃비녀와 붉은 치마의 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+    { id: 'sp_hanbok', spriteBase: 'sp_hanbok', name: '한복 커플', emoji: '🎎', tagline: '갓과 쪽빛 도포, 꽃비녀와 붉은 치마의 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
+      acquireInfo: { kind: 'invite', channel: '친구 초대 보상', priceLabel: '', title: '친구 초대 3명 달성 보상', desc: '친구 3명이 첫 1판 완료 시 영구 해금', short: '초대 3명', button: '친구 초대하러 가기', action: 'invite' },
       variants: { m: { name: '한복 선비', emoji: '🎎' }, f: { name: '한복 아가씨', emoji: '🎎' } } },
-    { id: 'sp_rudolph', spriteBase: 'sp_rudolph', name: '루돌프 커플', emoji: '🦌', tagline: '황금 뿔과 초록 오로라 망토의 겨울 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+    { id: 'sp_rudolph', spriteBase: 'sp_rudolph', name: '루돌프 커플', emoji: '🦌', tagline: '황금 뿔과 초록 오로라 망토의 겨울 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
+      acquireInfo: { kind: 'season', channel: '시즌 이벤트', priceLabel: '', title: '겨울 시즌 한정', desc: '겨울·성탄 시즌 이벤트 기간 한정 획득 가능', short: '겨울 한정', button: '확인', action: 'close' },
       variants: { m: { name: '루돌프 소년', emoji: '🦌' }, f: { name: '루돌프 소녀', emoji: '🦌' } } },
-    { id: 'sp_gentleman', spriteBase: 'sp_gentleman', name: '신사·숙녀 커플', emoji: '🎩', tagline: '실크 해트와 에메랄드 눈동자의 빅토리아 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+    { id: 'sp_gentleman', spriteBase: 'sp_gentleman', name: '신사·숙녀 커플', emoji: '🎩', tagline: '실크 해트와 에메랄드 눈동자의 빅토리아 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
+      acquireInfo: { kind: 'shop', channel: '상점 스페셜 단품', priceLabel: '₩3,300', title: '상점 스페셜 단품 ₩3,300', desc: '상점에서 선택 구매 — 신사·숙녀 커플 (판매 예정/선택 구매)', short: '상점 ₩3,300', button: '상점에서 보기', action: 'shop' },
       variants: { m: { name: '신사', emoji: '🎩' }, f: { name: '숙녀', emoji: '👒' } } },
-    { id: 'sp_royal', spriteBase: 'sp_royal', name: '로열 백작 커플', emoji: '👑', tagline: '깃털 모자와 사파이어 눈동자의 18세기 귀족 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+    { id: 'sp_royal', spriteBase: 'sp_royal', name: '로열 백작 커플', emoji: '👑', tagline: '깃털 모자와 사파이어 눈동자의 18세기 귀족 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
+      acquireInfo: { kind: 'roulette', channel: '룰렛 한정 스킨', priceLabel: '', title: '럭키 룰렛 0.1% 한정', desc: '매 회전 0.1% 고정 확률로 영구 획득', short: '룰렛 0.1%', button: '룰렛 돌리러 가기', action: 'roulette' },
       variants: { m: { name: '로열 백작', emoji: '🎩' }, f: { name: '로열 공작부인', emoji: '👒' } } },
-    { id: 'sp_astro_sp', spriteBase: 'sp_astro_sp', name: '별빛 우주비행사 커플', emoji: '🪐', tagline: '은하빛 눈동자와 버블 헬멧의 우주 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: true,
+    { id: 'sp_astro_sp', spriteBase: 'sp_astro_sp', name: '별빛 우주비행사 커플', emoji: '🪐', tagline: '은하빛 눈동자와 버블 헬멧의 우주 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
+      acquireInfo: { kind: 'starter', channel: '스타터 번들', priceLabel: '₩4,900', title: '스타터 번들 ₩4,900', desc: '영구 전면광고 제거 + 가챠권 3장 + 스킨', short: '스타터 ₩4,900', button: '상점에서 보기', action: 'shop' },
       variants: { m: { name: '별빛 우주비행사', emoji: '🚀' }, f: { name: '별빛 우주비행사 (로즈)', emoji: '🪐' } } }
   ];
   function specialSkinById(id) {
@@ -9136,31 +9143,35 @@
     return null;
   }
   function isSpecialSkin(id) { return !!specialSkinById(id); }
-  function specialSkinUnlocked(id) {
+  /* v63 (#28919): opts { sessionUnlock: ?unlock=1, owned: 보유 여부 } */
+  function specialSkinUnlocked(id, opts) {
     var sp = specialSkinById(id);
     if (!sp) return false;
-    return !!(sp.unlockedForTest || sp.owned);
+    if (sp.unlockedForTest) return true;
+    opts = opts || {};
+    if (opts.sessionUnlock) return true;
+    if (opts.owned) return true;
+    return !!sp.owned;
+  }
+  function specialAcquireInfo(id) {
+    var sp = specialSkinById(id);
+    return (sp && sp.acquireInfo) ? sp.acquireInfo : null;
   }
   function specialSpriteKey(id, gender) {
     var sp = specialSkinById(id);
     if (!sp) return null;
     return (sp.spriteBase || sp.id) + '_' + (gender === 'f' ? 'f' : 'm');
   }
-  /* 성별 선택값: 'm' 남자 | 'f' 여자 | 'couple' 남·여 커플(기본) */
-  function normGender(g) { return (g === 'm' || g === 'f' || g === 'couple') ? g : 'couple'; }
-  /* 1인 모드: 'couple' → P1 남·P2 여 / 'm' → 둘 다 남 / 'f' → 둘 다 여 */
+  /* v63 (#28868): 성별 선택값 — 'm' 남자 | 'f' 여자 단독만 유효 ('couple' 등 구 값은 'm'으로 안전 마이그레이션) */
+  function normGender(g) { return g === 'f' ? 'f' : 'm'; }
+  /* 1인 모드: 'm' → 둘 다 남 / 'f' → 둘 다 여 */
   function soloGenders(sel) {
     sel = normGender(sel);
-    if (sel === 'm') return ['m', 'm'];
-    if (sel === 'f') return ['f', 'f'];
-    return ['m', 'f'];
+    return sel === 'f' ? ['f', 'f'] : ['m', 'm'];
   }
-  /* 온라인 2인: 내가 고른 성별('couple' 이면 호스트 남·게스트 여) */
+  /* 온라인 2인: 내가 고른 성별 그대로 */
   function onlineGenderFor(sel, localIndex) {
-    sel = normGender(sel);
-    if (sel === 'm') return 'm';
-    if (sel === 'f') return 'f';
-    return localIndex === 1 ? 'f' : 'm';
+    return normGender(sel);
   }
   /* ---------------------------------------------------------------------
    *  v52: 스페셜 커플 6테마 차이 키잉(Difference Keying) 20색 털 색
@@ -9215,8 +9226,8 @@
     for (var si2 = 0; si2 < SKINS.length; si2++) if (SKINS[si2].id === id) return si2;
     return 0;
   }
-  function skinUnlocked(id, bestScore) {
-    if (specialSkinById(id)) return specialSkinUnlocked(id);
+  function skinUnlocked(id, bestScore, opts) {
+    if (specialSkinById(id)) return specialSkinUnlocked(id, opts);
     return (Number(bestScore) || 0) >= skinById(id).unlock;
   }
   function unlockedSkins(bestScore) {
@@ -9487,29 +9498,34 @@
     var josa = (ch >= 0 && ch <= 11171 && ch % 28 !== 0) ? '으로' : '로';
     return '변경권 1장을 사용해 ' + t.name + josa + ' 바꿀까요? (현재 색 재저장 X · 기본 복귀는 무료)';
   }
-  /* ⚥ 성별 변경권 — GENDER_TICKET_MODES.all = true(확정 · #27221): 남↔여↔남·여 모든 전환 1장 소모.
-   *  all=false 로 바꾸면 남↔여 직접 전환만 유료(남·여 전환은 무료) — 상수만 교체하면 된다. */
-  var GENDER_TICKET_MODES = { all: true };
+  /* v63 (#28868): 성별 변경권 — 'm' ↔ 'f' 전환만 1장 소모 ('남·여' 구 선택지 삭제).
+   *   · 최초 1회(genderChosen !== true)는 무료 확정 → genderChosen = true, 이후 변경부터 1장 소모. */
+  var GENDER_TICKET_MODES = { all: true };   /* v63: 'm'↔'f' 단일 전환만 존재하므로 항상 1장 */
   function genderChangeCost(from, to) {
     var a = normGender(from), b = normGender(to);
-    if (a === b) return 0;
-    if (GENDER_TICKET_MODES.all) return 1;
-    return (a !== 'couple' && b !== 'couple') ? 1 : 0;
+    return a === b ? 0 : 1;
   }
-  /* 성별 변경 전이(순수): state {spGender, genderTickets}, opts {testMode} */
+  /* v63: 실제로 소모될 장수 — 최초 1회 미확정(genderChosen !== true)이면 0장 */
+  function genderChangeCostFor(state, target) {
+    state = state || {};
+    if (normGender(state.spGender) === normGender(target)) return 0;
+    return (state.genderChosen === true) ? 1 : 0;
+  }
+  /* 성별 변경 전이(순수): state {spGender, genderTickets, genderChosen}, opts {testMode} */
   function genderChangeApply(state, targetGender, opts) {
     state = state || {}; opts = opts || {};
     var cur = normGender(state.spGender);
     var tk = Math.max(0, Math.floor(Number(state.genderTickets) || 0));
+    var chosen = state.genderChosen === true;
     var raw = (typeof targetGender === 'string') ? targetGender : '';
-    if (raw !== 'm' && raw !== 'f' && raw !== 'couple') return { ok: false, reason: 'invalid', spGender: cur, genderTickets: tk, consumed: 0, persisted: false, changed: false };
+    if (raw !== 'm' && raw !== 'f') return { ok: false, reason: 'invalid', spGender: cur, genderTickets: tk, genderChosen: chosen, consumed: 0, persisted: false, changed: false };
     var target = raw;
-    if (opts.testMode) return { ok: true, reason: 'test-session', spGender: target, genderTickets: tk, consumed: 0, persisted: false, changed: target !== cur };
-    if (target === cur) return { ok: true, reason: 'same', spGender: cur, genderTickets: tk, consumed: 0, persisted: false, changed: false };
+    if (opts.testMode) return { ok: true, reason: 'test-session', spGender: target, genderTickets: tk, genderChosen: chosen || (target !== cur), consumed: 0, persisted: false, changed: target !== cur };
+    if (target === cur) return { ok: true, reason: 'same', spGender: cur, genderTickets: tk, genderChosen: chosen, consumed: 0, persisted: false, changed: false };
+    if (!chosen) return { ok: true, reason: 'first-free', spGender: target, genderTickets: tk, genderChosen: true, consumed: 0, persisted: true, changed: true, cost: 0 };
     var cost = genderChangeCost(cur, target);
-    if (cost === 0) return { ok: true, reason: 'free', spGender: target, genderTickets: tk, consumed: 0, persisted: true, changed: true };
-    if (tk < cost) return { ok: false, reason: 'no-ticket', spGender: cur, genderTickets: tk, consumed: 0, persisted: false, changed: false, cost: cost };
-    return { ok: true, reason: 'applied', spGender: target, genderTickets: tk - cost, consumed: cost, persisted: true, changed: true, cost: cost };
+    if (tk < cost) return { ok: false, reason: 'no-ticket', spGender: cur, genderTickets: tk, genderChosen: chosen, consumed: 0, persisted: false, changed: false, cost: cost };
+    return { ok: true, reason: 'applied', spGender: target, genderTickets: tk - cost, genderChosen: true, consumed: cost, persisted: true, changed: true, cost: cost };
   }
   function genderTicketsAdd(state, n) {
     state = state || {};
@@ -9846,6 +9862,8 @@
   /* 스타터 번들(1회 구매)의 스페셜 스킨 슬롯 — 컨셉 확정 시 이 상수만 교체하면 된다 */
   var SHOP_STARTER = { id: 'starter_bundle', title: '스타터 번들', price: 4900, priceLabel: '₩4,900', once: true, removeAds: true, skinId: 'sp_astro_sp', tickets: 3 };
   var SHOP_SKIN_SINGLE = { id: 'skin_single', title: '스페셜 스킨 단품', price: 3300, priceLabel: '₩3,300', once: false, skinId: 'sp_dracula', tickets: 0 };
+  /* v63 (#28967): 스페셜 스킨 단품 선택 구매 후보 — 드라큘라 · 신사·숙녀 (신사·숙녀는 판매 예정/선택 구매 안내) */
+  var SHOP_SKIN_SINGLE_CHOICES = ['sp_dracula', 'sp_gentleman'];
   /* v54: 소모형 변경권 2종 — 얼굴색 변경권 ₩1,100 · 성별 변경권 ₩600 (재구매 가능 · 모의 체험 유지) */
   var SHOP_FACE_TICKET = { id: 'face_color_ticket', title: '얼굴색 변경권 (1회)', price: 1100, priceLabel: '₩1,100', once: false, consumable: true, grantFaceTickets: 1 };
   var SHOP_GENDER_TICKET = { id: 'gender_change_ticket', title: '성별 변경권 (1회)', price: 600, priceLabel: '₩600', once: false, consumable: true, grantGenderTickets: 1 };
@@ -10510,6 +10528,7 @@
     specialSkinById: specialSkinById,
     isSpecialSkin: isSpecialSkin,
     specialSkinUnlocked: specialSkinUnlocked,
+    specialAcquireInfo: specialAcquireInfo,
     specialSpriteKey: specialSpriteKey,
     normGender: normGender,
     soloGenders: soloGenders,
@@ -10577,6 +10596,7 @@
     missionAllClearAvailable: missionAllClearAvailable,
     missionClaimAllClear: missionClaimAllClear,
     SHOP_STARTER: SHOP_STARTER,
+    SKIN_SINGLE_CHOICES: SHOP_SKIN_SINGLE_CHOICES,
     SHOP_SKIN_SINGLE: SHOP_SKIN_SINGLE,
     SHOP_FACE_TICKET: SHOP_FACE_TICKET,
     SHOP_GENDER_TICKET: SHOP_GENDER_TICKET,
@@ -10638,6 +10658,7 @@
     faceToneConfirmText: faceToneConfirmText,
     GENDER_TICKET_MODES: GENDER_TICKET_MODES,
     genderChangeCost: genderChangeCost,
+    genderChangeCostFor: genderChangeCostFor,
     genderChangeApply: genderChangeApply,
     genderTicketsAdd: genderTicketsAdd,
     NICK_MAX_LEN: NICK_MAX_LEN,
@@ -10675,7 +10696,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v62',
+    VERSION: 'v63',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,
