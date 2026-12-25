@@ -9113,31 +9113,52 @@
     { id: 'royal', name: '황금 왕관', emoji: '👑', unlock: 18000, defaultFur: 'pink', tagline: '황금 왕관과 망토를 두른 정글의 왕', desc: '18,000점 달성 시 해금' }
   ];
   /* ---------------------------------------------------------------------
-   *  v34: 스페셜 커플 스킨 6종 — 남·여 성별 전용 스프라이트(assets/sp_{id}_{m,f}.png)
+   *  v34: 스페셜 스킨 6종 — 남·여 성별 전용 스프라이트(assets/sp_{id}_{m,f}.png)
+   *  v64 (#29062): 이름은 선택 성별 표기 specialSkinDisplayName() `○○(남)`/`○○(여)` · 남·여 묶음은 `○○ Set` (name/specialSkinSetName).
    *  v63 (#28919): 출시 전 스페셜 6종 전부 잠금 — unlockedForTest: false.
    *    · 획득 경로는 acquireInfo (스타터 번들 · 상점 단품 · 겨울 시즌 · 초대 3명 · 룰렛 0.1%).
    *    · ?unlock=1 (세션 한정) · 보유(owned / 소유 목록)일 때만 해금 — localStorage 영구 저장 X.
    * ------------------------------------------------------------------- */
   var SPECIAL_SKINS = [
-    { id: 'sp_dracula', spriteBase: 'sp_dracula', name: '드라큘라 커플', emoji: '🧛', tagline: '핏빛 루비 눈동자와 고딕 망토의 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
-      acquireInfo: { kind: 'shop', channel: '상점 스페셜 단품', priceLabel: '₩3,300', title: '상점 스페셜 단품 ₩3,300', desc: '스페셜 스킨 1종 선택 구매 — 상점에서 바로 구매할 수 있어요', short: '상점 ₩3,300', button: '상점에서 보기', action: 'shop' },
+    { id: 'sp_dracula', spriteBase: 'sp_dracula', name: '드라큘라 Set', emoji: '🧛', tagline: '핏빛 루비 눈동자와 고딕 망토의 남·여 Set', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
+      displayNames: { m: '드라큘라(남)', f: '드라큘라(여)' },
+      acquireInfo: { kind: 'shop', channel: '상점 스페셜 스킨 Set', priceLabel: '₩3,300', title: '상점 스페셜 스킨 Set ₩3,300', desc: '스페셜 스킨 1종 선택 구매 · 남·여 Set 포함 — 상점에서 바로 구매할 수 있어요', short: '상점 ₩3,300', button: '상점에서 보기', action: 'shop' },
       variants: { m: { name: '드라큘라 백작', emoji: '🧛' }, f: { name: '드라큘라 백작부인', emoji: '🧛‍♀️' } } },
-    { id: 'sp_hanbok', spriteBase: 'sp_hanbok', name: '한복 커플', emoji: '🎎', tagline: '갓과 쪽빛 도포, 꽃비녀와 붉은 치마의 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
-      acquireInfo: { kind: 'invite', channel: '친구 초대 보상', priceLabel: '', title: '친구 초대 3명 달성 보상', desc: '친구 3명이 첫 1판 완료 시 영구 해금', short: '초대 3명', button: '친구 초대하러 가기', action: 'invite' },
+    { id: 'sp_hanbok', spriteBase: 'sp_hanbok', name: '한복 Set', emoji: '🎎', tagline: '갓과 쪽빛 도포, 꽃비녀와 붉은 치마의 남·여 Set', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
+      displayNames: { m: '한복(남)', f: '한복(여)' },
+      acquireInfo: { kind: 'invite', channel: '친구 초대 보상', priceLabel: '', title: '친구 초대 3명 달성 보상', desc: '친구 3명이 첫 1판 완료 시 영구 해금 · 남·여 Set 포함', short: '초대 3명', button: '친구 초대하러 가기', action: 'invite' },
       variants: { m: { name: '한복 선비', emoji: '🎎' }, f: { name: '한복 아가씨', emoji: '🎎' } } },
-    { id: 'sp_rudolph', spriteBase: 'sp_rudolph', name: '루돌프 커플', emoji: '🦌', tagline: '황금 뿔과 초록 오로라 망토의 겨울 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
-      acquireInfo: { kind: 'season', channel: '시즌 이벤트', priceLabel: '', title: '겨울 시즌 한정', desc: '겨울·성탄 시즌 이벤트 기간 한정 획득 가능', short: '겨울 한정', button: '확인', action: 'close' },
+    { id: 'sp_rudolph', spriteBase: 'sp_rudolph', name: '루돌프 Set', emoji: '🦌', tagline: '황금 뿔과 초록 오로라 망토의 겨울 남·여 Set', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
+      displayNames: { m: '루돌프(남)', f: '루돌프(여)' },
+      acquireInfo: { kind: 'season', channel: '시즌 이벤트', priceLabel: '', title: '겨울 시즌 한정', desc: '겨울·성탄 시즌 이벤트 기간 한정 획득 가능 · 남·여 Set 포함', short: '겨울 한정', button: '확인', action: 'close' },
       variants: { m: { name: '루돌프 소년', emoji: '🦌' }, f: { name: '루돌프 소녀', emoji: '🦌' } } },
-    { id: 'sp_gentleman', spriteBase: 'sp_gentleman', name: '신사·숙녀 커플', emoji: '🎩', tagline: '실크 해트와 에메랄드 눈동자의 빅토리아 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
-      acquireInfo: { kind: 'shop', channel: '상점 스페셜 단품', priceLabel: '₩3,300', title: '상점 스페셜 단품 ₩3,300', desc: '상점에서 선택 구매 — 신사·숙녀 커플 (판매 예정/선택 구매)', short: '상점 ₩3,300', button: '상점에서 보기', action: 'shop' },
+    { id: 'sp_gentleman', spriteBase: 'sp_gentleman', name: '신사·숙녀 Set', emoji: '🎩', tagline: '실크 해트와 에메랄드 눈동자의 빅토리아 남·여 Set', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
+      displayNames: { m: '신사(남)', f: '숙녀(여)' },
+      acquireInfo: { kind: 'shop', channel: '상점 스페셜 스킨 Set', priceLabel: '₩3,300', title: '상점 스페셜 스킨 Set ₩3,300', desc: '상점에서 선택 구매 · 남·여 Set 포함 — 신사·숙녀 Set', short: '상점 ₩3,300', button: '상점에서 보기', action: 'shop' },
       variants: { m: { name: '신사', emoji: '🎩' }, f: { name: '숙녀', emoji: '👒' } } },
-    { id: 'sp_royal', spriteBase: 'sp_royal', name: '로열 백작 커플', emoji: '👑', tagline: '깃털 모자와 사파이어 눈동자의 18세기 귀족 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
-      acquireInfo: { kind: 'roulette', channel: '룰렛 한정 스킨', priceLabel: '', title: '럭키 룰렛 0.1% 한정', desc: '매 회전 0.1% 고정 확률로 영구 획득', short: '룰렛 0.1%', button: '룰렛 돌리러 가기', action: 'roulette' },
+    { id: 'sp_royal', spriteBase: 'sp_royal', name: '로열 백작 Set', emoji: '👑', tagline: '깃털 모자와 사파이어 눈동자의 18세기 귀족 남·여 Set', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
+      displayNames: { m: '로열 백작(남)', f: '로열 백작(여)' },
+      acquireInfo: { kind: 'roulette', channel: '룰렛 한정 스킨', priceLabel: '', title: '럭키 룰렛 0.1% 한정', desc: '매 회전 0.1% 고정 확률로 영구 획득 · 남·여 Set 포함', short: '룰렛 0.1%', button: '룰렛 돌리러 가기', action: 'roulette' },
       variants: { m: { name: '로열 백작', emoji: '🎩' }, f: { name: '로열 공작부인', emoji: '👒' } } },
-    { id: 'sp_astro_sp', spriteBase: 'sp_astro_sp', name: '별빛 우주비행사 커플', emoji: '🪐', tagline: '은하빛 눈동자와 버블 헬멧의 우주 커플', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
-      acquireInfo: { kind: 'starter', channel: '스타터 번들', priceLabel: '₩4,900', title: '스타터 번들 ₩4,900', desc: '영구 전면광고 제거 + 가챠권 3장 + 스킨', short: '스타터 ₩4,900', button: '상점에서 보기', action: 'shop' },
+    { id: 'sp_astro_sp', spriteBase: 'sp_astro_sp', name: '별빛 우주비행사 Set', setShort: '우주비행사 Set', emoji: '🪐', tagline: '은하빛 눈동자와 버블 헬멧의 우주 남·여 Set', isSpecial: true, defaultFur: 'brown', priceSingle: 2900, priceCouple: 4900, unlockedForTest: false,
+      displayNames: { m: '우주비행사(남)', f: '우주비행사(여)' },
+      acquireInfo: { kind: 'starter', channel: '스타터 번들', priceLabel: '₩4,900', title: '스타터 번들 ₩4,900', desc: '영구 전면광고 제거 + 보너스 가챠권 3장 + 별빛 우주비행사 Set · 남·여 Set 포함', short: '스타터 ₩4,900', button: '상점에서 보기', action: 'shop' },
       variants: { m: { name: '별빛 우주비행사', emoji: '🚀' }, f: { name: '별빛 우주비행사 (로즈)', emoji: '🪐' } } }
   ];
+  /* v64 (#29062): 스페셜 스킨 표기 헬퍼 — 선택 성별 1마리 이름 `○○(남)` / `○○(여)` · 남·여 묶음은 `○○ Set` */
+  function specialSkinDisplayName(id, gender) {
+    var sp = specialSkinById(id);
+    if (!sp) return '';
+    var g = normGender(gender);
+    if (sp.displayNames && sp.displayNames[g]) return sp.displayNames[g];
+    return sp.name || id;
+  }
+  function specialSkinSetName(id, short) {
+    var sp = specialSkinById(id);
+    if (!sp) return '';
+    if (short && sp.setShort) return sp.setShort;
+    return sp.name || id;
+  }
   function specialSkinById(id) {
     for (var spi = 0; spi < SPECIAL_SKINS.length; spi++) if (SPECIAL_SKINS[spi].id === id) return SPECIAL_SKINS[spi];
     return null;
@@ -9646,7 +9667,7 @@
    *  weight = 0.1% 단위 (합 1000 = 100.0%) · 희귀도 단조: 화폐 소액이 더 잦고 한정 스킨이 가장 희귀. */
   /* #26686 최종: 한정 스킨 0.1%(weight 1) — roll === 0 일 때만 당첨. 합계 1000 = 100.0% */
   var GACHA_POOL = [
-    { id: 'skin',        emoji: '👑', label: '로열 백작 커플 (한정)', kind: 'skin',      amount: 1,    pct: 0.1,  weight: 1,   skinId: GACHA_SKIN_ID },
+    { id: 'skin',        emoji: '👑', label: '로열 백작 Set (한정)', kind: 'skin',      amount: 1,    pct: 0.1,  weight: 1,   skinId: GACHA_SKIN_ID },
     { id: 'face_ticket', emoji: '🎨', label: '얼굴색 변경권 1장', kind: 'face_ticket', amount: 1,    pct: 1.0,  weight: 10 },
     { id: 'jackpot',     emoji: '🍌', label: '바나나 1,000개',   kind: 'banana',      amount: 1000, pct: 2.0,  weight: 20 },
     { id: 'banana_xxl',  emoji: '🍌', label: '바나나 500개',     kind: 'banana',      amount: 500,  pct: 4.5,  weight: 45 },
@@ -9714,7 +9735,7 @@
   function gachaWheelCenterDeg(idx) { var S = gachaWheelSliceDeg(); return idx * S + S / 2; }
   function gachaWheelShortLabel(slotOrId) {
     var id = (slotOrId && typeof slotOrId === 'object') ? slotOrId.id : slotOrId;
-    if (id === 'skin') return '로열 커플';
+    if (id === 'skin') return '로열 Set';
     if (id === 'face_ticket') return '얼굴권';
     if (id === 'ticket') return '가챠권';
     if (id === 'jackpot') return '1,000';
@@ -9861,7 +9882,7 @@
   /* ---------- 4) 상점 · 보상형/전면광고 규칙 · 판당 부활 1회 ---------- */
   /* 스타터 번들(1회 구매)의 스페셜 스킨 슬롯 — 컨셉 확정 시 이 상수만 교체하면 된다 */
   var SHOP_STARTER = { id: 'starter_bundle', title: '스타터 번들', price: 4900, priceLabel: '₩4,900', once: true, removeAds: true, skinId: 'sp_astro_sp', tickets: 3 };
-  var SHOP_SKIN_SINGLE = { id: 'skin_single', title: '스페셜 스킨 단품', price: 3300, priceLabel: '₩3,300', once: false, skinId: 'sp_dracula', tickets: 0 };
+  var SHOP_SKIN_SINGLE = { id: 'skin_single', title: '스페셜 스킨 Set', price: 3300, priceLabel: '₩3,300', once: false, skinId: 'sp_dracula', tickets: 0 };
   /* v63 (#28967): 스페셜 스킨 단품 선택 구매 후보 — 드라큘라 · 신사·숙녀 (신사·숙녀는 판매 예정/선택 구매 안내) */
   var SHOP_SKIN_SINGLE_CHOICES = ['sp_dracula', 'sp_gentleman'];
   /* v54: 소모형 변경권 2종 — 얼굴색 변경권 ₩1,100 · 성별 변경권 ₩600 (재구매 가능 · 모의 체험 유지) */
@@ -10092,7 +10113,7 @@
   var REFERRAL_MILESTONE_SKIN_ID = 'sp_hanbok';
   var REFERRAL_DUP_PAYBACK_BANANAS = 300;
   var REFERRAL_LINK_BASE = 'https://jinsoo-ai.github.io/monkey-jump/';
-  var REFERRAL_SHARE_PREFIX = '[몽키 점프] 같이 2인 협동 점프하자! 내 링크로 들어와서 1판만 하면 둘 다 가챠권 1장! 3명 초대하면 🎎 한복 커플 스킨! → ';
+  var REFERRAL_SHARE_PREFIX = '[몽키 점프] 같이 2인 협동 점프하자! 내 링크로 들어와서 1판만 하면 둘 다 가챠권 1장! 3명 초대하면 🎎 한복 Set 스킨! → ';
   var REFERRAL_DEMO_CODE = 'MJ7K2P9Q';
 
   function normalizeRefCode(raw) {
@@ -10215,7 +10236,7 @@
     if (pending <= 0 && !ready) return '받을 보상 없음';
     var parts = [];
     if (pending > 0) parts.push('가챠권 ' + pending + '장');
-    if (ready) parts.push('🎎 한복 커플!');
+    if (ready) parts.push('🎎 한복 Set!');
     return '🎁 보상 받기 (' + parts.join(' + ') + ')';
   }
   /* 초대 코드 로컬 사전 검사(서버 왕복 전): 형식 · 자가 초대 · 기기당 1회 */
@@ -10254,7 +10275,7 @@
     }
     var parts = [];
     if (grantT > 0) parts.push('🎟️ 가챠권 ' + grantT + '장');
-    if (granted.skinId) parts.push('🎎 한복 커플');
+    if (granted.skinId) parts.push('🎎 한복 Set');
     if (dup) parts.push('🍌 바나나 ' + payback + '개 환급');
     return { ok: (grantT > 0 || !!claim.skin_granted), state: out, granted: granted, duplicate: dup,
       paybackBananas: payback, label: parts.join(' + ') || '보상 없음' };
@@ -10530,6 +10551,8 @@
     specialSkinUnlocked: specialSkinUnlocked,
     specialAcquireInfo: specialAcquireInfo,
     specialSpriteKey: specialSpriteKey,
+    specialSkinDisplayName: specialSkinDisplayName,
+    specialSkinSetName: specialSkinSetName,
     normGender: normGender,
     soloGenders: soloGenders,
     onlineGenderFor: onlineGenderFor,
@@ -10696,7 +10719,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v63',
+    VERSION: 'v64',
     /* v46: 🔴🔵 빨강/파랑 선택 스위치 · 점수 학습 커브 (테스트/디버그용) */
     LEARNING_UNLOCK: LEARNING_UNLOCK,
     LEARNING_INTRO: LEARNING_INTRO,

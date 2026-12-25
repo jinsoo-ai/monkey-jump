@@ -890,7 +890,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261225v63');
+    url('assets/bg_jungle.jpg?v=20261225v64');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1086,7 +1086,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261225v63');
+    url('assets/bg_jungle.jpg?v=20261225v64');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1712,7 +1712,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v63') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v64') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1781,7 +1781,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v63') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261225v64') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2264,7 +2264,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 .overlay.lobby-v60 {
   background-color: #7cc8f0;
-  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v63');
+  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261225v64');
   background-size: cover;
   background-position: center bottom;
   background-repeat: no-repeat;
@@ -2480,7 +2480,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 #roulette-modal.v60-roulette {
   background: linear-gradient(180deg, rgba(46, 10, 10, 0.16) 0%, rgba(46, 10, 10, 0.26) 100%),
-    url('assets/ui/roulette_stage_A.jpg?v=20261225v63') center bottom / cover no-repeat;
+    url('assets/ui/roulette_stage_A.jpg?v=20261225v64') center bottom / cover no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 #roulette-modal.v60-roulette .modal-card.roulette-card {
@@ -3404,3 +3404,188 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
 #sp-acquire-modal .sp-acq-title { font-size: 14px; font-weight: 900; color: #4a2400; word-break: keep-all; }
 #sp-acquire-modal .sp-acq-desc { margin: 0; font-size: 11.5px; font-weight: 800; color: #6e4726; line-height: 1.45; word-break: keep-all; }
 #sp-acquire-modal .sp-acq-btn { width: 100%; height: 44px; margin-top: 10px; font-size: 14px; }
+
+/* =========================================================
+   v64 (#29062 · #29075 · #29087)
+   스페셜 ○○(남)/○○(여) · Set 표기 · 명패 글씨 빛 모션 + 테두리 빛/모서리 별 반짝임
+   ========================================================= */
+
+/* ── 1) 명패 빛 모션 키프레임 (GPU 친화: background-position · stroke-dashoffset · transform · opacity) ── */
+@keyframes v64TextSweep { 0% { background-position: 140% 50%; } 100% { background-position: -40% 50%; } }
+@keyframes v64Trace {
+  0% { stroke-dashoffset: 0; opacity: 0; }
+  7% { opacity: 1; }
+  42% { stroke-dashoffset: -100; opacity: 1; }
+  48% { stroke-dashoffset: -100; opacity: 0; }
+  100% { stroke-dashoffset: -100; opacity: 0; }
+}
+@keyframes v64Star {
+  0%, 34% { transform: scale(0) rotate(0deg); opacity: 0; }
+  44% { transform: scale(1.15) rotate(22deg); opacity: 1; }
+  52% { transform: scale(0) rotate(44deg); opacity: 0; }
+  100% { transform: scale(0) rotate(44deg); opacity: 0; }
+}
+
+/* 테두리 빛 이동(왼쪽 아래 → 오른쪽 위 두 갈래) + 오른쪽 위 모서리 4각 별 */
+.v64-plate-trace {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; overflow: visible; z-index: 6; display: block;
+}
+.v64-tr {
+  fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 24 100; stroke-dashoffset: 0; opacity: 0;
+  vector-effect: non-scaling-stroke;
+  animation: v64Trace 3.2s linear infinite; animation-delay: var(--v64-d, 0s);
+}
+.v64-plate-star { position: absolute; top: 0; right: 0; width: 0; height: 0; z-index: 7; pointer-events: none; }
+.v64-star-core {
+  position: absolute; left: -6px; top: -6px; width: 12px; height: 12px;
+  opacity: 0; transform: scale(0);
+  animation: v64Star 3.2s ease-in-out infinite; animation-delay: var(--v64-d, 0s);
+}
+.v64-star-core::before {
+  content: ''; position: absolute; inset: -9px; border-radius: 50%;
+  background: radial-gradient(circle, var(--v64-glow, rgba(255, 255, 255, 0.65)) 0%, rgba(255, 255, 255, 0) 68%);
+}
+.v64-star-core svg { position: relative; display: block; width: 100%; height: 100%; }
+.v64-star-core svg path { fill: var(--v64-star, #fff7d6); }
+
+/* 기본(스페셜) 색 — 라벤더 · 샴페인 골드 */
+.v64-tr.a { stroke: #f3dfa4; }
+.v64-tr.b { stroke: #c9a6ff; }
+
+/* ── 2) 스페셜 스킨 카드 6장 명패: 1줄 보장 · 동일 높이 · 빛 모션 ── */
+.overlay.modal.v60m .skin-item.special-item { overflow: visible; }
+.overlay.modal.v60m .skin-item.special-item .skin-info.sp-nameplate {
+  overflow: visible; height: 30px; padding: 4px 2px 3px;
+  display: flex; align-items: center; justify-content: center;
+  --v64-star: #fff6da; --v64-glow: rgba(214, 180, 255, 0.78);
+}
+.overlay.modal.v60m .skin-item.special-item .skin-info.sp-nameplate b {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 0; line-height: 1; white-space: nowrap; overflow: visible; text-overflow: clip;
+}
+.overlay.modal.v60m .skin-item.special-item .skin-info.sp-nameplate .skin-name {
+  display: inline-flex; align-items: center; justify-content: center; max-width: 100%;
+}
+.overlay.modal.v60m .skin-item.special-item .skin-info.sp-nameplate .sp-rare-name.on-dark,
+#sp-acquire-modal .sp-acq-name .sp-rare-name.on-dark {
+  background-image: linear-gradient(100deg, #e9d5ff 0%, #c084fc 30%, #f5efff 44%, #ffffff 50%, #f1e4ff 56%, #c084fc 70%, #e9d5ff 100%);
+  background-size: 260% 100%;
+  background-repeat: repeat-x;
+  -webkit-background-clip: text; background-clip: text;
+  animation: v64TextSweep 3.2s linear infinite; animation-delay: var(--v64-d, 0s);
+  white-space: nowrap;
+}
+
+/* ── 3) 주간 랭킹 1·2·3위 명판: 글씨 빛 오버레이 + 테두리 빛 + 모서리 별 ── */
+.rank-podium .podium-ped.has-plate { overflow: visible; }
+.rank-podium .podium-ped.has-plate .podium-nick { position: relative; }
+.rank-podium .podium-ped.has-plate .podium-nick::after {
+  content: attr(data-text);
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  white-space: nowrap; overflow: hidden; pointer-events: none;
+  background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.55) 42%, rgba(255, 255, 255, 0.98) 50%, rgba(255, 255, 255, 0.55) 58%, rgba(255, 255, 255, 0) 70%);
+  background-size: 260% 100%; background-repeat: repeat-x;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  text-shadow: none; line-height: inherit;
+  animation: v64TextSweep 3.2s linear infinite; animation-delay: var(--v64-d, 0s);
+}
+.rank-podium .podium-slot.p1 .podium-ped { --v64-star: #fffbe8; --v64-glow: rgba(255, 232, 150, 0.9); }
+.rank-podium .podium-slot.p1 .v64-tr.a { stroke: #fff4c8; }
+.rank-podium .podium-slot.p1 .v64-tr.b { stroke: #ffdf8a; }
+.rank-podium .podium-slot.p1 .podium-nick::after {
+  background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 246, 200, 0.65) 42%, #fffdf0 50%, rgba(255, 246, 200, 0.65) 58%, rgba(255, 255, 255, 0) 70%);
+}
+.rank-podium .podium-slot.p2 .podium-ped { --v64-star: #f2f9ff; --v64-glow: rgba(190, 220, 255, 0.85); }
+.rank-podium .podium-slot.p2 .v64-tr.a { stroke: #eaf6ff; }
+.rank-podium .podium-slot.p2 .v64-tr.b { stroke: #b9d8ff; }
+.rank-podium .podium-slot.p2 .podium-nick::after {
+  background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(235, 245, 255, 0.65) 42%, #ffffff 50%, rgba(235, 245, 255, 0.65) 58%, rgba(255, 255, 255, 0) 70%);
+}
+.rank-podium .podium-slot.p3 .podium-ped { --v64-star: #ffe8cf; --v64-glow: rgba(255, 190, 130, 0.8); }
+.rank-podium .podium-slot.p3 .v64-tr.a { stroke: #ffd9b3; }
+.rank-podium .podium-slot.p3 .v64-tr.b { stroke: #e6a665; }
+.rank-podium .podium-slot.p3 .podium-nick::after {
+  background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 214, 170, 0.65) 42%, #fff0dc 50%, rgba(255, 214, 170, 0.65) 58%, rgba(255, 255, 255, 0) 70%);
+}
+
+/* ── 4) 획득처 안내 팝업 (#29075): 남자/여자 배지 삭제 · 남+여 두 캐릭터 나란히 · Set 명패 ── */
+#sp-acquire-modal .sp-acq-preview { background-color: #1b0d3a; }
+#sp-acquire-modal .sp-acq-duo {
+  position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: 1px; transform: translateX(-30px); pointer-events: none;
+}
+#sp-acquire-modal .sp-acq-char {
+  position: static; left: auto; bottom: auto; transform: none;
+  height: 136px; width: 136px; object-fit: contain; flex: none;
+  filter: drop-shadow(0 6px 8px rgba(10, 4, 30, 0.6));
+}
+#sp-acquire-modal .sp-acq-char.g-f { margin-left: -24px; }
+@media (max-width: 380px) {
+  #sp-acquire-modal .sp-acq-duo { transform: translateX(-28px); }
+  #sp-acquire-modal .sp-acq-char { height: 122px; width: 122px; }
+  #sp-acquire-modal .sp-acq-char.g-f { margin-left: -22px; }
+}
+#sp-acquire-modal .sp-acq-head { margin: 10px 0 8px; }
+#sp-acquire-modal .sp-acq-name {
+  position: relative; overflow: visible; --v64-star: #fff6da; --v64-glow: rgba(214, 180, 255, 0.78);
+}
+#sp-acquire-modal .sp-acq-name .sp-rare-name { display: inline-block; }
+#sp-acquire-modal .sp-acq-gender { display: none !important; }
+
+/* ── 5) 상점 Set 표기 · 남+여 2마리 썸네일 ── */
+.v64-set-badge {
+  display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px;
+  font-size: 9px; font-weight: 900; letter-spacing: 0.2px; vertical-align: middle;
+  background: linear-gradient(180deg, #ffe58a, #ffb347); border: 1px solid #fff1c4; color: #3a1a00;
+}
+.v64-set-name { font-weight: 900; color: #7a2a08; }
+.v64-once { display: inline !important; font-size: 9px !important; opacity: 0.8; font-weight: 800; }
+.shop-ico.set-ico {
+  width: 82px; height: 56px; padding: 2px 2px 0; border-radius: 14px;
+  display: flex; align-items: flex-end; justify-content: center; gap: 0; overflow: hidden;
+}
+.shop-ico.set-ico canvas { width: 44px; height: 44px; display: block; flex: none; }
+.shop-ico.set-ico canvas.sh-f { margin-left: -8px; }
+
+/* ── 6) 룰렛 0.1% 쇼케이스 · 친구 초대 한복 3명 보상 — 남+여 두 캐릭터 동시 노출 ── */
+.rl-hero-duo { flex: none; display: flex; align-items: center; justify-content: center; gap: 0; }
+.rl-hero-duo .rl-hero-char { width: 44px; height: 44px; }
+.rl-hero-duo .rl-hero-char + .rl-hero-char { margin-left: -4px; }
+.invite-stamp.milestone .st-thumb { gap: 0; }
+.invite-stamp.milestone .st-thumb img { max-width: 46%; }
+.invite-stamp.milestone .st-thumb img + img { margin-left: -6px; }
+
+/* ── 7) 첫 프로필 성별 카드 — 남=스카이블루 · 여=코랄핑크 링/배지 ── */
+#first-profile-modal .fp-gender-card[data-gender="m"] {
+  background: linear-gradient(180deg, #f6fcff, #dff2ff); border-color: #7cc4ee; color: #15496b;
+}
+#first-profile-modal .fp-gender-card[data-gender="m"] .fp-face {
+  border-color: #5fb2e8; background: radial-gradient(circle at 50% 35%, #ffffff 0%, #dff3ff 60%, #9dd6f7 100%);
+}
+#first-profile-modal .fp-gender-card[data-gender="m"].active {
+  background: linear-gradient(180deg, #e1f4ff, #b9e2ff); border-color: #2f96dd; color: #0d3d5c;
+  box-shadow: 0 0 0 2px rgba(47, 150, 221, 0.35), 0 3px 0 #2f7fbd;
+}
+#first-profile-modal .fp-gender-card[data-gender="f"] {
+  background: linear-gradient(180deg, #fff7f9, #ffe3ea); border-color: #f4a3b8; color: #7a2a3a;
+}
+#first-profile-modal .fp-gender-card[data-gender="f"] .fp-face {
+  border-color: #f18fa9; background: radial-gradient(circle at 50% 35%, #ffffff 0%, #ffeaf0 60%, #f9b9c9 100%);
+}
+#first-profile-modal .fp-gender-card[data-gender="f"].active {
+  background: linear-gradient(180deg, #ffeef3, #ffc9d7); border-color: #ef7d9a; color: #6a1f30;
+  box-shadow: 0 0 0 2px rgba(239, 125, 154, 0.38), 0 3px 0 #d06181;
+}
+
+/* ── 8) prefers-reduced-motion 존중 ── */
+@media (prefers-reduced-motion: reduce) {
+  .v64-tr, .v64-star-core, .rank-podium .podium-ped.has-plate .podium-nick::after,
+  .overlay.modal.v60m .skin-item.special-item .skin-info.sp-nameplate .sp-rare-name.on-dark,
+  #sp-acquire-modal .sp-acq-name .sp-rare-name.on-dark { animation: none !important; }
+  .v64-tr { opacity: 0.85; stroke-dashoffset: -68; }
+  .v64-star-core { opacity: 0.9; transform: scale(1); }
+}
