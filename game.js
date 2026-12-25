@@ -1,5 +1,12 @@
 /* =========================================================================
- *  🐒 몽키 점프 v73 — 게임 클라이언트 (HUD 3D 버튼 3종 · 여자 '어이!' eoi_f.mp3 · 1인 터치 고착 수정 · ?v=20261226v73)
+ *  🐒 몽키 점프 v74 — 게임 클라이언트 (광고 보고 이어하기 고착 수정 · 이어하기 타이밍 · 물속 복어 벽 통과 수정 · ?v=20261226v74)
+ *  v74 핵심 — (#31029)
+ *   1) 📺 '광고 보고 이어하기' 버튼 영구 비활성 고착 수정 — 게임오버 결과 전면광고(첫 1판 스킵 후 3판당 1회)가 끝난 뒤
+ *      전면광고 락(State.interstitialBusy — 보상형·결제 adBusy와 분리)을 성공·실패·거부·예외·무응답 타임아웃(15s) 모두에서 풀고
+ *      updateGameOverReviveUI() 를 즉시 호출해 버튼을 다시 활성화한다. 온라인 배리어 광고 실패도 요청을 롤백해 다시 누를 수 있게 한다.
+ *      (첫 1판 스킵 · 3판당 1회 · ₩4,900 광고제거 0회 · 판당 보상형 부활 1회 규칙은 그대로)
+ *   2) 🐡 물속 가시복어가 기둥·벽을 지나가던 현상(engine.js addSwimmersForPool) — 수면 아래 헤엄 밴드와 겹치는 솔리드 발판을
+ *      가로 구간에서 빼고 열린 물 구간에만 배치(시각 반폭 26px + 여유 = 벽 여유 28px · 최소 열린 구간 96px · sanitizeSwimmers 후처리).
  *  v73 핵심 — (#30767 · #30941 · #30732)
  *   1) 🎨 인게임 HUD 버튼 3종(#btn-mute · #btn-leave · #btn-help)을 로비와 통일된 크림→골드 3D 원형 버튼(.icon-btn)으로 교체.
  *      · 음소거(allSilent) 상태는 .muted — 차분한 베이지/그레이 톤 + 사선(mute-x) 아이콘 · OS 이모지 0(SVG 아이콘).
@@ -77,7 +84,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261226v73.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261226v74.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -105,7 +112,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261226v73.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261226v74.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -257,7 +264,7 @@
    *   · MJ_ICO(name, size) / v62Icon(name, size) → 3D PNG(있으면) 또는 카툰 SVG
    *   · v62Fix(html) → 남은 OS 이모티콘을 같은 톤의 아이콘으로 치환 + 스페셜 스킨명 .sp-rare-name 강조
    * ==================================================================== */
-  var MJ62_VER = '20261226v73';
+  var MJ62_VER = '20261226v74';
   var MJ3D_UI = { banana: 'ico_banana', ticket: 'ico_ticket', crown: 'ico_crown', lock: 'ico_lock', rank: 'ico_rank', skin: 'ico_skin', mission: 'ico_mission', shop: 'ico_shop', roulette: 'ico_roulette', invite: 'ico_invite', solo_monkey: 'ico_solo_monkey', quick_bolt: 'ico_quick_bolt', create_room: 'ico_create_room', banana_jackpot: 'ico_banana_jackpot', spin_btn: 'ico_spin_btn', ad_tv: 'ico_ad_tv', nick_ticket: 'ico_nick_ticket' };
   var MJ_BR = '#6b3a12';
   function _mjSvg(body) { return '<g fill="none" stroke="' + MJ_BR + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>'; }
@@ -526,8 +533,8 @@
     };
   }
   var BGM_TRACKS_V70 = {
-    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261226v73'),
-    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261226v73')
+    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261226v74'),
+    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261226v74')
   };
   var Audio = {
     ctx: null,
@@ -542,8 +549,8 @@
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
     BGM_FADE: 0.5,            // v70: 트랙 전환 크로스페이드 0.5초
-    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261226v73',
-    BGM_URL: 'assets/bgm_main.mp3?v=20261226v73',
+    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261226v74',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261226v74',
     bgmTracks: BGM_TRACKS_V70,
     bgmTrack: 'lobby',        // v70: 현재 선택된 트랙 ('lobby' | 'main')
     bgm: BGM_TRACKS_V70.lobby, // v70: 현재 트랙 별칭 (구 검수 코드 호환)
@@ -1119,7 +1126,7 @@
   var eoiAudioF = null, eoiAudioFReady = false;   // v73 (#30941): 여자 캐릭터 전용 '어이!' 보이스 eoi_f.mp3
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261226v73');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261226v74');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -1127,7 +1134,7 @@
       try { eoiAudio.load(); } catch (e) {}
     } catch (e) { eoiAudio = null; }
     try {
-      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261226v73');
+      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261226v74');
       eoiAudioF.preload = 'auto';
       eoiAudioF.addEventListener('canplaythrough', function () { eoiAudioFReady = true; });
       eoiAudioF.addEventListener('loadeddata', function () { eoiAudioFReady = true; });
@@ -1232,6 +1239,7 @@
     savedNick: '',                // 저장된 닉네임 (localStorage mj_nick · 첫 1회 설정 무료)
     nickTickets: 0,               // 닉네임 변경권 보유 장수 (mj_nick_tickets_v61)
     adBusy: false,                // 광고·결제 모의 진행 중 중복 클릭 방지
+    interstitialBusy: false,      // v74 (#31029): 전면광고(게임오버 결과) 진행 중 락 — 보상형·결제(adBusy)와 분리
     /* v66 (#29236): 🏆 누적 점수 계정 레벨링 (+20% 복리) — 도달 거리가 아닌 판별 최종 점수 합산 EXP */
     accountXp: 0,                 // 누적 합산 EXP (localStorage mj_account_xp_v66)
     v66Demo: false,               // ?v66demo=1 — 로비 Lv.4 진행 바 + 게임오버 Lv.1→Lv.2 레벨업 연출(저장·RPC 0)
@@ -1263,7 +1271,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261226v73', 'assets/monkey_p2.png?v=20261226v73'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261226v74', 'assets/monkey_p2.png?v=20261226v74'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -1271,7 +1279,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261226v73', 'assets/skin_' + sid + '_p2.png?v=20261226v73'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261226v74', 'assets/skin_' + sid + '_p2.png?v=20261226v74'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1281,7 +1289,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261226v73', f: 'assets/' + spbase + '_f.png?v=20261226v73' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261226v74', f: 'assets/' + spbase + '_f.png?v=20261226v74' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -1298,8 +1306,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261226v73',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261226v73'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261226v74',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261226v74'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -1354,13 +1362,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261226v73';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261226v74';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261226v73', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261226v73' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261226v74', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261226v74' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1453,12 +1461,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261226v73',
-    maple: 'assets/bg_maple.jpg?v=20261226v73',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261226v73',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261226v73',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261226v73',
-    volcano: 'assets/bg_volcano.jpg?v=20261226v73'
+    jungle: 'assets/bg_jungle.jpg?v=20261226v74',
+    maple: 'assets/bg_maple.jpg?v=20261226v74',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261226v74',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261226v74',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261226v74',
+    volcano: 'assets/bg_volcano.jpg?v=20261226v74'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1609,8 +1617,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261226v73', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261226v73' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261226v73', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261226v73' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261226v74', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261226v74' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261226v74', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261226v74' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1622,8 +1630,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261226v73', ov: 'assets/' + spb + '_m_overlay.png?v=20261226v73' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261226v73', ov: 'assets/' + spb + '_f_overlay.png?v=20261226v73' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261226v74', ov: 'assets/' + spb + '_m_overlay.png?v=20261226v74' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261226v74', ov: 'assets/' + spb + '_f_overlay.png?v=20261226v74' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -5797,7 +5805,7 @@
    *   · r(= CFG.SWIMMER_R 13) 기준 dh = r * 2.65 (dw = dh * 160/124) → 둥근 몸통이 피격 반경 r 에 자연스럽게 맞는다
    *   · dir < 0 → 좌우 반전(g.scale(-1,1)) 후 앵커가 (sp.x, sp.y) 에 정확히 오도록 (-0.5719*dw, -0.4996*dh) 에 그린다
    *   · 살짝 위아래 까딱(bob) + 미세 회전(wobble) + 수면 물결 고리 · 이미지 로드 전/실패 시 기존 도형 폴백 */
-  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261226v73';
+  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261226v74';
   var SWIMMER_IMG = null, SWIMMER_IMG_OK = false;
   var SWIMMER_PUF = { ax: 0.5719, ay: 0.4996, aspect: 160 / 124, dhK: 2.65 };
   function loadSwimmerImage() {
@@ -8446,7 +8454,7 @@
   };
   var WHEEL_BULBS = 18;
   /* v61 (#28519 #4): 🍌 황금 왕관 바나나 아이콘 — 룰렛 1,000 슬롯 · 확률표 소형 아이콘 공용 */
-  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261226v73';
+  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261226v74';
   var JACKPOT_ICO = null, JACKPOT_ICO_OK = false;
   function loadJackpotIcon() {
     var im = new Image();
@@ -9049,11 +9057,28 @@
     /* v53 온라인 2인: 전면광고 차례면 '다시하기'를 눌렀을 때 상대와 동시 대기 배리어 안에서 시청한다
      *  (광고제거 구매자 ↔ 일반 유저가 섞여도 한쪽이 먼저 출발하지 않도록) */
     if (State.mode === 'online') { net.pendingInterstitial = true; return dec; }
-    if (State.adBusy) return dec;
+    if (State.adBusy || State.interstitialBusy) return dec;
     var bridge = (typeof window !== 'undefined' && window.AdBridge) ? window.AdBridge : null;
     if (!bridge) return dec;
-    State.adBusy = true;
-    bridge.interstitial({ placement: 'gameover_result' }).then(function () { State.adBusy = false; }, function () { State.adBusy = false; });
+    /* v74 (#31029): 전면광고 락은 전용 인터스티셜 락(State.interstitialBusy)으로 분리하고, 성공·실패·거부·예외·무응답까지
+     *  모든 종료 경로에서 즉시 락을 풀고 updateGameOverReviveUI() 를 다시 계산한다.
+     *  v73은 콜백에서 State.adBusy=false 만 하고 버튼 상태를 갱신하지 않아 1인 모드에서 '광고 보고 이어하기'가
+     *  영구 비활성(disabled)으로 고착됐다(2인은 0.5초 타이머가 간신히 풀어 줬다). */
+    State.interstitialBusy = true;
+    var settled = false, safeTimer = null;
+    var releaseInterstitial = function () {
+      if (settled) return;
+      settled = true;
+      if (safeTimer) clearTimeout(safeTimer);
+      State.interstitialBusy = false;
+      updateGameOverReviveUI();
+    };
+    safeTimer = setTimeout(releaseInterstitial, INTERSTITIAL_SAFE_TIMEOUT_MS);
+    try {
+      var ipr = bridge.interstitial({ placement: 'gameover_result' });
+      if (ipr && typeof ipr.then === 'function') ipr.then(releaseInterstitial, releaseInterstitial);
+      else releaseInterstitial();
+    } catch (err) { releaseInterstitial(); }
     return dec;
   }
 
@@ -9066,7 +9091,7 @@
     var av = MJ.reviveAvailable({ reviveUsed: State.reviveUsed }, testS);
     var show = av.available && !!world && !!world.gameOver;
     elBtnGoRevive.classList.toggle('hidden', !show);
-    elBtnGoRevive.disabled = !show || State.adBusy;
+    elBtnGoRevive.disabled = !show || State.adBusy || State.interstitialBusy;
     var main = '📺 광고 보고 이어하기', note = '';
     if (show) {
       if (State.mode === 'online') {
@@ -9106,6 +9131,7 @@
       return;
     }
     if (State.adBusy) return;
+    if (State.interstitialBusy) { toast('광고가 끝나면 바로 이어할 수 있어요', 'warn', 1600); return; }
     State.adBusy = true; if (elBtnGoRevive) elBtnGoRevive.disabled = true;
     var bridge = (typeof window !== 'undefined' && window.AdBridge) ? window.AdBridge : null;
     var pr = bridge ? bridge.rewarded({ placement: 'revive' }) : Promise.resolve({ ok: true, rewarded: true, mock: true });
@@ -11415,6 +11441,7 @@
    *  · 45초 무응답·연결 끊김이면 '상대 연결 끊김' 안내 + 혼자 진행/로비 복귀 선택.
    * ==================================================================== */
   var COOP_AD_TIMEOUT_MS = 45000;
+  var INTERSTITIAL_SAFE_TIMEOUT_MS = 15000;   // v74 (#31029): 전면광고 promise 무응답 시 락 강제 해제(고착 0) — 정상 모의 지연 260ms
   var PEER_SILENT_MS = 4500;   // 상태 메시지는 50ms마다 오므로 4.5초 무소식이면 끊김으로 본다
   function adStatePayload() {
     return { want: net.adLocal.want, adWatching: !!net.adLocal.adWatching, ready: !!net.adLocal.ready, ts: net.adLocal.ts || Date.now() };
@@ -11515,14 +11542,27 @@
       : Promise.resolve({ ok: true, rewarded: true, shown: true, mock: true });
     pr.then(function (res) {
       net.adLocal.adWatching = false;
-      if (res && res.ok) { net.adLocal.ready = true; if (want === 'retry') net.pendingInterstitial = false; }
+      if (res && res.ok) {
+        net.adLocal.ready = true; if (want === 'retry') net.pendingInterstitial = false;
+        net.adLocal.ts = Date.now();
+        sendAdStateNow();
+        updateCoopAdBarrierUI();
+      } else {
+        /* v74 (#31029): 온라인 광고가 실패({ok:false})하면 요청을 되돌려 다시 누를 수 있게 한다(배리어 고착 방지) */
+        if (net.adLocal.want === want && !net.adLocal.ready) { net.adLocal.want = null; net.rematch.my = false; }
+        net.adLocal.ts = Date.now();
+        sendAdStateNow();
+        updateCoopAdBarrierUI();
+        toast('광고를 불러오지 못했어요', 'warn', 2000);
+      }
+    }, function () {
+      net.adLocal.adWatching = false;
+      /* v74 (#31029): 거부·예외도 같은 롤백 — '광고 시청 중…' 에 영구 고착되지 않는다. */
+      if (net.adLocal.want === want && !net.adLocal.ready) { net.adLocal.want = null; net.rematch.my = false; }
       net.adLocal.ts = Date.now();
       sendAdStateNow();
       updateCoopAdBarrierUI();
-    }, function () {
-      net.adLocal.adWatching = false; net.adLocal.ts = Date.now();
-      sendAdStateNow();
-      updateCoopAdBarrierUI();
+      toast('광고를 불러오지 못했어요', 'warn', 2000);
     });
   }
   function updateCoopAdBarrierUI() {
@@ -13694,6 +13734,30 @@
         pointerId: State.pointerId, pointerHold: !!State.pointerHold, pressLatch: !!State.pressLatch,
         monkeyGender: monkeyGender,
         releaseAllPointers: releaseAllPointers
+      };
+    },
+    /* v74 (#31029): 광고 보고 이어하기 고착 수정 · 물속 가시복어 벽 통과 수정 검수용 훅 */
+    get v74() {
+      return {
+        version: MJ.VERSION,
+        interstitialBusy: !!State.interstitialBusy, adBusy: !!State.adBusy,
+        interstitialTimeoutMs: INTERSTITIAL_SAFE_TIMEOUT_MS,
+        reviveBtn: elBtnGoRevive ? { hidden: elBtnGoRevive.classList.contains('hidden'), disabled: !!elBtnGoRevive.disabled, text: elBtnGoRevive.textContent.replace(/\s+/g, ' ').trim() } : null,
+        debugViewWorld: function (wx, wy) {
+          if (!world) return null;
+          var lv = curLevel();
+          MJ.ensureGenerated(world, wx + 600);
+          for (var i = 0; i < 2; i++) {
+            var m = world.monkeys[i]; if (!m) continue;
+            m.x = wx + (i === 0 ? -24 : 24); m.y = wy - 60; m.vx = 0; m.vy = 0; m.onGround = false; m.standingPlat = -1;
+          }
+          cam.soloLeadX = wx;
+          cam.x = Math.max(0, Math.min(Math.max(0, lv.width - view.w), wx - view.w * CAM_X_FRAC));
+          cam.anchor = wy + 40;
+          cam.y = camYForAnchor(cam.anchor);
+          updateFallLine();
+          return { camX: cam.x, camY: cam.y, anchor: cam.anchor, vw: view.w, vh: view.h };
+        }
       };
     },
     startSolo: startSolo,

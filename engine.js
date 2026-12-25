@@ -575,6 +575,15 @@
     SWIMMER_R: 13,             // 물속 헤엄 방해물 피격 반경
     SWIMMER_SPEED_MIN: 34,     // Lv.1 헤엄 속도(px/s) — 천천히
     SWIMMER_SPEED_MAX: 64,     // 고난도 헤엄 속도
+    /* v74 (#31029): 물속 가시복어 벽·기둥 통과 수정 — 스프라이트 시각 반폭(≈25.4px + 흔들림)과 수직 밴드를
+     *  기준으로 솔리드 발판을 피한 열린 물 구간에만 복어를 배치한다. */
+    SWIMMER_VIS_HALF_W: 26,    // 스프라이트 시각 반폭 기준(검수 기준값 · dh=2.65r · 앵커 0.5719 → 큰 쪽 25.4px + 회전 여유)
+    SWIMMER_VIS_HALF_H: 24,    // 스프라이트 시각 반높이(17.2px) + 상하 보빙·회전 여유
+    SWIMMER_WALL_CLEAR: 28,    // 수면 아래 밴드와 겹치는 발판 옆면에서 최소 이격(시각 반폭 26 + 여유 2px)
+    SWIMMER_MIN_SEG_W: 96,     // 복어를 배치할 수 있는 최소 열린 물 구간 폭(px)
+    SWIMMER_LANE_INSET: 14,    // 열린 구간·레인 양 끝 안쪽 여유(px · v73 레인 여백 유지)
+    SWIMMER_LANE_MIN_W: 44,    // 레인 최소 폭(x1-x0 px)
+    SWIMMER_LANE_SPLIT_W: 150, // 한 열린 구간을 여러 레인으로 나눌 때 레인당 최소 폭(px)
     FLOATER_R: 10,             // v27: 12 → 10 — 공중 부유 방해물의 밝은 본체 중심 피격 반경(글로우 제외)
     FLOATER_AMP_X: 36,         // v27: 38 → 36 — 좌우 흔들림 최대 폭(±22~36, 짝수 눈금)
     FLOATER_AMP_Y: 22,         // v27: 24 → 22 — 상하 흔들림 최대 폭(±12~22, 짝수 눈금)
@@ -1598,6 +1607,7 @@
     }
     lv.nextColorGateId = tpl.nextColorGateId || tgates.length;
     sanitizeFloaters(lv);   // v28: 템플릿 복사 뒤에도 버섯↔도깨비불 충돌 0 보장
+    sanitizeSwimmers(lv);   // v74 (#31029): 템플릿 복사 뒤에도 복어↔기둥·벽 충돌 0 보장
     var last = tpl.platforms[tpl.platforms.length - 1];
     var lastX = last.x + last.w, lastY = last.y;
     var lastCp = tpl.checkpoints[tpl.checkpoints.length - 1];
@@ -1813,7 +1823,64 @@
     return { x: h.x0, dir: 1, u: u, hold: true };           // 왼쪽 끝에서 잠깐 멈춤
   }
 
-  /* 물속 헤엄 방해물 — 물 웅덩이(pool.kind==='water', 폭>=240) 안에서 레인별로 좌우 왕복. 물 자체는 무사망 유지. */
+  /* v74 (#31029): 발판의 물리·시각 점유 상자 — 무빙 발판은 왕복 전체 범위, 진자 그네는 스윙 호 전체 범위. */
+  function swimmerPlatBlockBox(p) {
+    if (!p) return null;
+    if (p.pend) {
+      var pd = p.pend;
+      var swingX = pd.len * Math.sin(pd.thetaMax || 0);
+      var lowY = pd.ay + pd.len * Math.cos(pd.thetaMax || 0);
+      return { x0: pd.ax - swingX - p.w / 2, x1: pd.ax + swingX + p.w / 2, y0: Math.min(lowY, p.baseY), y1: Math.max(pd.ay + pd.len, p.baseY) + (p.h || 0) };
+    }
+    if (p.seesaw && p.seesaw.pivotX != null) {
+      var ss = p.seesaw, hlx = ss.halfLen || (p.w / 2), dropS = hlx * Math.sin(CFG.SEESAW_MAX_ANG || 0.3);
+      return { x0: ss.pivotX - hlx, x1: ss.pivotX + hlx, y0: ss.pivotY - dropS, y1: ss.pivotY + dropS + (p.h || 0) };
+    }
+    var dx = (p.move && p.move.dx) || 0, dy = (p.move && p.move.dy) || 0;
+    var bx = p.baseX != null ? p.baseX : p.x, by = p.baseY != null ? p.baseY : p.y;
+    return {
+      x0: bx + Math.min(0, dx), x1: bx + p.w + Math.max(0, dx),
+      y0: by + Math.min(0, dy), y1: by + platEffH(p) + Math.max(0, dy)
+    };
+  }
+  /* v74 (#31029): 수면 아래 헤엄 밴드(swY ± 시각 반높이)와 수직으로 겹치는 솔리드 발판의 가로 점유 구간 —
+   *  좌우에 시각 반폭+여유(SWIMMER_WALL_CLEAR)만큼 여백을 붙여 돌려준다. */
+  function swimmerBlockedSpans(lv, pool, swY) {
+    var spans = [], plats = (lv && lv.platforms) || [];
+    var bandTop = swY - CFG.SWIMMER_VIS_HALF_H, bandBot = swY + CFG.SWIMMER_VIS_HALF_H;
+    var clear = CFG.SWIMMER_WALL_CLEAR;
+    for (var i = 0; i < plats.length; i++) {
+      var p = plats[i];
+      if (!p || p.type === 'ghost') continue;
+      var b = swimmerPlatBlockBox(p);
+      if (!b) continue;
+      if (b.y1 <= bandTop || b.y0 >= bandBot) continue;            // 수직으로 겹치지 않으면 통과 가능
+      if (b.x1 <= pool.x || b.x0 >= pool.x + pool.w) continue;     // 웅덩이 밖 발판 무시
+      spans.push([b.x0 - clear, b.x1 + clear]);
+    }
+    return spans;
+  }
+  /* v74 (#31029): 웅덩이 [pool.x+pad, pool.x+pool.w-pad] 안에서 솔리드 발판을 피한 '열린 물 구간' 목록. */
+  function swimmerOpenSegments(lv, pool, swY, pad) {
+    var lo = pool.x + pad, hi = pool.x + pool.w - pad;
+    if (hi - lo <= 0) return [];
+    var raw = swimmerBlockedSpans(lv, pool, swY), blocks = [];
+    for (var i = 0; i < raw.length; i++) {
+      var a = Math.max(lo, raw[i][0]), b = Math.min(hi, raw[i][1]);
+      if (b > a) blocks.push([a, b]);
+    }
+    blocks.sort(function (u, v) { return u[0] - v[0] || u[1] - v[1]; });
+    var segs = [], cur = lo;
+    for (var k = 0; k < blocks.length; k++) {
+      if (blocks[k][0] > cur) segs.push({ l: cur, r: blocks[k][0], w: blocks[k][0] - cur });
+      if (blocks[k][1] > cur) cur = blocks[k][1];
+    }
+    if (cur < hi) segs.push({ l: cur, r: hi, w: hi - cur });
+    return segs;
+  }
+  /* 물속 헤엄 방해물 — 물 웅덩이(pool.kind==='water', 폭>=240) 안에서 레인별로 좌우 왕복. 물 자체는 무사망 유지.
+   *  v74 (#31029): 레인을 나누기 전에 수면 아래 밴드와 겹치는 솔리드 기둥·벽·무빙 발판을 가로 구간에서 빼고
+   *  열린 물 구간(>= 96px)에만 배치한다. 자리가 없으면 0마리(벽을 뚫고 넣지 않는다). */
   function addSwimmersForPool(world, pool, count, opts) {
     var lv = world && world.level;
     if (!lv || !pool || pool.kind !== 'water') return [];
@@ -1825,27 +1892,92 @@
     var span = pool.w - pad * 2;
     if (span < 80) return [];
     var maxLanes = Math.max(1, Math.floor(span / 150));   // 레인당 최소 150px
-    var n = Math.min(count || 1, maxLanes, opts.max != null ? opts.max : 4);
-    if (n < 1) return [];
+    var nLane = Math.min(count || 1, maxLanes, opts.max != null ? opts.max : 4);
+    if (nLane < 1) return [];
     var rng = opts.rng || (lv.gen && lv.gen.rng) || Math.random;
     var g01 = clampN(((opts.tier || 1) - 1) / 6, 0, 1);
-    var laneW = span / n;
-    var out = [];
-    for (var i = 0; i < n; i++) {
-      var lx0 = Math.round(pool.x + pad + laneW * i + 14);
-      var lx1 = Math.round(pool.x + pad + laneW * (i + 1) - 14);
-      if (lx1 - lx0 < 44) continue;
-      var speed = Math.round(Math.min(CFG.SWIMMER_SPEED_MAX, lerpN(CFG.SWIMMER_SPEED_MIN, CFG.SWIMMER_SPEED_MAX, g01) + rng() * 10) * 10) / 10;
-      var sw = {
-        id: lv.nextSwimmerId++, poolId: pool.id, x0: lx0, x1: lx1,
-        y: Math.round(pool.y + (opts.depth != null ? opts.depth : CFG.SWIMMER_DEPTH)),
-        speed: opts.speed != null ? opts.speed : speed,
-        phase: opts.phase != null ? opts.phase : Math.round(rng() * 200) / 100,
-        bob: opts.bob != null ? opts.bob : Math.round(rng() * 628) / 100, r: CFG.SWIMMER_R
-      };
-      lv.swimmers.push(sw); out.push(sw);
+    /* 난수 소비 순서를 v73과 똑같이 유지한다(레인마다 속도→위상→보빙 3회) —
+     *  복어 자리만 열린 물로 옮기고 이후 단락 생성 스트림은 시드별로 동일하게 남긴다. */
+    var laneW0 = span / nLane, draws = [];
+    for (var oi = 0; oi < nLane; oi++) {
+      var olx0 = Math.round(pool.x + pad + laneW0 * oi + CFG.SWIMMER_LANE_INSET);
+      var olx1 = Math.round(pool.x + pad + laneW0 * (oi + 1) - CFG.SWIMMER_LANE_INSET);
+      if (olx1 - olx0 < CFG.SWIMMER_LANE_MIN_W) { draws.push(null); continue; }
+      var dS = rng();                                   // v73: opts.speed 여부와 무관하게 항상 소비
+      var dP = opts.phase != null ? null : rng();
+      var dB = opts.bob != null ? null : rng();
+      draws.push({ s: dS, p: dP, b: dB });
+    }
+    var validDraws = [];
+    for (var di = 0; di < draws.length; di++) if (draws[di]) validDraws.push(draws[di]);
+    if (!validDraws.length) return [];
+
+    var swY = Math.round(pool.y + (opts.depth != null ? opts.depth : CFG.SWIMMER_DEPTH));
+    var open = swimmerOpenSegments(lv, pool, swY, pad), segs = [];
+    for (var si = 0; si < open.length; si++) if (open[si].w >= CFG.SWIMMER_MIN_SEG_W) segs.push(open[si]);
+    segs.sort(function (a, b) { return b.w - a.w || a.l - b.l; });
+    if (!segs.length) return [];
+    /* 가장 넓은 열린 구간부터 한 마리씩 배정 → 남는 마리는 150px 이상으로 나눌 수 있는 구간에 추가 레인. */
+    var want = Math.min(nLane, validDraws.length, opts.max != null ? opts.max : 4);
+    var plans = [], left = want;
+    for (var pi = 0; pi < segs.length && left > 0; pi++) { plans.push({ seg: segs[pi], lanes: 1 }); left--; }
+    var grew = true;
+    while (left > 0 && grew) {
+      grew = false;
+      for (var ki = 0; ki < plans.length && left > 0; ki++) {
+        var pl = plans[ki];
+        if (pl.lanes < 4 && Math.floor(pl.seg.w / (pl.lanes + 1)) >= CFG.SWIMMER_LANE_SPLIT_W) { pl.lanes++; left--; grew = true; }
+      }
+    }
+    var out = [], fi = 0;
+    for (var pj = 0; pj < plans.length; pj++) {
+      var sg = plans[pj].seg, L = plans[pj].lanes, lw = sg.w / L;
+      for (var lj = 0; lj < L; lj++) {
+        var lx0 = Math.round(sg.l + lw * lj + CFG.SWIMMER_LANE_INSET);
+        var lx1 = Math.round(sg.l + lw * (lj + 1) - CFG.SWIMMER_LANE_INSET);
+        if (lx1 - lx0 < CFG.SWIMMER_LANE_MIN_W) continue;
+        var d = validDraws[fi];
+        if (!d) break;
+        fi++;
+        var speed = Math.round(Math.min(CFG.SWIMMER_SPEED_MAX, lerpN(CFG.SWIMMER_SPEED_MIN, CFG.SWIMMER_SPEED_MAX, g01) + d.s * 10) * 10) / 10;
+        var sw = {
+          id: lv.nextSwimmerId++, poolId: pool.id, x0: lx0, x1: lx1,
+          y: swY,
+          speed: opts.speed != null ? opts.speed : speed,
+          phase: opts.phase != null ? opts.phase : Math.round(d.p * 200) / 100,
+          bob: opts.bob != null ? opts.bob : Math.round(d.b * 628) / 100, r: CFG.SWIMMER_R
+        };
+        lv.swimmers.push(sw); out.push(sw);
+      }
     }
     return out;
+  }
+  /* v74 (#31029): 후처리 살균 — 어떤 경로로든 복어 왕복 구간이 솔리드 기둥·벽과 겹치면 가장 넓게 겹치는
+   *  열린 물 구간으로 옮기고, 자리가 없으면 제거한다(난수·부작용 없음). 정상 생성이면 0건. */
+  function sanitizeSwimmers(lv) {
+    if (!lv || !lv.swimmers || !lv.swimmers.length) return 0;
+    var pools = lv.pools || [], keep = [], removed = 0, moved = 0;
+    for (var i = 0; i < lv.swimmers.length; i++) {
+      var sw = lv.swimmers[i], pool = null;
+      for (var j = 0; j < pools.length; j++) if (pools[j].id === sw.poolId) { pool = pools[j]; break; }
+      if (!pool) { keep.push(sw); continue; }
+      var sy = (sw.y != null) ? sw.y : (pool.y + CFG.SWIMMER_DEPTH);
+      var blocks = swimmerBlockedSpans(lv, pool, sy), clear = true;
+      for (var b = 0; b < blocks.length; b++) if (sw.x0 < blocks[b][1] && sw.x1 > blocks[b][0]) { clear = false; break; }
+      if (clear) { keep.push(sw); continue; }
+      var segs = swimmerOpenSegments(lv, pool, sy, CFG.SWIMMER_PAD), best = null, bestOv = 0;
+      for (var s = 0; s < segs.length; s++) {
+        if (segs[s].w < CFG.SWIMMER_MIN_SEG_W) continue;
+        var ov = Math.min(sw.x1, segs[s].r) - Math.max(sw.x0, segs[s].l);
+        if (ov > bestOv) { bestOv = ov; best = segs[s]; }
+      }
+      if (!best) { removed++; continue; }
+      sw.x0 = Math.round(best.l + CFG.SWIMMER_LANE_INSET); sw.x1 = Math.round(best.r - CFG.SWIMMER_LANE_INSET);
+      if (sw.x1 - sw.x0 < CFG.SWIMMER_LANE_MIN_W) { removed++; continue; }
+      moved++; keep.push(sw);
+    }
+    if (removed || moved) lv.swimmers = keep;
+    return removed + moved;
   }
   /* 물속 헤엄 방해물 위치 — world.time 만의 결정적 삼각파(x0 ↔ x1) + 잔잔한 상하 보빙 */
   function swimmerPosAt(s, t) {
@@ -5664,6 +5796,7 @@
     else ok = buildWarmup(world, prev, tier);
     if (ok) maybeAddAmbientFloaters(world, prev, type, tier);
     sanitizeFloaters(world.level);   // v28: 단락 생성 뒤 버섯 바운스 궤적과 겹치는 도깨비불 제거(무한 구간)
+    sanitizeSwimmers(world.level);   // v74 (#31029): 단락 생성 뒤 복어↔기둥·벽 충돌 0 보장(무한 구간)
     return ok;
   }
 
@@ -6006,6 +6139,7 @@
     }
     if (lv.width < (tpl.width || CFG.PREFIX_WIDTH)) lv.width = tpl.width || CFG.PREFIX_WIDTH;
     sanitizeFloaters(lv);   // v28: 버섯 바운스 궤적과 겹치는 도깨비불 후처리 제거(초반부)
+    sanitizeSwimmers(lv);   // v74 (#31029): 초반부 생성 뒤 복어↔기둥·벽 충돌 0 보장
     dedupeBananas(world);   // v31: 바나나 겹침 최종 안전 패스(34px 미만 쌍 정리)
     tpl.platforms = lv.platforms;
     tpl.platMap = lv.platMap;
@@ -10780,7 +10914,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v73',
+    VERSION: 'v74',
     /* v66 (#29236): 누적 점수 계정 레벨링 (+20% 복리) — 순수 함수/상수 (테스트·디버그용) */
     ACCOUNT_LVL_BASE: ACCOUNT_LVL_BASE,
     ACCOUNT_LVL_GROWTH: ACCOUNT_LVL_GROWTH,
@@ -10967,6 +11101,11 @@
     boxOverlap: boxOverlap,
     floaterHitsMushroom: floaterHitsMushroom,
     sanitizeFloaters: sanitizeFloaters,
+    /* v74 (#31029): 물속 가시복어 벽 통과 수정 (테스트/디버그용) */
+    sanitizeSwimmers: sanitizeSwimmers,
+    swimmerPlatBlockBox: swimmerPlatBlockBox,
+    swimmerBlockedSpans: swimmerBlockedSpans,
+    swimmerOpenSegments: swimmerOpenSegments,
     patrolPosAt: patrolPosAt,
     swimmerPosAt: swimmerPosAt,
     floaterPosAt: floaterPosAt,
