@@ -52,7 +52,8 @@
 - **검증** — QuickJS `downloads/mj_v76/test_engine_v76.py` **302/302 PASS**(v75 스위트 290건 재사용 + v75 기준 diff·경사로 V76-1~12). Playwright `downloads/mj_v76/verify_v76.py` 로컬 **121/121 PASS** · 라이브 **121/121 PASS**(GitHub Pages).
   - **100시드 × 200,000px(점수 8,000) 전수**: 투석기 절벽 경사로 21개 · 기하 불량 0 · 최대 기울기 tan 0.333(18.43° ≤ 22°) · 최대 단차 48px · prev 평지 여유 최소 78px · 그 외 인접 수직 턱(1~59px) **0건** · 의도된 2층 발판(≥60px) 93건 유지.
   - **실제 생성 경사로 8시드(단차 48·46·45·40·36·22·16·9px) × 4시나리오**(두 원숭이 겹쳐 평지 출발 hold 4·8초 · 벽에 붙어 경사로 위 출발 hold 4·탭 1): 32/32 둘 다 절벽 위 착지 · 벽 관통 0 · 게임오버 0.
-  - **라이브 스크린샷**: `downloads/mj_v76_pad_ramp_before_live.png`(경사로 진입 전 평지) · `downloads/mj_v76_pad_ramp_after_live.png`(완만한 경사로를 올라 압력 발판 앞 절벽 위에 선 상태) · `downloads/mj_v76_ledge_climb_before_or_pos_live.png` · `downloads/mj_v76_ledge_climb_after_live.png` · `downloads/mj_v76_lobby_390_live.png` · 커밋 해시는 docs 커밋에서 기입.
+  - **Playwright 121건**: v75 117건 재사용(v76 기준 갱신) + S15 4건(경사로 기하 · 경사로 앞 평지 출발 · 실제 포인터 입력 250ms 홀드로 두 원숭이 모두 절벽 위 착지 · 콘솔/페이지 에러 0). v72 녹화 스케줄(vclock) 재생이던 S10 `구출 토스트 0` 은 v76 물리 변경으로 타임라인이 달라져 엔진 상태 주입(시드 12345 · 발판 4 위 m0 · 오른쪽 60px·아래 90px m1 → 매달림 → 점프 → 구출 1회)으로 같은 항목(구출 토스트 0 · `구출!` 플로팅 · 분홍 버스트 · rescues 1)을 결정적으로 검증하도록 재구성했다.
+  - **라이브 스크린샷**: `downloads/mj_v76_pad_ramp_before_live.png`(경사로 진입 전 평지) · `downloads/mj_v76_pad_ramp_after_live.png`(완만한 경사로를 올라 압력 발판 앞 절벽 위에 선 상태) · `downloads/mj_v76_ledge_climb_before_or_pos_live.png` · `downloads/mj_v76_ledge_climb_after_live.png` · `downloads/mj_v76_lobby_390_live.png` · 커밋 98f369f.
 
 ## v75 — 🎨 게임오버 시안 A(밝은 크림·골드) 리뉴얼 · 📺 `광고 보고 이어하기` `1/1` 배지 · ❤️ 부활 하트 3개 전체 회복 (#31273 · #31333)
 
