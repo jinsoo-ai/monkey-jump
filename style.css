@@ -898,7 +898,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-color: #07160f;
   background-image:
     linear-gradient(180deg, rgba(8, 26, 17, 0.70), rgba(4, 14, 9, 0.88)),
-    url('assets/bg_jungle.jpg?v=20261226v74');
+    url('assets/bg_jungle.jpg?v=20261226v75');
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -1094,7 +1094,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   background-image:
     linear-gradient(180deg, rgba(8, 30, 18, 0.50) 0%, rgba(8, 30, 18, 0.16) 13%, rgba(8, 30, 18, 0) 26%),
     linear-gradient(0deg, rgba(5, 20, 12, 0.88) 0%, rgba(5, 20, 12, 0.58) 15%, rgba(5, 20, 12, 0.20) 30%, rgba(5, 20, 12, 0) 44%),
-    url('assets/bg_jungle.jpg?v=20261226v74');
+    url('assets/bg_jungle.jpg?v=20261226v75');
   background-size: cover, cover, cover;
   background-position: center top, center bottom, 50% 46%;
   background-repeat: no-repeat;
@@ -1720,7 +1720,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   position: relative;
   border-radius: 16px;
   border: 1.5px solid rgba(255, 215, 105, 0.6);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v74') center 28% / cover no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v75') center 28% / cover no-repeat;
   overflow: hidden;
   padding: 4px 4px 0;
   box-shadow: inset 0 0 0 3px rgba(10, 18, 34, 0.55), inset 0 0 0 4px rgba(255, 215, 105, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -1789,7 +1789,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(255, 215, 105, 0.62);
-  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v74') center / 100% 100% no-repeat;
+  background: #0e1828 url('assets/ui/podium_hof_bg.jpg?v=20261226v75') center / 100% 100% no-repeat;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 240, 190, 0.12);
 }
 .rank-podium::before { content: none; }   /* 기존 딥네이비 베일 제거 — 일러스트 원색 그대로 */
@@ -2272,7 +2272,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 .overlay.lobby-v60 {
   background-color: #7cc8f0;
-  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261226v74');
+  background-image: url('assets/ui/lobby_bg_sunny.jpg?v=20261226v75');
   background-size: cover;
   /* v69 (#29570 #3): cover 지오메트리(다리 y=752/1280)를 JS 가 계산해 px 로 설정 — 어떤 화면 비율에서도 원숭이 발이 다리 위에 정확히 닿는다 */
   background-position: var(--lb69-bg-x, 50%) var(--lb69-bg-y, 100%);
@@ -2489,7 +2489,7 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
    ───────────────────────────────────────────────────────── */
 #roulette-modal.v60-roulette {
   background: linear-gradient(180deg, rgba(46, 10, 10, 0.16) 0%, rgba(46, 10, 10, 0.26) 100%),
-    url('assets/ui/roulette_stage_A.jpg?v=20261226v74') center bottom / cover no-repeat;
+    url('assets/ui/roulette_stage_A.jpg?v=20261226v75') center bottom / cover no-repeat;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 #roulette-modal.v60-roulette .modal-card.roulette-card {
@@ -3999,3 +3999,235 @@ input[type=text]:focus { border-color: #7ee8a8; background: rgba(126,232,168,0.1
       상단 .icon-btn 규칙을 v73 크림→골드 그라데이션 · 외곽 #b67e2c · 입체 립 #9e6c24 · :active 눌림으로 교체했다.
       .muted(전체 음소거)는 차분한 베이지/그레이 톤 + 사선(mute-x). 터치 영역 38px(≤560px 36px) ≥ 36px. */
 .hud-corner .icon-btn { flex: none; }
+
+/* =========================================================
+   v75 (#31273 · #31333) — 🎨 게임오버 시안 A(밝은 크림·골드 통일형) ·
+   📺 광고 보고 이어하기 1/1 알약 배지 · ❤️ 부활 하트 3개 전체 회복
+   ── #gameover 카드 전용 스코프(다른 오버레이·모달·로비는 건드리지 않음)
+   ========================================================= */
+
+/* ── 0) 외곽 크림 카드(#fff9e8) + 흰색 외부 테두리 + 골든 안쪽 라인(#daa43e) ── */
+#gameover { padding: 12px; }
+#gameover .gameover-card {
+  position: relative;
+  width: min(430px, 100%);
+  margin: auto;
+  padding: 14px 18px 16px;
+  border-radius: 26px;
+  border: 2.5px solid #ffffff;
+  background: #fff9e8;
+  color: #4b2d12;
+  text-align: center;
+  box-shadow: inset 0 0 0 2px #daa43e, 0 16px 36px rgba(40, 22, 0, 0.42), 0 2px 0 rgba(218, 164, 62, 0.25);
+}
+#gameover .gameover-card * { box-sizing: border-box; }
+
+/* ── 1) 상단 둥근 핑크-크림 배지 + 깨진 하트(mj-i heart_broken) ── */
+#gameover .go-heart-badge {
+  width: 54px; height: 54px; margin: 2px auto 4px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #fff6f3 0%, #ffebe8 55%, #ffdad5 100%);
+  border: 2px solid #f2a8a2;
+  box-shadow: 0 2px 0 rgba(226, 140, 134, 0.45), inset 0 1px 0 #ffffff;
+  animation: pop 0.5s cubic-bezier(.2,1.6,.4,1) both, heartBeat 1.6s ease-in-out 0.6s infinite;
+}
+#gameover .go-heart-badge .mj-svg-heart_broken { width: 36px; height: 36px; display: block; filter: drop-shadow(0 2px 2px rgba(190, 60, 100, 0.32)); }
+#gameover .go-heart-badge .mj-svg-heart_broken path:first-child { fill: #ff6f95; }
+#gameover .go-heart-badge .mj-svg-heart_broken path:last-child { stroke: #fff4f7; stroke-width: 2.2; }
+
+/* ── 2) 우드 브라운 타이틀 ── */
+#gameover .gameover-card h2 {
+  margin: 2px 0 10px;
+  font-size: 26px; font-weight: 900; letter-spacing: -0.8px; line-height: 1.2;
+  background: none; -webkit-background-clip: initial; background-clip: initial;
+  color: #603416; -webkit-text-fill-color: #603416; text-shadow: none;
+}
+#gameover #gameover-sub { display: none; }
+
+/* ── 3) 최종 거리 점수 히어로 박스 — 흰 카드 + 골드 테두리 + 하단 걸침 '최고 기록' 골드 필 ── */
+#gameover .go-hero {
+  position: relative;
+  margin: 0 0 22px;
+  padding: 9px 12px 13px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 2px solid #e8bc5c;
+  box-shadow: 0 2px 0 rgba(200, 150, 60, 0.22), inset 0 1px 0 #ffffff;
+}
+#gameover .go-hero-label { display: block; font-size: 12.5px; font-weight: 800; color: #8a6a45; line-height: 1.25; }
+#gameover .go-hero-score {
+  display: block; margin-top: 1px;
+  font-size: 34px; font-weight: 900; letter-spacing: -1px; line-height: 1.14;
+  color: #da7610; font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+#gameover .go-hero-best {
+  position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%);
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 26px; padding: 0 14px; border-radius: 999px; white-space: nowrap;
+  font-size: 12px; font-weight: 900; color: #6b3f12;
+  background: linear-gradient(180deg, #fff2c8 0%, #ffdf8a 100%);
+  border: 2px solid #daa43e;
+  box-shadow: 0 2px 0 rgba(170, 115, 25, 0.35), inset 0 1px 0 #fffbe6;
+}
+#gameover .go-hero-best b { color: #5a3410; font-size: 12.5px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* ── 4) 2×2 서브 스탯 그리드 — 크림 타일(#fffcf2) + 베이지 테두리 ── */
+#gameover .go-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
+#gameover .go-stat {
+  padding: 7px 8px 8px; border-radius: 14px; text-align: center;
+  background: #fffcf2; border: 1.5px solid #e9d3a8;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+#gameover .go-stat span {
+  display: block; font-size: 11px; font-weight: 700; color: #84603a; line-height: 1.25; white-space: nowrap;
+}
+#gameover .go-stat b {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  margin-top: 2px; font-size: 17.5px; font-weight: 900; color: #4f2a0e; line-height: 1.22;
+  font-variant-numeric: tabular-nums; word-break: keep-all;
+}
+#gameover .go-stat b .mj3d-ico { flex: none; width: 18px; height: 18px; margin: 0; vertical-align: middle; }
+#gameover #gameover-tier { flex-direction: column; gap: 0; }
+#gameover #gameover-tier .go-tier-pass { display: block; margin-top: 1px; font-size: 10px; font-weight: 800; color: #8a5a22; line-height: 1.15; white-space: nowrap; }
+
+/* ── 5) 계정 레벨 EXP 카드 — 연골드 크림(#fcf1d6) + 골드 테두리 ── */
+#gameover .go-acc-exp {
+  margin: 0 0 10px; padding: 8px 11px 8px; border-radius: 14px; text-align: left;
+  background: #fcf1d6; border: 1.5px solid #e4b256;
+  box-shadow: inset 0 1px 0 #fffbe8;
+}
+#gameover .go-acc-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#gameover .go-acc-lv {
+  height: 22px; padding: 0 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 900; color: #ffffff;
+  background: linear-gradient(180deg, #ffc45c 0%, #f7a12e 55%, #ef8a18 100%);
+  border: 1.5px solid #fff3d0;
+  box-shadow: 0 1.5px 0 #b35e0c, inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  text-shadow: 0 1px 0 #8a3f00, 1px 0 0 #8a3f00, -1px 0 0 #8a3f00, 0 -1px 0 #8a3f00;
+}
+#gameover .go-acc-gain { font-size: 13px; font-weight: 900; color: #a64a07; text-shadow: none; font-variant-numeric: tabular-nums; }
+#gameover .go-acc-up {
+  color: #5a2200; background: linear-gradient(180deg, #fff6c8 0%, #ffd24d 100%);
+  border: 1.5px solid #e08a1a; box-shadow: 0 0 0 3px rgba(255, 170, 60, 0.35), 0 2px 0 #b4670d;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+#gameover .go-acc-track { height: 9px; margin-top: 6px; background: #ead9b6; box-shadow: inset 0 1px 2px rgba(120, 80, 20, 0.25); }
+#gameover .go-acc-fill { background: linear-gradient(90deg, #ffc24a 0%, #ff9d2a 60%, #ffe08a 100%); box-shadow: none; }
+#gameover .go-acc-foot { margin-top: 4px; font-size: 10.5px; font-weight: 800; color: #7a5228; }
+#gameover .go-acc-note { color: #8a6a45; }
+#gameover .go-acc-exp.levelup {
+  border-color: #f0a020;
+  box-shadow: 0 0 0 3px rgba(255, 180, 50, 0.32), 0 0 16px rgba(255, 170, 40, 0.55), inset 0 1px 0 #fffbe8;
+  animation: none;
+}
+#gameover .go-acc-exp.levelup::after {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 196, 60, 0.95) 0 1.5px, rgba(255, 196, 60, 0) 3px),
+    radial-gradient(circle at 88% 14%, rgba(255, 160, 40, 0.95) 0 1.8px, rgba(255, 160, 40, 0) 4px),
+    radial-gradient(circle at 70% 88%, rgba(255, 196, 60, 0.9) 0 1.5px, rgba(255, 196, 60, 0) 3px),
+    radial-gradient(circle at 28% 90%, rgba(255, 160, 40, 0.9) 0 1.3px, rgba(255, 160, 40, 0) 3px);
+}
+
+/* ── 6) 동적 안내(협동 2배 산식 · 랭킹 · 초대 배너 · 다시하기/상태) — 밝은 크림 위 고가독성(어두운 갈색) ── */
+#gameover .go-mult { margin: 1px 0 5px; color: #8a3c0a; text-shadow: none; font-size: 11.5px; }
+#gameover .go-rank { margin: 1px 0 6px; color: #7a4a12; font-size: 11.5px; line-height: 1.35; word-break: keep-all; }
+#gameover .go-rank:empty { display: none; }
+#gameover .go-invite-banner {
+  margin: 6px 0 2px; color: #5a2c00;
+  background: linear-gradient(180deg, #ffe58a 0%, #ffc04d 100%);
+  border: 1.5px solid #e0a43a; box-shadow: 0 2px 8px rgba(190, 130, 30, 0.28);
+}
+#gameover .rematch-note { color: #6b4a2a; margin: 4px 0 6px; }
+#gameover .rematch-note.hot { color: #b45309; }
+#gameover .rematch-note:empty { display: none; }
+#gameover .go-revive-status {
+  margin: 6px 0 0; padding: 4px 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 800; line-height: 1.35; color: #245b86; text-align: center; word-break: keep-all;
+  background: rgba(96, 176, 232, 0.14); border: 1px solid rgba(60, 140, 200, 0.35);
+}
+#gameover .go-revive-status.hidden { display: none; }
+
+/* ── 7) 버튼 3단 — 광고 이어하기(스카이 블루 3D + 1/1 알약) · 다시 도전(에메랄드) + 로비로(크림-골드) · 주간 랭킹(골든-앰버) ── */
+#gameover .go-revive-btn {
+  width: 100%; height: 48px; margin: 2px 0 0; padding: 0 12px;
+  flex-direction: row; align-items: center; justify-content: center; gap: 7px;
+  border-radius: 15px; border: 2px solid #ffffff;
+  background: linear-gradient(180deg, #a9e4ff 0%, #5cbbf7 46%, #2e97e4 100%);
+  color: #ffffff; font-size: 15.5px; font-weight: 900; letter-spacing: -0.3px; line-height: 1;
+  text-shadow: 0 2px 0 #175a8f, 0 1px 0 #175a8f, 1px 1px 0 #175a8f, -1px 1px 0 #175a8f, 1px 0 0 #175a8f, -1px 0 0 #175a8f, 0 -1px 0 #175a8f;
+  box-shadow: 0 4px 0 #15679f, 0 7px 14px rgba(20, 90, 150, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 0 rgba(16, 96, 160, 0.24);
+}
+#gameover .go-revive-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #15679f, inset 0 2px 0 rgba(255, 255, 255, 0.5); }
+#gameover .go-revive-btn:disabled { opacity: 0.62; filter: saturate(0.8); }
+#gameover .go-revive-btn .go-revive-label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+#gameover .go-revive-btn .mj3d-ico { width: 22px; height: 22px; margin: 0; vertical-align: middle; filter: drop-shadow(0 1px 1px rgba(10, 60, 100, 0.45)); }
+#gameover .go-revive-btn .go-revive-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 40px; height: 24px; padding: 0 9px; border-radius: 999px; flex: none;
+  font-size: 12.5px; font-weight: 900; line-height: 1; letter-spacing: 0;
+  color: #1f4b66; text-shadow: none; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffffff 0%, #fdf1d2 100%);
+  border: 1.5px solid #e6c877; box-shadow: 0 1.5px 0 rgba(120, 90, 30, 0.35), inset 0 1px 0 #ffffff;
+}
+
+#gameover .go-btns { display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 10px; }
+#gameover .go-btns .btn { height: 46px; margin: 0; border-radius: 15px; border: 2px solid #ffffff; font-size: 16.5px; font-weight: 900; letter-spacing: -0.4px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; line-height: 1; }
+#gameover .go-btns #btn-go-retry {
+  flex: 0 0 56%; min-width: 0;
+  background: linear-gradient(180deg, #7be8ac 0%, #38c47f 46%, #1caa63 100%);
+  color: #ffffff;
+  text-shadow: 0 2px 0 #0d6b3c, 0 1px 0 #0d6b3c, 1px 1px 0 #0d6b3c, -1px 1px 0 #0d6b3c, 1px 0 0 #0d6b3c, -1px 0 0 #0d6b3c;
+  box-shadow: 0 4px 0 #0d6b3c, 0 7px 14px rgba(20, 120, 70, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 0 rgba(10, 90, 50, 0.22);
+}
+#gameover .go-btns #btn-go-retry:active { transform: translateY(3px); box-shadow: 0 1px 0 #0d6b3c; }
+#gameover .go-btns #btn-go-retry.wait {
+  background: linear-gradient(180deg, #f4efe1 0%, #ded4bd 100%); color: #6b5a3f; text-shadow: none;
+  box-shadow: 0 4px 0 #b8aa8a, inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+#gameover .go-btns #btn-go-retry.ready { animation: readyPulse 0.9s ease-in-out infinite; }
+#gameover .go-btns #btn-go-home {
+  flex: 1 1 44%; min-width: 0;
+  background: linear-gradient(180deg, #fff8e0 0%, #f6e2b6 55%, #e7c88d 100%);
+  color: #5a3410;
+  box-shadow: 0 4px 0 #b98d4d, 0 6px 12px rgba(120, 90, 40, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.9), inset 0 -3px 0 rgba(170, 120, 50, 0.18);
+}
+#gameover .go-btns #btn-go-home:active { transform: translateY(3px); box-shadow: 0 1px 0 #b98d4d; }
+
+#gameover #btn-go-rank {
+  width: 100%; height: 42px; margin: 10px 0 0; border-radius: 15px; border: 2px solid #ffffff;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: linear-gradient(180deg, #ffe27e 0%, #ffb43a 50%, #f79a20 100%);
+  color: #ffffff; font-size: 15px; font-weight: 900; letter-spacing: -0.3px; line-height: 1;
+  text-shadow: 0 2px 0 #a9570a, 0 1px 0 #a9570a, 1px 1px 0 #a9570a, -1px 1px 0 #a9570a, 1px 0 0 #a9570a, -1px 0 0 #a9570a;
+  box-shadow: 0 4px 0 #b0670f, 0 6px 12px rgba(180, 110, 20, 0.26), inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 0 rgba(170, 90, 10, 0.22);
+}
+#gameover #btn-go-rank:active { transform: translateY(3px); box-shadow: 0 1px 0 #b0670f; }
+#gameover .go-btns .btn .mj-svg-ico, #gameover #btn-go-rank .mj-svg-ico { width: 15px; height: 15px; vertical-align: middle; }
+
+@media (max-width: 380px) {
+  #gameover .gameover-card { padding: 12px 14px 14px; border-radius: 22px; }
+  #gameover .gameover-card h2 { font-size: 23px; margin-bottom: 8px; }
+  #gameover .go-heart-badge { width: 48px; height: 48px; }
+  #gameover .go-heart-badge .mj-svg-heart_broken { width: 32px; height: 32px; }
+  #gameover .go-hero-score { font-size: 30px; }
+  #gameover .go-stat b { font-size: 16px; }
+  #gameover .go-revive-btn { font-size: 14.5px; height: 46px; gap: 5px; }
+  #gameover .go-btns .btn { font-size: 15px; height: 44px; }
+  #gameover #btn-go-rank { height: 40px; font-size: 14px; }
+}
+@media (max-height: 720px) {
+  #gameover { padding: 8px; }
+  #gameover .gameover-card { padding-top: 10px; padding-bottom: 12px; }
+  #gameover .go-heart-badge { width: 46px; height: 46px; margin-top: 0; }
+  #gameover .go-heart-badge .mj-svg-heart_broken { width: 30px; height: 30px; }
+  #gameover .gameover-card h2 { font-size: 23px; margin-bottom: 8px; }
+  #gameover .go-hero { padding: 6px 10px 11px; margin-bottom: 19px; }
+  #gameover .go-hero-score { font-size: 28px; }
+  #gameover .go-stat { padding: 5px 6px 6px; }
+  #gameover .go-stat b { font-size: 16px; }
+  #gameover .go-acc-exp { padding: 6px 10px 6px; }
+  #gameover .go-revive-btn { height: 44px; font-size: 14.5px; }
+  #gameover .go-btns .btn { height: 42px; font-size: 15px; }
+  #gameover #btn-go-rank { height: 38px; font-size: 14px; margin-top: 8px; }
+}

@@ -1,5 +1,12 @@
 /* =========================================================================
- *  🐒 몽키 점프 v74 — 게임 클라이언트 (광고 보고 이어하기 고착 수정 · 이어하기 타이밍 · 물속 복어 벽 통과 수정 · ?v=20261226v74)
+ *  🐒 몽키 점프 v75 — 게임 클라이언트 (게임오버 시안 A 크림·골드 리뉴얼 · 광고 이어하기 1/1 배지 · 부활 하트 3개 회복 · ?v=20261226v75)
+ *  v75 핵심 — (#31273 · #31333)
+ *   1) 🎨 게임오버(#gameover)를 승인 시안 A(밝은 크림·골드 통일형)로 1:1 리뉴얼 — 핑크-크림 배지(heart_broken) · 우드 브라운 제목(#603416) ·
+ *      흰색 히어로 점수 박스(#da7610) + 하단 걸침 '최고 기록' 골드 필 · 2×2 크림 타일 서브 스탯 · 연골드 EXP 카드(#fcf1d6) · 글로시 3D 버튼 3단.
+ *      gameover-mult · gameover-rank · go-invite-banner · gameover-rematch 등 동적 안내도 밝은 배경 고가독성으로 갱신 · gameover-sub 숨김(레이아웃 생략).
+ *   2) 📺 '광고 보고 이어하기' 버튼 내부 정리 — 하단 보조 문구(#go-revive-note) 제거, 라벨 바로 오른쪽에 남은/총 횟수 알약 배지 '1/1'.
+ *      온라인 배리어 상태 문구('상대 광고 시청 중…' 등)는 별도 1줄 상태 텍스트(#go-revive-status)로 이동.
+ *   3) ❤️ 보상형 광고 부활 시 하트 1개 → 하트 3개 전체 회복 (engine.js AD_RULES.reviveHp 1.0 → 3.0 = CFG.MAX_HP · 토스트 '하트 3개로 부활').
  *  v74 핵심 — (#31029)
  *   1) 📺 '광고 보고 이어하기' 버튼 영구 비활성 고착 수정 — 게임오버 결과 전면광고(첫 1판 스킵 후 3판당 1회)가 끝난 뒤
  *      전면광고 락(State.interstitialBusy — 보상형·결제 adBusy와 분리)을 성공·실패·거부·예외·무응답 타임아웃(15s) 모두에서 풀고
@@ -84,7 +91,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261226v74.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261226v75.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -112,7 +119,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261226v74.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261226v75.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -264,7 +271,7 @@
    *   · MJ_ICO(name, size) / v62Icon(name, size) → 3D PNG(있으면) 또는 카툰 SVG
    *   · v62Fix(html) → 남은 OS 이모티콘을 같은 톤의 아이콘으로 치환 + 스페셜 스킨명 .sp-rare-name 강조
    * ==================================================================== */
-  var MJ62_VER = '20261226v74';
+  var MJ62_VER = '20261226v75';
   var MJ3D_UI = { banana: 'ico_banana', ticket: 'ico_ticket', crown: 'ico_crown', lock: 'ico_lock', rank: 'ico_rank', skin: 'ico_skin', mission: 'ico_mission', shop: 'ico_shop', roulette: 'ico_roulette', invite: 'ico_invite', solo_monkey: 'ico_solo_monkey', quick_bolt: 'ico_quick_bolt', create_room: 'ico_create_room', banana_jackpot: 'ico_banana_jackpot', spin_btn: 'ico_spin_btn', ad_tv: 'ico_ad_tv', nick_ticket: 'ico_nick_ticket' };
   var MJ_BR = '#6b3a12';
   function _mjSvg(body) { return '<g fill="none" stroke="' + MJ_BR + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>'; }
@@ -533,8 +540,8 @@
     };
   }
   var BGM_TRACKS_V70 = {
-    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261226v74'),
-    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261226v74')
+    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261226v75'),
+    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261226v75')
   };
   var Audio = {
     ctx: null,
@@ -549,8 +556,8 @@
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
     BGM_FADE: 0.5,            // v70: 트랙 전환 크로스페이드 0.5초
-    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261226v74',
-    BGM_URL: 'assets/bgm_main.mp3?v=20261226v74',
+    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261226v75',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261226v75',
     bgmTracks: BGM_TRACKS_V70,
     bgmTrack: 'lobby',        // v70: 현재 선택된 트랙 ('lobby' | 'main')
     bgm: BGM_TRACKS_V70.lobby, // v70: 현재 트랙 별칭 (구 검수 코드 호환)
@@ -1126,7 +1133,7 @@
   var eoiAudioF = null, eoiAudioFReady = false;   // v73 (#30941): 여자 캐릭터 전용 '어이!' 보이스 eoi_f.mp3
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261226v74');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261226v75');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -1134,7 +1141,7 @@
       try { eoiAudio.load(); } catch (e) {}
     } catch (e) { eoiAudio = null; }
     try {
-      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261226v74');
+      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261226v75');
       eoiAudioF.preload = 'auto';
       eoiAudioF.addEventListener('canplaythrough', function () { eoiAudioFReady = true; });
       eoiAudioF.addEventListener('loadeddata', function () { eoiAudioFReady = true; });
@@ -1271,7 +1278,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261226v74', 'assets/monkey_p2.png?v=20261226v74'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261226v75', 'assets/monkey_p2.png?v=20261226v75'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -1279,7 +1286,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261226v74', 'assets/skin_' + sid + '_p2.png?v=20261226v74'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261226v75', 'assets/skin_' + sid + '_p2.png?v=20261226v75'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1289,7 +1296,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261226v74', f: 'assets/' + spbase + '_f.png?v=20261226v74' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261226v75', f: 'assets/' + spbase + '_f.png?v=20261226v75' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -1306,8 +1313,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261226v74',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261226v74'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261226v75',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261226v75'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -1362,13 +1369,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261226v74';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261226v75';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261226v74', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261226v74' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261226v75', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261226v75' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1461,12 +1468,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261226v74',
-    maple: 'assets/bg_maple.jpg?v=20261226v74',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261226v74',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261226v74',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261226v74',
-    volcano: 'assets/bg_volcano.jpg?v=20261226v74'
+    jungle: 'assets/bg_jungle.jpg?v=20261226v75',
+    maple: 'assets/bg_maple.jpg?v=20261226v75',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261226v75',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261226v75',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261226v75',
+    volcano: 'assets/bg_volcano.jpg?v=20261226v75'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1617,8 +1624,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261226v74', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261226v74' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261226v74', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261226v74' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261226v75', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261226v75' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261226v75', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261226v75' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1630,8 +1637,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261226v74', ov: 'assets/' + spb + '_m_overlay.png?v=20261226v74' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261226v74', ov: 'assets/' + spb + '_f_overlay.png?v=20261226v74' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261226v75', ov: 'assets/' + spb + '_m_overlay.png?v=20261226v75' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261226v75', ov: 'assets/' + spb + '_f_overlay.png?v=20261226v75' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -5805,7 +5812,7 @@
    *   · r(= CFG.SWIMMER_R 13) 기준 dh = r * 2.65 (dw = dh * 160/124) → 둥근 몸통이 피격 반경 r 에 자연스럽게 맞는다
    *   · dir < 0 → 좌우 반전(g.scale(-1,1)) 후 앵커가 (sp.x, sp.y) 에 정확히 오도록 (-0.5719*dw, -0.4996*dh) 에 그린다
    *   · 살짝 위아래 까딱(bob) + 미세 회전(wobble) + 수면 물결 고리 · 이미지 로드 전/실패 시 기존 도형 폴백 */
-  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261226v74';
+  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261226v75';
   var SWIMMER_IMG = null, SWIMMER_IMG_OK = false;
   var SWIMMER_PUF = { ax: 0.5719, ay: 0.4996, aspect: 160 / 124, dhK: 2.65 };
   function loadSwimmerImage() {
@@ -8426,7 +8433,7 @@
       elV54Confirm = $('v54-confirm'), elV54ConfirmText = $('v54-confirm-text'), elBtnV54ConfirmOk = $('btn-v54-confirm-ok'), elBtnV54ConfirmCancel = $('btn-v54-confirm-cancel');
   var elLobbyBananas = $('lobby-bananas'), elLobbyTickets = $('lobby-tickets'), elLobbyMissionCount = $('lobby-mission-count'),
       elLobbyMissionDot = $('mission-dot');
-  var elBtnGoRevive = $('btn-go-revive'), elGoReviveNote = $('go-revive-note');
+  var elBtnGoRevive = $('btn-go-revive'), elGoReviveCount = $('go-revive-count'), elGoReviveStatus = $('go-revive-status');   // v75 (#31273): 하단 문구 제거 → 1/1 배지 + 온라인 1줄 상태
   var elFurLadderHint = $('fur-ladder-hint');
   /* v55: 🎰 원형 회전판(Wheel of Fortune) 룰렛 — 9등분(40° 균등) · DPR Canvas · rAF 감속 회전 */
   var ROUL = {
@@ -8454,7 +8461,7 @@
   };
   var WHEEL_BULBS = 18;
   /* v61 (#28519 #4): 🍌 황금 왕관 바나나 아이콘 — 룰렛 1,000 슬롯 · 확률표 소형 아이콘 공용 */
-  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261226v74';
+  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261226v75';
   var JACKPOT_ICO = null, JACKPOT_ICO_OK = false;
   function loadJackpotIcon() {
     var im = new Image();
@@ -9083,7 +9090,7 @@
   }
 
   /* ======================================================================
-   *  v53: 보상형 광고 부활 — 판당 1회, 직전 안전 발판(체크포인트)에서 하트 1개로
+   *  v53: 보상형 광고 부활 — 판당 1회, 직전 안전 발판(체크포인트)에서 하트 3개(전체)로 (v75 #31333)
    * ==================================================================== */
   function updateGameOverReviveUI() {
     if (!elBtnGoRevive) return;
@@ -9106,14 +9113,21 @@
           main = '📺 광고 보고 함께 이어하기';
           note = net.adRemote.adWatching ? '📺 상대 광고 시청 중…' : '🙋 상대가 이어하기를 요청했어요 — 눌러서 함께 부활해요';
         } else {
-          note = '직전 안전 발판에서 ❤️ 1개로 부활 · 이번 판 1회 (둘 다 준비되면 함께)';
+          note = '둘 다 준비되면 함께 부활해요';
         }
-      } else {
-        note = '직전 안전 발판에서 ❤️ 1개로 부활 · 이번 판 1회';
       }
     }
-    elBtnGoRevive.innerHTML = v62Fix(main + ' <small id="go-revive-note">' + note + '</small>');
-    elGoReviveNote = $('go-revive-note');
+    /* v75 (#31273): 버튼 안 — 라벨 + 남은/총 횟수 알약 배지(1/1). 하단 보조 문구(go-revive-note) 제거.
+     *   온라인 배리어 상태 문구는 버튼 아래 1줄 상태 텍스트(#go-revive-status)로 분리해 온라인 UX 유지. */
+    var total = Math.max(1, Math.floor(Number(MJ.AD_RULES && MJ.AD_RULES.revivePerRun) || 1));
+    var left = Math.max(0, total - Math.max(0, Math.floor(Number(State.reviveUsed) || 0)));
+    elBtnGoRevive.innerHTML = v62Fix('<span class="go-revive-label">' + main + '</span><span class="go-revive-count" id="go-revive-count">' + left + '/' + total + '</span>');
+    elGoReviveCount = $('go-revive-count');
+    if (elGoReviveStatus) {
+      /* v75 (#31273): 상태 문구도 v62Fix 로 이모지→아이콘 치환(OS 이모지 0) */
+      elGoReviveStatus.innerHTML = note ? v62Fix(note) : '';
+      elGoReviveStatus.classList.toggle('hidden', !note);
+    }
     if (!show) {
       if (av.reason === 'limit' && elGoRematch && State.screen === 'gameover' && State.mode !== 'online') elGoRematch.innerHTML = v62Fix('📺 이번 판 부활을 이미 사용했어요 (판당 1회)');
     }
@@ -9149,8 +9163,8 @@
       State.keyHold = false; State.pointerHold = false; State.holdHeld = false; State.pressLatch = false; State.pointerId = null;
       State.lastTime = performance.now();
       resetTrails(); updateCamera(0, true); updateHud(); updateGameOverReviveUI();
-      respawnFx();
-      toast('📺 광고 보고 이어하기! ❤️ 하트 1개로 부활 (이번 판 부활 사용)', 'gold', 2400);
+      respawnFx({ noCostToast: true });
+      toast('📺 광고 보고 이어하기! ❤️ 하트 3개로 부활 (이번 판 부활 사용)', 'gold', 2400);
       if (State.mode === 'online' && net.role === 'host') { sendSnapshotNow(); sendEvt({ type: 'adRevive', hp: world.hp }); }
     }, function () { State.adBusy = false; updateGameOverReviveUI(); });
   }
@@ -11333,8 +11347,13 @@
       elMult.classList.toggle('hidden', !coopFx);
       elMult.innerHTML = coopFx ? v62Fix('🤝 ' + fmtNum(s.rawScore) + ' × ' + s.finalScoreMult + ' = ' + fmtNum(s.finalScore) + '점 (협동 보너스)') : '';
     }
-    if (elTr) elTr.textContent = (s.tier || 1) <= 1 ? '구간 1' : ('구간 ' + s.tier + (s.score >= MJ.tierStartScore(s.tier) ? ' · ' + fmtNum(MJ.tierStartScore(s.tier)) + '점 돌파' : ''));
-    if (elB) elB.textContent = fmtNum(s.bananas);
+    if (elTr) {
+      /* v75 (#31273): 달성 난이도 타일 — 돌파 점수 안내는 둘째 줄 작은 글씨로 분리(제목 줄바꿈 '돌파' 고아 줄 방지) */
+      if ((s.tier || 1) <= 1) elTr.textContent = '구간 1';
+      else if (s.score >= MJ.tierStartScore(s.tier)) elTr.innerHTML = v62Fix('구간 ' + s.tier + ' <small class="go-tier-pass">· ' + fmtNum(MJ.tierStartScore(s.tier)) + '점 돌파</small>');
+      else elTr.textContent = '구간 ' + s.tier;
+    }
+    if (elB) elB.innerHTML = v62Fix('🍌 ' + fmtNum(s.bananas) + '개');
     if (elT) elT.textContent = fmtTime(s.time);
     if (elF) elF.textContent = s.falls + '회';
     if (elSub) {
@@ -11410,12 +11429,15 @@
         else if (rWant === 'retry') note = (net.adRemote.adWatching ? '📺 상대 광고 시청 중…' : '🙋 상대가 다시하기를 요청했어요 — 다시하기를 눌러 함께 시작해요!');
         else note = b.label;
       } else if (rWant === 'revive') {
-        note = net.adRemote.adWatching ? '📺 상대 광고 시청 중…' : '🙋 상대가 이어하기를 요청했어요 — 📺 광고 보고 이어하기를 눌러 함께 부활해요!';
+        /* v75 (#31273): 부활 요청·상대 광고 시청 상태 문구는 버튼 아래 1줄 상태 텍스트(#go-revive-status · updateGameOverReviveUI)가 전담 — 중복 표시 0 */
+        note = '';
       } else if (rWant && rWant !== 'retry' && rWant !== 'revive') {
         note = '';
       } else {
         note = '🤝 2인 협동은 두 사람 모두 준비되면 함께 시작돼요';
       }
+      /* v75 (#31273): 부활(revive) 배리어 중 상태 문구는 버튼 아래 1줄 상태 텍스트(#go-revive-status · updateGameOverReviveUI)가 전담 — rematch-note 중복 표시 0 */
+      if ((myWant === 'revive' || rWant === 'revive') && myWant !== 'retry' && rWant !== 'retry') note = '';
     }
     var btns = [$('btn-retry'), $('btn-go-retry')];
     for (var i = 0; i < btns.length; i++) {
@@ -11604,8 +11626,8 @@
     State.lastTime = performance.now();
     clearAdLocal();
     resetTrails(); updateCamera(0, true); updateHud(); updateGameOverReviveUI();
-    respawnFx();
-    toast(withPeer ? '📺 광고 보고 함께 이어하기! ❤️ 하트 1개로 부활' : '📺 광고 보고 이어하기! ❤️ 하트 1개로 부활 (AI 대타)', 'gold', 2400);
+    respawnFx({ noCostToast: true });
+    toast(withPeer ? '📺 광고 보고 함께 이어하기! ❤️ 하트 3개로 부활' : '📺 광고 보고 이어하기! ❤️ 하트 3개로 부활 (AI 대타)', 'gold', 2400);
     if (withPeer && net.role === 'host') { sendSnapshotNow(); sendEvt({ type: 'adRevive', hp: world.hp, by: 0 }); }
     return true;
   }
@@ -11623,8 +11645,8 @@
     State.lastTime = performance.now();
     clearAdLocal();
     resetTrails(); updateCamera(0, true); updateHud(); updateGameOverReviveUI();
-    respawnFx();
-    toast('📺 광고 보고 이어하기! ❤️ 하트 1개로 부활 (AI 대타)', 'gold', 2400);
+    respawnFx({ noCostToast: true });
+    toast('📺 광고 보고 이어하기! ❤️ 하트 3개로 부활 (AI 대타)', 'gold', 2400);
     return true;
   }
   /* 상대 연결 끊김 시 '혼자 진행' — AI 대타와 함께 다시 시작/부활 */
@@ -11714,14 +11736,15 @@
    *    거의 동시에 도착할 수 있어 550ms 안의 중복 부활 피드백은 무시한다(정상 부활 간격은 0.6초 이상). */
   var RESPAWN_FX_GAP_MS = 550;
   var lastRespawnFxAt = -1e9;
-  function respawnFx() {
+  function respawnFx(opts) {
     var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     if (now - lastRespawnFxAt < RESPAWN_FX_GAP_MS) return;
     lastRespawnFxAt = now;
     Audio.respawn(); State.camShake = 10;
     resetTrails();
     updateCamera(0, true);
-    toast('💔 하트 1개 소모! 체크포인트에서 다시 시작', 'warn', 1900);
+    /* v75 (#31333): 보상형 광고 부활(하트 3개 전체 회복)은 하트 소모가 아니므로 '하트 1개 소모!' 안내를 띄우지 않는다 */
+    if (!(opts && opts.noCostToast)) toast('💔 하트 1개 소모! 체크포인트에서 다시 시작', 'warn', 1900);
   }
 
   /* v17b: 이번 틱에 들어온 이벤트만 처리한다(처리 중 새로 쌓인 이벤트 — 예: applyRespawn의 'respawn' —
@@ -12781,7 +12804,7 @@
       State.lastTime = performance.now();
       updateCamera(0, true);
       clearAdLocal();
-      if (wasRevive) respawnFx();
+      if (wasRevive) respawnFx({ noCostToast: true });
     }
   }
 
@@ -12901,8 +12924,8 @@
           State.hpShown = null; State.heartHealUntil = performance.now() + 520;
           State.lastTime = performance.now();
           clearAdLocal(); resetTrails(); updateCamera(0, true); updateHud();
-          respawnFx();
-          toast('📺 광고 보고 함께 이어하기! ❤️ 하트 1개로 부활', 'gold', 2400);
+          respawnFx({ noCostToast: true });
+          toast('📺 광고 보고 함께 이어하기! ❤️ 하트 3개로 부활', 'gold', 2400);
         }
         break;
       case 'reset':
@@ -13758,6 +13781,22 @@
           updateFallLine();
           return { camX: cam.x, camY: cam.y, anchor: cam.anchor, vw: view.w, vh: view.h };
         }
+      };
+    },
+    /* v75 (#31273 · #31333): 게임오버 시안 A · 광고 이어하기 1/1 배지 · 부활 하트 3개 검수용 훅 */
+    get v75() {
+      var revNote = $('go-revive-note');
+      var perRun = (MJ.AD_RULES && MJ.AD_RULES.revivePerRun) || 1;
+      var used = Math.max(0, Math.floor(Number(State.reviveUsed) || 0));
+      return {
+        version: MJ.VERSION,
+        reviveHp: (MJ.AD_RULES && MJ.AD_RULES.reviveHp) || 0,
+        revivePerRun: perRun,
+        reviveLeft: Math.max(0, perRun - used),
+        reviveNoteExists: !!revNote,
+        countText: elGoReviveCount ? elGoReviveCount.textContent : '',
+        statusText: elGoReviveStatus ? elGoReviveStatus.textContent.replace(/\s+/g, ' ').trim() : '',
+        statusHidden: elGoReviveStatus ? elGoReviveStatus.classList.contains('hidden') : true
       };
     },
     startSolo: startSolo,

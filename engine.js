@@ -10085,7 +10085,7 @@
   /* v61 (#28519 #3): 닉네임 변경권 ₩600 — 5번째 상품 (재구매 가능 · 모의 체험) */
   var SHOP_NICK_TICKET = { id: 'nick_change_ticket', title: '닉네임 변경권 (1회)', price: 600, priceLabel: '₩600', once: false, consumable: true, grantNickTickets: 1 };
   var SHOP_PRODUCTS = [SHOP_STARTER, SHOP_SKIN_SINGLE, SHOP_FACE_TICKET, SHOP_GENDER_TICKET, SHOP_NICK_TICKET];
-  var AD_RULES = { revivePerRun: 1, gachaDaily: GACHA_AD_DAILY_LIMIT, interstitialStartGraceRuns: 1, interstitialEveryRuns: 3, reviveHp: 1.0 };
+  var AD_RULES = { revivePerRun: 1, gachaDaily: GACHA_AD_DAILY_LIMIT, interstitialStartGraceRuns: 1, interstitialEveryRuns: 3, reviveHp: 3.0 };   // v75 (#31333): 보상형 부활 시 하트 1개 → 하트 3개 전체 회복(CFG.MAX_HP)
   function shopProductById(id) {
     for (var pi = 0; pi < SHOP_PRODUCTS.length; pi++) if (SHOP_PRODUCTS[pi].id === id) return SHOP_PRODUCTS[pi];
     return null;
@@ -10914,7 +10914,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v74',
+    VERSION: 'v75',
     /* v66 (#29236): 누적 점수 계정 레벨링 (+20% 복리) — 순수 함수/상수 (테스트·디버그용) */
     ACCOUNT_LVL_BASE: ACCOUNT_LVL_BASE,
     ACCOUNT_LVL_GROWTH: ACCOUNT_LVL_GROWTH,
