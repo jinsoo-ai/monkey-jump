@@ -48,14 +48,14 @@
 - **② 📺 `광고 보고 이어하기` 버튼 내부 정리 (#31273)** — 하단 보조 문구(`#go-revive-note`) 제거, 버튼 라벨 바로 오른쪽에 남은/총 횟수 알약 배지 `1/1`(`#go-revive-count`, 남은 횟수 `MJ.AD_RULES.revivePerRun - State.reviveUsed` / 총 횟수). 온라인 2인 배리어 상태 문구(`상대 광고 시청 중…` 등)는 버튼 아래 1줄 상태 텍스트 `#go-revive-status` 로 이동.
 - **③ ❤️ 보상형 광고 부활 — 하트 3개 전체 회복 (#31333)** — `engine.js` `AD_RULES.reviveHp: 1.0 → 3.0`(=`CFG.MAX_HP`) 1줄 · `applyAdRevive` → `world.hp 3.0` · 토스트 `하트 3개로 부활`(5곳) · `VERSION: 'v74' → 'v75'` 1줄.
 - **무변경** — v74 전면광고 락 분리(`State.interstitialBusy`)·온라인 배리어 롤백 · v73 HUD 3D 버튼 3종·여자 `어이!`·터치 고착 5경로 · v72 구출 토스트 제거 · v71 공지/종료확인/정책페이지 · 물리·생성기·물속 복어 회피.
-- **검증** — QuickJS `downloads/mj_v75/test_engine_v75.py` **290/290 PASS**(v74 스위트 286건 재사용 + v75 V75-1~4). Playwright `downloads/mj_v75/verify_v75.py` 로컬 **117/117 PASS** · 라이브 **__LIVE__ PASS**(GitHub Pages).
+- **검증** — QuickJS `downloads/mj_v75/test_engine_v75.py` **290/290 PASS**(v74 스위트 286건 재사용 + v75 V75-1~4). Playwright `downloads/mj_v75/verify_v75.py` 로컬 **117/117 PASS** · 라이브 **117/117 PASS**(GitHub Pages).
   - **부활 하트 3개(QuickJS)**: `MJ.AD_RULES.reviveHp === 3.0 === CFG.MAX_HP` · `revivePerRun 1` · `applyAdRevive` → `world.hp 3.0` · `epoch +1` · `respawnProtect 0.8` · `adRevive` 이벤트 `hp 3.0` · `reviveUsed 1` · 같은 판 2회째 `limit` 실패 · hp 0.5에서도 3.0 회복 · `git diff b67d0b7 engine.js` = `VERSION` 1줄 + `AD_RULES reviveHp` 1줄뿐(물리·생성기·CFG 381 상수 무변경).
   - **광고 이어하기 1/1 배지(런타임)**: 3판째 전면광고 종료 후 버튼 활성(`disabled false`) · `#go-revive-count` `1/1` 이 라벨 바로 오른쪽 같은 줄 · `#go-revive-note` 0 · 버튼 안 `small` 0 · 버튼 텍스트에 `직전`/`부활`/`이번 판` 0 · 실제 클릭 → 부활 `world.hp 2.9987`(하트 3개) · HUD 하트 `data-hp 3.00`·클립 `30.00 / 30.00 / 29.96`·빈 하트 0 · 토스트 `하트 3개로 부활`(기존 `하트 1개 소모!` 토스트 0) · `reviveUsed 1`.
   - **시안 A 레이아웃(360×740 · 390×844 · 412×915)**: 390 카드 366×627 상·하단 여백 18px/18px · 360 카드 336×609(상단 65px·하단 65px · 오버레이 스크롤 0) · 412 카드 388×639 · 요소 겹침 0 · 세로 중앙 · 다시 도전 56% / 로비로 44% 한 줄 · 가로 넘침 0.
   - **밝은 크림 위 가독성 대비**: 제목 9.98 · 점수 3.19(34px 굵은) · 히어로 라벨 4.97 · 타일 라벨 5.51 · 타일 값 12.25 · `+EXP` 5.19 · EXP 하단 6.1 · 랭킹 안내 7.09 · 협동 2배 산식 7.31 · 다시하기 7.57 · 초대 배너 7.87 · 최고 기록 필 6.9 · 1/1 배지 9.13 · `LEVEL UP!` 배지 8.76(어두운 갈색 #5a2200 on 골드).
   - **온라인 상태 1줄**: 상대가 이어하기 요청·광고 시청 중 → 버튼 라벨 `광고 보고 함께 이어하기` + `1/1` · 버튼 아래 `#go-revive-status` `상대 광고 시청 중…`(이모지→아이콘 치환 · OS 이모지 0) · `gameover-rematch` 중복 문구 0 · 상태 색 대비 6.17.
   - **회귀 유지**: 100시드 물고기-기둥 1,343웅덩이·882마리 충돌 0(시각 ±26px·히트박스 ±13px·최소 이격 42.0px) · v74 전면광고 고착/거부/예외 복구 · v73 HUD 3D 버튼·여자 `어이!`·터치 고착 5경로 · v72 구출 토스트 0 · v71 공지/종료확인/정책페이지(md5 동일) · OS 이모지 0 · 콘솔/페이지 에러 0 · 404 0 · 구 v74 응답 0 · Supabase 실 쓰기 0.
-  - **라이브 스크린샷**: `downloads/mj_v75_gameover_390_live.png` · `downloads/mj_v75_gameover_360_live.png` · `downloads/mj_v75_gameover_levelup_live.png` · `downloads/mj_v75_after_revive_hp3_live.png` · `downloads/mj_v75_lobby_390_live.png` · 커밋 __COMMIT__.
+  - **라이브 스크린샷**: `downloads/mj_v75_gameover_390_live.png` · `downloads/mj_v75_gameover_360_live.png` · `downloads/mj_v75_gameover_levelup_live.png` · `downloads/mj_v75_after_revive_hp3_live.png` · `downloads/mj_v75_lobby_390_live.png` · 커밋 d7dc8b8.
 
 ## v74 — 📺 광고 보고 이어하기 고착 수정 · 🐡 물속 가시복어 벽 통과 수정 (#31029)
 
