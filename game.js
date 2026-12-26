@@ -1,5 +1,12 @@
 /* =========================================================================
- *  🐒 몽키 점프 v75 — 게임 클라이언트 (게임오버 시안 A 크림·골드 리뉴얼 · 광고 이어하기 1/1 배지 · 부활 하트 3개 회복 · ?v=20261226v75)
+ *  🐒 몽키 점프 v76 — 게임 클라이언트 (투석기 절벽 진입 완만한 경사로(ramp) · 벽 앞 상승 점프 수평 추진 보존(소프트락 수정) · ?v=20261226v76)
+ *  v76 핵심 — (#31996 · #32008)
+ *   1) 🛝 투석기 용암 협곡(catapultLavaPit) 진입부 — prev 휴식 발판과 투석기 절벽(cliffY 300~500 클램프) 사이에 생기던
+ *      1~48px 수직 단차를 완만한 경사로(ramp, 가로 = 단차×3.0 ≈ 18.4°, x=cliffX-rampW..cliffX · yL=prev.baseY → yR=cliffY)로 잇는다.
+ *      engine.js 경사로는 일방통행 경사면(seesaw 와 같은 규칙) — 위에서 내려오면 착지, 아래에서 올라가면 통과, 옆벽 밀기 없음.
+ *      렌더 drawRamp(): 바이옴 흙·바위 몸통 + 잔디/용암 지각 캡을 경사면을 따라 그려 앞 발판 지각·몸통과 자연스럽게 이어진다.
+ *   2) 🧗 벽 앞 점프 소프트락 수정 — moveBody/resolveMonkeyWalls/handleHang 에서 벽에 막히면 vx=0 으로 지우던 것을
+ *      상승 중(vy<0)에는 보존(위치는 벽면에 고정 — 관통 0). 발이 윗면(p.y+1.5)을 넘는 순간에만 원래 vx로 올라탄다. 하강 중에는 vx=0 유지.
  *  v75 핵심 — (#31273 · #31333)
  *   1) 🎨 게임오버(#gameover)를 승인 시안 A(밝은 크림·골드 통일형)로 1:1 리뉴얼 — 핑크-크림 배지(heart_broken) · 우드 브라운 제목(#603416) ·
  *      흰색 히어로 점수 박스(#da7610) + 하단 걸침 '최고 기록' 골드 필 · 2×2 크림 타일 서브 스탯 · 연골드 EXP 카드(#fcf1d6) · 글로시 3D 버튼 3단.
@@ -91,7 +98,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261226v75.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261226v76.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -119,7 +126,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261226v75.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261226v76.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -271,7 +278,7 @@
    *   · MJ_ICO(name, size) / v62Icon(name, size) → 3D PNG(있으면) 또는 카툰 SVG
    *   · v62Fix(html) → 남은 OS 이모티콘을 같은 톤의 아이콘으로 치환 + 스페셜 스킨명 .sp-rare-name 강조
    * ==================================================================== */
-  var MJ62_VER = '20261226v75';
+  var MJ62_VER = '20261226v76';
   var MJ3D_UI = { banana: 'ico_banana', ticket: 'ico_ticket', crown: 'ico_crown', lock: 'ico_lock', rank: 'ico_rank', skin: 'ico_skin', mission: 'ico_mission', shop: 'ico_shop', roulette: 'ico_roulette', invite: 'ico_invite', solo_monkey: 'ico_solo_monkey', quick_bolt: 'ico_quick_bolt', create_room: 'ico_create_room', banana_jackpot: 'ico_banana_jackpot', spin_btn: 'ico_spin_btn', ad_tv: 'ico_ad_tv', nick_ticket: 'ico_nick_ticket' };
   var MJ_BR = '#6b3a12';
   function _mjSvg(body) { return '<g fill="none" stroke="' + MJ_BR + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>'; }
@@ -540,8 +547,8 @@
     };
   }
   var BGM_TRACKS_V70 = {
-    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261226v75'),
-    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261226v75')
+    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261226v76'),
+    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261226v76')
   };
   var Audio = {
     ctx: null,
@@ -556,8 +563,8 @@
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
     BGM_FADE: 0.5,            // v70: 트랙 전환 크로스페이드 0.5초
-    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261226v75',
-    BGM_URL: 'assets/bgm_main.mp3?v=20261226v75',
+    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261226v76',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261226v76',
     bgmTracks: BGM_TRACKS_V70,
     bgmTrack: 'lobby',        // v70: 현재 선택된 트랙 ('lobby' | 'main')
     bgm: BGM_TRACKS_V70.lobby, // v70: 현재 트랙 별칭 (구 검수 코드 호환)
@@ -1133,7 +1140,7 @@
   var eoiAudioF = null, eoiAudioFReady = false;   // v73 (#30941): 여자 캐릭터 전용 '어이!' 보이스 eoi_f.mp3
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261226v75');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261226v76');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -1141,7 +1148,7 @@
       try { eoiAudio.load(); } catch (e) {}
     } catch (e) { eoiAudio = null; }
     try {
-      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261226v75');
+      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261226v76');
       eoiAudioF.preload = 'auto';
       eoiAudioF.addEventListener('canplaythrough', function () { eoiAudioFReady = true; });
       eoiAudioF.addEventListener('loadeddata', function () { eoiAudioFReady = true; });
@@ -1278,7 +1285,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261226v75', 'assets/monkey_p2.png?v=20261226v75'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261226v76', 'assets/monkey_p2.png?v=20261226v76'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -1286,7 +1293,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261226v75', 'assets/skin_' + sid + '_p2.png?v=20261226v75'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261226v76', 'assets/skin_' + sid + '_p2.png?v=20261226v76'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1296,7 +1303,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261226v75', f: 'assets/' + spbase + '_f.png?v=20261226v75' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261226v76', f: 'assets/' + spbase + '_f.png?v=20261226v76' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -1313,8 +1320,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261226v75',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261226v75'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261226v76',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261226v76'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -1369,13 +1376,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261226v75';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261226v76';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261226v75', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261226v75' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261226v76', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261226v76' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1468,12 +1475,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261226v75',
-    maple: 'assets/bg_maple.jpg?v=20261226v75',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261226v75',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261226v75',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261226v75',
-    volcano: 'assets/bg_volcano.jpg?v=20261226v75'
+    jungle: 'assets/bg_jungle.jpg?v=20261226v76',
+    maple: 'assets/bg_maple.jpg?v=20261226v76',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261226v76',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261226v76',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261226v76',
+    volcano: 'assets/bg_volcano.jpg?v=20261226v76'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1624,8 +1631,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261226v75', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261226v75' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261226v75', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261226v75' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261226v76', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261226v76' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261226v76', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261226v76' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1637,8 +1644,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261226v75', ov: 'assets/' + spb + '_m_overlay.png?v=20261226v75' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261226v75', ov: 'assets/' + spb + '_f_overlay.png?v=20261226v75' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261226v76', ov: 'assets/' + spb + '_m_overlay.png?v=20261226v76' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261226v76', ov: 'assets/' + spb + '_f_overlay.png?v=20261226v76' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -4264,6 +4271,7 @@
     if (p.lift) { drawBridge(g, p, t); return; }                       // v43: 승강 다리 발판
     if (p.pend) { drawPendulum(g, p, t); return; }                     // v40: 진자 그네 발판
     if (p.type === 'seesaw') { drawSeesaw(g, p, t); return; }          // v40: 물리 시소 발판
+    if (p.type === 'ramp') { drawRamp(g, p, t); return; }              // v76 (#32008): 완만한 경사로(투석기 절벽 진입)
     if (p.type === 'beat') { drawBeatPlatform(g, p, t); return; }      // v40: 박자 점멸 발판
     if (p.csGateId != null) { drawColorSwitchBridge(g, p, t); return; }   // v46: 🔴🔵 색 선택 스위치 다리(고체/유령)
     if (p.type === 'crumble') { drawCrumble(g, p, t); return; }
@@ -4425,6 +4433,76 @@
     // 4) 판자 위 중심 축 핀
     g.save(); g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(px, py - 1, 3.2, 0, 6.283); g.fill();
     g.strokeStyle = '#3a2410'; g.lineWidth = 1.4; g.stroke(); g.restore();
+  }
+
+  /* 2-b) v76 (#32008): 완만한 경사로(ramp) — 투석기 절벽 진입 단차를 잇는 오르막.
+   *   발판(p.x..p.x+p.w) 윗면이 왼쪽 yL → 오른쪽 yR 로 선형으로 올라간다.
+   *   prev 발판 몸통은 그대로 두고, 경사를 따라 지각·잔디 캡(두께 15px · 물결 아랫단)과
+   *   캡 아래 쐐기(캡 아랫선 ~ prev 윗면 yL)만 바이옴 흙·바위 색으로 덮어 앞 발판 지각과 자연스럽게 이어진다. */
+  function drawRamp(g, p, t) {
+    var rp = p.ramp;
+    if (!rp) return;
+    var x = p.x, w = p.w, yL = rp.yL, yR = rp.yR;
+    var th = themeForWorldX(x + w * 0.5);
+    var gc = (th && th.grass) || curTheme().grass;
+    var pk = (th && th.pillarKind) || 'dirt';
+    var capH = 17;
+    var rise = yL - yR;
+    if (rise < 0.5) rise = 0.5;
+    /* 바이옴 몸통 윗색·외곽선색 (drawDirtBody 와 같은 팔레트) */
+    var topCol = pk === 'stone' ? '#a9a7bd' : (pk === 'candy' ? '#ffc8e6' : (pk === 'ice' ? '#ecf9ff' : (pk === 'rock' ? '#5a4038' : '#96552f')));
+    var bodyY = yL + 24;   // prev 발판 지각(두께 17 + 물결 아랫단)까지 덮는 몸통 높이
+    g.save();
+    /* 1) 경사 아래 몸통 — 경사면 ~ prev 지각 아랫선(bodyY)까지 prev 평지 지각을 덮어 바이옴 흙·바위 색으로 채운다
+     *    (그 아래 prev 몸통 질감은 그대로 → 이음매 없음) */
+    g.beginPath();
+    g.moveTo(x, yL);
+    g.lineTo(x + w, yR);
+    g.lineTo(x + w, bodyY);
+    g.lineTo(x, bodyY);
+    g.closePath();
+    g.fillStyle = topCol; g.fill();
+    /* 2) 지각·잔디 캡 — 경사면을 따라 두께 capH, 아래는 물결 스캘럽(평지 지각과 같은 결).
+     *    왼쪽 끝(prev 지각과 맞닿는 곳)은 테두리를 긋지 않아 평지 크러스트와 이음매 없이 이어진다 */
+    var cg = g.createLinearGradient(0, yR, 0, yL + capH);
+    cg.addColorStop(0, gc.top); cg.addColorStop(0.35, gc.mid); cg.addColorStop(0.78, gc.low); cg.addColorStop(1, gc.deep);
+    var capPath = function (closeIt) {
+      g.beginPath();
+      g.moveTo(x, yL);
+      g.lineTo(x + w, yR);
+      g.lineTo(x + w, yR + capH);
+      var seg = 24, bx = x + w;
+      while (bx > x + 1) {
+        var nx = Math.max(x, bx - seg);
+        var by1 = yL + (yR - yL) * ((bx - x) / w) + capH;
+        var by2 = yL + (yR - yL) * ((nx - x) / w) + capH;
+        g.quadraticCurveTo((bx + nx) / 2, (by1 + by2) / 2 + 6, nx, by2 - 1);
+        bx = nx;
+      }
+      if (closeIt) g.closePath();
+    };
+    capPath(true);
+    g.fillStyle = cg; g.fill();
+    capPath(false);
+    g.lineWidth = 2.2; g.strokeStyle = gc.stroke; g.lineJoin = 'round'; g.stroke();
+    /* 윗면 하이라이트 — 경사면을 따라 */
+    g.strokeStyle = gc.hi; g.lineWidth = 3.2; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x + 5, yL - 2.4); g.lineTo(x + w - 5, yR - 2.4); g.stroke();
+    /* 3) 풀잎/불티 — 경사면을 따라 살랑이는 잔디 블레이드 */
+    var n = Math.max(2, Math.floor(w / 20));
+    for (var i = 0; i <= n; i++) {
+      var u = i / Math.max(1, n);
+      var gx = x + 10 + (w - 20) * u + (hash(p.id * 3.7 + i * 5.1) - 0.5) * 6;
+      var gy = yL + (yR - yL) * ((gx - x) / w);
+      var gh = 6 + hash(p.id * 2.3 + i * 1.9) * 8;
+      var sway = Math.sin(t * 1.8 + i * 0.7 + p.id) * 2.2;
+      g.strokeStyle = i % 2 === 0 ? gc.bladeA : gc.bladeB;
+      g.lineWidth = 3.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(gx, gy + 1.5);
+      g.quadraticCurveTo(gx + sway * 0.4, gy - gh * 0.6, gx + sway, gy - gh);
+      g.stroke();
+    }
+    g.restore();
   }
 
   /* 3) 박자 점멸 발판 — A조(호박 ▲) / B조(민트 ●) · 경고 점멸·흔들림 · 하단 박자 링 */
@@ -5812,7 +5890,7 @@
    *   · r(= CFG.SWIMMER_R 13) 기준 dh = r * 2.65 (dw = dh * 160/124) → 둥근 몸통이 피격 반경 r 에 자연스럽게 맞는다
    *   · dir < 0 → 좌우 반전(g.scale(-1,1)) 후 앵커가 (sp.x, sp.y) 에 정확히 오도록 (-0.5719*dw, -0.4996*dh) 에 그린다
    *   · 살짝 위아래 까딱(bob) + 미세 회전(wobble) + 수면 물결 고리 · 이미지 로드 전/실패 시 기존 도형 폴백 */
-  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261226v75';
+  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261226v76';
   var SWIMMER_IMG = null, SWIMMER_IMG_OK = false;
   var SWIMMER_PUF = { ax: 0.5719, ay: 0.4996, aspect: 160 / 124, dhK: 2.65 };
   function loadSwimmerImage() {
@@ -8461,7 +8539,7 @@
   };
   var WHEEL_BULBS = 18;
   /* v61 (#28519 #4): 🍌 황금 왕관 바나나 아이콘 — 룰렛 1,000 슬롯 · 확률표 소형 아이콘 공용 */
-  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261226v75';
+  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261226v76';
   var JACKPOT_ICO = null, JACKPOT_ICO_OK = false;
   function loadJackpotIcon() {
     var im = new Image();
@@ -13797,6 +13875,25 @@
         countText: elGoReviveCount ? elGoReviveCount.textContent : '',
         statusText: elGoReviveStatus ? elGoReviveStatus.textContent.replace(/\s+/g, ' ').trim() : '',
         statusHidden: elGoReviveStatus ? elGoReviveStatus.classList.contains('hidden') : true
+      };
+    },
+    /* v76 (#31996 · #32008): 투석기 절벽 경사로(ramp) · 벽 앞 점프 소프트락 수정 검수용 훅 */
+    get v76() {
+      return {
+        version: MJ.VERSION,
+        ramps: function (lo, hi) {
+          var lv = curLevel(); if (!lv) return [];
+          var out = [];
+          for (var i = 0; i < lv.platforms.length; i++) {
+            var p = lv.platforms[i];
+            if (p.type !== 'ramp' || !p.ramp) continue;
+            if (lo != null && p.baseX + p.w < lo) continue;
+            if (hi != null && p.baseX > hi) continue;
+            out.push({ id: p.id, x: p.baseX, y: p.baseY, w: p.w, yL: p.ramp.yL, yR: p.ramp.yR });
+          }
+          return out;
+        },
+        surfaceY: function (p, x) { return MJ.rampSurfaceY(p, x); }
       };
     },
     startSolo: startSolo,

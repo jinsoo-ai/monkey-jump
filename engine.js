@@ -710,6 +710,11 @@
 
     /* ── v47: 🌋 투석기 협동 발사(catapultLavaPit) + 불규칙 용암 우회로 ── */
     CAT_CLIFF_W: 336,               // 왼쪽 투석기 절벽 폭(px) — prev 휴식 발판 오른쪽에 바로 이어 붙는다
+    /* ── v76 (#31996 · #32008): prev 휴식 → 투석기 절벽 진입 단차를 완만한 경사로(ramp)로 ── */
+    CAT_RAMP_RATIO: 3.0,            // 경사로 가로 길이 = 단차(px) × 3.0 → 기울기 약 18.4°(최대 48px/144px ≈ 18.4°)
+    CAT_RAMP_MIN_W: 24,             // 경사로 최소 가로 길이(px) — 1~2px 단차도 부드럽게 잇는다
+    CAT_RAMP_FLAT_MIN: 56,          // prev 휴식 발판 왼쪽에 남겨 둘 평지 최소 길이(px) — 경사로가 휴식 폭을 다 먹지 않게
+    CAT_RAMP_H: 26,                 // 경사로 몸통(충돌·렌더 기준) 두께(px)
     CAT_PIT_MIN: 760,               // 용암 구덩이 폭 최소(px)
     CAT_PIT_MAX: 850,               // 용암 구덩이 폭 최대(px)
     CAT_PIT_2P: 16,                 // 온라인 2P 구덩이 폭 +16px(여유)
@@ -1284,7 +1289,7 @@
     /* v27: 뗏목(raft)은 수면/용암 위에 뜬 일방통행 발판 — 부활 스폰·패트롤 기둥으로 쓰지 않는다 */
     /* v40: 진자 그네(pend)·시소(seesaw)·박자 점멸 발판(beat)도 안전한 고정 발판이 아니다 */
     /* v43: 닻(anchor)·압력 패드(pad)·승강 다리(lift/bridge)·번지 퍼치/레버(bungee)도 안전한 고정 발판이 아니다 */
-    return !!(p && p.csGateId == null && !p.move && !p.pend && !p.anchor && !p.pad && !p.lift && !p.bungee && p.type !== 'seesaw' && p.type !== 'beat' && p.type !== 'crumble' && p.type !== 'mushroom' && p.kind !== 'crumble' && p.kind !== 'mushroom' && p.kind !== 'raft' && p.type !== 'raft' && p.kind !== 'seesaw' && p.kind !== 'beat');
+    return !!(p && p.csGateId == null && !p.move && !p.pend && !p.anchor && !p.pad && !p.lift && !p.bungee && p.type !== 'seesaw' && p.type !== 'beat' && p.type !== 'crumble' && p.type !== 'mushroom' && p.type !== 'ramp' && p.kind !== 'crumble' && p.kind !== 'mushroom' && p.kind !== 'raft' && p.type !== 'raft' && p.kind !== 'seesaw' && p.kind !== 'beat');
   }
   /* v27: 수면·용암 뗏목 발판인가? */
   function isRaftPlat(p) {
@@ -1323,6 +1328,15 @@
     if (p.kind === 'ground' || p.style === 'ground' || p.style === 'pillar') return Math.max(p.h || 0, CFG.GROUND_BODY_DEPTH);
     return p.h || 0;
   }
+  /* v76 (#32008): 경사로(ramp) 윗면 y — 왼쪽 끝(p.x) 높이 ramp.yL 에서 오른쪽 끝(p.x+p.w) 높이 ramp.yR 로 선형.
+   *  일방통행 경사면(seesaw 와 같은 규칙): 위에서 내려오면 착지, 아래에서 올라가면 통과, 옆면으로는 막지 않는다. */
+  function rampSurfaceY(p, x) {
+    var rp = p && p.ramp;
+    if (!rp) return null;
+    var u = (x - p.x) / (p.w || 1);
+    u = u < 0 ? 0 : (u > 1 ? 1 : u);
+    return rp.yL + (rp.yR - rp.yL) * u;
+  }
   /* v17: 원숭이 AABB가 발판 옆면/몸통 안에 들어가 있으면 가장 가까운 옆면으로 밀어낸다 (벽 통과·끼임 방지).
    *  - 매달림 직후·로프 장력/구출 이동·온라인 원격 위치 보정 등 moveBody 스윕을 거치지 않은 위치에도 적용.
    *  - 최소 침투 방향으로 밀고 벽 안쪽 속도 성분을 0으로 만든다(진자처럼 벽을 타고 흔들림). */
@@ -1339,17 +1353,20 @@
         if (crGone(p)) continue;
         if (isRaftPlat(p)) continue;   // v27: 뗏목은 일방통행 — 옆면·아래 몸통이 원숭이를 밀어내지 않는다(물속 탈출 방해 금지)
         if (p.type === 'seesaw') continue;   // v40: 시소 판자는 위에서만 딛는 일방통행 경사면
+        if (p.type === 'ramp') continue;   // v76: 경사로도 일방통행 경사면 — 옆벽으로 밀어내지 않는다
         var eh = platEffH(p);
         // 위에서 착지한 상태(발이 윗면)는 충돌 아님
         if (!(m.x + hw > p.x + 0.5 && m.x - hw < p.x + p.w - 0.5 && m.y + hh > p.y + 1.5 && m.y - hh < p.y + eh)) continue;
         var penL = (m.x + hw) - p.x;
         var penR = (p.x + p.w) - (m.x - hw);
+        /* v76 (#31996): 벽에 밀려도 상승 중(vy<0)에는 수평 추진 속도를 지우지 않는다 —
+         *  moveBody 와 같은 규칙(발이 윗면을 넘는 순간 올라타게). 하강 중에만 0으로 막는다. */
         if (penL <= penR) {
           m.x = p.x - hw;
-          if (m.vx > 0) m.vx = 0;
+          if (m.vx > 0 && m.vy >= 0) m.vx = 0;
         } else {
           m.x = p.x + p.w + hw;
-          if (m.vx < 0) m.vx = 0;
+          if (m.vx < 0 && m.vy >= 0) m.vx = 0;
         }
         hit = true; pushed = true;
       }
@@ -1672,6 +1689,7 @@
     }
     if (spec.anchor) { p.anchor = { locked: false, grace: 0 }; p.kind = 'anchor'; p.type = 'anchor'; p.style = 'anchor'; }
     if (spec.pad) { p.pad = spec.pad; p.kind = 'pad'; p.type = 'pad'; p.style = 'pad'; }
+    if (spec.ramp) { p.ramp = spec.ramp; p.type = 'ramp'; p.kind = 'ramp'; p.style = 'ramp'; }   // v76 (#32008): 완만한 경사로
     if (spec.lift) {
       p.lift = spec.lift; p.kind = 'lift'; p.type = 'lift'; p.style = 'bridge';
       p.y = p.baseY + (1 - (p.lift.upK || 0)) * (p.lift.drop || 0);
@@ -5342,6 +5360,25 @@
     if (!cliff) return sectionRest(world, prev, tier, cname);
     g.prevId = cliff.id; g.nextX = cliff.baseX + cliff.w; g.steps += 1;
 
+    /* v76 (#31996 · #32008): prev 휴식 → 투석기 절벽 진입 단차(prev.baseY - cliffY, 1~48px)를
+     *  수직 벽으로 남기지 않고 prev 오른쪽 끝 위에 붙는 완만한 경사로(ramp, 약 18.4°)로 잇는다.
+     *  · 경사로 왼쪽 끝 높이 = prev.baseY(단차 0), 오른쪽 끝 높이 = cliffY → 평지에서 그대로 걸어/점프해 올라간다.
+     *  · cliff·발사 패드·투석기 좌표·바나나·RNG 스트림은 그대로(플랫폼 1개 추가, rng 소비 0 → 시드 결정론 불변).
+     *  · 단차가 0 이하(절벽이 더 낮거나 같음)면 경사로를 만들지 않는다. */
+    var rampStep = prev.baseY - cliffY;
+    if (rampStep >= 1) {
+      var rampW = Math.round(rampStep * CFG.CAT_RAMP_RATIO);
+      if (rampW < CFG.CAT_RAMP_MIN_W) rampW = CFG.CAT_RAMP_MIN_W;
+      var rampMaxW = Math.max(CFG.CAT_RAMP_MIN_W, prev.w - CFG.CAT_RAMP_FLAT_MIN);
+      if (rampW > rampMaxW) rampW = rampMaxW;
+      var rampP = addGenPlatform(world, {
+        x: cliffX - rampW, y: cliffY, w: rampW, h: CFG.CAT_RAMP_H,
+        kind: 'ramp', style: 'ramp', type: 'ramp', tier: tier, role: 'catRamp',
+        ramp: { yL: prev.baseY, yR: cliffY }
+      });
+      if (rampP) { rampP.catRamp = true; rampP.catRampStep = rampStep; }
+    }
+
     var stoneY = cliffY + CFG.CAT_STONE_DROP;
     var poolY = Math.min(CFG.POOL_MAX_Y, stoneY + CFG.CAT_POOL_DROP);
     var farW = CFG.CAT_FAR_W + (online2p ? 12 : 0);
@@ -7134,9 +7171,9 @@
       var bs = beatStateAt(p, t);
       return { id: p.id, x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: null, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: 'beat', cr: bs.solid ? null : 'gone', beatSolid: bs.solid };
     }
-    if (!p.move) return { id: p.id, x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null, seesaw: p.seesaw || null, csGateId: p.csGateId, csColor: p.csColor, csSolid: p.csSolid };
+    if (!p.move) return { id: p.id, x: p.x, y: p.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null, seesaw: p.seesaw || null, ramp: p.ramp || null, csGateId: p.csGateId, csColor: p.csColor, csSolid: p.csSolid };
     var off = moveOffset(p, t);
-    return { id: p.id, x: off.x, y: off.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null, csGateId: p.csGateId, csColor: p.csColor, csSolid: p.csSolid };
+    return { id: p.id, x: off.x, y: off.y, w: p.w, h: p.h, kind: p.kind, style: p.style || null, move: p.move, dx: 0, dy: 0, baseX: p.baseX, baseY: p.baseY, type: p.type || null, cr: p.crumble ? p.crumble.s : null, ramp: p.ramp || null, csGateId: p.csGateId, csColor: p.csColor, csSolid: p.csSolid };
   }
 
   function updatePlatforms(world) {
@@ -8274,9 +8311,14 @@
         if (crGone(p)) continue;
         if (isRaftPlat(p)) continue;   // v27: 뗏목은 일방통행 — 옆면이 원숭이를 막지 않는다
         if (p.type === 'seesaw') continue;   // v40: 시소 판자는 위에서만 딛는 경사면 — 옆면 밀기 없음
+        if (p.type === 'ramp') continue;     // v76: 경사로도 일방통행 경사면 — 옆면 밀기 없음
         if (nx + hw > p.x && nx - hw < p.x + p.w && m.y + hh > p.y + 1.5 && (wjWater || m.y - hh < p.y + platEffH(p))) {
           if (m.vx > 0) nx = p.x - hw; else nx = p.x + p.w + hw;
-          m.vx = 0;
+          /* v76 (#31996): 벽에 막혀도 상승 중(vy<0)에는 수평 추진 속도를 지우지 않는다.
+           *  HOLD_ACCEL_X=0(가로 등속)이라 여기서 vx를 0으로 지우면 발이 윗면을 넘겨도 영구히 제자리 수직 점프만 하게 된다(소프트락).
+           *  위치는 벽면(p.x-hw)에 그대로 묶으므로 관통은 없고, 발이 윗면(p.y+1.5)을 넘는 스텝에만 원래 vx로 앞으로 나간다.
+           *  하강 중(vy>=0)에는 기존처럼 vx=0 — 높은 벽을 타고 오르는 월클라임·줄 폭발 방지. */
+          if (m.vy >= 0) m.vx = 0;
           break;
         }
       }
@@ -8300,6 +8342,17 @@
         var syP = ssP.pivotY + (m.x - ssP.pivotX) * tanSP;
         if (m.vy >= 0 && oldFeet <= syP + 2.5 + Math.abs(m.vx * dt) * Math.abs(tanSP) && ny + hh >= syP) {
           ny = syP - hh; m.vy = 0; landedOn = p.id; break;
+        }
+        continue;
+      }
+      /* v76 (#32008): 경사로(ramp) — x 위치별 윗면 높이에만 착지(일방통행 경사면). 아래에서 올라올 때 머리·옆면 충돌 없음 */
+      if (p.type === 'ramp' && p.ramp) {
+        if (m.x < p.x - 0.5 || m.x > p.x + p.w + 0.5) continue;
+        var rp = p.ramp;
+        var syR = rampSurfaceY(p, m.x);
+        var slR = Math.abs((rp.yR - rp.yL) / (p.w || 1));
+        if (m.vy >= 0 && oldFeet <= syR + 2.5 + Math.abs(m.vx * dt) * slR && ny + hh >= syR) {
+          ny = syR - hh; m.vy = 0; landedOn = p.id; break;
         }
         continue;
       }
@@ -8451,6 +8504,16 @@
           var p = plats[k];
           if (crGone(p)) continue;
           if (p.type === 'seesaw') continue;   // v40: 시소 판자는 매달린 원숭이를 밀어내지 않는다
+          /* v76: 경사로 — 매달려 끌려 올라오면 경사면 윗면에 착지(일방통행), 옆벽 밀기 없음 */
+          if (p.type === 'ramp' && p.ramp) {
+            if (m.x < p.x - 0.5 || m.x > p.x + p.w + 0.5) continue;
+            var syH = rampSurfaceY(p, m.x);
+            if (m.y + m.halfH > syH && m.y < syH) {
+              m.y = syH - m.halfH; m.vy = 0; m.vx = 0; m.onGround = true; m.standingPlat = p.id;
+              m.hanging = false; m.hangTime = 0; m.hangCooldown = CFG.HANG_COOLDOWN;
+            }
+            continue;
+          }
           if (m.x + m.halfW > p.x + 0.5 && m.x - m.halfW < p.x + p.w - 0.5 &&
               m.y + m.halfH > p.y && m.y - m.halfH < p.y + platEffH(p)) {
             if (m.y < p.y) {
@@ -8472,8 +8535,8 @@
               // v17: 최소 침투 방향으로 밀어낸다 (진자·구출 중에도 기둥 몸통 벽을 뚫지 않음) — v27: 뗏목은 밀어내지 않는다
               var penL = (m.x + m.halfW) - p.x;
               var penR = (p.x + p.w) - (m.x - m.halfW);
-              if (penL <= penR) { m.x = p.x - m.halfW; if (m.vx > 0) m.vx = 0; }
-              else { m.x = p.x + p.w + m.halfW; if (m.vx < 0) m.vx = 0; }
+              if (penL <= penR) { m.x = p.x - m.halfW; if (m.vx > 0 && m.vy >= 0) m.vx = 0; }   // v76: 상승 중이면 수평 추진 보존(resolveMonkeyWalls 와 같은 규칙)
+              else { m.x = p.x + p.w + m.halfW; if (m.vx < 0 && m.vy >= 0) m.vx = 0; }
             }
           }
         }
@@ -10914,7 +10977,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v75',
+    VERSION: 'v76',
     /* v66 (#29236): 누적 점수 계정 레벨링 (+20% 복리) — 순수 함수/상수 (테스트·디버그용) */
     ACCOUNT_LVL_BASE: ACCOUNT_LVL_BASE,
     ACCOUNT_LVL_GROWTH: ACCOUNT_LVL_GROWTH,
@@ -10983,6 +11046,7 @@
     beatStateAt: beatStateAt,
     seesawSpanX: seesawSpanX,
     seesawSurfaceY: seesawSurfaceY,
+    rampSurfaceY: rampSurfaceY,   // v76 (#32008): 경사로(ramp) 윗면 y
     updateSeesaws: updateSeesaws,
     windZoneAt: windZoneAt,
     applyWindToBody: applyWindToBody,
