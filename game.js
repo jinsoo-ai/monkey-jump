@@ -1,5 +1,9 @@
 /* =========================================================================
- *  🐒 몽키 점프 v76 — 게임 클라이언트 (투석기 절벽 진입 완만한 경사로(ramp) · 벽 앞 상승 점프 수평 추진 보존(소프트락 수정) · ?v=20261226v76)
+ *  🐒 몽키 점프 v77 — 게임 클라이언트 (주간 랭킹 시상대 전 시즌 배지 세로 정렬 · ?v=20261230v77)
+ *  v77 핵심 — (#37137)
+ *   1) 🏆 주간 랭킹 시상대 1·2·3위 배지의 '전 시즌 1/2/3위'(.prev-badge)를 순위 리본 바로 아래(세로 정렬)로 — .podium-badge.has-prev 클래스를
+ *      prevBadgeFor() 결과가 있을 때만 추가하고, style.css v77 블록에서 flex-direction: column · 리본 꼬리(::after) 숨김 · 간격 4px(1위 3px)로 정리.
+ *   2) 2줄이 되어 아래로 길어진 만큼 p1 top 0.5% · p2 16.2% · p3 20.8% 로 올려 우주비행사 헬멧·왕관과 겹침 0(4개 해상도 실측) — 4위 이하 .rank-row .prev-badge 는 기존 가로 배치 유지.
  *  v76 핵심 — (#31996 · #32008)
  *   1) 🛝 투석기 용암 협곡(catapultLavaPit) 진입부 — prev 휴식 발판과 투석기 절벽(cliffY 300~500 클램프) 사이에 생기던
  *      1~48px 수직 단차를 완만한 경사로(ramp, 가로 = 단차×3.0 ≈ 18.4°, x=cliffX-rampW..cliffX · yL=prev.baseY → yR=cliffY)로 잇는다.
@@ -98,7 +102,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261226v76.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261230v77.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -126,7 +130,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261226v76.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261230v77.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -278,7 +282,7 @@
    *   · MJ_ICO(name, size) / v62Icon(name, size) → 3D PNG(있으면) 또는 카툰 SVG
    *   · v62Fix(html) → 남은 OS 이모티콘을 같은 톤의 아이콘으로 치환 + 스페셜 스킨명 .sp-rare-name 강조
    * ==================================================================== */
-  var MJ62_VER = '20261226v76';
+  var MJ62_VER = '20261230v77';
   var MJ3D_UI = { banana: 'ico_banana', ticket: 'ico_ticket', crown: 'ico_crown', lock: 'ico_lock', rank: 'ico_rank', skin: 'ico_skin', mission: 'ico_mission', shop: 'ico_shop', roulette: 'ico_roulette', invite: 'ico_invite', solo_monkey: 'ico_solo_monkey', quick_bolt: 'ico_quick_bolt', create_room: 'ico_create_room', banana_jackpot: 'ico_banana_jackpot', spin_btn: 'ico_spin_btn', ad_tv: 'ico_ad_tv', nick_ticket: 'ico_nick_ticket' };
   var MJ_BR = '#6b3a12';
   function _mjSvg(body) { return '<g fill="none" stroke="' + MJ_BR + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>'; }
@@ -547,8 +551,8 @@
     };
   }
   var BGM_TRACKS_V70 = {
-    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261226v76'),
-    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261226v76')
+    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261230v77'),
+    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261230v77')
   };
   var Audio = {
     ctx: null,
@@ -563,8 +567,8 @@
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
     BGM_FADE: 0.5,            // v70: 트랙 전환 크로스페이드 0.5초
-    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261226v76',
-    BGM_URL: 'assets/bgm_main.mp3?v=20261226v76',
+    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261230v77',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261230v77',
     bgmTracks: BGM_TRACKS_V70,
     bgmTrack: 'lobby',        // v70: 현재 선택된 트랙 ('lobby' | 'main')
     bgm: BGM_TRACKS_V70.lobby, // v70: 현재 트랙 별칭 (구 검수 코드 호환)
@@ -1140,7 +1144,7 @@
   var eoiAudioF = null, eoiAudioFReady = false;   // v73 (#30941): 여자 캐릭터 전용 '어이!' 보이스 eoi_f.mp3
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261226v76');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261230v77');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -1148,7 +1152,7 @@
       try { eoiAudio.load(); } catch (e) {}
     } catch (e) { eoiAudio = null; }
     try {
-      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261226v76');
+      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261230v77');
       eoiAudioF.preload = 'auto';
       eoiAudioF.addEventListener('canplaythrough', function () { eoiAudioFReady = true; });
       eoiAudioF.addEventListener('loadeddata', function () { eoiAudioFReady = true; });
@@ -1285,7 +1289,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261226v76', 'assets/monkey_p2.png?v=20261226v76'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261230v77', 'assets/monkey_p2.png?v=20261230v77'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -1293,7 +1297,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261226v76', 'assets/skin_' + sid + '_p2.png?v=20261226v76'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261230v77', 'assets/skin_' + sid + '_p2.png?v=20261230v77'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1303,7 +1307,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261226v76', f: 'assets/' + spbase + '_f.png?v=20261226v76' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261230v77', f: 'assets/' + spbase + '_f.png?v=20261230v77' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -1320,8 +1324,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261226v76',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261226v76'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261230v77',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261230v77'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -1376,13 +1380,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261226v76';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261230v77';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261226v76', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261226v76' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261230v77', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261230v77' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1475,12 +1479,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261226v76',
-    maple: 'assets/bg_maple.jpg?v=20261226v76',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261226v76',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261226v76',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261226v76',
-    volcano: 'assets/bg_volcano.jpg?v=20261226v76'
+    jungle: 'assets/bg_jungle.jpg?v=20261230v77',
+    maple: 'assets/bg_maple.jpg?v=20261230v77',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261230v77',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261230v77',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261230v77',
+    volcano: 'assets/bg_volcano.jpg?v=20261230v77'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1631,8 +1635,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261226v76', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261226v76' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261226v76', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261226v76' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261230v77', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261230v77' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261230v77', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261230v77' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1644,8 +1648,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261226v76', ov: 'assets/' + spb + '_m_overlay.png?v=20261226v76' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261226v76', ov: 'assets/' + spb + '_f_overlay.png?v=20261226v76' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261230v77', ov: 'assets/' + spb + '_m_overlay.png?v=20261230v77' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261230v77', ov: 'assets/' + spb + '_f_overlay.png?v=20261230v77' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -5890,7 +5894,7 @@
    *   · r(= CFG.SWIMMER_R 13) 기준 dh = r * 2.65 (dw = dh * 160/124) → 둥근 몸통이 피격 반경 r 에 자연스럽게 맞는다
    *   · dir < 0 → 좌우 반전(g.scale(-1,1)) 후 앵커가 (sp.x, sp.y) 에 정확히 오도록 (-0.5719*dw, -0.4996*dh) 에 그린다
    *   · 살짝 위아래 까딱(bob) + 미세 회전(wobble) + 수면 물결 고리 · 이미지 로드 전/실패 시 기존 도형 폴백 */
-  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261226v76';
+  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261230v77';
   var SWIMMER_IMG = null, SWIMMER_IMG_OK = false;
   var SWIMMER_PUF = { ax: 0.5719, ay: 0.4996, aspect: 160 / 124, dhK: 2.65 };
   function loadSwimmerImage() {
@@ -8539,7 +8543,7 @@
   };
   var WHEEL_BULBS = 18;
   /* v61 (#28519 #4): 🍌 황금 왕관 바나나 아이콘 — 룰렛 1,000 슬롯 · 확률표 소형 아이콘 공용 */
-  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261226v76';
+  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261230v77';
   var JACKPOT_ICO = null, JACKPOT_ICO_OK = false;
   function loadJackpotIcon() {
     var im = new Image();
@@ -10958,15 +10962,18 @@
       var pos = order[oi];
       var r = rows[pos - 1];
       /* v61 (#28519 #1): 메달+순위 리본은 머리 위 플로팅 배지 · 명판에는 닉네임과 점수만 */
-      var rankBadge = '<div class="podium-badge"><span class="podium-rank-badge p' + pos + '"><span class="podium-medal">' + medals[pos - 1] + '</span><span class="podium-num">' + pos + '위</span></span>';
+      /* v77 (#37137): 전 시즌 배지는 순위 리본 바로 아래(세로 정렬) — prev-badge 가 있을 때만 .has-prev 로 간격 확보 */
+      var rankBadgeInner = '<span class="podium-rank-badge p' + pos + '"><span class="podium-medal">' + medals[pos - 1] + '</span><span class="podium-num">' + pos + '위</span></span>';
       if (!r) {
         html += '<div class="podium-slot p' + pos + ' empty" data-rank="' + pos + '">' +
-          rankBadge + '</div>' +
+          '<div class="podium-badge">' + rankBadgeInner + '</div>' +
           '<div class="podium-stage p' + pos + '"><div class="podium-char"></div></div>' +
           '<div class="podium-ped"><div class="podium-nick">—</div></div></div>';
         continue;
       }
       var nm = String(r.nickname || '플레이어');
+      var prevBadge = prevBadgeFor(nm);
+      var rankBadge = '<div class="podium-badge' + (prevBadge ? ' has-prev' : '') + '">' + rankBadgeInner;   // </div>는 prevBadgeFor 뒤 슬롯 안에서 닫는다
       var isMe = myNick && nm.toLowerCase() === myNick;
       var nickTxt = nm + (isMe ? ' · 나' : '');
       var sparkles = '';
@@ -10974,7 +10981,7 @@
       /* v65 (#29181): 1·2·3위 명판 — 글씨 스윕(--v64-d 상속)과 테두리/별 데코가 같은 지연(v64PlateDelaySec)을 공유 */
       var pedDelay = v64PlateDelaySec(pos);
       html += '<div class="podium-slot p' + pos + (isMe ? ' me' : '') + '" data-rank="' + pos + '" data-nick="' + escHtml(nm) + '" data-face-tone="' + rankRowFaceTone(r) + '">' +
-        rankBadge + prevBadgeFor(nm) + '</div>' +
+        rankBadge + prevBadge + '</div>' +
         '<div class="podium-stage p' + pos + '">' +
         (pos === 1 ? '<div class="podium-rays" aria-hidden="true"></div>' : '') +
         '<div class="podium-sparkles p' + pos + '" aria-hidden="true">' + sparkles + '</div>' +
