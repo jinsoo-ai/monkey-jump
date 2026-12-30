@@ -52,7 +52,7 @@
 - **④ `makeSnapshot` 의 `ss` 중복 키 버그 수정 (`engine.js`)**
   - v11 `ss: world.startStage || 1` 이 v40 `ss: seesawSnapshot(world)` 에 덮여 시작 스테이지가 동기화되지 않던 것 → `st0: world.startStage || 1` 로 분리하고 `applySnapshot` 은 `typeof snap.st0 === 'number'` 일 때만 반영. `ss` 는 시소 배열 전용 유지(구버전 호환). 기존 `typeof snap.ss === 'number' → startStage = 1` 분기 제거.
 - **⑤ 캐시 버스팅(v79)** — `engine.js` `MJ.VERSION 'v79'` · `?v=20261230v79` 107건(index 55 · game 37 · style 7 · manifest 2 · admin 6) · 구 `20261230v78` 활성 파일 0건.
-- **⑥ 검증 — Playwright `downloads/mj_v79/verify_v79.py` 로컬 34/34 PASS · `verify_v78regress.py`(v78 기능 회귀) 130/130 PASS** (Supabase 실 쓰기 0 · 콘솔/페이지 에러 0 · 404 0 · v79 외 버전 요청 0). Before = v78 HEAD(`f75e358`) 임시 복사본에 동일 테스트 훅만 주입, After = v79.
+- **⑥ 검증 — Playwright `downloads/mj_v79/verify_v79.py` 로컬 34/34 PASS · 라이브 17/17 PASS · `verify_v78regress.py`(v78 기능 회귀) 130/130 PASS** (Supabase 실 쓰기 0 · 콘솔/페이지 에러 0 · 404 0 · v79 외 버전 요청 0). Before = v78 HEAD(`f75e358`) 임시 복사본에 동일 테스트 훅만 주입, After = v79.
 
   **A. 페이로드 실측 (실제 `send` 경로를 mock 채널로 가로채 JSON UTF-8 바이트 실측)**
 
@@ -93,7 +93,7 @@
   - v79 호스트 6초 스트림(풀 1 + 10Hz 주기 51 + state 20Hz 120) → v79 게스트: world 52(`b` 3 · 생략 49 · `bd` 2) · 최종 바나나 203개(감소 0).
   - 전방 호환: 구 v78 게스트 ← v79 호스트 스트림 → 오류 0 · 메타 유지 · 바나나 200→203(감소 0). 후방 호환: v79 게스트 ← 구 v78 호스트 패킷 → 오류 0 · 바나나 200 · 메타/짚라인/adState 반영.
   - v78 회귀: 주아체 로드·캔버스 400 · 랭킹 배지 7종 정중앙(4해상도 픽셀 실측) 130/130 PASS.
-  - 라이브: GitHub Pages `status: built`(커밋 `__COMMIT__`) · `?v=20261230v79` index/style.css/game.js/engine.js/manifest.webmanifest/admin.html/assets/fonts/Jua-Regular.woff2 모두 200 · 라이브 구 v78 문자열 0 · 주아체 로드 · 콘솔/페이지 에러 0 · 스크린샷 `downloads/mj_v79_lobby_live.png`.
+  - 라이브: GitHub Pages `status: built`(커밋 `d933415`) · `?v=20261230v79` index/style.css/game.js/engine.js/manifest.webmanifest/admin.html/assets/fonts/Jua-Regular.woff2 모두 200 · 라이브 구 v78 문자열 0 · `MJ.VERSION v79` · 주아체 로드(Jua loaded · check true · body 첫 항목 Jua) · 로비 화면 라이선스 문구 0 · 콘솔/페이지 에러 0 · 스크린샷 `downloads/mj_v79_lobby_live.png`(390×844 dsf=3 로비) · `downloads/mj_v79_firstrun_live.png`(첫 접속 프로필 모달).
 
 ## v78 — ✨ 주아체(Jua) 로컬 번들 · 가짜 굵기 차단 · 🏆 랭킹 배지 7종 상하·좌우 정중앙 (#37277 · #37292 · #37303 · #37339)
 
