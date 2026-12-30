@@ -1,5 +1,5 @@
 /* =========================================================================
- *  🐒 몽키 점프 v78 — 게임 클라이언트 (주아체 Jua 로컬 번들 · 랭킹 배지 정중앙 · ?v=20261230v78)
+ *  🐒 몽키 점프 v78 — 게임 클라이언트 (주아체 Jua 로컬 번들 · 랭킹 배지 정중앙 · ?v=20261230v79)
  *  v78 핵심 — (#37277 · #37292 · #37303 · #37339)
  *   1) ✨ 주아체(Jua, SIL OFL 1.1) 로컬 번들(assets/fonts/Jua-Regular.woff2) — font-synthesis: none 으로 가짜 굵기 차단 ·
  *      캔버스 FONT·ctx.font 가중치 400 통일 + boot() 에서 document.fonts.load('400 16px Jua') 프리로드.
@@ -106,7 +106,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261230v78.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261230v79.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -134,7 +134,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261230v78.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261230v79.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -286,7 +286,7 @@
    *   · MJ_ICO(name, size) / v62Icon(name, size) → 3D PNG(있으면) 또는 카툰 SVG
    *   · v62Fix(html) → 남은 OS 이모티콘을 같은 톤의 아이콘으로 치환 + 스페셜 스킨명 .sp-rare-name 강조
    * ==================================================================== */
-  var MJ62_VER = '20261230v78';
+  var MJ62_VER = '20261230v79';
   var MJ3D_UI = { banana: 'ico_banana', ticket: 'ico_ticket', crown: 'ico_crown', lock: 'ico_lock', rank: 'ico_rank', skin: 'ico_skin', mission: 'ico_mission', shop: 'ico_shop', roulette: 'ico_roulette', invite: 'ico_invite', solo_monkey: 'ico_solo_monkey', quick_bolt: 'ico_quick_bolt', create_room: 'ico_create_room', banana_jackpot: 'ico_banana_jackpot', spin_btn: 'ico_spin_btn', ad_tv: 'ico_ad_tv', nick_ticket: 'ico_nick_ticket' };
   var MJ_BR = '#6b3a12';
   function _mjSvg(body) { return '<g fill="none" stroke="' + MJ_BR + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>'; }
@@ -555,8 +555,8 @@
     };
   }
   var BGM_TRACKS_V70 = {
-    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261230v78'),
-    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261230v78')
+    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261230v79'),
+    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261230v79')
   };
   var Audio = {
     ctx: null,
@@ -571,8 +571,8 @@
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
     BGM_FADE: 0.5,            // v70: 트랙 전환 크로스페이드 0.5초
-    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261230v78',
-    BGM_URL: 'assets/bgm_main.mp3?v=20261230v78',
+    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261230v79',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261230v79',
     bgmTracks: BGM_TRACKS_V70,
     bgmTrack: 'lobby',        // v70: 현재 선택된 트랙 ('lobby' | 'main')
     bgm: BGM_TRACKS_V70.lobby, // v70: 현재 트랙 별칭 (구 검수 코드 호환)
@@ -1148,7 +1148,7 @@
   var eoiAudioF = null, eoiAudioFReady = false;   // v73 (#30941): 여자 캐릭터 전용 '어이!' 보이스 eoi_f.mp3
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261230v78');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261230v79');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -1156,7 +1156,7 @@
       try { eoiAudio.load(); } catch (e) {}
     } catch (e) { eoiAudio = null; }
     try {
-      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261230v78');
+      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261230v79');
       eoiAudioF.preload = 'auto';
       eoiAudioF.addEventListener('canplaythrough', function () { eoiAudioFReady = true; });
       eoiAudioF.addEventListener('loadeddata', function () { eoiAudioFReady = true; });
@@ -1293,7 +1293,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261230v78', 'assets/monkey_p2.png?v=20261230v78'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261230v79', 'assets/monkey_p2.png?v=20261230v79'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -1301,7 +1301,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261230v78', 'assets/skin_' + sid + '_p2.png?v=20261230v78'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261230v79', 'assets/skin_' + sid + '_p2.png?v=20261230v79'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1311,7 +1311,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261230v78', f: 'assets/' + spbase + '_f.png?v=20261230v78' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261230v79', f: 'assets/' + spbase + '_f.png?v=20261230v79' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -1328,8 +1328,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261230v78',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261230v78'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261230v79',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261230v79'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -1384,13 +1384,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261230v78';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261230v79';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261230v78', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261230v78' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261230v79', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261230v79' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1483,12 +1483,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261230v78',
-    maple: 'assets/bg_maple.jpg?v=20261230v78',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261230v78',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261230v78',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261230v78',
-    volcano: 'assets/bg_volcano.jpg?v=20261230v78'
+    jungle: 'assets/bg_jungle.jpg?v=20261230v79',
+    maple: 'assets/bg_maple.jpg?v=20261230v79',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261230v79',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261230v79',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261230v79',
+    volcano: 'assets/bg_volcano.jpg?v=20261230v79'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1639,8 +1639,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261230v78', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261230v78' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261230v78', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261230v78' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261230v79', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261230v79' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261230v79', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261230v79' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1652,8 +1652,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261230v78', ov: 'assets/' + spb + '_m_overlay.png?v=20261230v78' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261230v78', ov: 'assets/' + spb + '_f_overlay.png?v=20261230v78' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261230v79', ov: 'assets/' + spb + '_m_overlay.png?v=20261230v79' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261230v79', ov: 'assets/' + spb + '_f_overlay.png?v=20261230v79' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -5898,7 +5898,7 @@
    *   · r(= CFG.SWIMMER_R 13) 기준 dh = r * 2.65 (dw = dh * 160/124) → 둥근 몸통이 피격 반경 r 에 자연스럽게 맞는다
    *   · dir < 0 → 좌우 반전(g.scale(-1,1)) 후 앵커가 (sp.x, sp.y) 에 정확히 오도록 (-0.5719*dw, -0.4996*dh) 에 그린다
    *   · 살짝 위아래 까딱(bob) + 미세 회전(wobble) + 수면 물결 고리 · 이미지 로드 전/실패 시 기존 도형 폴백 */
-  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261230v78';
+  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261230v79';
   var SWIMMER_IMG = null, SWIMMER_IMG_OK = false;
   var SWIMMER_PUF = { ax: 0.5719, ay: 0.4996, aspect: 160 / 124, dhK: 2.65 };
   function loadSwimmerImage() {
@@ -8547,7 +8547,7 @@
   };
   var WHEEL_BULBS = 18;
   /* v61 (#28519 #4): 🍌 황금 왕관 바나나 아이콘 — 룰렛 1,000 슬롯 · 확률표 소형 아이콘 공용 */
-  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261230v78';
+  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261230v79';
   var JACKPOT_ICO = null, JACKPOT_ICO_OK = false;
   function loadJackpotIcon() {
     var im = new Image();
@@ -11996,7 +11996,7 @@
         }
         if (online) {
           if (net.role === 'guest') sendClaim({ kind: 'banana', id: e.id, by: State.localIndex, sg: world.stage });
-          else sendEvt({ type: 'banana', id: e.id, x: e.x, y: e.y, by: State.localIndex, heal: e.heal, golden: e.golden || undefined, bonus: e.bonus || undefined });
+          else sendEvt({ type: 'banana', id: e.id, x: e.x, y: e.y, by: State.localIndex, sg: world.stage, heal: e.heal, golden: e.golden || undefined, bonus: e.bonus || undefined });
         }
         break;
       case 'hang':
@@ -12334,6 +12334,9 @@
     sendAcc: 0, snapAcc: 0,
     lastFellSent: 0,
     remote: null,
+    /* v79: 경량 state 패킷(정적 메타·짚라인·adState 생략) + 바나나 델타(bd) 동기화 상태 */
+    ls: { epoch: -1, metaAt: -1e9, metaSig: '', zipOn: false, adSig: '' },
+    bananaSent: null, bananaFullAcc: 0,
     seed: 0,          // v17: 방 시드 — 호스트가 만들고 게스트와 공유해 같은 무한 맵을 만든다
     auto: false,      // v19: 자동매칭으로 연결된 판인지
     rematch: { my: false, their: false },   // v19: 상호 동의 다시하기 투표 (내 투표 / 상대 투표)
@@ -12363,30 +12366,82 @@
     if (c && world && typeof c.ep !== 'number') c.ep = world.epoch || 0;
     send('claim', c);
   }
-  function sendSnapshotNow() { if (world && net.role === 'host') send('world', MJ.makeSnapshot(world)); }
+  /* v79: 2인 협동 렉 줄이기 1단계 — 스냅샷·상태 패킷 경량화 상수 */
+  var STATE_META_HEARTBEAT_MS = 2000;   // 정적 메타(닉·스킨·털·성별·얼굴색) 하트비트 주기
+  var BANANA_FULL_SYNC_SEC = 2.5;       // 전체 바나나 목록(b) 저주기 안전 동기화 주기
+  function markBananaSynced() {
+    net.bananaSent = world ? new Set(world.bananaSet) : new Set();
+    net.bananaFullAcc = 0;
+  }
+  /* 전체 스냅샷(b 포함) — 체크포인트·스테이지 전환·부활·게임오버·리매치 시작·첫 접속 */
+  function sendSnapshotNow() {
+    if (!world || net.role !== 'host') return;
+    send('world', MJ.makeSnapshot(world));
+    markBananaSynced();
+  }
+  /* v79: 10Hz 주기 스냅샷 — 전체 바나나 목록 b 는 생략하고 새로 먹은 것만 bd 델타로 싣는다.
+   *      2.5초마다 1회는 전체(b) 스냅샷으로 안전 동기화한다(evt: 'banana' 와 이중 보장). */
+  function sendPeriodicSnapshot() {
+    if (!world || net.role !== 'host') return;
+    if (!net.bananaSent || net.bananaFullAcc >= BANANA_FULL_SYNC_SEC) { sendSnapshotNow(); return; }
+    var bd = [];
+    world.bananaSet.forEach(function (k) { if (!net.bananaSent.has(k)) bd.push(k); });
+    send('world', MJ.makeSnapshot(world, { omitBananas: true, bd: bd }));
+    for (var i = 0; i < bd.length; i++) net.bananaSent.add(bd[i]);
+  }
   function sendStart() {
     if (!world) return;
     send('start', { hostNick: world.monkeys[0].name, guestNick: world.monkeys[1].name, at: Date.now(), seed: world.seed != null ? world.seed : net.seed, hostSkin: world.monkeys[0].skinId || 'explorer', guestSkin: world.monkeys[1].skinId || 'explorer', hostFur: MJ.normFurId(world.monkeys[0].furId), guestFur: MJ.normFurId(world.monkeys[1].furId), hostGender: world.monkeys[0].gender || 'm', guestGender: world.monkeys[1].gender || 'f', hostFaceTone: MJ.normFaceToneId(world.monkeys[0].faceTone), guestFaceTone: MJ.normFaceToneId(world.monkeys[1].faceTone) });
   }
+  /* v79: 20Hz state 패킷 경량화 — 매 패킷엔 최소 숫자만 싣고, 정적 메타(n·sk·fu·gd·faceTone)는
+   *      입장/재시작 후 첫 패킷 · 값이 바뀐 순간 · 2.0초 하트비트에만, 짚라인 z는 탑승 중과 해제 1회(z:0)에만,
+   *      adState 는 광고 대기 중이거나 상태가 바뀐 순간에만 싣는다. 상대 onRemoteState 는 빠진 필드를 기존 값으로 유지한다. */
   function sendLocalState() {
     if (!world) return;
     var m = world.monkeys[State.localIndex];
-    send('state', {
+    var nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    var ls = net.ls;
+    var ep = world.epoch || 0;
+    var p = {
       i: State.localIndex, x: +m.x.toFixed(1), y: +m.y.toFixed(1),
       vx: Math.round(m.vx), vy: Math.round(m.vy), f: m.facing,
-      g: m.onGround ? 1 : 0, h: m.hanging ? 1 : 0, sq: m.jumpSeq, n: net.nick,
+      g: m.onGround ? 1 : 0, h: m.hanging ? 1 : 0, sq: m.jumpSeq,
       p: m.propelling ? 1 : 0, ht: Math.round((m.holdTime || 0) * 100),
-      sk: MJ.skinById(m.skinId || State.skinId).id,   // v18: 내가 고른 스킨을 상대 화면에도 보여준다
-      fu: MJ.normFurId(m.furId || State.furId),        // v30: 내 털 색도 상대 화면에 보여준다
-      gd: m.gender === 'f' ? 'f' : 'm',               // v34: 스페셜 스킨 성별도 상대 화면에 보여준다
-      faceTone: MJ.normFaceToneId(m.faceTone || State.faceTone),   // v54: 내 얼굴색도 상대 화면에 보여준다(없으면 'default' 폴백)
-      z: m.zip ? (m.zip.id + 1) : 0,                   // v40: 짚라인 탑승(0=미탑승, id+1)
-      zd: m.zip ? Math.round(m.zip.dist) : 0,
-      zs: m.zip ? Math.round(m.zip.speed) : 0,
       sp: m.standingPlat,                              // v49: 서 있는 발판 id — 호스트가 원격 원숭이의 쌍둥이 기둥 낙석 트리거(점프 이륙·끝단)를 판정
-      ep: world.epoch || 0,  // v19: 내 월드의 epoch — 상대가 옛 epoch의 위치를 반영하지 않도록
-      adState: { want: net.adLocal.want, adWatching: !!net.adLocal.adWatching, ready: !!net.adLocal.ready, ts: net.adLocal.ts || Date.now() }   // v53: 경량 광고 대기 신호
-    });
+      ep: ep                                           // v19: 내 월드의 epoch — 상대가 옛 epoch의 위치를 반영하지 않도록
+    };
+    /* 정적 메타(닉네임·스킨·털·성별·얼굴색) — 첫 패킷/값 변경/2.0초 하트비트 */
+    var skId = MJ.skinById(m.skinId || State.skinId).id;   // v18: 내가 고른 스킨을 상대 화면에도 보여준다
+    var fuId = MJ.normFurId(m.furId || State.furId);        // v30: 내 털 색도 상대 화면에 보여준다
+    var gd = m.gender === 'f' ? 'f' : 'm';                 // v34: 스페셜 스킨 성별도 상대 화면에 보여준다
+    var faceTone = MJ.normFaceToneId(m.faceTone || State.faceTone);   // v54: 내 얼굴색도 상대 화면에 보여준다(없으면 'default' 폴백)
+    var metaSig = net.nick + '|' + skId + '|' + fuId + '|' + gd + '|' + faceTone;
+    if (ls.epoch !== ep || metaSig !== ls.metaSig || nowMs - ls.metaAt >= STATE_META_HEARTBEAT_MS) {
+      p.n = net.nick; p.sk = skId; p.fu = fuId; p.gd = gd; p.faceTone = faceTone;
+      ls.metaSig = metaSig; ls.metaAt = nowMs; ls.epoch = ep;
+    }
+    /* 짚라인(z·zd·zs) — 탑승 중이거나 해제 직후 1회(z:0)에만 */
+    if (m.zip) {
+      p.z = m.zip.id + 1; p.zd = Math.round(m.zip.dist); p.zs = Math.round(m.zip.speed);   // v40: 짚라인 탑승(0=미탑승, id+1)
+      ls.zipOn = true;
+    } else if (ls.zipOn) {
+      p.z = 0; p.zd = 0; p.zs = 0;
+      ls.zipOn = false;
+    }
+    /* adState(v53 경량 광고 대기 신호) — 대기 중이거나 직전 상태에서 바뀐 순간에만 */
+    var adWant = net.adLocal.want, adWatch = !!net.adLocal.adWatching, adReady = !!net.adLocal.ready;
+    var adSig = (adWant || '') + '|' + (adWatch ? 1 : 0) + '|' + (adReady ? 1 : 0);
+    if (adWant || adWatch || adReady || adSig !== ls.adSig) {
+      p.adState = { want: adWant, adWatching: adWatch, ready: adReady, ts: net.adLocal.ts || Date.now() };
+      ls.adSig = adSig;
+    }
+    send('state', p);
+  }
+
+  /* v79: state 패킷 경량화·바나나 델타 동기화 상태 초기화(새 연결마다 첫 패킷은 메타·adState 를 다시 싣는다) */
+  function resetNetWireState() {
+    net.ls = { epoch: -1, metaAt: -1e9, metaSig: '', zipOn: false, adSig: '' };
+    net.bananaSent = null; net.bananaFullAcc = 0;
   }
 
   function leaveNet(silent) {
@@ -12402,6 +12457,7 @@
     net.auto = false;
     net.rematch = { my: false, their: false };
     net.sendAcc = 0; net.snapAcc = 0;
+    resetNetWireState();
     net.adLocal = { want: null, adWatching: false, ready: false, ts: 0 };
     net.adRemote = { want: null, adWatching: false, ready: false, ts: 0 };
     net.adRemoteAt = 0; net.adSendAcc = 0; net.adUiAcc = 0; net.lastPeerMsgAt = 0;
@@ -12792,11 +12848,16 @@
     /* v19: 상대가 보낸 위치가 지금 내 월드와 다른 epoch(부활·재시작 직전)의 것이면 무시한다 —
      *  재시작 직후 옛 위치로 끌려가는(공중에 뜨는) 현상을 막는다. */
     if (typeof p.ep === 'number' && p.ep !== world.epoch) return;
-    if (!net.remote) net.remote = { x: p.x, y: p.y, tx: p.x, ty: p.y, has: false, facing: 1, onGround: 0, hanging: 0, jumpSeq: 0, propelling: false, holdTime: 0, zip: null, standingPlat: -1 };
+    var _nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (!net.remote) net.remote = { x: p.x, y: p.y, tx: p.x, ty: p.y, has: false, facing: 1, onGround: 0, hanging: 0, jumpSeq: 0, propelling: false, holdTime: 0, zip: null, standingPlat: -1, tvx: 0, tvy: 0, pktAt: _nowMs };
     var r = net.remote;
     if (typeof p.x !== 'number' || typeof p.y !== 'number') return;
     if (!r.has || Math.abs(p.x - r.tx) > 420 || Math.abs(p.y - r.ty) > 420) { r.x = p.x; r.y = p.y; }
     r.tx = p.x; r.ty = p.y; r.has = true;
+    /* v79: 속도 기반 짧은 예측용 — 서버가 보낸 vx·vy(합리 범위 [-900,900] 클램프)와 수신 시각 */
+    if (typeof p.vx === 'number' && isFinite(p.vx)) r.tvx = clamp(p.vx, -900, 900);
+    if (typeof p.vy === 'number' && isFinite(p.vy)) r.tvy = clamp(p.vy, -900, 900);
+    r.pktAt = _nowMs;
     r.facing = p.f || 1; r.onGround = p.g ? 1 : 0; r.hanging = p.h ? 1 : 0; r.jumpSeq = p.sq || 0;
     r.standingPlat = (typeof p.sp === 'number') ? p.sp : -1;   // v49: 원격 원숭이가 서 있는 발판 id(낙석 트리거용)
     // 상대 홀드(추진) 상태 — 턴 판정·"어이!" 동기화
@@ -12813,18 +12874,27 @@
     if (p.n && net.role === 'host' && p.n !== world.monkeys[1].name) { world.monkeys[1].name = p.n; }
     if (p.n && net.role === 'guest' && p.n !== world.monkeys[0].name) { world.monkeys[0].name = p.n; }
     // v40: 상대 짚라인 탑승 상태(호스트 권위 아님 — 상대 본인 위치 동기화용)
-    r.zip = p.z ? { id: p.z - 1, dist: p.zd || 0, speed: p.zs || 0 } : null;
-    r.lastSeen = performance.now();
+    // v79: z 가 빠진 경량 패킷(미탑승 구간)에서는 기존 r.zip 을 그대로 유지한다(z:0 이 오면 해제)
+    if (typeof p.z === 'number') r.zip = p.z ? { id: p.z - 1, dist: p.zd || 0, speed: p.zs || 0 } : null;
+    r.lastSeen = _nowMs;
   }
 
   function applyRemote(dt) {
     var r = net.remote;
     var rm = world.monkeys[1 - State.localIndex];
     if (!r || !r.has) return;
+    dt = Math.max(dt, 0.001);
     var k = 1 - Math.exp(-dt * 20);
+    /* v79: 패킷 수신 경과를 최대 90ms까지만 속도로 짧게 예측(과도한 오버슈트·배 뚫기 방지).
+     *      지면 정지·매달림·짚라인 중엔 예측 생략 — 기존 텔레포트 스냅·벽 보정·epoch 가드는 그대로. */
+    var nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    var age = clamp((nowMs - (r.pktAt || nowMs)) / 1000, 0, 0.09);
+    var predict = !(r.hanging || r.zip || (r.onGround && Math.abs(r.tvx || 0) < 10 && Math.abs(r.tvy || 0) < 10));
+    var ex = r.tx + (predict ? (r.tvx || 0) * age : 0);
+    var ey = r.ty + (predict ? (r.tvy || 0) * age : 0);
     var ox = r.x, oy = r.y;
-    r.x += (r.tx - r.x) * k;
-    r.y += (r.ty - r.y) * k;
+    r.x += (ex - r.x) * k;
+    r.y += (ey - r.y) * k;
     rm.x = r.x; rm.y = r.y;
     rm.vx = clamp((r.x - ox) / dt, -900, 900);
     rm.vy = clamp((r.y - oy) / dt, -900, 900);
@@ -12976,6 +13046,14 @@
       case 'hang': Audio.hang(); break;
       case 'banana':
         if (e.by === State.localIndex) break;
+        /* v79: 호스트가 주운 바나나를 10Hz 스냅샷 b 없이도 즉시 반영(짧은 고스트 창 방지) — bd 델타·2.5초 전체 동기화가 이중 보장 */
+        if (e.id != null && (typeof e.sg !== 'number' || e.sg === world.stage)) {
+          var _gbk = world.stage + ':' + e.id;
+          if (world.bananaSet && !world.bananaSet.has(_gbk)) {
+            world.bananaSet.add(_gbk);
+            for (var _gbi = 0; _gbi < world.bananas.length; _gbi++) if (world.bananas[_gbi].id === e.id) { world.bananas[_gbi].taken = true; break; }
+          }
+        }
         if (e.golden) {
           Audio.banana();
           if (e.x != null) {
@@ -13494,7 +13572,8 @@
       if (net.sendAcc >= 0.05) { net.sendAcc = 0; sendLocalState(); }
       if (net.role === 'host') {
         net.snapAcc += dt;
-        if (net.snapAcc >= 0.1) { net.snapAcc = 0; sendSnapshotNow(); }
+        net.bananaFullAcc += dt;
+        if (net.snapAcc >= 0.1) { net.snapAcc = 0; sendPeriodicSnapshot(); }   // v79: b 생략 + bd 델타, 2.5초마다 전체(b) 안전 동기화
       }
     }
     updateCamera(dt, false);
@@ -14235,6 +14314,30 @@
     updateRematchUI: updateRematchUI,
     startRematch: startRematch,
     sendClaim: sendClaim,
+    /* v79: 2인 협동 렉 줄이기 1단계(스냅샷·state 경량화 · 예측 보간) 검수용 로컬 훅 — 실제 네트워크 없음 · Supabase 쓰기 0 */
+    v79: {
+      sendLocalState: sendLocalState,
+      sendSnapshotNow: sendSnapshotNow,
+      sendPeriodicSnapshot: sendPeriodicSnapshot,
+      onRemoteState: onRemoteState,
+      onRemoteEvent: onRemoteEvent,
+      onWorldSnapshot: onWorldSnapshot,
+      applyRemote: applyRemote,
+      setChannelForTest: function (ch) { net.channel = ch; return true; },
+      resetNetWireState: resetNetWireState,
+      simGuest: function (opts) {
+        leaveNet(true); leaveMM();
+        opts = opts || {};
+        State.mode = 'online'; State.localIndex = 1;
+        net.role = 'guest'; net.nick = '';
+        net.peer = { id: 'peer-test', nick: '호스트', role: 'host', skin: 'explorer', fur: 'auto', gd: 'm', faceTone: 'default' };
+        net.channel = null; net.started = true; net.lastPeerMsgAt = Date.now(); net.remote = null;
+        world = MJ.createWorld({ mode: 'guest', localIndex: 1, name0: '호스트', name1: '진수', seed: opts.seed != null ? opts.seed : 424242, skin0: 'explorer', skin1: 'explorer', fur0: 'auto', fur1: 'auto', g0: 'm', g1: 'f', face0: 'default', face1: currentFaceTone() });
+        enterGame();
+        world.started = true; world.startAt = world.time;
+        return { online: State.mode === 'online', screen: State.screen, localIndex: State.localIndex, epoch: world.epoch };
+      }
+    },
     MJ: MJ
   };
 

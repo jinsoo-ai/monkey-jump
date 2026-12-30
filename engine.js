@@ -6693,7 +6693,8 @@
       initStageState(world, snap.sg);
       world.events.push({ type: 'stageSync', stage: 1 });
     }
-    if (typeof snap.ss === 'number') world.startStage = 1;
+    /* v79: 시작 스테이지는 st0 키로만 반영한다(ss 는 v40부터 시소 배열 — 구버전 스냅샷에 ss 숫자가 없으면 그대로 유지) */
+    if (typeof snap.st0 === 'number' && isFinite(snap.st0)) world.startStage = Math.max(1, Math.floor(snap.st0));
 
     /* 게스트가 뒤처져 다음 체크포인트가 아직 없을 수 있으니, cp 인덱스만큼은 생성돼 있게 보정 */
     if (world.level && world.level.infinite && typeof snap.cp === 'number') {
@@ -6738,16 +6739,24 @@
     /* v17: 호스트와 같은 기준(현재 체크포인트 - KEEP_BEHIND)으로 뒤쪽 발판·바나나 정리 */
     pruneWorld(world);
 
-    if (snap.b) {
-      var set = new Set(snap.b);
+    /* v79: snap.b 가 없으면(생략된 경량 스냅샷) 기존 world.bananaSet 을 절대 비우거나 바꾸지 않는다.
+     *      snap.bd(새로 먹은 바나나 델타)만 왔을 때는 기존 set 에 머지한다. */
+    if (snap.b || (snap.bd && snap.bd.length)) {
       /* v37: 2인 온라인 고스트 바나나 방지 — 게스트가 방금 직접 주운 바나나(호스트 클레임 처리 전)가
        *  옛 스냅샷에 덮여 되살아나지 않도록, 같은 판(재시작 아님) 동안은 게스트의 수집 키를 합집합으로 유지한다. */
       var keepRun = !(world.mode === 'guest' && typeof snap.rs === 'number' && snap.rs !== prevRun) && !reseeded;
-      if (world.mode === 'guest' && keepRun && world.bananaSet && world.bananaSet.size) {
-        var kpx = world.stage + ':';
-        world.bananaSet.forEach(function (k) { if (k.indexOf(kpx) === 0) set.add(k); });
+      if (snap.b) {
+        var set = new Set(snap.b);
+        if (world.mode === 'guest' && keepRun && world.bananaSet && world.bananaSet.size) {
+          var kpx = world.stage + ':';
+          world.bananaSet.forEach(function (k) { if (k.indexOf(kpx) === 0) set.add(k); });
+        }
+        world.bananaSet = set;
+      } else {
+        if (!world.bananaSet) world.bananaSet = new Set();
+        for (var bi = 0; bi < snap.bd.length; bi++) world.bananaSet.add(snap.bd[bi]);
+        var set = world.bananaSet;
       }
-      world.bananaSet = set;
       for (var i = 0; i < world.bananas.length; i++) world.bananas[i].taken = set.has(world.stage + ':' + world.bananas[i].id);
       if (world.mode === 'guest') {
         var localN = 0, lpx = world.stage + ':';
@@ -9247,11 +9256,14 @@
     };
   }
 
-  function makeSnapshot(world) {
-    return {
+  /* v79: opts.omitBananas = true 면 전체 바나나 목록 b 를 생략한다(10Hz 주기 스냅샷 경량화).
+   *      opts.bd = [키...] 를 주면 새로 추가된 바나나만 델타로 싣는다(게스트는 기존 bananaSet 에 머지).
+   *      opts 없음 · omitBananas 없음 → 구버전(v78 이하)과 100% 같은 전체 스냅샷(b 포함). */
+  function makeSnapshot(world, opts) {
+    opts = opts || {};
+    var snap = {
       ep: world.epoch,
       cp: world.checkpoint,
-      b: Array.from(world.bananaSet),
       r: world.rescues,
       f: world.falls,
       c: world.cleared ? 1 : 0,
@@ -9262,7 +9274,7 @@
       tj: world.lastJumper,
       jc: world.jumpCount,
       sg: world.stage,                // v11: 현재 스테이지
-      ss: world.startStage || 1,      // v11: 이번 판의 시작 스테이지
+      st0: world.startStage || 1,     // v79: 이번 판의 시작 스테이지 — v11 의 ss 키는 v40 시소 배열(ss)에 덮여 사라졌으므로 st0 로 분리(ss 는 시소 전용 유지 · 구버전 호환)
       hp: Math.round((world.hp == null ? CFG.MAX_HP : world.hp) * 10000) / 10000,   // v15: 생명력(하트 3칸)
       go: world.gameOver ? 1 : 0,     // v15: 게임 오버 여부
       gr: world.gameOver ? (world.gameOverReason || 'fell') : undefined,  // v15: 게임 오버 사유('drain' | 'fell')
@@ -9291,6 +9303,9 @@
       sm: (typeof world.scoreMult === 'number' && world.scoreMult > 0) ? world.scoreMult : scoreMultForMode(world.mode),   // v19: 점수 배율 참고
       authoritative: true             // v13: 호스트 권위 스냅샷(같은 jumpCount에서도 lastJumper(구출 후 턴 포함)를 반영)
     };
+    if (!opts.omitBananas) snap.b = Array.from(world.bananaSet);
+    else if (opts.bd && opts.bd.length) snap.bd = opts.bd.slice();
+    return snap;
   }
 
   /* v16: 호스트 → 게스트 동기화용 사라지는 발판 상태 목록 (solid는 생략) */
@@ -10977,7 +10992,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v78',
+    VERSION: 'v79',
     /* v66 (#29236): 누적 점수 계정 레벨링 (+20% 복리) — 순수 함수/상수 (테스트·디버그용) */
     ACCOUNT_LVL_BASE: ACCOUNT_LVL_BASE,
     ACCOUNT_LVL_GROWTH: ACCOUNT_LVL_GROWTH,
