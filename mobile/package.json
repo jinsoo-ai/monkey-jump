@@ -1,0 +1,18 @@
+{
+  "name": "monkey-jump-mobile",
+  "version": "1.1.0",
+  "private": true,
+  "description": "몽키 점프 Capacitor Android 셸 — 정적 웹 자산을 앱 안에 번들한다 (server.url 미사용)",
+  "scripts": {
+    "prepare-web": "node scripts/prepare-web.mjs",
+    "patch-android": "node scripts/patch-android.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/core": "8.7.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2",
+    "sharp": "0.35.6"
+  }
+}

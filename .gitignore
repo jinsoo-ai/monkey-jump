@@ -1,0 +1,7 @@
+# Capacitor Android 셸 — 빌드할 때 GitHub Actions에서 매번 새로 생성한다
+mobile/node_modules/
+mobile/www/
+mobile/android/
+mobile/.gradle/
+mobile/package-lock.json
+*.keystore
