@@ -1,5 +1,9 @@
 /* =========================================================================
- *  🐒 몽키 점프 v77 — 게임 클라이언트 (주간 랭킹 시상대 전 시즌 배지 세로 정렬 · ?v=20261230v77)
+ *  🐒 몽키 점프 v78 — 게임 클라이언트 (주아체 Jua 로컬 번들 · 랭킹 배지 정중앙 · ?v=20261230v78)
+ *  v78 핵심 — (#37277 · #37292 · #37303 · #37339)
+ *   1) ✨ 주아체(Jua, SIL OFL 1.1) 로컬 번들(assets/fonts/Jua-Regular.woff2) — font-synthesis: none 으로 가짜 굵기 차단 ·
+ *      캔버스 FONT·ctx.font 가중치 400 통일 + boot() 에서 document.fonts.load('400 16px Jua') 프리로드.
+ *   2) 🏆 랭킹 배지(시상대 1·2·3위 리본 · 전 시즌 1/2/3위 · 4위 이하 행) 실측 패딩 보정으로 상하·좌우 잉크 정중앙(390×844 dsf=3 |dX|·|dY| ≤ 1px).
  *  v77 핵심 — (#37137)
  *   1) 🏆 주간 랭킹 시상대 1·2·3위 배지의 '전 시즌 1/2/3위'(.prev-badge)를 순위 리본 바로 아래(세로 정렬)로 — .podium-badge.has-prev 클래스를
  *      prevBadgeFor() 결과가 있을 때만 추가하고, style.css v77 블록에서 flex-direction: column · 리본 꼬리(::after) 숨김 · 간격 4px(1위 3px)로 정리.
@@ -102,7 +106,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261230v77.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261230v78.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -130,7 +134,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261230v77.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261230v78.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -273,7 +277,7 @@
   function curLevel() { return (world && world.level) ? world.level : STAGES[0]; }
   var SB_URL = 'https://rettmzrijjietdugtjmf.supabase.co';
   var SB_KEY = 'sb_publishable_n5ut68CDrErDFgV-VaWGEA_3JWt_81V';
-  var FONT = "'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif";
+  var FONT = "'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif";
 
   function $(id) { return document.getElementById(id); }
 
@@ -282,7 +286,7 @@
    *   · MJ_ICO(name, size) / v62Icon(name, size) → 3D PNG(있으면) 또는 카툰 SVG
    *   · v62Fix(html) → 남은 OS 이모티콘을 같은 톤의 아이콘으로 치환 + 스페셜 스킨명 .sp-rare-name 강조
    * ==================================================================== */
-  var MJ62_VER = '20261230v77';
+  var MJ62_VER = '20261230v78';
   var MJ3D_UI = { banana: 'ico_banana', ticket: 'ico_ticket', crown: 'ico_crown', lock: 'ico_lock', rank: 'ico_rank', skin: 'ico_skin', mission: 'ico_mission', shop: 'ico_shop', roulette: 'ico_roulette', invite: 'ico_invite', solo_monkey: 'ico_solo_monkey', quick_bolt: 'ico_quick_bolt', create_room: 'ico_create_room', banana_jackpot: 'ico_banana_jackpot', spin_btn: 'ico_spin_btn', ad_tv: 'ico_ad_tv', nick_ticket: 'ico_nick_ticket' };
   var MJ_BR = '#6b3a12';
   function _mjSvg(body) { return '<g fill="none" stroke="' + MJ_BR + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>'; }
@@ -551,8 +555,8 @@
     };
   }
   var BGM_TRACKS_V70 = {
-    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261230v77'),
-    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261230v77')
+    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261230v78'),
+    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261230v78')
   };
   var Audio = {
     ctx: null,
@@ -567,8 +571,8 @@
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
     BGM_FADE: 0.5,            // v70: 트랙 전환 크로스페이드 0.5초
-    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261230v77',
-    BGM_URL: 'assets/bgm_main.mp3?v=20261230v77',
+    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261230v78',
+    BGM_URL: 'assets/bgm_main.mp3?v=20261230v78',
     bgmTracks: BGM_TRACKS_V70,
     bgmTrack: 'lobby',        // v70: 현재 선택된 트랙 ('lobby' | 'main')
     bgm: BGM_TRACKS_V70.lobby, // v70: 현재 트랙 별칭 (구 검수 코드 호환)
@@ -1144,7 +1148,7 @@
   var eoiAudioF = null, eoiAudioFReady = false;   // v73 (#30941): 여자 캐릭터 전용 '어이!' 보이스 eoi_f.mp3
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261230v77');
+      eoiAudio = new window.Audio('eoi.mp3?v=20261230v78');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -1152,7 +1156,7 @@
       try { eoiAudio.load(); } catch (e) {}
     } catch (e) { eoiAudio = null; }
     try {
-      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261230v77');
+      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261230v78');
       eoiAudioF.preload = 'auto';
       eoiAudioF.addEventListener('canplaythrough', function () { eoiAudioFReady = true; });
       eoiAudioF.addEventListener('loadeddata', function () { eoiAudioFReady = true; });
@@ -1289,7 +1293,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261230v77', 'assets/monkey_p2.png?v=20261230v77'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261230v78', 'assets/monkey_p2.png?v=20261230v78'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -1297,7 +1301,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261230v77', 'assets/skin_' + sid + '_p2.png?v=20261230v77'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261230v78', 'assets/skin_' + sid + '_p2.png?v=20261230v78'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1307,7 +1311,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261230v77', f: 'assets/' + spbase + '_f.png?v=20261230v77' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261230v78', f: 'assets/' + spbase + '_f.png?v=20261230v78' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -1324,8 +1328,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261230v77',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261230v77'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261230v78',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261230v78'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -1380,13 +1384,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261230v77';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261230v78';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261230v77', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261230v77' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261230v78', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261230v78' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1479,12 +1483,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261230v77',
-    maple: 'assets/bg_maple.jpg?v=20261230v77',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261230v77',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261230v77',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261230v77',
-    volcano: 'assets/bg_volcano.jpg?v=20261230v77'
+    jungle: 'assets/bg_jungle.jpg?v=20261230v78',
+    maple: 'assets/bg_maple.jpg?v=20261230v78',
+    graveyard: 'assets/bg_graveyard.jpg?v=20261230v78',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261230v78',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20261230v78',
+    volcano: 'assets/bg_volcano.jpg?v=20261230v78'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1635,8 +1639,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261230v77', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261230v77' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261230v77', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261230v77' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261230v78', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261230v78' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261230v78', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261230v78' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1648,8 +1652,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261230v77', ov: 'assets/' + spb + '_m_overlay.png?v=20261230v77' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261230v77', ov: 'assets/' + spb + '_f_overlay.png?v=20261230v77' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261230v78', ov: 'assets/' + spb + '_m_overlay.png?v=20261230v78' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261230v78', ov: 'assets/' + spb + '_f_overlay.png?v=20261230v78' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -4567,7 +4571,7 @@
     g.lineCap = 'round';
     g.beginPath(); g.arc(rx, ry, 8.8, -Math.PI / 2, -Math.PI / 2 + Math.max(0, Math.min(1, frac)) * 6.283); g.stroke();
     g.fillStyle = st.on ? '#fff3d0' : '#d7e6e6';
-    g.font = '900 12px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '400 12px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(col.label, rx, ry + 0.8);
     g.restore();
   }
@@ -5894,7 +5898,7 @@
    *   · r(= CFG.SWIMMER_R 13) 기준 dh = r * 2.65 (dw = dh * 160/124) → 둥근 몸통이 피격 반경 r 에 자연스럽게 맞는다
    *   · dir < 0 → 좌우 반전(g.scale(-1,1)) 후 앵커가 (sp.x, sp.y) 에 정확히 오도록 (-0.5719*dw, -0.4996*dh) 에 그린다
    *   · 살짝 위아래 까딱(bob) + 미세 회전(wobble) + 수면 물결 고리 · 이미지 로드 전/실패 시 기존 도형 폴백 */
-  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261230v77';
+  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261230v78';
   var SWIMMER_IMG = null, SWIMMER_IMG_OK = false;
   var SWIMMER_PUF = { ax: 0.5719, ay: 0.4996, aspect: 160 / 124, dhK: 2.65 };
   function loadSwimmerImage() {
@@ -6024,7 +6028,7 @@
     roundRectPath(g, x - 46, y - 98, 92, 40, 11); g.fillStyle = bg; g.fill();
     g.lineWidth = 2.8; g.strokeStyle = '#4a2a12'; g.stroke();
     g.fillStyle = 'rgba(255,248,220,0.65)'; roundRectPath(g, x - 40, y - 94, 80, 5.5, 2.7); g.fill();
-    g.fillStyle = '#5a3410'; g.font = '900 19px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#5a3410'; g.font = '400 19px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('START', x, y - 76);
     drawLeaf(g, x + 42, y - 100, 8, 0.7, '#ff9d3e', null);
     drawLeaf(g, x - 42, y - 62, 6.5, -0.6, '#ffc94f', null);
@@ -6052,7 +6056,7 @@
     sg.addColorStop(0, '#fff39a'); sg.addColorStop(0.5, '#ffd543'); sg.addColorStop(1, '#f5a623');
     roundRectPath(g, gx - 64, gy - 168, 128, 50, 15); g.fillStyle = sg; g.fill();
     g.lineWidth = 2.8; g.strokeStyle = '#4a2a12'; g.stroke();
-    g.fillStyle = '#5a3600'; g.font = '900 27px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#5a3600'; g.font = '400 27px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('골인', gx, gy - 141);
     for (var i = 0; i < 6; i++) {
       var a = t * 1.5 + i * 1.047;
@@ -6848,7 +6852,7 @@
     if (isAir && !inWater && !isRise && (m.vy || 0) > 120 && !((m.catFly || 0) > 0)) {
       var ex = m.x + 20, ey = m.y - 39 + Math.sin(t * 32 + m.idx) * 1.4;
       g.save();
-      g.font = '900 20px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '400 20px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 5; g.strokeStyle = 'rgba(46,24,10,0.9)'; g.lineJoin = 'round';
       g.strokeText('!', ex, ey);
       g.fillStyle = '#ffe14d'; g.fillText('!', ex, ey);
@@ -6877,7 +6881,7 @@
    * -------------------------------------------------------------------- */
   var NAME_TAG_MAX_CHARS = 8;
   /* v37: 2P 이름표를 가벼운 플로팅 텍스트로 — 두꺼운 어두운 알약 상자·테두리 제거 · 작은 글씨(~12px) */
-  var NAME_TAG_FONT = '800 12px ' + FONT;
+  var NAME_TAG_FONT = '400 12px ' + FONT;
   var NAME_TAG_DOT = 4, NAME_TAG_DOT_GAP = 4, NAME_TAG_TEXT_ALPHA = 0.86;
   /* v37: 이름표 화면 위치 저역통과(lerp) 상태 — 점프·바운스·겹침 보정으로 까닥이지 않게 */
   var nameTagSmooth = [{ x: null, y: null, t: 0 }, { x: null, y: null, t: 0 }];
@@ -6952,7 +6956,7 @@
         var pulse = 0.5 + 0.5 * Math.sin(t * 6);
         g.fillStyle = 'rgba(255,' + Math.round(110 + 70 * pulse) + ',70,' + (0.5 + 0.5 * pulse).toFixed(2) + ')';
         g.beginPath(); g.arc(cx2 + 8.5, cy2, 2.6, 0, 6.283); g.fill();
-        g.font = '900 10.5px ' + FONT;
+        g.font = '400 10.5px ' + FONT;
         g.textAlign = 'left'; g.textBaseline = 'middle';
         g.fillStyle = '#fff3e0';
         g.fillText('AI', cx2 + 17, cy2 + 0.5);   /* v62 (#28726): OS 이모티콘 0개 — 점 표시 + AI 텍스트 */
@@ -6965,7 +6969,7 @@
       var hjx = Math.round(m.x);
       var hjy = m.y - (online ? 96 : 82) + bob;   // 온라인은 이름표 알약 위로
       if (m.inWater && m.waterY) hjy = Math.min(hjy, m.waterY - 30);   // 물속 매달림: 수면 위로 너무 멀어지지 않게
-      g.font = '900 17px ' + FONT;
+      g.font = '400 17px ' + FONT;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 5; g.strokeStyle = 'rgba(10,18,12,0.82)';
       g.fillStyle = '#ffe14d';
@@ -7180,7 +7184,7 @@
       g.fillStyle = 'rgba(255,216,77,0.35)';
       rr(g, -54, 14, 108, 6, 3); g.fill();
       // 4) "어이!!" 텍스트 (굵은 잉크 테두리 + 주황빛 빨강)
-      g.font = '900 34px ' + FONT;
+      g.font = '400 34px ' + FONT;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 7; g.strokeStyle = '#1d2418'; g.lineJoin = 'round';
       g.strokeText('어이!!', 0, 0);
@@ -7236,7 +7240,7 @@
     for (var i = 0; i < floatTexts.length; i++) {
       var f = floatTexts[i];
       g.globalAlpha = clamp(f.life / f.max * 1.4, 0, 1);
-      g.font = '900 20px ' + FONT;
+      g.font = '400 20px ' + FONT;
       g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,0.6)';
       g.strokeText(f.text, f.x, f.y); g.fillStyle = f.color; g.fillText(f.text, f.x, f.y);
     }
@@ -7358,7 +7362,7 @@
         /* v36: 물속 매달림 — 구출될 때까지 '꼬르륵'이 수면 위에서 잔잔히 둥둥 떠다니며 계속 보인다 */
         var gxp = m.x + (m.idx === 0 ? -38 : 38) + Math.sin(now * 2.6 + m.idx) * 3.5;
         var gyp = wy - 12 + Math.sin(now * 3.4 + m.idx * 0.7) * 2.6;
-        g.font = '900 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '400 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.lineWidth = 3.4; g.strokeStyle = 'rgba(8,48,80,0.82)'; g.lineJoin = 'round';
         g.strokeText('꼬르륵', gxp, gyp);
         g.fillStyle = 'rgba(240,253,255,0.97)'; g.fillText('꼬르륵', gxp, gyp);
@@ -7366,7 +7370,7 @@
         var ga = Math.sin(Math.PI * (gp / 0.5));
         var gx2 = m.x + (m.idx === 0 ? -34 : 34) + Math.sin(now * 3 + m.idx) * 3;
         var gy2 = wy - 10 - gp * 10;
-        g.font = '900 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '400 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.lineWidth = 3.4; g.strokeStyle = 'rgba(8,48,80,' + (0.82 * ga).toFixed(3) + ')'; g.lineJoin = 'round';
         g.strokeText('꼬르륵', gx2, gy2);
         g.fillStyle = 'rgba(240,253,255,' + Math.min(1, 1.0 * ga).toFixed(3) + ')'; g.fillText('꼬르륵', gx2, gy2);
@@ -8543,7 +8547,7 @@
   };
   var WHEEL_BULBS = 18;
   /* v61 (#28519 #4): 🍌 황금 왕관 바나나 아이콘 — 룰렛 1,000 슬롯 · 확률표 소형 아이콘 공용 */
-  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261230v77';
+  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261230v78';
   var JACKPOT_ICO = null, JACKPOT_ICO_OK = false;
   function loadJackpotIcon() {
     var im = new Image();
@@ -8735,8 +8739,8 @@
         g.restore();
       }
       var lines = [
-        { txt: MJ.gachaWheelShortLabel(sl2), r: 0.555, font: '900 ' + Math.max(10, Math.round(R_rim * 0.068)) + 'px ' + FONT, color: sty2.text },
-        { txt: sl2.pct.toFixed(1) + '%', r: 0.435, font: '900 ' + Math.max(9.5, Math.round(R_rim * 0.060)) + 'px ' + FONT, color: sty2.sub }
+        { txt: MJ.gachaWheelShortLabel(sl2), r: 0.555, font: '400 ' + Math.max(10, Math.round(R_rim * 0.068)) + 'px ' + FONT, color: sty2.text },
+        { txt: sl2.pct.toFixed(1) + '%', r: 0.435, font: '400 ' + Math.max(9.5, Math.round(R_rim * 0.060)) + 'px ' + FONT, color: sty2.sub }
       ];
       for (var ln = 0; ln < lines.length; ln++) {
         var L = lines[ln];
@@ -8793,7 +8797,7 @@
       g.drawImage(WHEEL_ICOS.banana.im, cx0 - hbSz * 0.5, cy0 - hubR * 0.44 - hbSz * 0.5, hbSz, hbSz);
       g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
     }
-    g.font = '900 ' + spFont + 'px ' + FONT;
+    g.font = '400 ' + spFont + 'px ' + FONT;
     g.fillStyle = 'rgba(255,244,190,0.85)'; g.fillText('SPIN', cx0 - 0.8, cy0 + hubR * 0.44 - 0.9);
     g.fillStyle = 'rgba(92,54,6,0.92)'; g.fillText('SPIN', cx0 + 0.6, cy0 + hubR * 0.44 + 1.3);
     g.fillStyle = '#3a1c02'; g.fillText('SPIN', cx0, cy0 + hubR * 0.44);
@@ -11357,7 +11361,7 @@
     var fs = Math.round(clamp(W * 0.036, 12.5, 17));
     g.save();
     g.globalAlpha = alpha;
-    g.font = '900 ' + fs + 'px ' + FONT;
+    g.font = '400 ' + fs + 'px ' + FONT;
     var tw = g.measureText(b.text).width;
     var bw = Math.min(W * 0.92, tw + fs * 2.1), bh = fs + 16;
     var cx = W / 2, cy = Math.max(122, H * 0.155);
@@ -13519,14 +13523,14 @@
     g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,220,120,0.88)'; g.stroke();
     var grad = g.createLinearGradient(0, -28, 0, 12);
     grad.addColorStop(0, '#fff7cf'); grad.addColorStop(0.55, '#ffd24a'); grad.addColorStop(1, '#ff9d2e');
-    g.font = '900 ' + Math.round(Math.min(36, W * 0.085)) + 'px ' + FONT;
+    g.font = '400 ' + Math.round(Math.min(36, W * 0.085)) + 'px ' + FONT;
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     g.lineWidth = 7; g.strokeStyle = '#2a1408';
     g.strokeText(b.text, 0, b.sub ? -10 : 0);
     g.fillStyle = grad;
     g.fillText(b.text, 0, b.sub ? -10 : 0);
     if (b.sub) {
-      g.font = '800 13.5px ' + FONT;
+      g.font = '400 13.5px ' + FONT;
       g.lineWidth = 3.5; g.strokeStyle = 'rgba(20,10,25,0.82)';
       g.strokeText(b.sub, 0, 26);
       g.fillStyle = '#fff3d0'; g.fillText(b.sub, 0, 26);
@@ -13588,6 +13592,8 @@
    *  부팅
    * ==================================================================== */
   function boot() {
+    /* v78: 주아체(Jua) 로컬 번들 폰트 프리로드 — 캔버스 텍스트(이름표·점수·보너스 등)가 첫 프레임부터 Jua 로 그려지도록 */
+    if (document.fonts && document.fonts.load) { try { document.fonts.load('400 16px Jua'); } catch (e) {} }
     fitCanvas();
     buildSprites();
     loadMonkeyImages();
