@@ -7241,14 +7241,17 @@
    *   - makeSnapshot()의 cr 필드로 호스트→게스트 상태가 그대로 동기화된다.
    * ------------------------------------------------------------------- */
   /* v37: 사라지는 발판 유지(흔들→부서짐까지) 시간 — 초반(Lv.1~2)은 여유 있게, Lv.7~8 은 기존 빠른 속도
-   *   · Lv.1 ×1.70(약 1.62초) → Lv.2 ×1.56(+56%) → Lv.6 ×1.11 → Lv.7 ×1.04 → Lv.8 ×1.0(0.95초)
-   *   · 2인 온라인(host/guest/practice · 점수 1.25×)은 네트워크 지연을 고려해 1.3× 추가 완충 */
+   *   · 1인: Lv.1 ×1.70(약 1.62초) → Lv.2 ×1.56(+56%) → Lv.6 ×1.11 → Lv.7 ×1.04 → Lv.8 ×1.0(0.95초)
+   *   · v80: 2인 협동(host/guest/practice)은 두 명이 충분히 건널 수 있게 ×1.75 + 최소 2.20초 하한
+   *          (Lv.1 ≈ 2.83초 · Lv.2 ≈ 2.59 · Lv.3 ≈ 2.37 · Lv.4~8 = 2.20초). 1인 값은 그대로. */
   function crumbleDelayFor(world) {
     var tier = Math.max(1, Math.floor((world && world.tier) || 1));
     var g = clampN((tier - 1) / 7, 0, 1);
     var slow = 1 + 0.70 * Math.pow(1 - g, 1.5);
-    var coop = (world && (world.mode === 'host' || world.mode === 'guest' || world.mode === 'practice' || (world.scoreMult && world.scoreMult > 1))) ? 1.3 : 1;
-    return CFG.CRUMBLE_DELAY * slow * coop;
+    var coop = (world && (world.mode === 'host' || world.mode === 'guest' || world.mode === 'practice' || (world.scoreMult && world.scoreMult > 1))) ? 1.75 : 1;
+    var delay = CFG.CRUMBLE_DELAY * slow * coop;
+    if (coop > 1) delay = Math.max(2.20, delay);   // v80: 2인 협동 하한 2.20초
+    return delay;
   }
   function touchCrumble(world, p, m) {
     if (!p || p.type !== 'crumble' || !p.crumble) return;
@@ -10992,7 +10995,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v79',
+    VERSION: 'v80',
     /* v66 (#29236): 누적 점수 계정 레벨링 (+20% 복리) — 순수 함수/상수 (테스트·디버그용) */
     ACCOUNT_LVL_BASE: ACCOUNT_LVL_BASE,
     ACCOUNT_LVL_GROWTH: ACCOUNT_LVL_GROWTH,
@@ -11123,6 +11126,7 @@
     canReachFromMushroom: canReachFromMushroom,
     platById: platById,
     platEffH: platEffH,
+    crGone: crGone,
     resolveMonkeyWalls: resolveMonkeyWalls,
     resolveAllWalls: resolveAllWalls,
     bananaById: bananaById,
