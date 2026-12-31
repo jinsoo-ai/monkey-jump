@@ -10737,9 +10737,9 @@
   function demoWeeklyRows() {
     /* 1~3위: 금·은·동 단상용 실제 스킨+털색 — v66: 계정 레벨(account_level)은 누적 점수 레벨링의 리얼한 예시 값 */
     var rows = [
-      { nickname: '몽키왕',      skin_id: 'royal',      fur_id: 'gold',     face_tone: 'amber',    score: 18420, tier: 7, mode: 'solo', account_level: 12 },
-      { nickname: '별빛여왕',    skin_id: 'sp_astro_sp',fur_id: 'lavender', face_tone: 'lavender', score: 17380, tier: 7, mode: 'coop', account_level: 11 },
-      { nickname: '정글불꽃',    skin_id: 'sp_dracula', fur_id: 'ruby',     face_tone: 'mint',     score: 16850, tier: 7, mode: 'solo', account_level: 10 }
+      { nickname: '몽키왕',      skin_id: 'royal',      fur_id: 'gold',     face_tone: 'amber',    score: 18420, tier: 7, mode: 'solo', account_level: 12, gender: 'm' },
+      { nickname: '별빛여왕',    skin_id: 'sp_astro_sp',fur_id: 'lavender', face_tone: 'lavender', score: 17380, tier: 7, mode: 'coop', account_level: 11, gender: 'f' },
+      { nickname: '정글불꽃',    skin_id: 'sp_dracula', fur_id: 'ruby',     face_tone: 'mint',     score: 16850, tier: 7, mode: 'solo', account_level: 10, gender: 'm' }
     ];
     var names = ['바나나헌터', '줄넘기신동', '구름원숭이', '황금손', '땅콩버터', '정글의밤', '스프링보이', '하늘다람쥐', '루돌프코', '한복소녀',
       '신사원숭이', '백작님', '우주비행', '꼬리말린', '두번째하트', '수풀지기', '포도송이', '바람의손', '밀림대장', '코코넛킹',
@@ -10766,6 +10766,7 @@
         score: prevNm ? (s - i * 185 + 40) : (s - i * 185 - (i % 3) * 37),
         tier: Math.max(1, 7 - Math.floor(i / 8)),
         account_level: pv ? pv.account_level : Math.max(1, 12 - Math.floor(i / 5) - (i % 3 === 1 ? 1 : 0)),
+        gender: (((i * 3 + 1) % 4) < 2) ? 'm' : 'f',   /* v81: 예시 성별 — mode 와 무관하게 남/여 섞임 */
         mode: (i % 3 === 1) ? 'coop' : 'solo'
       });
     }
@@ -10995,7 +10996,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v80',
+    VERSION: 'v81',
     /* v66 (#29236): 누적 점수 계정 레벨링 (+20% 복리) — 순수 함수/상수 (테스트·디버그용) */
     ACCOUNT_LVL_BASE: ACCOUNT_LVL_BASE,
     ACCOUNT_LVL_GROWTH: ACCOUNT_LVL_GROWTH,

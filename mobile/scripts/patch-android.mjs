@@ -180,6 +180,13 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         applyImmersiveFullscreen();
+        setWebAudioBackground(false);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        setWebAudioBackground(true);
     }
 
     @Override
@@ -188,6 +195,19 @@ public class MainActivity extends BridgeActivity {
         if (hasFocus) {
             applyImmersiveFullscreen();
         }
+    }
+
+    /** v81: 앱이 백그라운드(최소화·다른 앱)로 가면 웹뷰 BGM·효과음을 멈추고, 돌아오면 이어서 재생한다. */
+    private void setWebAudioBackground(final boolean isBg) {
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (getBridge() == null || getBridge().getWebView() == null) return;
+                getBridge().getWebView().evaluateJavascript(
+                    "window.__MJ && window.__MJ.setAppBackground && window.__MJ.setAppBackground(" + isBg + ");", null);
+            }
+        });
     }
 
     private void applyImmersiveFullscreen() {
