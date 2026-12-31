@@ -10996,7 +10996,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v81',
+    VERSION: 'v82',
     /* v66 (#29236): 누적 점수 계정 레벨링 (+20% 복리) — 순수 함수/상수 (테스트·디버그용) */
     ACCOUNT_LVL_BASE: ACCOUNT_LVL_BASE,
     ACCOUNT_LVL_GROWTH: ACCOUNT_LVL_GROWTH,

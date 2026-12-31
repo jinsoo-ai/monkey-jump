@@ -1,0 +1,969 @@
+{
+  "schema": 1,
+  "version": "v82",
+  "cacheBust": "20261231v82",
+  "minNativeVersionCode": 6,
+  "generatedAt": "2026-12-31T13:15:51.927Z",
+  "files": {
+    "account-delete.html": {
+      "sha256": "378177111a6a911875e7cedc2d9cc1c9274c0cea85efaf48d4237ae5f7f80d9b",
+      "size": 14370
+    },
+    "assets/apple-touch-icon.png": {
+      "sha256": "0033719b55f68953d6b6338634b3cabdaa07a651f77dd8010a8a6bddee269c31",
+      "size": 62142
+    },
+    "assets/bg_graveyard.jpg": {
+      "sha256": "d1a25a367b2268b16e872659970122c4500b2ed8f62dd7f5365a2c8e67ee87f7",
+      "size": 111295
+    },
+    "assets/bg_jungle.jpg": {
+      "sha256": "26896e3dc09455628a889f41016fde9f5058057c8858d1bfba60c9d428629ff4",
+      "size": 126826
+    },
+    "assets/bg_maple.jpg": {
+      "sha256": "9392ecda35e99d66a5b40fdeb38b53c02b04a27ebb8f5c9564d162e4db21df2c",
+      "size": 117223
+    },
+    "assets/bg_pinkpeaks.jpg": {
+      "sha256": "a39eb138ba68e662bb1166ad0c77cbb25521c7cb281108a56f249862abf6e9d8",
+      "size": 72590
+    },
+    "assets/bg_snowglacier.jpg": {
+      "sha256": "f1e1e18bd47737c11d8731a97abe92777cc033b9649b53d9c6c0ef13e7208bbd",
+      "size": 88170
+    },
+    "assets/bg_volcano.jpg": {
+      "sha256": "188ae24b25920277992e5ac591040fea51c9667c02d5bd53c5ea0e44ea5e80c0",
+      "size": 81083
+    },
+    "assets/bgm_lobby.mp3": {
+      "sha256": "74e9d7be9047ca44c8745f888473c663b02c8f61528a85a91dc467702ee324dd",
+      "size": 1036581
+    },
+    "assets/bgm_main.mp3": {
+      "sha256": "1d0673e18ff1e6cc272b9fe02d8eca15397fb2034a0cea0f328482eeb4cfdd56",
+      "size": 1925894
+    },
+    "assets/diff/skin_chef_p1_smask.png": {
+      "sha256": "1e96403ef593f7485631e1b79baa3588595dcdef8dd53109a0fce18eff6907ce",
+      "size": 2392
+    },
+    "assets/diff/skin_chef_p2_smask.png": {
+      "sha256": "53dd55cb3b2da0451e1c01247debc97087e91a500eedd21ecd139aa69a86eb3e",
+      "size": 2443
+    },
+    "assets/diff/skin_explorer_p1_smask.png": {
+      "sha256": "d8d6131806a2da81298060f48671357ed31631e14f18b65d5805964c9d0bcaf3",
+      "size": 2534
+    },
+    "assets/diff/skin_explorer_p2_smask.png": {
+      "sha256": "2492344d931d16f18390ceca86a25ab4f3eef6af4950891d2cfbb5749501643e",
+      "size": 2376
+    },
+    "assets/diff/skin_frog_p1_smask.png": {
+      "sha256": "8dfc21ecd47e2f817ee4da24d97ede5eb0be3e292631c6f48bd5b0dba17ae87f",
+      "size": 2446
+    },
+    "assets/diff/skin_frog_p2_smask.png": {
+      "sha256": "a0f03531aa0c9b5acd719bb1ae5884c8ce46d6523263b292ce7d6653bae0250f",
+      "size": 2459
+    },
+    "assets/diff/skin_knight_p1_smask.png": {
+      "sha256": "ac27f69e56befae88cbfa78b113226739f1027831d2bd50898ca2b60243503fd",
+      "size": 2333
+    },
+    "assets/diff/skin_knight_p2_smask.png": {
+      "sha256": "d809795581c8208152f142865fd13979d4bc8eee17ba429f92f42108ef5466d7",
+      "size": 2311
+    },
+    "assets/diff/skin_ninja_p1_smask.png": {
+      "sha256": "a961357733401f2ba341d0ea59a5f3a2ebac509573e85e10b8db4b02db15fd41",
+      "size": 2131
+    },
+    "assets/diff/skin_ninja_p2_smask.png": {
+      "sha256": "c1de6174da94b0446cea6e39111d39d900f6a215b17d1fec3aa99f9a48c6611e",
+      "size": 2034
+    },
+    "assets/diff/skin_pirate_p1_smask.png": {
+      "sha256": "604c420aa3efa4d6941a6afa1227838e5515af930e9bb5db68daa6ddea418bdc",
+      "size": 2114
+    },
+    "assets/diff/skin_pirate_p2_smask.png": {
+      "sha256": "30c10b4c788f82494715407c853b7e51e1871a9e5b571ea6a9750177d74f70a9",
+      "size": 2142
+    },
+    "assets/diff/skin_royal_p1_smask.png": {
+      "sha256": "ef993c76c56d432ed29f006267f2cf82d7e47f203cf46313a69f601791903b2c",
+      "size": 2494
+    },
+    "assets/diff/skin_royal_p2_smask.png": {
+      "sha256": "e002604338937ce1dde169e52e13dcf7c818c1378f030c98486f2ffa0c30d53c",
+      "size": 2474
+    },
+    "assets/diff/skin_santa_p1_smask.png": {
+      "sha256": "18337aa62b1b749ee270565baf711cb13925c92babe7fb20412e5d75cf71f062",
+      "size": 2475
+    },
+    "assets/diff/skin_santa_p2_smask.png": {
+      "sha256": "c02df3b2cbb46436be78b3323364b1ddc960c5b281407d756cf7d32ba2b486e6",
+      "size": 2509
+    },
+    "assets/diff/skin_strawhat_p1_smask.png": {
+      "sha256": "ec9beb8752e93eb96d3ca4751ce53ad6e8fe87ea3c6d75ce30433b67fc236280",
+      "size": 2831
+    },
+    "assets/diff/skin_strawhat_p2_smask.png": {
+      "sha256": "4ed5015f8822d6bed642e719639b18f1bbfa667e8277379e925e5c91c3a8de00",
+      "size": 2633
+    },
+    "assets/diff/skin_wizard_p1_smask.png": {
+      "sha256": "45d6d9c713f32d2a7496c063c9d280bb38a1537f6210a03d8a23b5df3d5c6be7",
+      "size": 2418
+    },
+    "assets/diff/skin_wizard_p2_smask.png": {
+      "sha256": "92e02632c3d02f7445a1e7488cc8ad2e6bcef340608302a9d2df9b656919630e",
+      "size": 2473
+    },
+    "assets/diff/sp_astro_f_base.png": {
+      "sha256": "b64d0cc35ed617eb2cf5e8906632a88226913c027d78b53111fb20af7f4aac27",
+      "size": 65313
+    },
+    "assets/diff/sp_astro_f_dmask.png": {
+      "sha256": "3f7a7d73a095ebf9b9cd653fa1d5220ace602e125025ead26f31507cc8166538",
+      "size": 5628
+    },
+    "assets/diff/sp_astro_f_smask.png": {
+      "sha256": "ef08fe04f12805554e5a56e7090cdd667e3ab2d59f174ca55bf2a84b2d82f018",
+      "size": 1613
+    },
+    "assets/diff/sp_astro_m_base.png": {
+      "sha256": "694d2230c2bee2f8ef22770efa410daed20b3b277b16a5f624c7ae76f459b03d",
+      "size": 64536
+    },
+    "assets/diff/sp_astro_m_dmask.png": {
+      "sha256": "a816ba539f59b8b76f4126581cc479ec1279b49b5c7fcf788e24cc943b793bb9",
+      "size": 4038
+    },
+    "assets/diff/sp_astro_m_smask.png": {
+      "sha256": "cb47301d7e2e86b6c3f4c1b91d0ea3d82b3b24082e710382d937ffa4ab546e22",
+      "size": 1623
+    },
+    "assets/diff/sp_dracula_f_base.png": {
+      "sha256": "5214e08d838e31cce2fee77327460fda47bd00efc1c51eb161158ab12dc334ac",
+      "size": 74260
+    },
+    "assets/diff/sp_dracula_f_dmask.png": {
+      "sha256": "ee6a77e8f1f11a6684f82511d192ed429ba7b476155a0727e428b41632a728ec",
+      "size": 7653
+    },
+    "assets/diff/sp_dracula_f_smask.png": {
+      "sha256": "8cf6d1955a37dc91f9682829b7bc1504819d115dd92697dabc35d927f7350731",
+      "size": 2162
+    },
+    "assets/diff/sp_dracula_m_base.png": {
+      "sha256": "94f75be7df43e217fc11243be8f8430664f9df3df922e368ca34277c84ef5eba",
+      "size": 73282
+    },
+    "assets/diff/sp_dracula_m_dmask.png": {
+      "sha256": "1deb4078133c5fb8b6d265ea3949a81f3b8df63b29cc07547e022197d625ec68",
+      "size": 8624
+    },
+    "assets/diff/sp_dracula_m_smask.png": {
+      "sha256": "314e9c907f65e2fa2fa6196cfbc089bdd43f50a160b3440ce75d51959a202bba",
+      "size": 2920
+    },
+    "assets/diff/sp_gentleman_f_base.png": {
+      "sha256": "46dc412d26b24c7e7a832c6190a2084c978bdd45f816a15246939fa03bbc45ae",
+      "size": 86131
+    },
+    "assets/diff/sp_gentleman_f_dmask.png": {
+      "sha256": "2501810c1fb62cdf2068fd7e6ab32355e18b23dcdb8248d22e9038ea67daca28",
+      "size": 7197
+    },
+    "assets/diff/sp_gentleman_f_smask.png": {
+      "sha256": "2044849782f50891c808986456e74938d5efd3aec3a427bfb42322d701ce3c67",
+      "size": 2328
+    },
+    "assets/diff/sp_gentleman_m_base.png": {
+      "sha256": "c783978845ade3a25eca33187d4e435eb2fbbc152722093eb597ee940b8fc315",
+      "size": 62002
+    },
+    "assets/diff/sp_gentleman_m_dmask.png": {
+      "sha256": "15827f8e9274975583b9ca7825e4e1226a77b068ddc19743ad9b5db857f79796",
+      "size": 5922
+    },
+    "assets/diff/sp_gentleman_m_smask.png": {
+      "sha256": "10ec95ad7e64342b6238641beb7d608ab7fc43dab39d1f5ff8d530f66fb54202",
+      "size": 2184
+    },
+    "assets/diff/sp_hanbok_f_base.png": {
+      "sha256": "75b439f9c9842f9b594c2cf52e2ec1ff8fbe481b5aecc7df277cd85de480eb81",
+      "size": 77265
+    },
+    "assets/diff/sp_hanbok_f_dmask.png": {
+      "sha256": "133f04ce273409d8c7507165731d565ab81aad7c65d44a5ecd93a20e07027e0d",
+      "size": 8011
+    },
+    "assets/diff/sp_hanbok_f_smask.png": {
+      "sha256": "6b94b48e5729fe32fd7e4be4982c8d87bcff5c7d636728ef120a3a9eaef988c6",
+      "size": 2635
+    },
+    "assets/diff/sp_hanbok_m_base.png": {
+      "sha256": "d6fafd9bfacf9b6c0065a271a7f953e78cdfe93145b68928c3afb3bba0d1a02a",
+      "size": 63912
+    },
+    "assets/diff/sp_hanbok_m_dmask.png": {
+      "sha256": "05a32c7b7efd0f763eb609f36f2fe0436e889d727cefd35ab03e72d237dc031b",
+      "size": 4578
+    },
+    "assets/diff/sp_hanbok_m_smask.png": {
+      "sha256": "26a4c6e4baca533cff610aae8feb927ebbfe795afdc33d460c4df53db77f94ad",
+      "size": 2404
+    },
+    "assets/diff/sp_royal_f_base.png": {
+      "sha256": "f06fe8aa73e46c5bd98906d3ee1a5ea1cc302a4a1104de20e71512049110849c",
+      "size": 88496
+    },
+    "assets/diff/sp_royal_f_dmask.png": {
+      "sha256": "47557c3a9e82b54a50b1de3d84bdf43c785f961792506e3d589263f2ae55e940",
+      "size": 6451
+    },
+    "assets/diff/sp_royal_f_smask.png": {
+      "sha256": "d3059ce8a94fa1efc0fa740e362d482a515e05ad2d116ccdd11a56956362ae85",
+      "size": 1796
+    },
+    "assets/diff/sp_royal_m_base.png": {
+      "sha256": "14ec85a9eea89a3cfbc1c4828d6148c3ff3f806117da93d1d5c13ff0c062d6f9",
+      "size": 80587
+    },
+    "assets/diff/sp_royal_m_dmask.png": {
+      "sha256": "d337ceeaa6b02bd12894eba38484339d16cd4d5abb0c46be2761eafb4c5d707a",
+      "size": 5878
+    },
+    "assets/diff/sp_royal_m_smask.png": {
+      "sha256": "c5b85190266523efcc7b9fd4e40d368ae3c759c34f7dc37bd467e1b789dd947c",
+      "size": 1531
+    },
+    "assets/diff/sp_rudolph_f_base.png": {
+      "sha256": "289b0faa587a05cc28681b8f7b9150fd64640a1402c195f2906b58f86c1d409b",
+      "size": 72750
+    },
+    "assets/diff/sp_rudolph_f_dmask.png": {
+      "sha256": "7e20c6570f8344ea6ba4a7805247f198a9295b1d9d65045700b43b9350d8c352",
+      "size": 8291
+    },
+    "assets/diff/sp_rudolph_f_smask.png": {
+      "sha256": "30d96e0070da9d5fc3e3c33d62714f8797ad570ee88c786d3e5f4f3b99861273",
+      "size": 2616
+    },
+    "assets/diff/sp_rudolph_m_base.png": {
+      "sha256": "e5553a770387de3ebc4dc357b32f00527e7041b2261e4579f118c12c2d3d79e9",
+      "size": 63995
+    },
+    "assets/diff/sp_rudolph_m_dmask.png": {
+      "sha256": "b33eb7ed1c6e404820aa6d8889a490874d03d7fd0b0bf332dc2a243c2192179a",
+      "size": 6705
+    },
+    "assets/diff/sp_rudolph_m_smask.png": {
+      "sha256": "02b33e1f44274898dc297158f7ae89ccb7bd1ccbe34f0c6cd4e068cd42841c8c",
+      "size": 2287
+    },
+    "assets/favicon-32.png": {
+      "sha256": "0228c6b0b937723fa4b44bd33a61212ba2dfff22f01e408ba3ea20e6195ff8d7",
+      "size": 2673
+    },
+    "assets/fonts/Jua-Regular.woff2": {
+      "sha256": "648ea6718c5a21927f38607ee4235bb4d85d01833ea5a0b1cc37e01b031dd1b9",
+      "size": 369064
+    },
+    "assets/fonts/OFL.txt": {
+      "sha256": "44a7c6e4c5572392ae122d3b1d8c6ba6fd640a7797e675384585d947f2773e3c",
+      "size": 4342
+    },
+    "assets/icon-192.png": {
+      "sha256": "82d3b2a8d0647d98bda847105e40a392eedd44b2735524709b0bb2b87ea40e4f",
+      "size": 70011
+    },
+    "assets/icon-512.png": {
+      "sha256": "dca5caa3508dba5c38b7cb51697c6babf0f06603822e4b81a1c872d25cbc0164",
+      "size": 417254
+    },
+    "assets/monkey_p1.png": {
+      "sha256": "cfba0c0182a6906d71bd8f6f6e960baa553404eec831fb82abfed3f36da62615",
+      "size": 62362
+    },
+    "assets/monkey_p2.png": {
+      "sha256": "bae503225fa0d1d92c31b151ba3219d34f3438c150010991a7546c50be506f49",
+      "size": 64320
+    },
+    "assets/native/dracula_f_brown.png": {
+      "sha256": "1360e1c79c499a28ef99f8f9129678adcc99fa1aaffdd3ec34b8c0c46f39c8bc",
+      "size": 83286
+    },
+    "assets/native/dracula_f_hotpink.png": {
+      "sha256": "7c9445cc4cd14824f6121f12bcc66d2ddfb71413d83ec1b1601ee36384c679b2",
+      "size": 85463
+    },
+    "assets/native/dracula_f_sky.png": {
+      "sha256": "239d02badc680732f7434387e9840c7d41fa40030db1b76f399450b853c42f13",
+      "size": 86016
+    },
+    "assets/native/dracula_f_white.png": {
+      "sha256": "d5af35d1e304a0406c4575e2b8253b2df911c8e4901f27b8bea5125a8e4f8c29",
+      "size": 86106
+    },
+    "assets/native/dracula_m_brown.png": {
+      "sha256": "0709d57babb93267404c1f2bf1d1fe8a529ddf06c2a8da2ecb21dbdb68adb569",
+      "size": 74685
+    },
+    "assets/native/dracula_m_hotpink.png": {
+      "sha256": "0e8bb4c9bfaa8774100730eb4f10ce225f950c3323416fc16451dce93c900ecc",
+      "size": 76714
+    },
+    "assets/native/dracula_m_sky.png": {
+      "sha256": "6b2612be67ff311c05ec7d369e6a44c43aa17331285a240e937305c890618242",
+      "size": 77394
+    },
+    "assets/native/dracula_m_white.png": {
+      "sha256": "722ee748b6a0d3ba60c5f5faf8a8eca513cc7dd3372e19a6afe63dde6e2ccdf6",
+      "size": 75493
+    },
+    "assets/native/hanbok_f_brown.png": {
+      "sha256": "0a9ccac5908002a65db5fb534bd6d807032843154c0fab8c2d16fca6bfeb0814",
+      "size": 74980
+    },
+    "assets/native/hanbok_f_hotpink.png": {
+      "sha256": "78ca7123e9ac2a11efc1d0bbd893003d13c386bf27ca02830f0a6cc1447cd007",
+      "size": 79555
+    },
+    "assets/native/hanbok_f_sky.png": {
+      "sha256": "3ff624d686979e80ba696fb7831786c4543a10b26eec13d57b7f5668dc4bd5dc",
+      "size": 77564
+    },
+    "assets/native/hanbok_f_white.png": {
+      "sha256": "ed6c10515cf84cc7c9cfb2a835999f65224360a3b0064b52cf67d17899e6395a",
+      "size": 78117
+    },
+    "assets/native/hanbok_m_brown.png": {
+      "sha256": "556285f62be057bc42ba0d8393aec735e2dd0b8adc4937f49dd4413a4d63fc79",
+      "size": 63719
+    },
+    "assets/native/hanbok_m_hotpink.png": {
+      "sha256": "2481f43ae6f386e5a5795014009ca1f77152083224bd10dabac39278343df98f",
+      "size": 65864
+    },
+    "assets/native/hanbok_m_sky.png": {
+      "sha256": "07cfafa0c0f2fdfb6c9ab30f2fa2645daa6a1eb53f73c7d41f7748f754bf9b45",
+      "size": 64256
+    },
+    "assets/native/hanbok_m_white.png": {
+      "sha256": "ae4d77671f93e2ab68fcb55a07e5886834a375c248edbabe7b0386d216ce279b",
+      "size": 65987
+    },
+    "assets/skin_astro_p1.png": {
+      "sha256": "f12106a8c7d8d0508fde9d2222bfef7e40bf256c124e59da7a75d94490e90554",
+      "size": 71440
+    },
+    "assets/skin_astro_p1_fur.png": {
+      "sha256": "2c46961eec5a4de831cddc3e71c5dcea32993ec9f2c3d479ecb1ea1b058124d5",
+      "size": 24778
+    },
+    "assets/skin_astro_p1_overlay.png": {
+      "sha256": "d4aa2bacf76e458a53b2b125f49a1a0650bfa9cee2d518b002fa6afca9c1c1c8",
+      "size": 53849
+    },
+    "assets/skin_astro_p2.png": {
+      "sha256": "db697994e53aab155e06e19b29697f30df4581ef37dd4adc7e8b02e96d350f31",
+      "size": 72224
+    },
+    "assets/skin_astro_p2_fur.png": {
+      "sha256": "17023556a68c40c51b99b65f1f670e954dcd91fc67ff389f626ec077da0875ba",
+      "size": 22925
+    },
+    "assets/skin_astro_p2_overlay.png": {
+      "sha256": "732e96f23457bdfb8607d3dbf85937807cc7ccc6feb0d00bad5c51a0f522e52a",
+      "size": 57188
+    },
+    "assets/skin_chef_p1.png": {
+      "sha256": "6e11c3133177631d65c7ae63b6c71ab3dffefaf155d77fd1ca883e5b74e612e1",
+      "size": 61132
+    },
+    "assets/skin_chef_p1_fur.png": {
+      "sha256": "0338394e69cf64150d0cdac8337d606c2715aaf554ada4b06bc11e851378c7d8",
+      "size": 23132
+    },
+    "assets/skin_chef_p1_overlay.png": {
+      "sha256": "29dae52110e4c0731f62abc4899fadfc5abc728e371a1a8eda856734cc6221e1",
+      "size": 44093
+    },
+    "assets/skin_chef_p2.png": {
+      "sha256": "69c805e08cc544f9944afdd58770cfa4530a8fe3607d6e518ae6fa0bcff2b293",
+      "size": 61666
+    },
+    "assets/skin_chef_p2_fur.png": {
+      "sha256": "de33af85e7d9066d27a982eada757ab658ef3c7f6650cb03c5b072f47d5e67cb",
+      "size": 23299
+    },
+    "assets/skin_chef_p2_overlay.png": {
+      "sha256": "648fafdbbe557c8cfae00ef8bdb7974d8cd5b7387376b3a2489c6500f3a35b8c",
+      "size": 44432
+    },
+    "assets/skin_explorer_p1.png": {
+      "sha256": "cfba0c0182a6906d71bd8f6f6e960baa553404eec831fb82abfed3f36da62615",
+      "size": 62362
+    },
+    "assets/skin_explorer_p1_fur.png": {
+      "sha256": "d66a1f550e0689d000921892fabfebd0b11be4055d8a100228ccfbf322269dc7",
+      "size": 31799
+    },
+    "assets/skin_explorer_p1_overlay.png": {
+      "sha256": "2995f22c2d0de60a19dc306e8f9ce7331a6f3b22dbfc47fddec5f68fbc0b0efd",
+      "size": 38948
+    },
+    "assets/skin_explorer_p2.png": {
+      "sha256": "bae503225fa0d1d92c31b151ba3219d34f3438c150010991a7546c50be506f49",
+      "size": 64320
+    },
+    "assets/skin_explorer_p2_fur.png": {
+      "sha256": "f6ddb6ecbb61cb2aa2e3965d76e950dd6b54322e7ffcff9b6bb074cd8ef47ddc",
+      "size": 31082
+    },
+    "assets/skin_explorer_p2_overlay.png": {
+      "sha256": "895a0c3f9408217a76b830c9a1e573c8333c89d1053eeb5b09433c9b65c90244",
+      "size": 41998
+    },
+    "assets/skin_frog_p1.png": {
+      "sha256": "9e3370107f485a1098e177cca30f45e2706220b62579314e4a3b99061d066499",
+      "size": 72522
+    },
+    "assets/skin_frog_p1_fur.png": {
+      "sha256": "6d48c78417496da344d5c4786f4c74c989fb91687da4c06efd88a7eb5fd0b548",
+      "size": 23971
+    },
+    "assets/skin_frog_p1_overlay.png": {
+      "sha256": "0f55c956477d46ae3123e1be2a86aac962204e2ea0016b4ef611788cf373360c",
+      "size": 56226
+    },
+    "assets/skin_frog_p2.png": {
+      "sha256": "dcd5d1163908cb7337754f7993be0e3edea6506ec2254446caf9e364706a70f1",
+      "size": 73638
+    },
+    "assets/skin_frog_p2_fur.png": {
+      "sha256": "32df563ba94f291b64176da3f0c40444710ec1f32daf7adc61abb84af759d83c",
+      "size": 23668
+    },
+    "assets/skin_frog_p2_overlay.png": {
+      "sha256": "ff78a7b50deebdf457a3a4ee2518c81a5545e08f058b9c2d2fc0ea11811da3d8",
+      "size": 57219
+    },
+    "assets/skin_knight_p1.png": {
+      "sha256": "deabd22cf76487451840db1ce6d7369500722480624eed7773a5640127649d88",
+      "size": 70108
+    },
+    "assets/skin_knight_p1_fur.png": {
+      "sha256": "4e8af18065dbb883c905b05a39b0fa2542d369d91cead3938f0b3bddc65906b2",
+      "size": 17598
+    },
+    "assets/skin_knight_p1_overlay.png": {
+      "sha256": "530b83bb0ea2432539981e902ba24766fe4fba8657b613c1621139c77d364f72",
+      "size": 58729
+    },
+    "assets/skin_knight_p2.png": {
+      "sha256": "96063c166bbd1690d5a7924b9f37c2d49ec8e626f9a1ca2c0b0e7de29e34f108",
+      "size": 70817
+    },
+    "assets/skin_knight_p2_fur.png": {
+      "sha256": "65f0e8b0d72640758d65ca98655fc82cec7da73dbe9ddffb48e8a5414e2e50ed",
+      "size": 17845
+    },
+    "assets/skin_knight_p2_overlay.png": {
+      "sha256": "b517957555e5640f1bfebaa53d85b602056c39d66f7f3fe4c86ea9d4735b0b97",
+      "size": 59079
+    },
+    "assets/skin_ninja_p1.png": {
+      "sha256": "bbe0a1b741fc6c55e119702f18e9f8aae4fe6e6adc8ed1de54b2db4d6ff5a418",
+      "size": 60184
+    },
+    "assets/skin_ninja_p1_fur.png": {
+      "sha256": "439bdc2823fbd1a688ab357702e6c4add9410b6811ab4f9b0c81ab99e7a5dfb2",
+      "size": 31168
+    },
+    "assets/skin_ninja_p1_overlay.png": {
+      "sha256": "2ddedcf3082b69c6e1e33fd79b086d1ff3fbaab57f2ce9eb21a5e5ee358b5587",
+      "size": 37083
+    },
+    "assets/skin_ninja_p2.png": {
+      "sha256": "166fcb324a3b82e8be8d6f5e138bc7655fa0f01c07f7bb69cb8631d57ce03272",
+      "size": 60193
+    },
+    "assets/skin_ninja_p2_fur.png": {
+      "sha256": "14624616addb7b10cc90d294a22f77adff22dcfb873d14d9aa98440ea1be48e4",
+      "size": 29793
+    },
+    "assets/skin_ninja_p2_overlay.png": {
+      "sha256": "abade827093d4f91ee09ae65fb02d81fcf289d06bd678fd5f9ab4d1fbf9c810c",
+      "size": 39130
+    },
+    "assets/skin_pirate_p1.png": {
+      "sha256": "400159f0547e423bb045011f8f870d4739fba892b58e4540e8558b3c377d744d",
+      "size": 66971
+    },
+    "assets/skin_pirate_p1_fur.png": {
+      "sha256": "79af937cf868ab1562bf25add179b59b8c04247f434f70d23ca537b2c7259539",
+      "size": 30500
+    },
+    "assets/skin_pirate_p1_overlay.png": {
+      "sha256": "4bcce769e0e1d7472432d0049df0c1f1c210507c0b8bafb384ec5fb6a01b8613",
+      "size": 45661
+    },
+    "assets/skin_pirate_p2.png": {
+      "sha256": "f42ed7881998eeeb2bfa12fb1b50f9826c9c991f4f7c50c5001e2166a410aa26",
+      "size": 68175
+    },
+    "assets/skin_pirate_p2_fur.png": {
+      "sha256": "c9f220e03cae4710f413dfd24aa6a18e2d5e957887b3fd96fcc5d88f55c0b839",
+      "size": 29357
+    },
+    "assets/skin_pirate_p2_overlay.png": {
+      "sha256": "d208cfee41cc7ecc388ad641904b1401b0386203fa6ee6095c5802d9c2619832",
+      "size": 46888
+    },
+    "assets/skin_royal_p1.png": {
+      "sha256": "f726a652de9e019cb77245fbe0f385596cbad99b425d59eab426d81bd3b5442f",
+      "size": 70091
+    },
+    "assets/skin_royal_p1_fur.png": {
+      "sha256": "c9c6bd505937160cf9dbb58ff40246313a11a9d9eeba04a1b560c528c6cdf2d5",
+      "size": 25379
+    },
+    "assets/skin_royal_p1_overlay.png": {
+      "sha256": "8ff0dc73691f58098d321a7b7acabf4b03f35fe5ba88d5c2e4cd6aa818bd04cc",
+      "size": 52523
+    },
+    "assets/skin_royal_p2.png": {
+      "sha256": "d74ffe49f8c09add70e4e444b4f0103fa9da43d6768934dce5221a0853d9bf3a",
+      "size": 70658
+    },
+    "assets/skin_royal_p2_fur.png": {
+      "sha256": "48e982dcd3df96bf75fde47774ade1834533f4db7880070126190dd9c5c78bdc",
+      "size": 24895
+    },
+    "assets/skin_royal_p2_overlay.png": {
+      "sha256": "901b146b4cc71781d8f3fc83b71452c2cf1e0a82e3aa433891119cfc8e1ed34d",
+      "size": 54193
+    },
+    "assets/skin_santa_p1.png": {
+      "sha256": "20da0d9f36bd5f0b7791b3460693a86597f8c0f3d326f9e11445e720e65f88e0",
+      "size": 64424
+    },
+    "assets/skin_santa_p1_fur.png": {
+      "sha256": "213d6e5396df92cb226c29c3ae38cf24d5db715f2230ad4f0820362cfb026ba5",
+      "size": 25402
+    },
+    "assets/skin_santa_p1_overlay.png": {
+      "sha256": "1c4589c9cd785f9a805419d14c447251e918666aca15fe33d65f8df2f5ddf651",
+      "size": 46144
+    },
+    "assets/skin_santa_p2.png": {
+      "sha256": "6f670bb485ec99a4b8d1ae3107ecd2074e56da12ff8ed2157eb31db3f0ac9414",
+      "size": 65636
+    },
+    "assets/skin_santa_p2_fur.png": {
+      "sha256": "d3b9aad0bba893f879359f3cc2315ced4cfe7dd9903f0c2f5d0ad740baaf14e9",
+      "size": 24755
+    },
+    "assets/skin_santa_p2_overlay.png": {
+      "sha256": "7b60abbfafbbbb0f44056305daceaebd507016a5f81a0be63af54dabcdc39c81",
+      "size": 47640
+    },
+    "assets/skin_strawhat_p1.png": {
+      "sha256": "e4293be137f3b390a1d1a914a4988f05fdb3184155bc7006e0027d8d64ca57b3",
+      "size": 70837
+    },
+    "assets/skin_strawhat_p1_fur.png": {
+      "sha256": "792ca730caf0253c28eef89fb7772854e008e880a49cff8de19f0a75163a899e",
+      "size": 27901
+    },
+    "assets/skin_strawhat_p1_overlay.png": {
+      "sha256": "24fe0f8e731b59c38f5773634d039cfb43ec676011fb1bc25c044a4a4e3d7b28",
+      "size": 49631
+    },
+    "assets/skin_strawhat_p2.png": {
+      "sha256": "5adf8ba69d1c66b671a536fc38b1555afde03521e2297088767b05a14298c8ed",
+      "size": 72099
+    },
+    "assets/skin_strawhat_p2_fur.png": {
+      "sha256": "1ef1eea7cde4ee271a16999fd0cf6e98f510e4c378b7bef1ceb7e3c98976f75e",
+      "size": 26497
+    },
+    "assets/skin_strawhat_p2_overlay.png": {
+      "sha256": "72ce1ad689cc64140b98a3f2576490dd8716135848f1dce6e2638955367275b0",
+      "size": 53073
+    },
+    "assets/skin_wizard_p1.png": {
+      "sha256": "adc25a78500e97f2a06f702249ddd72dbbb237743670e3fe4b444c68c5b6f6f4",
+      "size": 67522
+    },
+    "assets/skin_wizard_p1_fur.png": {
+      "sha256": "98f35d44d7c81bf6e6df59b2e71de5a28bbf8a7cab1781bdf9f7539fc35cc387",
+      "size": 26963
+    },
+    "assets/skin_wizard_p1_overlay.png": {
+      "sha256": "ad4affaab295d4c0ca2c5a37c42a204eecab461bb6782f89a2f8dabba769f525",
+      "size": 49075
+    },
+    "assets/skin_wizard_p2.png": {
+      "sha256": "829b4f03f0d6cb4dca90b0c67b320db3b5e04600b84a670451c09f25f681f11b",
+      "size": 68471
+    },
+    "assets/skin_wizard_p2_fur.png": {
+      "sha256": "93622c40f3a5ae65de8d46c3f5e7178a7f743869f106a77528001085a7cfc7da",
+      "size": 24130
+    },
+    "assets/skin_wizard_p2_overlay.png": {
+      "sha256": "9aade99684b0f0fdf31cacb80051e8f421e0edc90ac1d39b6e73c5d0a15ef8a2",
+      "size": 52069
+    },
+    "assets/sp_astro_sp_f.png": {
+      "sha256": "111c99b0b159e097f5e98cb3aa34e78cde92fe7b5576d1a7960762163a249677",
+      "size": 66349
+    },
+    "assets/sp_astro_sp_f_fur.png": {
+      "sha256": "ea9aeabab902d662c1369c639c46a6f57d6af871d491c30c56a79bc912595aaf",
+      "size": 18220
+    },
+    "assets/sp_astro_sp_f_overlay.png": {
+      "sha256": "316c32f4ca73e8b552778ebe5909abd5e0c3d11c8fc6f247914e19968cd22c2a",
+      "size": 54936
+    },
+    "assets/sp_astro_sp_m.png": {
+      "sha256": "04a442a5829ae3a4e432681e7fd16edcdd5ca5efa50e6188072313771476ff2a",
+      "size": 76924
+    },
+    "assets/sp_astro_sp_m_fur.png": {
+      "sha256": "18743ecc25791ec10945e4e4fc7e16369fc20257575ca498e757261536f1d566",
+      "size": 20377
+    },
+    "assets/sp_astro_sp_m_overlay.png": {
+      "sha256": "4e6c3bb0e2d17bfc761e011275c4ef047404939c95edf3ce3f00ad09626022d6",
+      "size": 63820
+    },
+    "assets/sp_dracula_f.png": {
+      "sha256": "1360e1c79c499a28ef99f8f9129678adcc99fa1aaffdd3ec34b8c0c46f39c8bc",
+      "size": 83286
+    },
+    "assets/sp_dracula_f_fur.png": {
+      "sha256": "5476eb18657693f62b2b0e931b895794c7769d919826f63a1017809dd2f58f32",
+      "size": 33560
+    },
+    "assets/sp_dracula_f_overlay.png": {
+      "sha256": "00af69e692993cda3f1b713660be1a3505f12cd13ed178dc608cfb61c732e3af",
+      "size": 55948
+    },
+    "assets/sp_dracula_m.png": {
+      "sha256": "0709d57babb93267404c1f2bf1d1fe8a529ddf06c2a8da2ecb21dbdb68adb569",
+      "size": 74685
+    },
+    "assets/sp_dracula_m_fur.png": {
+      "sha256": "31e508b5ba74d573b0310dc65a863a939f8faec9b08fac3508e6504c98932d09",
+      "size": 30300
+    },
+    "assets/sp_dracula_m_overlay.png": {
+      "sha256": "03d58fd24eeae16798e2bbbc421e1633975e658cb1e8c15cd9d37ab25144fa18",
+      "size": 48736
+    },
+    "assets/sp_gentleman_f.png": {
+      "sha256": "752c672cd207130f0f657c5918bc0ee76b6a5cae01fb434b2986b7b734a8fe39",
+      "size": 86398
+    },
+    "assets/sp_gentleman_f_fur.png": {
+      "sha256": "38739a52d37d6d72d762017d92c011ef8d0c0e3450a22d6a60f4bfa07a4861e3",
+      "size": 25702
+    },
+    "assets/sp_gentleman_f_overlay.png": {
+      "sha256": "71106b57f676d436e12694dc25cc5f5c22352b2e51a357986d487a8b337cb7f4",
+      "size": 67605
+    },
+    "assets/sp_gentleman_m.png": {
+      "sha256": "310fa47f70662d69704b472d5a90e9442aa7d269412b1ffeab28ce99400f9e66",
+      "size": 63920
+    },
+    "assets/sp_gentleman_m_fur.png": {
+      "sha256": "c95a6a4fa4fc35bfd5e8738830c440764b3849b021701f2f3e0810a193c5b0e8",
+      "size": 21739
+    },
+    "assets/sp_gentleman_m_overlay.png": {
+      "sha256": "02939b58836eaca3e9ad1045b02342e7275a78129d933a4e7ea574d984bb0cba",
+      "size": 49168
+    },
+    "assets/sp_hanbok_f.png": {
+      "sha256": "0a9ccac5908002a65db5fb534bd6d807032843154c0fab8c2d16fca6bfeb0814",
+      "size": 74980
+    },
+    "assets/sp_hanbok_f_fur.png": {
+      "sha256": "4c431d3c21bfee64d98d34de0472a02374d14eb26a410b3403c4da2d986faaca",
+      "size": 31340
+    },
+    "assets/sp_hanbok_f_overlay.png": {
+      "sha256": "b2562bac01a200eb36b9599fe685919a10f02a4739a799ca8717da4d968cda9d",
+      "size": 55014
+    },
+    "assets/sp_hanbok_m.png": {
+      "sha256": "556285f62be057bc42ba0d8393aec735e2dd0b8adc4937f49dd4413a4d63fc79",
+      "size": 63719
+    },
+    "assets/sp_hanbok_m_fur.png": {
+      "sha256": "decd16afa01e2c29127f87cd82b3b3c15f19669438a390b48d718f7ab3083cea",
+      "size": 21580
+    },
+    "assets/sp_hanbok_m_overlay.png": {
+      "sha256": "3dd672248e6d5fe4cb45a09faa890103e5cdcad91a9b9ae82ff3ea7fa521f379",
+      "size": 54483
+    },
+    "assets/sp_royal_f.png": {
+      "sha256": "2fcdcfd778c7da8a1ccdcc0eda3572d865cd885a4f48eebcf6c450362144bd09",
+      "size": 87991
+    },
+    "assets/sp_royal_f_fur.png": {
+      "sha256": "f7394e2c7faa63b2ad5abb6b2fdf62e4c4b584da926550ca2ad1eb6711b1f109",
+      "size": 22564
+    },
+    "assets/sp_royal_f_overlay.png": {
+      "sha256": "efd96ea022cbb1186cbae9ebc04793f6b723a927651152d956fb41e4efa4fafc",
+      "size": 70854
+    },
+    "assets/sp_royal_m.png": {
+      "sha256": "5ab74e3018a18d7db8ff6e0137892919676c632dce8cb35aa8347bd7ced617eb",
+      "size": 82720
+    },
+    "assets/sp_royal_m_fur.png": {
+      "sha256": "36e2561527a4cb3cc18d781309b379b5ebeefaa81850572cfc9a0d69c70fe8f6",
+      "size": 16693
+    },
+    "assets/sp_royal_m_overlay.png": {
+      "sha256": "ab71f2d2354c45441765697ce7467161962732cc91a0564d95970fe73c79f155",
+      "size": 72256
+    },
+    "assets/sp_rudolph_f.png": {
+      "sha256": "e2ec971063717e96b4cc8ed39f143c86a7735c77e5ef468546eaf62f5635f1e6",
+      "size": 71095
+    },
+    "assets/sp_rudolph_f_fur.png": {
+      "sha256": "960a266c50bb2a2b1a3013663f32393eb666727aa73dae3e8d0ccdcc48417ce7",
+      "size": 23832
+    },
+    "assets/sp_rudolph_f_overlay.png": {
+      "sha256": "d22b37f5e90c525a35ac0e73f649b32d5e71f20a92e1413cae1c779df33512c7",
+      "size": 54688
+    },
+    "assets/sp_rudolph_m.png": {
+      "sha256": "e4426492681b8fed4e808aa68db970df4999024b5e997f4a9c8aac5f7f3b6c13",
+      "size": 68220
+    },
+    "assets/sp_rudolph_m_fur.png": {
+      "sha256": "615cfa013c7d9f5163c5fbdcf4950afc4c987f16732b8a4e1a23e05c45cfa7e0",
+      "size": 27064
+    },
+    "assets/sp_rudolph_m_overlay.png": {
+      "sha256": "d8808c5c8e7a503a7ebce276f6c9b9a723271b3a0dc1213800c8dfd51e4918c6",
+      "size": 49067
+    },
+    "assets/ui/banana_B.png": {
+      "sha256": "45aadbba80139685dfa9397f664a98e88f789393a4c0161687406531f4d797ed",
+      "size": 11475
+    },
+    "assets/ui/card_bg/bg_sp_astro_360.jpg": {
+      "sha256": "9dbae8d053de3d10fc5a0e083ca08cb94aeb488d795dc42d71307241e1623243",
+      "size": 17941
+    },
+    "assets/ui/card_bg/bg_sp_dracula_360.jpg": {
+      "sha256": "1649d124621622ceebfbc5683fd7688d1e05500bc8a8f5156c279440d76837b5",
+      "size": 32288
+    },
+    "assets/ui/card_bg/bg_sp_gentleman_360.jpg": {
+      "sha256": "1d30fde42177c9f26e93d295bdc3583c3a494bc63b1f676b689c176773a37b65",
+      "size": 40642
+    },
+    "assets/ui/card_bg/bg_sp_hanbok_360.jpg": {
+      "sha256": "2b6f680dc3eeb7f53a8752d278571a4af6f26f66a4cb70d574b0620a61a1e40d",
+      "size": 38519
+    },
+    "assets/ui/card_bg/bg_sp_royal_360.jpg": {
+      "sha256": "17aeb65acc8c9834d2c57f35d6a4d6cf0add127a4e07d383f84c212514e7a594",
+      "size": 41147
+    },
+    "assets/ui/card_bg/bg_sp_rudolph_360.jpg": {
+      "sha256": "b84193f774e36656896b677b7a87a3cb330eaa5c9783f763bf4124acef51d9af",
+      "size": 34671
+    },
+    "assets/ui/ico_ad_tv.png": {
+      "sha256": "4c9705bf4e9f50edced43032793ca0e75e1be8945712f50d5389c4c5ca1dbbbe",
+      "size": 22290
+    },
+    "assets/ui/ico_banana.png": {
+      "sha256": "f7695775f9c3d46bfa1738f3b566cc5e94163078e1dab43d9502f91ea449d93e",
+      "size": 14220
+    },
+    "assets/ui/ico_banana_jackpot.png": {
+      "sha256": "714747ea399081a443e187dd2933c0c279469794a658ea4060f1d2fe26c3e62c",
+      "size": 22841
+    },
+    "assets/ui/ico_create_room.png": {
+      "sha256": "7df3e0266150884f0661475c7a6a271c0cb87b2a6d28a845cc229c80aa9baa69",
+      "size": 28391
+    },
+    "assets/ui/ico_crown.png": {
+      "sha256": "1765f168bb6dccac511795c6515cd02e2eb8890154fa772aa905e58bc69b88af",
+      "size": 20586
+    },
+    "assets/ui/ico_invite.png": {
+      "sha256": "eda4348f49c77e97cacbab9836ee49d227705b154500190334930f028219fdbc",
+      "size": 29342
+    },
+    "assets/ui/ico_lock.png": {
+      "sha256": "eb6d20b8ca22b7f54c6cd5d352b257b82ae1f33ee96b4d8f6fe4b9c270a00c5d",
+      "size": 19134
+    },
+    "assets/ui/ico_mission.png": {
+      "sha256": "e0fd9108dcd6a269919339b8ddbb192d7dd2ad42187318256193a1b3beeec180",
+      "size": 30080
+    },
+    "assets/ui/ico_nick_ticket.png": {
+      "sha256": "f2fc465db2dcd70c1b6ad947e48c7b28cc594c7d353dda260b6e3a7e46d37c0f",
+      "size": 20234
+    },
+    "assets/ui/ico_quick_bolt.png": {
+      "sha256": "5dec2cc3d4d0ac17627eec474cc3de6f0dd4f5f233a1693a5e92fdccec7bcbfd",
+      "size": 16299
+    },
+    "assets/ui/ico_rank.png": {
+      "sha256": "cc7a1e2b5673bbd7c152c21afdc8553e8d4ddc9ac12345121096882f665f4784",
+      "size": 27464
+    },
+    "assets/ui/ico_roulette.png": {
+      "sha256": "3f63e050d31b0b80935861d71ceeb4fdff849f07eb56c6d49a1dcf922214efc4",
+      "size": 30963
+    },
+    "assets/ui/ico_shop.png": {
+      "sha256": "9d3f21e87f1beddf49c0c70ee6e924e83119b195d854d95a6eabe349333080af",
+      "size": 34367
+    },
+    "assets/ui/ico_skin.png": {
+      "sha256": "4670879dcaf0d96161bd066464dbf819421e18f4c914141c01a2e40575ea746a",
+      "size": 31688
+    },
+    "assets/ui/ico_solo_monkey.png": {
+      "sha256": "962eb5697654c432d909266cfc2fc1a9105730bc1aa4bfcad072f399359a0ca0",
+      "size": 22721
+    },
+    "assets/ui/ico_spin_btn.png": {
+      "sha256": "849c979b20b2a2b7af52a2660faaacd7575d73d31ec260e2ee43e78915966cc1",
+      "size": 24473
+    },
+    "assets/ui/ico_ticket.png": {
+      "sha256": "d385a9bd9ac93df36c8b649ef446f7c4c9f3289bd392daf46f60ac51b965f886",
+      "size": 20851
+    },
+    "assets/ui/lobby_bg_sunny.jpg": {
+      "sha256": "78114429f097d63a5d53686abbca3390fb73117239addb60e6d1be5f9c0a89f4",
+      "size": 161017
+    },
+    "assets/ui/podium_hof_bg.jpg": {
+      "sha256": "49e187735b7fd3f2b7b38479617d05096c38a6de689300ba19040d726fda8319",
+      "size": 138405
+    },
+    "assets/ui/roulette_stage_A.jpg": {
+      "sha256": "66a857f65d1ef2b5012f5b3f4eeb835ad5fc3c4baeb801d0caa81380252580ae",
+      "size": 111922
+    },
+    "assets/ui/sp_preview/sp_astro_f.png": {
+      "sha256": "b64d0cc35ed617eb2cf5e8906632a88226913c027d78b53111fb20af7f4aac27",
+      "size": 65313
+    },
+    "assets/ui/sp_preview/sp_astro_m.png": {
+      "sha256": "694d2230c2bee2f8ef22770efa410daed20b3b277b16a5f624c7ae76f459b03d",
+      "size": 64536
+    },
+    "assets/ui/sp_preview/sp_dracula_f.png": {
+      "sha256": "5214e08d838e31cce2fee77327460fda47bd00efc1c51eb161158ab12dc334ac",
+      "size": 74260
+    },
+    "assets/ui/sp_preview/sp_dracula_m.png": {
+      "sha256": "94f75be7df43e217fc11243be8f8430664f9df3df922e368ca34277c84ef5eba",
+      "size": 73282
+    },
+    "assets/ui/sp_preview/sp_gentleman_f.png": {
+      "sha256": "46dc412d26b24c7e7a832c6190a2084c978bdd45f816a15246939fa03bbc45ae",
+      "size": 86131
+    },
+    "assets/ui/sp_preview/sp_gentleman_m.png": {
+      "sha256": "c783978845ade3a25eca33187d4e435eb2fbbc152722093eb597ee940b8fc315",
+      "size": 62002
+    },
+    "assets/ui/sp_preview/sp_hanbok_f.png": {
+      "sha256": "75b439f9c9842f9b594c2cf52e2ec1ff8fbe481b5aecc7df277cd85de480eb81",
+      "size": 77265
+    },
+    "assets/ui/sp_preview/sp_hanbok_m.png": {
+      "sha256": "d6fafd9bfacf9b6c0065a271a7f953e78cdfe93145b68928c3afb3bba0d1a02a",
+      "size": 63912
+    },
+    "assets/ui/sp_preview/sp_royal_f.png": {
+      "sha256": "f06fe8aa73e46c5bd98906d3ee1a5ea1cc302a4a1104de20e71512049110849c",
+      "size": 88496
+    },
+    "assets/ui/sp_preview/sp_royal_m.png": {
+      "sha256": "14ec85a9eea89a3cfbc1c4828d6148c3ff3f806117da93d1d5c13ff0c062d6f9",
+      "size": 80587
+    },
+    "assets/ui/sp_preview/sp_rudolph_f.png": {
+      "sha256": "289b0faa587a05cc28681b8f7b9150fd64640a1402c195f2906b58f86c1d409b",
+      "size": 72750
+    },
+    "assets/ui/sp_preview/sp_rudolph_m.png": {
+      "sha256": "e5553a770387de3ebc4dc357b32f00527e7041b2261e4579f118c12c2d3d79e9",
+      "size": 63995
+    },
+    "assets/ui/swimmer_puffer.png": {
+      "sha256": "4de5bf8dfb758f5216faae9a4a099c3793f056f7d6a3ea12f3553a3c5c5f0ca9",
+      "size": 34489
+    },
+    "bridges.js": {
+      "sha256": "63957f4463951749b44d3b3a63f461cb086a0d2b8335856ef1782dbd73a77a3a",
+      "size": 5852
+    },
+    "engine.js": {
+      "sha256": "4b2aa1523d9ac6f548698ba5b8cdefdbce3fdd5791cbaba6a161336bb9d0df4a",
+      "size": 668511
+    },
+    "eoi.mp3": {
+      "sha256": "83cf3772bd1d76de9542df711f2c064f480e70b2e148919dbcf91d5da17132ba",
+      "size": 2684
+    },
+    "eoi_f.mp3": {
+      "sha256": "72a62a737f46085e23b1aaf55f3c671f278ebb9b3fb1764b247e0127a9d99935",
+      "size": 4432
+    },
+    "game.js": {
+      "sha256": "2c34a98a85325f249e21dc919fe9e7892d693ad06e43ab61ad96c08b71409c1b",
+      "size": 898649
+    },
+    "index.html": {
+      "sha256": "2f24657e81ba339bac1b5f46800580285db901429f2bf4bd1ae7932fa6cee27f",
+      "size": 67642
+    },
+    "manifest.webmanifest": {
+      "sha256": "1af513431c3f5a89f554bdc9ad40f6e9b0ad98f3f3838eb56d24ba457b1d9243",
+      "size": 540
+    },
+    "privacy.html": {
+      "sha256": "6c7b23e416dd02a8305f43dea0a582bc7c104be328523ea0c8a341f683a51a87",
+      "size": 28111
+    },
+    "style.css": {
+      "sha256": "2c3fe1a83115fbafd7f3fde9ea7465cd6428acdea9dff495770b4f295eb5227a",
+      "size": 268553
+    }
+  }
+}

@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // `npx cap add android` 직후 생성된 mobile/android 프로젝트를 몽키 점프 전용으로 결정론적으로 패치한다.
-//  1) app/build.gradle  — applicationId/versionCode/versionName, (환경변수가 모두 있을 때만) release 서명
-//  2) MainActivity.java — 진짜 엣지-투-엣지/컷아웃 풀스크린 (WindowsInsetsController + layoutInDisplayCutoutMode ALWAYS)
+//  1) app/build.gradle  — applicationId/versionCode/versionName, (환경변수가 모두 있을 때만) release 서명,
+//                         Play 인앱 업데이트 의존성 com.google.android.play:app-update:2.1.0 (idempotent 마커)
+//  2) Java 템플릿(mobile/android-templates/*.java) — __PACKAGE__ 치환 후 app/src/main/java/com/jjai/monkeyjump/ 로 복사
+//       · MainActivity.java — 진짜 엣지-투-엣지/컷아웃 풀스크린 + OtaManager + InAppUpdateHelper 연결
+//       · OtaManager.java — Play 정책 준수 로컬 캐시형 웹 OTA(고정 HTTPS 매니페스트 · SHA-256 전수 검증 · 원자 교체 · 자동 롤백)
+//       · InAppUpdateHelper.java — Google Play 공식 인앱 업데이트(Immediate)
 //  3) res/values*/styles.xml — 컷아웃 모드(shortEdges v28 / always v30+), 초기 배경색, 스플래시 테마
 //  4) AndroidManifest.xml — 세로 고정(portrait), INTERNET 권한만 유지
 //  5) 앱 아이콘(mipmap 5밀도) + 스플래시 PNG — assets/icon-512.png 로 생성
@@ -22,11 +26,15 @@ const MAIN_DIR = path.join(APP_DIR, 'src', 'main');
 const RES_DIR = path.join(MAIN_DIR, 'res');
 const JAVA_DIR = path.join(MAIN_DIR, 'java');
 const ICON_SRC = path.join(REPO_ROOT, 'assets', 'icon-512.png');
+const TEMPLATES_DIR = path.join(MOBILE_DIR, 'android-templates');
+const JAVA_TEMPLATE_FILES = ['MainActivity.java', 'OtaManager.java', 'InAppUpdateHelper.java'];
+const PLAY_APP_UPDATE_DEP = 'com.google.android.play:app-update:2.1.0';
 
 const APP_ID = 'com.jjai.monkeyjump';
 const APP_NAME = '몽키 점프';
-const VERSION_CODE = (process.env.APP_VERSION_CODE || '2').trim();
-const VERSION_NAME = (process.env.APP_VERSION_NAME || '1.1.0').trim();
+// v82 (#38961): 웹 OTA 를 이해하는 셸 = versionCode 6 (1.5.0). 이전에 올린 1 (1.0.0) → 3 (1.2.0) 다음 번호.
+const VERSION_CODE = (process.env.APP_VERSION_CODE || '6').trim();
+const VERSION_NAME = (process.env.APP_VERSION_NAME || '1.5.0').trim();
 const BG_COLOR = '#235848';
 const ICON_BG_COLOR = '#ffdca4';
 
@@ -120,6 +128,21 @@ function patchAppGradle() {
   const releaseLineEnd = g.indexOf('\n', releaseIdx) + 1;
   g = g.slice(0, releaseLineEnd) + signingUseBlock + g.slice(releaseLineEnd);
 
+  // v82 (#38961): Google Play 공식 인앱 업데이트 의존성 — dependencies { } 안에 idempotent 마커로 주입
+  g = g.replace(/\n?[ \t]*\/\/ >>> mj-inapp-update[\s\S]*?\/\/ <<< mj-inapp-update\n?/g, '\n');
+  const depsIdx = g.indexOf('dependencies {');
+  if (depsIdx < 0) fail('build.gradle에서 dependencies 블록을 찾지 못했습니다');
+  const depsLineEnd = g.indexOf('\n', depsIdx) + 1;
+  if (depsLineEnd <= 0) fail('build.gradle의 dependencies 블록 줄바꿈을 찾지 못했습니다');
+  const inAppUpdateBlock = [
+    '    // >>> mj-inapp-update',
+    '    // v82 (#38961): Google Play 공식 인앱 업데이트(Immediate) — InAppUpdateHelper.java 가 사용',
+    `    implementation "${PLAY_APP_UPDATE_DEP}"`,
+    '    // <<< mj-inapp-update',
+    '',
+  ].join('\n');
+  g = g.slice(0, depsLineEnd) + inAppUpdateBlock + g.slice(depsLineEnd);
+
   writeText(p, g);
 
   // 검증
@@ -131,107 +154,92 @@ function patchAppGradle() {
     `versionName "${VERSION_NAME}"`,
     'signingConfigs {',
     'signingConfig signingConfigs.release',
+    '// >>> mj-inapp-update',
+    `implementation "${PLAY_APP_UPDATE_DEP}"`,
+    '// <<< mj-inapp-update',
   ]) {
     if (!check.includes(needle)) fail(`build.gradle 패치 검증 실패 — '${needle}' 없음`);
   }
-  console.log(`[patch-android] build.gradle OK (applicationId ${APP_ID}, versionCode ${VERSION_CODE}, versionName ${VERSION_NAME})`);
+  const depMarkerCount = (check.match(/\/\/ >>> mj-inapp-update/g) || []).length;
+  if (depMarkerCount !== 1) fail(`build.gradle 인앱 업데이트 마커가 ${depMarkerCount}개입니다 (1개여야 함)`);
+  console.log(`[patch-android] build.gradle OK (applicationId ${APP_ID}, versionCode ${VERSION_CODE}, versionName ${VERSION_NAME}, + ${PLAY_APP_UPDATE_DEP})`);
 }
 
 // ---------------------------------------------------------------------------
-// 2) MainActivity.java — 완전 풀스크린
+// 2) Java 템플릿(mobile/android-templates/*.java) — __PACKAGE__ 치환 후 복사
+//    · MainActivity.java  (풀스크린 + OtaManager + InAppUpdateHelper 연결)
+//    · OtaManager.java     (Play 정책 준수 웹 OTA)
+//    · InAppUpdateHelper.java (Play 공식 인앱 업데이트)
 // ---------------------------------------------------------------------------
-function patchMainActivity() {
+function patchJavaSources() {
   const found = walkFiles(JAVA_DIR, (full, name) => name === 'MainActivity.java');
-  if (found.length === 0) fail('MainActivity.java를 찾지 못했습니다');
+  if (found.length === 0) fail('MainActivity.java를 찾지 못했습니다 — npx cap add android 로 생성된 프로젝트인지 확인하세요');
   if (found.length > 1) fail(`MainActivity.java가 여러 개입니다: ${found.join(', ')}`);
-  const p = found[0];
-  const current = readText(p);
+  const generatedMain = found[0];
+  const current = readText(generatedMain);
   const m = current.match(/package\s+([A-Za-z0-9_.]+)\s*;/);
   if (!m) fail('MainActivity.java에서 package 선언을 찾지 못했습니다');
   const pkg = m[1];
   if (pkg !== APP_ID) fail(`MainActivity.java 패키지가 appId와 다릅니다: ${pkg} (기대: ${APP_ID})`);
 
-  const java = `package ${pkg};
+  if (!fs.existsSync(TEMPLATES_DIR)) fail(`Java 템플릿 폴더가 없습니다: ${TEMPLATES_DIR}`);
+  const targetDir = path.dirname(generatedMain);
+  const expectedDir = path.join(JAVA_DIR, ...APP_ID.split('.'));
+  if (path.resolve(targetDir) !== path.resolve(expectedDir)) {
+    fail(`Java 출력 경로가 예상과 다릅니다: ${targetDir} (기대: ${expectedDir})`);
+  }
 
-import android.os.Build;
-import android.os.Bundle;
-import android.view.WindowManager;
-import androidx.activity.EdgeToEdge;
-import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
-import com.getcapacitor.BridgeActivity;
+  for (const name of JAVA_TEMPLATE_FILES) {
+    const src = path.join(TEMPLATES_DIR, name);
+    if (!fs.existsSync(src)) fail(`Java 템플릿이 없습니다: ${name}`);
+    let text = readText(src);
+    if (!text.includes('__PACKAGE__')) fail(`템플릿에 __PACKAGE__ 자리표시자가 없습니다: ${name}`);
+    text = text.replace(/__PACKAGE__/g, pkg);
+    if (text.includes('__PACKAGE__')) fail(`__PACKAGE__ 치환이 남았습니다: ${name}`);
+    writeText(path.join(targetDir, name), text);
+  }
 
-/**
- * 몽키 점프 Android 셸 — 진짜 풀스크린(엣지-투-엣지 + 컷아웃).
- * 상태바·내비게이션바를 숨기고, 카메라 펀치홀(display cutout) 뒤까지 웹뷰 게임 화면을 그린다.
- * 포커스가 돌아올 때마다 다시 적용해 앱 전환·다이얼로그 뒤에도 바가 고정되지 않게 한다.
- */
-public class MainActivity extends BridgeActivity {
+  // 필수 보존 토큰 검증(풀스크린 · 백그라운드 오디오 · OTA · 인앱 업데이트)
+  const mainOut = readText(path.join(targetDir, 'MainActivity.java'));
+  for (const needle of [
+    'EdgeToEdge.enable(this);',
+    'LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS',
+    'LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES',
+    'systemBars()',
+    'onWindowFocusChanged',
+    'public void onPause()',
+    'public void onResume()',
+    'setWebAudioBackground(true);',
+    'setWebAudioBackground(false);',
+    'addJavascriptInterface(otaManager.createJsBridge(), "MonkeyOtaBridge");',
+    'otaManager.checkForUpdateAsync();',
+    'inAppUpdateHelper.checkAndStartUpdate();',
+    'protected void load()',
+    'bridgeBuilder.setServerPath(new ServerPath(ServerPath.PathType.BASE_PATH, active.getAbsolutePath()));',
+  ]) {
+    if (!mainOut.includes(needle)) fail(`MainActivity.java 패치 검증 실패 — '${needle}' 없음`);
+  }
+  const otaOut = readText(path.join(targetDir, 'OtaManager.java'));
+  for (const needle of [
+    'https://jinsoo-ai.github.io/monkey-jump/ota-manifest.json',
+    'CONNECT_TIMEOUT_MS = 3000',
+    'READ_TIMEOUT_MS = 5000',
+    'MAX_MANIFEST_BYTES = 512 * 1024',
+    'MAX_FILE_BYTES = 8 * 1024 * 1024',
+    'MAX_FILES = 1000',
+    'HTTPS downgrade refused',
+    'BOOT_ATTEMPTS_ROLLBACK = 2',
+    '@JavascriptInterface',
+    'class JsBridge',
+  ]) {
+    if (!otaOut.includes(needle)) fail(`OtaManager.java 패치 검증 실패 — '${needle}' 없음`);
+  }
+  const updOut = readText(path.join(targetDir, 'InAppUpdateHelper.java'));
+  for (const needle of ['AppUpdateType.IMMEDIATE', 'ActivityResultContracts.StartIntentSenderForResult()', 'dismissedThisSession', 'DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS']) {
+    if (!updOut.includes(needle)) fail(`InAppUpdateHelper.java 패치 검증 실패 — '${needle}' 없음`);
+  }
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
-        applyImmersiveFullscreen();
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        applyImmersiveFullscreen();
-        setWebAudioBackground(false);
-    }
-
-    @Override
-    public void onPause() {
-        super.onPause();
-        setWebAudioBackground(true);
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) {
-            applyImmersiveFullscreen();
-        }
-    }
-
-    /** v81: 앱이 백그라운드(최소화·다른 앱)로 가면 웹뷰 BGM·효과음을 멈추고, 돌아오면 이어서 재생한다. */
-    private void setWebAudioBackground(final boolean isBg) {
-        if (getBridge() == null || getBridge().getWebView() == null) return;
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                if (getBridge() == null || getBridge().getWebView() == null) return;
-                getBridge().getWebView().evaluateJavascript(
-                    "window.__MJ && window.__MJ.setAppBackground && window.__MJ.setAppBackground(" + isBg + ");", null);
-            }
-        });
-    }
-
-    private void applyImmersiveFullscreen() {
-        WindowManager.LayoutParams attrs = getWindow().getAttributes();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-        }
-        getWindow().setAttributes(attrs);
-
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-
-        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        if (controller != null) {
-            controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            controller.hide(WindowInsetsCompat.Type.systemBars());
-        }
-    }
-}
-`;
-
-  writeText(p, java);
-  console.log(`[patch-android] MainActivity.java OK (${path.relative(MOBILE_DIR, p)})`);
+  console.log(`[patch-android] Java templates OK (${JAVA_TEMPLATE_FILES.join(', ')} -> ${path.relative(MOBILE_DIR, targetDir)})`);
 }
 
 // ---------------------------------------------------------------------------
@@ -428,7 +436,7 @@ async function patchIcons() {
 // ---------------------------------------------------------------------------
 async function main() {
   patchAppGradle();
-  patchMainActivity();
+  patchJavaSources();
   patchStyles();
   patchManifest();
   patchStrings();
@@ -437,11 +445,12 @@ async function main() {
   // 최종 검증
   const gradle = readText(path.join(APP_DIR, 'build.gradle'));
   if (!gradle.includes(`versionCode ${VERSION_CODE}`)) fail('최종 검증: versionCode 불일치');
-  const manifest = readText(path.join(MAIN_DIR, 'AndroidManifest.xml'));
-  if (!manifest.includes(APP_ID) && !manifest.includes('${applicationId}')) {
-    // applicationId는 build.gradle에서 오므로 매니페스트에 없어도 정상
+  if (!gradle.includes(`implementation "${PLAY_APP_UPDATE_DEP}"`)) fail('최종 검증: 인앱 업데이트 의존성 누락');
+  const javaOutDir = path.join(JAVA_DIR, ...APP_ID.split('.'));
+  for (const name of JAVA_TEMPLATE_FILES) {
+    if (!fs.existsSync(path.join(javaOutDir, name))) fail(`최종 검증: ${name} 누락`);
   }
-  console.log(`[patch-android] DONE — ${APP_ID} v${VERSION_NAME} (${VERSION_CODE}) / fullscreen portrait / signing=${hasAllSigningEnv() ? 'enabled' : 'disabled (unsigned)'}`);
+  console.log(`[patch-android] DONE — ${APP_ID} v${VERSION_NAME} (${VERSION_CODE}) / fullscreen portrait / web OTA + Play in-app update / signing=${hasAllSigningEnv() ? 'enabled' : 'disabled (unsigned)'}`);
 }
 
 function hasAllSigningEnv() {
