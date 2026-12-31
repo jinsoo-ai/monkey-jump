@@ -14137,7 +14137,7 @@
    *   · 게임 플레이 중(State.screen !== 'lobby' || world 존재)에는 절대 리로드하지 않고 OTA.pending 에 보관
    *   · 로비 대기 중이면 sessionStorage 가드(mj_ota_reloaded_<ver>)로 딱 1회만 안내 토스트 → applyPendingUpdate()/reload()
    * ==================================================================== */
-  var OTA = { bootMarked: false, pending: null, lastReady: null, applying: null, reloadCount: 0, toastShown: null };
+  var OTA = { bootMarked: false, pending: null, lastReady: null, applying: null, reloadCount: 0, toastShown: null, zTimer: null };
   function otaBridge() {
     try { return (window.MonkeyOtaBridge && typeof window.MonkeyOtaBridge === 'object') ? window.MonkeyOtaBridge : null; } catch (e) { return null; }
   }
@@ -14150,12 +14150,21 @@
   function otaGuardKey(ver) { return 'mj_ota_reloaded_' + String(ver == null ? '' : ver).replace(/[^0-9A-Za-z._-]/g, ''); }
   function otaGuardGet(ver) { try { return sessionStorage.getItem(otaGuardKey(ver)) === '1'; } catch (e) { return false; } }
   function otaGuardSet(ver) { try { sessionStorage.setItem(otaGuardKey(ver), '1'); } catch (e) {} }
+  /* v82: 로비 오버레이(.overlay z-index 30)가 일반 토스트(#toasts z-index 15)를 가리므로, OTA 안내 토스트동안만 #toasts 를 위로 올렸다가 되돌린다 */
+  function otaToast(text, cls, life) {
+    try {
+      if (elToasts) elToasts.style.zIndex = '90';
+      toast(text, cls, life);
+      if (OTA.zTimer) clearTimeout(OTA.zTimer);
+      OTA.zTimer = setTimeout(function () { try { if (elToasts) elToasts.style.zIndex = ''; } catch (e) {} }, (life || 1800) + 500);
+    } catch (e) {}
+  }
   function otaApplyPending(ver) {
     /* 같은 세션에서 같은 버전은 딱 1회만 — 재호출 루프 방지 */
     if (otaGuardGet(ver)) { OTA.lastReady = ver; return false; }
     otaGuardSet(ver);
     OTA.applying = ver; OTA.reloadCount++;
-    try { toast('새 버전(' + ver + ') 적용 중...', 'gold', 1200); } catch (eT) {}
+    otaToast('새 버전(' + ver + ') 적용 중...', 'gold', 1200);
     setTimeout(function () {
       var br = otaBridge();
       var called = false;
@@ -14181,7 +14190,7 @@
     if (State.screen !== 'lobby' || world) {
       if (OTA.pending !== ver) {
         OTA.pending = ver;
-        if (OTA.toastShown !== ver) { OTA.toastShown = ver; try { toast('새 버전(' + ver + ') 준비 완료 — 로비로 돌아오면 적용돼요', 'gold', 2400); } catch (eT2) {} }
+        if (OTA.toastShown !== ver) { OTA.toastShown = ver; otaToast('새 버전(' + ver + ') 준비 완료 — 로비로 돌아오면 적용돼요', 'gold', 2400); }
       }
       return false;
     }

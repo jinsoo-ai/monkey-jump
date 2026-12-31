@@ -3,7 +3,7 @@
   "version": "v82",
   "cacheBust": "20261231v82",
   "minNativeVersionCode": 6,
-  "generatedAt": "2026-12-31T13:15:51.927Z",
+  "generatedAt": "2026-12-31T13:24:08.791Z",
   "files": {
     "account-delete.html": {
       "sha256": "378177111a6a911875e7cedc2d9cc1c9274c0cea85efaf48d4237ae5f7f80d9b",
@@ -946,8 +946,8 @@
       "size": 4432
     },
     "game.js": {
-      "sha256": "2c34a98a85325f249e21dc919fe9e7892d693ad06e43ab61ad96c08b71409c1b",
-      "size": 898649
+      "sha256": "a37e613b1e6c74bfa3d453322f4cbdbe17ef8aaeba119a6c4d59fb0be0495936",
+      "size": 899143
     },
     "index.html": {
       "sha256": "2f24657e81ba339bac1b5f46800580285db901429f2bf4bd1ae7932fa6cee27f",
