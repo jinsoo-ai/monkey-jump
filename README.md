@@ -55,11 +55,12 @@
   - Lv.1 **2.826초** · Lv.2 2.586 · Lv.3 2.365 · Lv.4~8 **2.200초** (1인: 1.615 → 1.478 → 1.351 → 1.237 → 1.137 → 1.052 → 0.986 → 0.950초, v79 과 동일).
 - **④ 캐시 버스팅(v80)** — `engine.js` `MJ.VERSION 'v80'` · `?v=20261231v80` 107건(index 55 · game 38 · style 7 · manifest 2 · admin 6 … game 38 = 37건 + v80 헤더 1건) · 구 `20261230v79` 활성 파일 0건.
 - **⑤ 범위 밖 무변경** — `fallingRock`(낙석) 2인 트리거 규칙 · `mobile/` · `.aab` 빌드 · UI 폰트 라이선스 문구(0건 유지) · Supabase 실 쓰기 0.
-- **⑥ 검증 — Playwright `downloads/mj_v80/verify_v80.py`** (로컬 / 라이브 `--live`)
+- **⑥ 검증 — Playwright `downloads/mj_v80/verify_v80.py` 로컬 36/36 PASS · 라이브 17/17 PASS** (커밋 `70759f7` · GitHub Pages `status: built` · Supabase 실 쓰기 0 · 콘솔/페이지 에러 0 · 404 0 · v80 외 버전 요청 0)
   - 땅박힘 Before(v79 HEAD `0b1b611` 복사본 + 동일 `__T80` 훅) vs After: **기둥 바로 위 고속 낙하(tvy=+900, age 0.09) 최대 세로 관통 62.48px(7프레임) → 0.00px(0프레임)** · **기둥 옆벽 10px 겹침 낙하 최대 가로 관통 10.00px(8프레임) → 0.00px(0프레임 · `p.x - halfW` 로 밀려남)** · 지면 착지 보고(`g=1, sp=기둥, tvy=+600`) 관통 0.00px · 매달림·물·짚라인 위치 보존(클램프 미간섭).
   - 돌다리: 게스트 단독 착지 → 시야 밖(`isSfxVisible=false`)에서도 `claim(kind=crumble)` 1회 전송 → 호스트 `onClaim` 이 `shake` + 즉시 스냅샷(`cr` 엔트리 포함) → 2.833초(≈2.826) 뒤 `gone`·게스트 원숭이 낙하·evt 크럼블Break 1회 → 2.817초 뒤 `revive`·evt 1회. 호스트 폴백(claim 없이 상태 패킷만) `solid→shake` + 스냅샷 1회 · 서 있는 패킷 반복에도 리셋 0회 · 그래도 2.833초에 부서져 캠퍼 낙하. 다시 착지하면 카운트다운 새로 시작. 게스트 evt 전이(shake/break/revive) 확인.
   - 회귀: v79 state 패킷 평균 92.31B 동일 · 주기 스냅샷 `b` 없음 370B · `bd` 델타 `['1:5000']` · `st0` 숫자/`ss` 배열 · 주아체 로드 · 랭킹 시상대 배지 패딩(p1 L 7.5px / R 8.5px / T 2px / B 2px) · 콘솔/페이지 에러 0 · 404 0 · v80 외 버전 요청 0 · Supabase 실 쓰기 0.
-  - 스크린샷: `downloads/mj_v80/v80_verify.png` · `downloads/mj_v80/v80_lobby_live.png`.
+  - 라이브: `?v=20261231v80` index/style.css/game.js/engine.js/manifest.webmanifest/admin.html/assets/fonts/Jua-Regular.woff2 모두 HTTP 200 · 라이브 구 v79 문자열 0 · `MJ.VERSION v80` · 라이브 페이지에서도 클램프 스모크(세로 0.00px · 가로 0.00px · hanging/zip 보존) PASS.
+  - 스크린샷: `downloads/mj_v80/v80_verify.png`(보정 후 원격 원숭이가 기둥 윗면 위에 안착) · `downloads/mj_v80/v80_lobby_live.png`(라이브 로비 390×844).
 
 ## v79 — ⚡ 2인 협동 렉 줄이기 1단계 — 스냅샷 바나나 `b` 10Hz 제거 + `bd` 델타 · state 패킷 경량화 · 90ms 속도 예측 보간 · `makeSnapshot` `ss` 중복 키 수정 (#37529 · #37566)
 
