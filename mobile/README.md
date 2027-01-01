@@ -5,6 +5,7 @@ Capacitor 8 네이티브 셸로 감싼다. GitHub Pages 웹 배포에는 전혀 
 
 - 패키지 ID: `com.jjai.monkeyjump` (기존 Play Console Alpha의 TWA와 동일한 영구 ID)
 - `server.url` 을 쓰지 않는다 → 오프라인에서도 즉시 로딩, Play 정책상 원격 코드 로딩 없음
+- **v83(2027-01-02)**: 셸·네이티브 변경 없음(`versionCode 6 (1.5.0)` 그대로). `ota-manifest.json` 재생성(`version v83` · `cacheBust 20270102v83` · `minNativeVersionCode 6` · 240 files · 15.10 MiB) — 기존 `6 (1.5.0)` 앱이 웹 OTA 로 v83 을 자동 수신한다. Play AAB 재업로드 불필요.
 - **v82부터는 웹 수정 시 `node mobile/scripts/build-ota-manifest.mjs` 로 `ota-manifest.json` 을 다시 만들어 푸시하면 Play 심사 없이 앱에 자동 반영된다** (로컬 캐시형 웹 OTA · 아래 참고). `.aab` 재업로드는 결제·광고 SDK·아이콘·권한·네이티브 코드가 바뀔 때만 한다.
 
 ## 폴더

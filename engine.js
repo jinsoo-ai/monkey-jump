@@ -1,4 +1,7 @@
 /* =========================================================================
+ *  🐒 몽키 점프 v83 엔진 변경 — (1) 게스트 world.time 시계 동기화(applyGuestWorldTime: 스냅샷 t 덮어쓰기 → 0.35s 이내 부드러운 추적)
+ *   (2) snap.rk 낙석 전이 이벤트 중복 발화 수정(직전 상태 보관 + 전이 키 1회) (3) padPress/padRelease·catDone 이산 이벤트 추가.
+ *  ── 이하 v45 기록 ──
  *  🐒 몽키 점프 v45 — 게임 엔진 (진짜 협동 필수형: 스킵 불가 간극 + 초대형 고궁 아크 런치 + 레버/닻/다리 스프링 합류)
  *
  *  v45 핵심 — 스킨 PNG·assets/bgm_main.mp3·낙석·사운드 아이콘·워터트랩 꼬르륵/구해줘!!·COOP_TIER_MIN(6) 은 무변경.
@@ -4718,7 +4721,10 @@
         var pPad = online2p ? CFG.PAD_PAD_2P : 0;
         var pressed = coopOnPlat(ms[0], p, pPad) || coopOnPlat(ms[1], p, pPad);
         var holder = coopOnPlat(ms[0], br, 4) || coopOnPlat(ms[1], br, 4);
+        var wasPadPressed = !!p.pad.pressed;
         p.pad.pressed = pressed;
+        /* v83: 패드 누름/해제는 호스트 권위의 이산 전이 — 즉시 스냅샷을 보낼 수 있게 이벤트로 남긴다 */
+        if (ev && pressed !== wasPadPressed) ev.push({ type: pressed ? 'padPress' : 'padRelease', id: p.id, padId: p.id, bridgeId: p.pad.bridgeId, x: p.x + p.w / 2, y: p.y });
         var wants = pressed || holder;
         var wasUp = (br.lift.upK || 0) > 0.001;
         if (wants) {
@@ -5106,6 +5112,7 @@
       }
       if ((cat.state === 'firing' || cat.state === 'yanked') && cat.timer >= (cat.doneAt || 1.9)) {
         cat.state = 'done'; cat.timer = cat.doneAt || 1.9;
+        if (ev) ev.push({ type: 'catDone', id: cat.id });   // v83: 이산 전이(완료) — 호스트가 즉시 스냅샷 전송
       }
     }
   }
@@ -6666,6 +6673,45 @@
     }
   }
 
+  /* =====================================================================
+   *  v83: 게스트 world.time 시계 동기화 — 호스트 권위 스냅샷 t 로 매번 덮어쓰지 않고
+   *   ping/pong RTT 시계(world._netClock)가 잠겨 있으면 그 목표 시각으로 부드럽게 따라간다.
+   *   · world._netClock = { locked, offset(초 = hostWorldTime - localPerfSec), rttMs, nowSec? }
+   *   · |err| <= 0.35s: 앞으로 부족한 만큼은 오차의 14%씩(10Hz 스냅샷), 뒤로 가는 보정은
+   *     1회 최대 20ms 로 제한해 시각적 역주행(움직이는 발판이 되감기는 현상)을 없앤다.
+   *   · 에폭/런 변경·리시드·큰 이탈(> 0.35s)에서만 즉시 스냅한다.
+   *   · pong 을 아직 못 받았으면(v82 호스트 등) snap.t 로 같은 방식의 부드러운 보정만 한다.
+   * ===================================================================== */
+  var NET_CLOCK_SNAP_SEC = 0.35;
+  var NET_CLOCK_ALPHA = 0.14;
+  var NET_CLOCK_BACK_STEP_SEC = 0.02;
+  function netClockLocalNowSec(ck) {
+    if (ck && typeof ck.nowSec === 'function') return ck.nowSec();
+    if (typeof performance !== 'undefined' && performance && typeof performance.now === 'function') return performance.now() / 1000;
+    return Date.now() / 1000;
+  }
+  function applyGuestWorldTime(world, snap, forceSnap) {
+    var snapT = snap.t;
+    if (world.mode !== 'guest') { world.time = snapT; return; }
+    var ck = world._netClock || null;
+    var locked = !!(ck && ck.locked && typeof ck.offset === 'number' && isFinite(ck.offset));
+    var target = snapT;
+    if (locked) {
+      var localNow = netClockLocalNowSec(ck);
+      var clockTarget = localNow + ck.offset;
+      var rttSec = Math.max(0, Math.min(0.5, (typeof ck.rttMs === 'number' && isFinite(ck.rttMs) ? ck.rttMs : 0) / 1000));
+      var anchorTarget = snapT + rttSec * 0.5;
+      /* 호스트 월드가 잠시 멈춘 경우(스테이지 연출 등) clockTarget 이 앞서갈 수 있으므로 스냅샷 기준을 우선한다 */
+      target = (Math.abs(clockTarget - anchorTarget) > 1.0) ? anchorTarget : clockTarget;
+    }
+    if (forceSnap || !(world.time >= 0) || !isFinite(world.time)) { world.time = target; return; }
+    var err = target - world.time;
+    if (Math.abs(err) > NET_CLOCK_SNAP_SEC) { world.time = target; return; }
+    if (err > 0) world.time += err * NET_CLOCK_ALPHA;
+    else if (err < 0) world.time -= Math.min(-err * NET_CLOCK_ALPHA, NET_CLOCK_BACK_STEP_SEC);
+    if (world.time < 0) world.time = 0;
+  }
+
   /* 호스트 권위 스냅샷을 게스트 월드에 반영 */
   function applySnapshot(world, snap) {
     if (!world || !snap) return;
@@ -6673,9 +6719,6 @@
     /* v19: 이전 판(런)의 늦게 도착한 스냅샷은 무시한다 — 게스트가 먼저 새 판으로 리셋된 뒤 옛 판 스냅샷이
      *  덮어써서 시드·발판이 어긋나는 것을 막는다. */
     if (world.mode === 'guest' && typeof snap.rs === 'number' && snap.rs < prevRun) return;
-    if (typeof snap.t === 'number') world.time = snap.t;
-    if (typeof snap.sa === 'number') world.startAt = snap.sa;
-    world.started = !!snap.st;
 
     /* v17: 시드가 다르면(게스트가 시드를 못 받았거나 호스트가 새 판을 시작) 같은 시드로 레벨을 다시 만든다 */
     var reseeded = false;
@@ -6685,6 +6728,14 @@
       world.epoch = (typeof snap.ep === 'number' ? snap.ep : world.epoch) - 1;
       reseeded = true;
     }
+    /* v83: world.time 은 applyGuestWorldTime 이 부드럽게 맞춘다 — 에폭/런 변경·리시드·0.35초 초과 이탈만 즉시 스냅 */
+    var runWillChange = (world.mode === 'guest' && typeof snap.rs === 'number' && snap.rs !== prevRun);
+    var epochWillChange = (typeof snap.ep === 'number' && snap.ep !== world.epoch);
+    if (typeof snap.t === 'number' && isFinite(snap.t)) {
+      applyGuestWorldTime(world, snap, world.mode === 'guest' && (reseeded || runWillChange || epochWillChange));
+    }
+    if (typeof snap.sa === 'number') world.startAt = snap.sa;
+    world.started = !!snap.st;
     /* 호스트가 도달한 지점보다 앞까지 같은 시드로 결정론적 생성 (게스트가 뒤처져 있으면 여기서 따라잡는다) */
     if (typeof snap.mx === 'number' && world.level && world.level.infinite) {
       ensureGenerated(world, snap.mx + CFG.GEN_AHEAD);
@@ -6784,18 +6835,29 @@
       }
     }
     // v23: 낙석 상태 동기화 (호스트 권위) — 게스트는 스냅샷 rk 로 받은 상태를 그대로 따라간다
+    /* v83: snap.rk 이벤트 중복 발화 수정 — 상태를 idle 로 초기화하기 전에 각 낙석의 실제 직전 상태를
+     *  prevStById 에 보관하고, 고유 전이 키(_evKey: wobbleAt/fallAt/recycleAt)당 정확히 1회만 이벤트를 낸다.
+     *  (기존에는 초기화 뒤 prevSt=rk.st('idle') 를 읽어 wobble→fall 이벤트가 사라지고 gone 상태가
+     *   스냅샷마다 rockShatter 를 중복 발화했다.) 스냅샷에서 사라진(호스트가 idle 로 재생성) 낙석은
+     *  gone/fall/wobble → idle 실제 전이에서만 rockRespawn 을 1회 낸다. */
     if (snap.rk) {
       var gRocks = world.level.rocks || [];
       var ri, rj, rk, re;
+      var prevStById = {};
       for (ri = 0; ri < gRocks.length; ri++) {
-        if (gRocks[ri].st !== 'idle') { gRocks[ri].st = 'idle'; gRocks[ri].y = gRocks[ri].y0; gRocks[ri].vy = 0; }
+        if (gRocks[ri].st !== 'idle') {
+          prevStById[gRocks[ri].id] = gRocks[ri].st;
+          gRocks[ri].st = 'idle'; gRocks[ri].y = gRocks[ri].y0; gRocks[ri].vy = 0;
+        }
       }
+      var rockSeen = {};
       for (rj = 0; rj < snap.rk.length; rj++) {
         re = snap.rk[rj];
         rk = null;
         for (ri = 0; ri < gRocks.length; ri++) if (gRocks[ri].id === re[0]) { rk = gRocks[ri]; break; }
         if (!rk) continue;
-        var prevSt = rk.st;
+        rockSeen[rk.id] = true;
+        var prevSt = prevStById[rk.id] || 'idle';
         var nst = re[1] === 1 ? 'wobble' : (re[1] === 2 ? 'fall' : 'gone');
         rk.st = nst;
         rk.wobbleAt = re[2] || 0;
@@ -6812,9 +6874,22 @@
           else if (rk.y > rk.y0 + 4) rk.y = rk.y;
           else rk.y = rockLandingY(world, rk) - rk.h * 0.5;
         }
-        if (prevSt === 'idle' && nst === 'wobble') world.events.push({ type: 'rockWobble', id: rk.id, x: rk.x, y: rk.y0 });
-        else if (prevSt === 'wobble' && nst === 'fall') world.events.push({ type: 'rockFall', id: rk.id, x: rk.x, y: rk.y0 });
-        else if (prevSt !== 'gone' && nst === 'gone') world.events.push({ type: 'rockShatter', id: rk.id, x: rk.x, y: rk.y, ground: rk.y + rk.h * 0.5 });
+        var evKey = nst === 'wobble' ? ('w|' + rk.wobbleAt) : (nst === 'fall' ? ('f|' + rk.fallAt) : ('g|' + rk.recycleAt));
+        if (rk._evKey === evKey) continue;
+        if (prevSt === 'idle' && nst === 'wobble') { rk._evKey = evKey; world.events.push({ type: 'rockWobble', id: rk.id, x: rk.x, y: rk.y0 }); }
+        else if (prevSt === 'wobble' && nst === 'fall') { rk._evKey = evKey; world.events.push({ type: 'rockFall', id: rk.id, x: rk.x, y: rk.y0 }); }
+        else if (prevSt !== 'gone' && nst === 'gone') { rk._evKey = evKey; world.events.push({ type: 'rockShatter', id: rk.id, x: rk.x, y: rk.y, ground: rk.y + rk.h * 0.5 }); }
+        else if (nst === 'wobble' || nst === 'fall' || nst === 'gone') rk._evKey = evKey;
+      }
+      /* 스냅샷 rk 에서 사라진 낙석(호스트가 idle 로 재생성) — 실제 전이에서만 1회 rockRespawn */
+      for (ri = 0; ri < gRocks.length; ri++) {
+        var rk2 = gRocks[ri];
+        if (rockSeen[rk2.id]) continue;
+        var pst2 = prevStById[rk2.id];
+        if (pst2 && pst2 !== 'idle' && rk2._evKey !== 'i|1') {
+          rk2._evKey = 'i|1';
+          world.events.push({ type: 'rockRespawn', id: rk2.id, x: rk2.x, y: rk2.y0 });
+        }
       }
     }
     // v18: 호스트 권위 스킨 동기화 — 상대 화면에도 상대가 고른 스킨이 보인다
@@ -10996,7 +11071,7 @@
     seasonBadgeText: seasonBadgeText,
     normMode: normMode,
     /* v17: 무한 스테이지 · 점수 · 난이도 · 생성기 (테스트/디버그용) */
-    VERSION: 'v82',
+    VERSION: 'v83',
     /* v66 (#29236): 누적 점수 계정 레벨링 (+20% 복리) — 순수 함수/상수 (테스트·디버그용) */
     ACCOUNT_LVL_BASE: ACCOUNT_LVL_BASE,
     ACCOUNT_LVL_GROWTH: ACCOUNT_LVL_GROWTH,

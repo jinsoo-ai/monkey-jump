@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "version": "v82",
-  "cacheBust": "20261231v82",
+  "version": "v83",
+  "cacheBust": "20270102v83",
   "minNativeVersionCode": 6,
-  "generatedAt": "2026-12-31T13:24:08.791Z",
+  "generatedAt": "2027-01-01T16:15:00.086Z",
   "files": {
     "account-delete.html": {
       "sha256": "378177111a6a911875e7cedc2d9cc1c9274c0cea85efaf48d4237ae5f7f80d9b",
@@ -934,8 +934,8 @@
       "size": 5852
     },
     "engine.js": {
-      "sha256": "4b2aa1523d9ac6f548698ba5b8cdefdbce3fdd5791cbaba6a161336bb9d0df4a",
-      "size": 668511
+      "sha256": "84df97d9202fc94a73ad82933ee3eaa3390aa2f32b89194d6dcd611cc293f3c8",
+      "size": 673958
     },
     "eoi.mp3": {
       "sha256": "83cf3772bd1d76de9542df711f2c064f480e70b2e148919dbcf91d5da17132ba",
@@ -946,15 +946,15 @@
       "size": 4432
     },
     "game.js": {
-      "sha256": "a37e613b1e6c74bfa3d453322f4cbdbe17ef8aaeba119a6c4d59fb0be0495936",
-      "size": 899143
+      "sha256": "8033ad2093fdb230dd76d1bb8288809d892919d26203f34ce3e548a113168728",
+      "size": 937106
     },
     "index.html": {
-      "sha256": "2f24657e81ba339bac1b5f46800580285db901429f2bf4bd1ae7932fa6cee27f",
+      "sha256": "0467a0eabf5d5a6a5bacf83fa5936be3c5a32f4c145bc4417acadab5b8006304",
       "size": 67642
     },
     "manifest.webmanifest": {
-      "sha256": "1af513431c3f5a89f554bdc9ad40f6e9b0ad98f3f3838eb56d24ba457b1d9243",
+      "sha256": "3bb8f08dec8dfd725b1367396748d6d5da3c8e64f376404b815599f39f2b4075",
       "size": 540
     },
     "privacy.html": {
@@ -962,8 +962,8 @@
       "size": 28111
     },
     "style.css": {
-      "sha256": "2c3fe1a83115fbafd7f3fde9ea7465cd6428acdea9dff495770b4f295eb5227a",
-      "size": 268553
+      "sha256": "465a9dcad96ffe3e6f5242e244a4a804e27c6c50154815c6c8987f57651e0e6a",
+      "size": 268597
     }
   }
 }

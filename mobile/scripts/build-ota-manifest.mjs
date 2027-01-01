@@ -48,7 +48,7 @@ function walk(dir, out = []) {
   return out;
 }
 
-// ---------- 1) 버전(v82) — engine.js 의 MJ.VERSION ----------
+// ---------- 1) 버전(v83) — engine.js 의 MJ.VERSION ----------
 const engineSrc = fs.readFileSync(path.join(REPO_ROOT, 'engine.js'), 'utf8');
 const verMatches = [...engineSrc.matchAll(/VERSION:\s*'([^']+)'/g)].map((m) => m[1]);
 if (verMatches.length !== 1) fail(`engine.js 에서 MJ.VERSION 을 정확히 하나 찾지 못했습니다: ${JSON.stringify(verMatches)}`);
@@ -60,7 +60,8 @@ const indexHtml = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
 const tokens = [...new Set([...indexHtml.matchAll(/\?v=([0-9A-Za-z._-]+)/g)].map((m) => m[1]))];
 if (tokens.length !== 1) fail(`index.html 의 캐시 버스터 ?v= 토큰이 하나여야 합니다: ${JSON.stringify(tokens)}`);
 const cacheBust = tokens[0];
-if (cacheBust !== `20261231${version}`) fail(`캐시 버스터 '${cacheBust}' 이 '20261231${version}' 와 다릅니다`);
+const CACHE_BUST_DATE = '20270102';   // v83: 캐시 날짜 토큰(YYYYMMDD) + engine.js MJ.VERSION
+if (cacheBust !== `${CACHE_BUST_DATE}${version}`) fail(`캐시 버스터 '${cacheBust}' 이 '${CACHE_BUST_DATE}${version}' 와 다릅니다`);
 
 // ---------- 3) 화이트리스트 스캔 ----------
 const relFiles = [];

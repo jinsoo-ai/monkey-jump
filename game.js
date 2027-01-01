@@ -1,5 +1,13 @@
 /* =========================================================================
- *  🐒 몽키 점프 v82 — 게임 클라이언트 (웹 OTA 인앱 업데이트 · ?v=20261231v82)
+ *  🐒 몽키 점프 v83 — 게임 클라이언트 (2인 완전 동기화 · WebRTC P2P 직통 · 기기 렌더렉 최적화 · ?v=20270102v83)
+ *  v83 핵심 —
+ *   1) 🖥️ 기기 렌더/렉 최적화 4곳 — 메인 캔버스 DPR 상한 3→2(fitCanvas), 매 프레임 localStorage·로비 DOM 갱신을
+ *      1.5초 스로틀 + 게임오버/결과/로비/visibilitychange/pagehide 즉시 플러시, drawScene 핫패스 그라데이션 캐시,
+ *      인게임 HUD·토스트 backdrop-filter blur 제거(반투명 배경으로 대체).
+ *   2) ⏱️ 2인 완전 동기화 — ping/pong RTT 시계 동기(최저 RTT 3/8 표본) + 게스트 world.time 부드러운 추적(뒤로 점프 0),
+ *      snap.rk 낙석 이벤트 중복 발화 수정, 돌다리·낙석·투석기·색 게이트·패드 이산 전이 즉시 스냅샷, state 30Hz(P2P)/20Hz(Supabase).
+ *   3) 📡 WebRTC DataChannel P2P 직통(시그널링 Supabase 'rtc' 브로드캐스트) — pos(비신뢰·30Hz state/ping/pong) +
+ *      rel(신뢰·world/evt/claim/start/ad/hello) 이중 채널, 실패·타임아웃·끊김 시 Supabase Realtime 로 무중단 자동 폴백(재시도 상한 2회).
  *  v82 핵심 — (#38961)
  *   1) 📲 웹 OTA(Play 정책 준수 · server.url 미사용) — 부팅 완료 후 window.MonkeyOtaBridge.markBootOk() 1회 호출,
  *      네이티브가 새 OTA를 준비하면 window.__MJ.onOtaUpdateReady(ver) 호출 → 로비에서만(게임 플레이 중 절대 리로드 금지)
@@ -16,7 +24,7 @@
  *      예측 목표·보간 결과 모두에 고체 발판 윗면 바닥 클램프 · 옆벽 밀어내기(매달림·물·짚라인·투석기 제외).
  *   2) 🧱 돌다리(사라지는 발판) 2인 동기화 — 게스트 혼자 착지해도 sendClaim(kind:'crumble') → 호스트 touchCrumble +
  *      상태 패킷 폴백 · crumbleShake/Break/Revive 즉시 evt 전파 · 2인 유지시간 ×1.75 + 하한 2.20초(Lv.1 ≈ 2.83초).
- *  🐒 몽키 점프 v78 — 게임 클라이언트 (주아체 Jua 로컬 번들 · 랭킹 배지 정중앙 · ?v=20261231v82)
+ *  🐒 몽키 점프 v78 — 게임 클라이언트 (주아체 Jua 로컬 번들 · 랭킹 배지 정중앙 · ?v=20270102v83)
  *  v78 핵심 — (#37277 · #37292 · #37303 · #37339)
  *   1) ✨ 주아체(Jua, SIL OFL 1.1) 로컬 번들(assets/fonts/Jua-Regular.woff2) — font-synthesis: none 으로 가짜 굵기 차단 ·
  *      캔버스 FONT·ctx.font 가중치 400 통일 + boot() 에서 document.fonts.load('400 16px Jua') 프리로드.
@@ -123,7 +131,7 @@
  *  v50 핵심 —
  *   1) 🌋 쌍둥이 기둥 오른쪽 기둥 위 낙석(edge) 트리거 시작을 왼쪽 기둥 폭의 0.55 → 0.86으로 좁혔다.
  *      왼쪽 기둥 안쪽(0~84%)에 서 있으면 낙석은 idle 유지, 오른쪽 끄트머리(0.86w ~ 끝+14px)에 와야 흔들리며 떨어진다.
- *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20261231v82.
+ *   2) 왼쪽 기둥 낙석(jump 이륙) 트리거 · 무빙 발판 · 불덩이 속도 · 1인 기준은 v49 그대로. 캐시 v20270102v83.
  *
  *  v49 핵심 —
  *   1) 🔗 동기화 이동 단차(syncMoveSteps): 작고 콤팩트한 발판 3~4개(56~70px)가 계단/파도 단차를 이루고,
@@ -151,7 +159,7 @@
  *      "반짝거림만으로도 뭔가 있구나 싶을정도로만하면돼". 대신 은은한 글린트·금빛 빛무리·반짝 점선 아크(coopSparkleArc·coopGlint·coopTwinkles)만으로 상태를 조용히 알린다.
  *   2) 협동 슈퍼 런치(bungeeLaunch·slingLaunch·bridgeLaunch)에 스프링 '보잉'음(Audio.boing) · 금빛 버스트·링 · 카메라 셰이크.
  *   3) 로비 프리뷰 루돌프 여자 빨간 코: g.scale(-1,1) 위에 flip=true 재반전이 겹쳐 오른쪽 볼·귀에 붙던 버그 수정(flip=false) · RUDOLPH_NOSE 좌표 재실측(0.6211, 0.5254).
- *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20261231v82.
+ *   4) 엔진 v45: 스킵 불가 간극 + 고정 포물선 초대형 아크 런치(스킵 불가·소프트락 0) + 캐시 v20270102v83.
  *
  *  (v42 이하 기록)
  *  🐒 몽키 점프 v42 — 게임 클라이언트 (확정 메인 BGM Web Audio 2.0초 겹침 무한 루프 · 인게임/로비 사운드 설정 패널 · 측풍 시각 속도)
@@ -303,7 +311,7 @@
    *   · MJ_ICO(name, size) / v62Icon(name, size) → 3D PNG(있으면) 또는 카툰 SVG
    *   · v62Fix(html) → 남은 OS 이모티콘을 같은 톤의 아이콘으로 치환 + 스페셜 스킨명 .sp-rare-name 강조
    * ==================================================================== */
-  var MJ62_VER = '20261231v82';
+  var MJ62_VER = '20270102v83';
   var MJ3D_UI = { banana: 'ico_banana', ticket: 'ico_ticket', crown: 'ico_crown', lock: 'ico_lock', rank: 'ico_rank', skin: 'ico_skin', mission: 'ico_mission', shop: 'ico_shop', roulette: 'ico_roulette', invite: 'ico_invite', solo_monkey: 'ico_solo_monkey', quick_bolt: 'ico_quick_bolt', create_room: 'ico_create_room', banana_jackpot: 'ico_banana_jackpot', spin_btn: 'ico_spin_btn', ad_tv: 'ico_ad_tv', nick_ticket: 'ico_nick_ticket' };
   var MJ_BR = '#6b3a12';
   function _mjSvg(body) { return '<g fill="none" stroke="' + MJ_BR + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>'; }
@@ -572,8 +580,8 @@
     };
   }
   var BGM_TRACKS_V70 = {
-    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20261231v82'),
-    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20261231v82')
+    lobby: newBgmTrack('lobby', 'assets/bgm_lobby.mp3?v=20270102v83'),
+    main: newBgmTrack('main', 'assets/bgm_main.mp3?v=20270102v83')
   };
   var Audio = {
     ctx: null,
@@ -588,8 +596,8 @@
     sfxMuted: false,
     BGM_OVERLAP: 2.0,         // v42: 루프 이음매 2.0초 겹침 (끝 2초 페이드아웃 ↔ 다음 트랙 처음 2초 페이드인)
     BGM_FADE: 0.5,            // v70: 트랙 전환 크로스페이드 0.5초
-    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20261231v82',
-    BGM_URL: 'assets/bgm_main.mp3?v=20261231v82',
+    BGM_LOBBY_URL: 'assets/bgm_lobby.mp3?v=20270102v83',
+    BGM_URL: 'assets/bgm_main.mp3?v=20270102v83',
     bgmTracks: BGM_TRACKS_V70,
     bgmTrack: 'lobby',        // v70: 현재 선택된 트랙 ('lobby' | 'main')
     bgm: BGM_TRACKS_V70.lobby, // v70: 현재 트랙 별칭 (구 검수 코드 호환)
@@ -1240,7 +1248,7 @@
   var eoiAudioF = null, eoiAudioFReady = false;   // v73 (#30941): 여자 캐릭터 전용 '어이!' 보이스 eoi_f.mp3
   function initEoiAudio() {
     try {
-      eoiAudio = new window.Audio('eoi.mp3?v=20261231v82');
+      eoiAudio = new window.Audio('eoi.mp3?v=20270102v83');
       eoiAudio.preload = 'auto';
       eoiAudio.addEventListener('canplaythrough', function () { eoiAudioReady = true; });
       eoiAudio.addEventListener('loadeddata', function () { eoiAudioReady = true; });
@@ -1248,7 +1256,7 @@
       try { eoiAudio.load(); } catch (e) {}
     } catch (e) { eoiAudio = null; }
     try {
-      eoiAudioF = new window.Audio('eoi_f.mp3?v=20261231v82');
+      eoiAudioF = new window.Audio('eoi_f.mp3?v=20270102v83');
       eoiAudioF.preload = 'auto';
       eoiAudioF.addEventListener('canplaythrough', function () { eoiAudioFReady = true; });
       eoiAudioF.addEventListener('loadeddata', function () { eoiAudioFReady = true; });
@@ -1301,6 +1309,8 @@
     /* v17: 무한 스테이지 거리 점수 · 최고 기록 · 난이도 배지 */
     bestScore: 0,
     bestSaved: 0,
+    bestFlushTimer: null,   // v83: 최고 기록 디스크/로비 DOM 갱신 스로틀 타이머(1.5초)
+    bestWrites: 0,          // v83: 실제 localStorage 기록 횟수(검수용)
     tierBadge: null,
     lastTierShown: 1,
     /* v18: 오리지널 스킨 · 시즌 랭킹 */
@@ -1386,7 +1396,7 @@
    *  - 파일: assets/monkey_p1.png(황금 카라멜) · assets/monkey_p2.png(코코아 밀크초코)
    *  - 로드 전/실패 시에는 위의 벡터 CHIBI 폴백 스프라이트를 그대로 사용한다.
    *  - 좌표 비율은 스프라이트(256px) 안에서 캐릭터의 발바닥·양손 위치를 잰 값. */
-  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20261231v82', 'assets/monkey_p2.png?v=20261231v82'];
+  var MONKEY_IMG_SRC = ['assets/monkey_p1.png?v=20270102v83', 'assets/monkey_p2.png?v=20270102v83'];
   /* v18: 오리지널 스킨별 256×256 투명 PNG — skin_{id}_p1/p2.png (P1 황금 카라멜 / P2 코코아) */
   var SKIN_IMG_SRC = {};
   var SKIN_IMGS = {};
@@ -1394,7 +1404,7 @@
   (function () {
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
-      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20261231v82', 'assets/skin_' + sid + '_p2.png?v=20261231v82'];
+      SKIN_IMG_SRC[sid] = ['assets/skin_' + sid + '_p1.png?v=20270102v83', 'assets/skin_' + sid + '_p2.png?v=20270102v83'];
       SKIN_IMGS[sid] = [null, null];
       SKIN_IMG_OK[sid] = [false, false];
     }
@@ -1404,7 +1414,7 @@
   (function () {
     for (var spi = 0; spi < MJ.SPECIAL_SKINS.length; spi++) {
       var spid = MJ.SPECIAL_SKINS[spi].id, spbase = MJ.SPECIAL_SKINS[spi].spriteBase || spid;
-      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20261231v82', f: 'assets/' + spbase + '_f.png?v=20261231v82' };
+      SP_IMG_SRC[spid] = { m: 'assets/' + spbase + '_m.png?v=20270102v83', f: 'assets/' + spbase + '_f.png?v=20270102v83' };
       SP_IMGS[spid] = { m: null, f: null };
       SP_IMG_OK[spid] = { m: false, f: false };
     }
@@ -1421,8 +1431,8 @@
       DIFF_SRC[dsi] = {}; DIFF_IMGS[dsi] = {}; DIFF_OK[dsi] = {};
       ['m', 'f'].forEach(function (gdD) {
         DIFF_SRC[dsi][gdD] = {
-          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20261231v82',
-          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20261231v82'
+          base: 'assets/diff/' + dpre + '_' + gdD + '_base.png?v=20270102v83',
+          mask: 'assets/diff/' + dpre + '_' + gdD + '_dmask.png?v=20270102v83'
         };
         DIFF_IMGS[dsi][gdD] = { base: null, mask: null, baseData: null, maskData: null };
         DIFF_OK[dsi][gdD] = { base: false, mask: false };
@@ -1477,13 +1487,13 @@
       var fpre = MJ.DIFF_COLOR_SKINS[fsi].prefix;
       FACE_MASK_SRC[fsi] = {}; FACE_MASK_IMGS[fsi] = {}; FACE_MASK_OK[fsi] = {};
       ['m', 'f'].forEach(function (gdF) {
-        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20261231v82';
+        FACE_MASK_SRC[fsi][gdF] = 'assets/diff/' + fpre + '_' + gdF + '_smask.png?v=20270102v83';
         FACE_MASK_IMGS[fsi][gdF] = null; FACE_MASK_OK[fsi][gdF] = false;
       });
     }
     for (var skiF = 0; skiF < MJ.SKINS.length; skiF++) {
       var skidF = MJ.SKINS[skiF].id;
-      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20261231v82', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20261231v82' };
+      FACE_MASK_SRC['skin_' + skidF] = { p1: 'assets/diff/skin_' + skidF + '_p1_smask.png?v=20270102v83', p2: 'assets/diff/skin_' + skidF + '_p2_smask.png?v=20270102v83' };
       FACE_MASK_IMGS['skin_' + skidF] = { p1: null, p2: null };
       FACE_MASK_OK['skin_' + skidF] = { p1: false, p2: false };
     }
@@ -1576,12 +1586,12 @@
   }
   /* v26: 6종 바이옴 일러스트 배경 — 1280×720 JPEG(q82, 약 70~125KB). 각 바이옴 파노라마를 패럴랙스 가로 타일링한다 */
   var BG_IMG_SRC = {
-    jungle: 'assets/bg_jungle.jpg?v=20261231v82',
-    maple: 'assets/bg_maple.jpg?v=20261231v82',
-    graveyard: 'assets/bg_graveyard.jpg?v=20261231v82',
-    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20261231v82',
-    snowglacier: 'assets/bg_snowglacier.jpg?v=20261231v82',
-    volcano: 'assets/bg_volcano.jpg?v=20261231v82'
+    jungle: 'assets/bg_jungle.jpg?v=20270102v83',
+    maple: 'assets/bg_maple.jpg?v=20270102v83',
+    graveyard: 'assets/bg_graveyard.jpg?v=20270102v83',
+    pinkpeaks: 'assets/bg_pinkpeaks.jpg?v=20270102v83',
+    snowglacier: 'assets/bg_snowglacier.jpg?v=20270102v83',
+    volcano: 'assets/bg_volcano.jpg?v=20270102v83'
   };
   var BG_IMGS = {}, BG_IMG_OK = {};
   function loadBgImages() {
@@ -1732,8 +1742,8 @@
     for (var si = 0; si < MJ.SKINS.length; si++) {
       var sid = MJ.SKINS[si].id;
       FUR_SRC[sid] = [
-        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20261231v82', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20261231v82' },
-        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20261231v82', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20261231v82' }
+        { fur: 'assets/skin_' + sid + '_p1_fur.png?v=20270102v83', ov: 'assets/skin_' + sid + '_p1_overlay.png?v=20270102v83' },
+        { fur: 'assets/skin_' + sid + '_p2_fur.png?v=20270102v83', ov: 'assets/skin_' + sid + '_p2_overlay.png?v=20270102v83' }
       ];
       FUR_IMGS[sid] = [null, null];
       FUR_OK[sid] = [false, false];
@@ -1745,8 +1755,8 @@
     for (var sci = 0; sci < MJ.SPECIAL_SKINS.length; sci++) {
       var spid = MJ.SPECIAL_SKINS[sci].id, spb = MJ.SPECIAL_SKINS[sci].spriteBase || spid;
       SP_FUR_SRC[spid] = {
-        m: { fur: 'assets/' + spb + '_m_fur.png?v=20261231v82', ov: 'assets/' + spb + '_m_overlay.png?v=20261231v82' },
-        f: { fur: 'assets/' + spb + '_f_fur.png?v=20261231v82', ov: 'assets/' + spb + '_f_overlay.png?v=20261231v82' }
+        m: { fur: 'assets/' + spb + '_m_fur.png?v=20270102v83', ov: 'assets/' + spb + '_m_overlay.png?v=20270102v83' },
+        f: { fur: 'assets/' + spb + '_f_fur.png?v=20270102v83', ov: 'assets/' + spb + '_f_overlay.png?v=20270102v83' }
       };
       SP_FUR_IMGS[spid] = { m: null, f: null };
       SP_FUR_OK[spid] = { m: false, f: false };
@@ -2171,7 +2181,8 @@
    *  캔버스 크기 / 좌표계
    * ==================================================================== */
   function fitCanvas() {
-    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    /* v83: 메인 게임 캔버스 DPR 상한 3→2 — 고DPI 폰(갤럭시 S21·Z 플립7 등)에서 픽셀 채움 비용을 최대 ~55% 절감(룰렛 휠·로비 프리뷰는 기존 해상도 유지) */
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
     var cssW = window.innerWidth, cssH = window.innerHeight;
     canvas.width = Math.max(1, Math.round(cssW * dpr));
     canvas.height = Math.max(1, Math.round(cssH * dpr));
@@ -2205,6 +2216,61 @@
   function setParallaxX(par, c) {
     var k = view.scale * view.dpr;
     ctx.setTransform(k, 0, 0, k, view.offX * view.dpr - c.x * par * k, view.offY * view.dpr - c.y * k);
+  }
+
+  /* ======================================================================
+   *  v83: 그라데이션 캐시 — drawScene 핫패스에서 매 프레임 createLinearGradient /
+   *  createRadialGradient 로 새 객체를 만들지 않고 (컨텍스트 + 키) 로 재사용한다.
+   *  · 캔버스 그라데이션 좌표는 '칠하는 시점의 사용자 좌표계' 로 해석된다(Chromium 실측) —
+   *    같은 숫자 좌표·스톱이면 다른 translate(다른 발판·다른 위치)에서도 그대로 재사용한다.
+   *  · 좌표·알파가 매 프레임 변하는 애니메이션 그라데이션(호흡 글로우·카메라 추적 배경)은 캐시하지 않는다.
+   *  · 키에는 좌표를 바꾸는 모든 이산 값(치수·바이옴/스타일·색상 플래그)을 포함한다.
+   *  · 움직이는 발판(p.move/p.pend)처럼 좌표가 매 프레임 바뀌는 것은 호출부에서 캐시를 건너뛴다.
+   * ==================================================================== */
+  var _gradCacheByCtx = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+  var _gradCacheMaps = [];
+  var GRAD_CACHE_MAX = 900;
+  var GRAD_STATS = { built: 0, reused: 0, maxSize: 0 };
+  function gradCacheMap(g) {
+    if (!_gradCacheByCtx) return null;
+    var m = _gradCacheByCtx.get(g);
+    if (!m) { m = new Map(); _gradCacheByCtx.set(g, m); _gradCacheMaps.push(m); }
+    return m;
+  }
+  function gradLinearCached(g, key, x0, y0, x1, y1) {
+    var m = gradCacheMap(g);
+    if (m) { var hit = m.get(key); if (hit) { GRAD_STATS.reused++; return hit; } }
+    var gr = g.createLinearGradient(x0, y0, x1, y1);
+    for (var i = 6; i + 1 < arguments.length; i += 2) gr.addColorStop(arguments[i], arguments[i + 1]);
+    GRAD_STATS.built++;
+    if (m) {
+      if (m.size >= GRAD_CACHE_MAX) m.delete(m.keys().next().value);
+      m.set(key, gr);
+      if (m.size > GRAD_STATS.maxSize) GRAD_STATS.maxSize = m.size;
+    }
+    return gr;
+  }
+  function gradRadialCached(g, key, x0, y0, r0, x1, y1, r1) {
+    var m = gradCacheMap(g);
+    if (m) { var hit = m.get(key); if (hit) { GRAD_STATS.reused++; return hit; } }
+    var gr = g.createRadialGradient(x0, y0, r0, x1, y1, r1);
+    for (var i = 8; i + 1 < arguments.length; i += 2) gr.addColorStop(arguments[i], arguments[i + 1]);
+    GRAD_STATS.built++;
+    if (m) {
+      if (m.size >= GRAD_CACHE_MAX) m.delete(m.keys().next().value);
+      m.set(key, gr);
+      if (m.size > GRAD_STATS.maxSize) GRAD_STATS.maxSize = m.size;
+    }
+    return gr;
+  }
+  function gradCacheSize() {
+    var n = 0;
+    for (var i = 0; i < _gradCacheMaps.length; i++) n += _gradCacheMaps[i].size;
+    return n;
+  }
+  function gradCacheClear() {
+    if (_gradCacheByCtx) { try { _gradCacheByCtx = new WeakMap(); } catch (e) {} }
+    _gradCacheMaps = [];
   }
 
   /* ======================================================================
@@ -3538,29 +3604,39 @@
     for (var s = k0; s <= k1; s++) {
       var sx = base + s * tileW;
       if (sx < c.x - bandW || sx > c.x + W + bandW) continue;
-      var gseam = g.createLinearGradient(sx - bandW, 0, sx + bandW, 0);
+      /* v83: 이음매 안개 띠 — 로컬 translate 로 좌표를 고정해 바이옴·bandW 키로 그라데이션 캐시 */
       var cEnd = colStr([fogLast[0], fogLast[1], fogLast[2], 0]);
       var cMid = colStr([fogLast[0], fogLast[1], fogLast[2], Math.min(0.30, 0.10 + fogLast[3] * 0.25)]);
-      gseam.addColorStop(0, cEnd); gseam.addColorStop(0.5, cMid); gseam.addColorStop(1, cEnd);
+      var gseam = gradLinearCached(g, 'seam|' + (th && th.id || '') + '|' + Math.round(bandW * 10), -bandW, 0, bandW, 0, 0, cEnd, 0.5, cMid, 1, cEnd);
+      g.save(); g.translate(sx, top);
       g.fillStyle = gseam;
-      g.fillRect(sx - bandW, top, bandW * 2, H);
+      g.fillRect(-bandW, 0, bandW * 2, H);
+      g.restore();
     }
     // 4) 아래쪽 안개 — 그림 색감을 살리도록 옅게(기존 안개의 70%)
     g.save();
-    var fog = g.createLinearGradient(0, top + H * 0.72, 0, top + H);
-    for (var fi2 = 0; fi2 < th.fog.length; fi2++) {
-      var fc = parseCol(th.fog[fi2][1]); fc[3] *= 0.70;
-      fog.addColorStop(th.fog[fi2][0], colStr(fc));
+    /* v83: 일러스트 바이옴 아래쪽 안개 — 카메라 y(top)·높이·바이옴 키로 캐시(지면 주행 중 대부분 히트) */
+    var fogKey = 'bloFog|' + (th && th.id || '') + '|' + Math.round(top * 10) + '|' + Math.round(H);
+    var fog = null;
+    if (_gradCacheByCtx) { var fm = gradCacheMap(g); fog = fm ? fm.get(fogKey) : null; if (fog) GRAD_STATS.reused++; }
+    if (!fog) {
+      fog = g.createLinearGradient(0, top + H * 0.72, 0, top + H);
+      for (var fi2 = 0; fi2 < th.fog.length; fi2++) {
+        var fc = parseCol(th.fog[fi2][1]); fc[3] *= 0.70;
+        fog.addColorStop(th.fog[fi2][0], colStr(fc));
+      }
+      GRAD_STATS.built++;
+      if (_gradCacheByCtx) { var fm2 = gradCacheMap(g); if (fm2) { if (fm2.size >= GRAD_CACHE_MAX) fm2.delete(fm2.keys().next().value); fm2.set(fogKey, fog); if (fm2.size > GRAD_STATS.maxSize) GRAD_STATS.maxSize = fm2.size; } }
     }
     g.fillStyle = fog; g.fillRect(c.x - 10, top + H * 0.70, W + 20, H * 0.32);
     g.restore();
     // 5) 아주 옅은 비네트 — 전경(원숭이·기둥·발판·위험 지형·바나나)이 그림 위에서 또렷하게 보이도록
     g.save();
-    var vg = g.createRadialGradient(c.x + W * 0.5, top + H * 0.52, Math.min(W, H) * 0.32, c.x + W * 0.5, top + H * 0.52, Math.max(W, H) * 0.78);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(0.72, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(12,10,20,0.16)');
-    g.fillStyle = vg; g.fillRect(c.x - 10, top - 10, W + 20, H + 20);
+    /* v83: 비네트 — 카메라 X·Y 를 translate 로 분리해 W·H 키로 그라데이션 캐시 */
+    var vg = gradRadialCached(g, 'vig|' + Math.round(W) + '|' + Math.round(H), W * 0.5, H * 0.52, Math.min(W, H) * 0.32, W * 0.5, H * 0.52, Math.max(W, H) * 0.78,
+      0, 'rgba(0,0,0,0)', 0.72, 'rgba(0,0,0,0)', 1, 'rgba(12,10,20,0.16)');
+    g.translate(c.x, top);
+    g.fillStyle = vg; g.fillRect(-10, -10, W + 20, H + 20);
     g.restore();
     // 6) 바이옴 파티클(낙엽·눈송이·하트·불티·반딧불) — 이 바이옴 슬래브 안으로 클리핑되어 그려진다
     drawBackdropParticles(c, t, th);
@@ -3622,17 +3698,20 @@
 
     // 10) 반딧불 (Stage 2 노을 · Stage 3 안개 · Stage 4 밤 · Stage 5 정상)
     if (th.fireflies) {
+      /* v83: 반딧불 글로우 — 매 프레임 원형 그라데이션을 새로 만들지 않고 로컬 좌표 캐시 + globalAlpha 로 맥동 */
+      var fgl0 = gradRadialCached(g, 'fireflyGlow', 0, 0, 0.5, 0, 0, 9, 0, 'rgba(255,245,170,0.85)', 1, 'rgba(255,220,120,0)');
       for (var fi = 0; fi < th.fireflies; fi++) {
         var fs = fi * 11.3 + 4.7;
         var ffx = fx0 + hash(fs) * (W + 60) + Math.sin(t * 0.6 + fs) * 26 - 30;
         var ffy = top + H * 0.28 + hash(fs + 1.3) * H * 0.58 + Math.cos(t * 0.9 + fs) * 14;
         var puls = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 2.2 + fs * 1.7));
-        var fgl = g.createRadialGradient(ffx, ffy, 0.5, ffx, ffy, 9);
-        fgl.addColorStop(0, 'rgba(255,245,170,' + (0.85 * puls).toFixed(2) + ')');
-        fgl.addColorStop(1, 'rgba(255,220,120,0)');
-        g.fillStyle = fgl; g.beginPath(); g.arc(ffx, ffy, 9, 0, 6.283); g.fill();
+        g.translate(ffx, ffy);
+        g.globalAlpha = puls;
+        g.fillStyle = fgl0; g.beginPath(); g.arc(0, 0, 9, 0, 6.283); g.fill();
+        g.globalAlpha = 1;
         g.fillStyle = 'rgba(255,250,200,' + (0.9 * puls).toFixed(2) + ')';
-        g.beginPath(); g.arc(ffx, ffy, 1.6, 0, 6.283); g.fill();
+        g.beginPath(); g.arc(0, 0, 1.6, 0, 6.283); g.fill();
+        g.translate(-ffx, -ffy);
       }
       g.globalAlpha = 1;
     }
@@ -3673,12 +3752,12 @@
       bx = nx;
     }
     g.closePath();
-    var gr = g.createLinearGradient(0, y, 0, y + h + 6);
-    gr.addColorStop(0, gc.top);
-    gr.addColorStop(0.35, gc.mid);
-    gr.addColorStop(0.75, gc.low);
-    gr.addColorStop(1, gc.deep);
-    g.fillStyle = gr; g.fill();
+    /* v83: 정적 발판의 잔디 캡 그라데이션 캐시(바이옴·y·높이 키) */
+    var grCap = (p.move || p.pend)
+      ? (function () { var q = g.createLinearGradient(0, y, 0, y + h + 6); q.addColorStop(0, gc.top); q.addColorStop(0.35, gc.mid); q.addColorStop(0.75, gc.low); q.addColorStop(1, gc.deep); return q; })()
+      : gradLinearCached(g, 'grass|' + (th && th.id || '') + '|' + Math.round(y * 10) + '|' + h, 0, y, 0, y + h + 6,
+          0, gc.top, 0.35, gc.mid, 0.75, gc.low, 1, gc.deep);
+    g.fillStyle = grCap; g.fill();
     g.lineWidth = 2.2; g.strokeStyle = gc.stroke; g.lineJoin = 'round'; g.stroke();
     // 윗면 하이라이트
     g.fillStyle = gc.hi;
@@ -3705,12 +3784,24 @@
   function drawDirtBody(g, p, depth, th) {
     var x = p.x, y = p.y + 12, w = p.w, h = depth;
     var pk = (th || curTheme()).pillarKind || 'dirt';   // v23: 바이옴별 기둥 재질(흙·석조·사탕줄무늬·얼음·현무암) — v25: 기둥별 바이옴
-    var gr = g.createLinearGradient(0, y, 0, y + Math.min(h, 800));
-    if (pk === 'stone') { gr.addColorStop(0, '#a9a7bd'); gr.addColorStop(0.3, '#8a889f'); gr.addColorStop(0.65, '#6a687e'); gr.addColorStop(1, '#494760'); }
-    else if (pk === 'candy') { gr.addColorStop(0, '#ffc8e6'); gr.addColorStop(0.3, '#ff9ad0'); gr.addColorStop(0.65, '#f074b4'); gr.addColorStop(1, '#c95494'); }
-    else if (pk === 'ice') { gr.addColorStop(0, '#ecf9ff'); gr.addColorStop(0.3, '#b6e2fa'); gr.addColorStop(0.65, '#7fc4ec'); gr.addColorStop(1, '#4f9bd0'); }
-    else if (pk === 'rock') { gr.addColorStop(0, '#5a4038'); gr.addColorStop(0.3, '#442c28'); gr.addColorStop(0.65, '#301c1c'); gr.addColorStop(1, '#1e1012'); }
-    else { gr.addColorStop(0, '#96552f'); gr.addColorStop(0.3, '#824525'); gr.addColorStop(0.65, '#6b371e'); gr.addColorStop(1, '#4d2716'); }
+    /* v83: 기둥 몸통 그라데이션 캐시(재질·y·깊이 키, 움직이는 발판은 제외) */
+    var dirtH = Math.min(h, 800);
+    var gr;
+    if (p.move || p.pend) {
+      gr = g.createLinearGradient(0, y, 0, y + dirtH);
+      if (pk === 'stone') { gr.addColorStop(0, '#a9a7bd'); gr.addColorStop(0.3, '#8a889f'); gr.addColorStop(0.65, '#6a687e'); gr.addColorStop(1, '#494760'); }
+      else if (pk === 'candy') { gr.addColorStop(0, '#ffc8e6'); gr.addColorStop(0.3, '#ff9ad0'); gr.addColorStop(0.65, '#f074b4'); gr.addColorStop(1, '#c95494'); }
+      else if (pk === 'ice') { gr.addColorStop(0, '#ecf9ff'); gr.addColorStop(0.3, '#b6e2fa'); gr.addColorStop(0.65, '#7fc4ec'); gr.addColorStop(1, '#4f9bd0'); }
+      else if (pk === 'rock') { gr.addColorStop(0, '#5a4038'); gr.addColorStop(0.3, '#442c28'); gr.addColorStop(0.65, '#301c1c'); gr.addColorStop(1, '#1e1012'); }
+      else { gr.addColorStop(0, '#96552f'); gr.addColorStop(0.3, '#824525'); gr.addColorStop(0.65, '#6b371e'); gr.addColorStop(1, '#4d2716'); }
+    } else {
+      var dk = 'dirt|' + pk + '|' + Math.round(y * 10) + '|' + dirtH;
+      if (pk === 'stone') gr = gradLinearCached(g, dk, 0, y, 0, y + dirtH, 0, '#a9a7bd', 0.3, '#8a889f', 0.65, '#6a687e', 1, '#494760');
+      else if (pk === 'candy') gr = gradLinearCached(g, dk, 0, y, 0, y + dirtH, 0, '#ffc8e6', 0.3, '#ff9ad0', 0.65, '#f074b4', 1, '#c95494');
+      else if (pk === 'ice') gr = gradLinearCached(g, dk, 0, y, 0, y + dirtH, 0, '#ecf9ff', 0.3, '#b6e2fa', 0.65, '#7fc4ec', 1, '#4f9bd0');
+      else if (pk === 'rock') gr = gradLinearCached(g, dk, 0, y, 0, y + dirtH, 0, '#5a4038', 0.3, '#442c28', 0.65, '#301c1c', 1, '#1e1012');
+      else gr = gradLinearCached(g, dk, 0, y, 0, y + dirtH, 0, '#96552f', 0.3, '#824525', 0.65, '#6b371e', 1, '#4d2716');
+    }
     g.fillStyle = gr;
     g.fillRect(x, y, w, h);
     // 왼쪽 밝은 면 / 오른쪽 그늘
@@ -3832,8 +3923,7 @@
     g.fillStyle = 'rgba(20,8,14,0.42)';
     roundRectPath(g, x + 3, y + h - 1, w - 6, 8, 4); g.fill();
     // 흑요석 몸통 (다각형 — 날카롭게 깎인 윗면)
-    var gr = g.createLinearGradient(0, y, 0, y + h);
-    gr.addColorStop(0, '#4b3f66'); gr.addColorStop(0.35, '#2b2340'); gr.addColorStop(1, '#151022');
+    var gr = gradLinearCached(g, 'obsid|' + Math.round(y * 10) + '|' + h, 0, y, 0, y + h, 0, '#4b3f66', 0.35, '#2b2340', 1, '#151022');   // v83 캐시
     g.beginPath();
     g.moveTo(x + 3, y + 3); g.lineTo(x + w * 0.22, y); g.lineTo(x + w * 0.78, y); g.lineTo(x + w - 3, y + 3);
     g.lineTo(x + w, y + h - 4); g.lineTo(x + w - 10, y + h); g.lineTo(x + 10, y + h); g.lineTo(x, y + h - 4);
@@ -3857,8 +3947,7 @@
     var x = p.x, y = p.y, w = p.w, h = Math.max(p.h, 420) + 180;
     var br = 0.5 + 0.5 * Math.sin(now * 2.2 + p.id * 0.8);
     g.save();
-    var gr = g.createLinearGradient(0, y, 0, y + h);
-    gr.addColorStop(0, '#4a3d68'); gr.addColorStop(0.14, '#322a4c'); gr.addColorStop(0.55, '#201a34'); gr.addColorStop(1, '#120e20');
+    var gr = gradLinearCached(g, 'twinp|' + Math.round(y * 10) + '|' + Math.round(h), 0, y, 0, y + h, 0, '#4a3d68', 0.14, '#322a4c', 0.55, '#201a34', 1, '#120e20');   // v83 캐시
     g.beginPath();
     g.moveTo(x + 2, y + 4); g.lineTo(x + w * 0.18, y); g.lineTo(x + w * 0.82, y); g.lineTo(x + w - 2, y + 4);
     g.lineTo(x + w - 5, y + h); g.lineTo(x + 5, y + h); g.closePath();
@@ -3882,8 +3971,9 @@
     var x = p.x, y = p.y, w = p.w, h = 15;
     g.fillStyle = 'rgba(60,28,10,0.28)';
     roundRectPath(g, x + 4, y + h, w - 8, 11, 5.5); g.fill();
-    var gr = g.createLinearGradient(0, y, 0, y + h);
-    gr.addColorStop(0, '#f0c07c'); gr.addColorStop(0.4, '#d39a55'); gr.addColorStop(1, '#9a632f');
+    var gr = (p.move || p.pend)
+      ? (function () { var q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#f0c07c'); q.addColorStop(0.4, '#d39a55'); q.addColorStop(1, '#9a632f'); return q; })()
+      : gradLinearCached(g, 'plank|' + Math.round(y * 10) + '|' + h, 0, y, 0, y + h, 0, '#f0c07c', 0.4, '#d39a55', 1, '#9a632f');   // v83 캐시
     roundRectPath(g, x, y, w, h, 7.5); g.fillStyle = gr; g.fill();
     g.lineWidth = 2.6; g.strokeStyle = '#4a2a12'; g.stroke();
     g.fillStyle = 'rgba(255,240,200,0.72)'; roundRectPath(g, x + 5, y + 2.4, w - 10, 3.4, 1.7); g.fill();
@@ -3904,8 +3994,9 @@
     // v11: 공중 레일(리프트 줄)과 이동 방향 배지(↔/↕)는 그리지 않는다 — 발판만 깔끔하게 공중에 떠 있다
     g.fillStyle = 'rgba(30,70,130,0.22)';
     roundRectPath(g, x + 3, y + h, w - 6, 12, 6); g.fill();
-    var gr = g.createLinearGradient(0, y, 0, y + h);
-    gr.addColorStop(0, '#a9ddff'); gr.addColorStop(0.32, '#63b0f5'); gr.addColorStop(0.78, '#3f86da'); gr.addColorStop(1, '#2a62b4');
+    var gr = (p.move || p.pend)
+      ? (function () { var q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#a9ddff'); q.addColorStop(0.32, '#63b0f5'); q.addColorStop(0.78, '#3f86da'); q.addColorStop(1, '#2a62b4'); return q; })()
+      : gradLinearCached(g, 'blue|' + Math.round(y * 10) + '|' + Math.round(h * 10), 0, y, 0, y + h, 0, '#a9ddff', 0.32, '#63b0f5', 0.78, '#3f86da', 1, '#2a62b4');   // v83 캐시
     roundRectPath(g, x, y, w, h, Math.min(10, Math.max(4, h / 2))); g.fillStyle = gr; g.fill();
     g.lineWidth = 2.6; g.strokeStyle = '#1c3f6c'; g.stroke();
     g.fillStyle = 'rgba(240,250,255,0.78)'; roundRectPath(g, x + 5, y + 2.6, w - 10, 3.6, 1.8); g.fill();
@@ -3930,16 +4021,13 @@
     g.translate(0, bob);
     if (isLava) {
       /* 내화 현무암 판 — 아래 용암 열기 글로우(판정 제외) + 밝은 열 차단 테두리 */
-      var heat = g.createLinearGradient(0, y + 5, 0, y + 28);
-      heat.addColorStop(0, 'rgba(255,170,60,0.55)');
-      heat.addColorStop(1, 'rgba(255,110,30,0)');
+      var heat = gradLinearCached(g, 'raftHeat|' + Math.round(y * 10), 0, y + 5, 0, y + 28, 0, 'rgba(255,170,60,0.55)', 1, 'rgba(255,110,30,0)');   // v83 캐시
       g.fillStyle = heat;
       roundRectPath(g, x + 3, y + 6, w - 6, 26, 9); g.fill();
       // 현무암 본판
       g.fillStyle = 'rgba(20,8,14,0.35)';
       roundRectPath(g, x + 3, y + 15, w - 6, 12, 6); g.fill();
-      var sg = g.createLinearGradient(0, y, 0, y + 18);
-      sg.addColorStop(0, '#7f7488'); sg.addColorStop(0.38, '#55495e'); sg.addColorStop(1, '#2b2336');
+      var sg = gradLinearCached(g, 'raftLava|' + Math.round(y * 10), 0, y, 0, y + 18, 0, '#7f7488', 0.38, '#55495e', 1, '#2b2336');   // v83 캐시
       roundRectPath(g, x, y, w, 18, 7); g.fillStyle = sg; g.fill();
       g.lineWidth = 2.6; g.strokeStyle = '#1a1322'; g.lineJoin = 'round'; g.stroke();
       // 윗면 하이라이트(열 차단 금박 띠)
@@ -3948,16 +4036,13 @@
       // v28: 화살표처럼 보이던 `>` 자국(균열)은 제거 — 작은 잔열 점점이(둥근 은은한 잔불)만 남긴다
       for (var cv = 0; cv < 4; cv++) {
         var cx = x + w * (0.20 + cv * 0.20);
-        var gl2 = g.createRadialGradient(cx, y + 10.5, 0.5, cx, y + 10.5, 7);
-        gl2.addColorStop(0, 'rgba(255,196,96,0.85)');
-        gl2.addColorStop(1, 'rgba(255,150,50,0)');
+        var gl2 = gradRadialCached(g, 'raftEmber|' + Math.round(cx * 10) + '|' + Math.round(y * 10), cx, y + 10.5, 0.5, cx, y + 10.5, 7, 0, 'rgba(255,196,96,0.85)', 1, 'rgba(255,150,50,0)');   // v83 캐시
         g.fillStyle = gl2; g.beginPath(); g.arc(cx, y + 10.5, 7, 0, 6.283); g.fill();
         g.fillStyle = 'rgba(255,232,170,0.9)'; g.beginPath(); g.arc(cx, y + 10.5, 1.4, 0, 6.283); g.fill();
       }
       // 양끝 강철 보강 브래킷 + 리벳
       [x + 4, x + w - 16].forEach(function (bx) {
-        var bg2 = g.createLinearGradient(0, y, 0, y + 18);
-        bg2.addColorStop(0, '#f2d795'); bg2.addColorStop(1, '#a9782e');
+        var bg2 = gradLinearCached(g, 'raftBracket|' + Math.round(y * 10), 0, y, 0, y + 18, 0, '#f2d795', 1, '#a9782e');   // v83 캐시
         roundRectPath(g, bx, y + 1, 12, 16, 3); g.fillStyle = bg2; g.fill();
         g.lineWidth = 1.8; g.strokeStyle = '#4a3212'; g.stroke();
         g.fillStyle = '#5a3a12'; g.beginPath(); g.arc(bx + 6, y + 9, 1.9, 0, 6.283); g.fill();
@@ -3973,8 +4058,7 @@
       g.stroke();
       g.fillStyle = 'rgba(8,44,80,0.30)';
       roundRectPath(g, x + 4, y + 15, w - 8, 10, 5); g.fill();
-      var lg = g.createLinearGradient(0, y, 0, y + 18);
-      lg.addColorStop(0, '#f3c88d'); lg.addColorStop(0.45, '#d39a55'); lg.addColorStop(1, '#8f5c2c');
+      var lg = gradLinearCached(g, 'raftWood|' + Math.round(y * 10), 0, y, 0, y + 18, 0, '#f3c88d', 0.45, '#d39a55', 1, '#8f5c2c');   // v83 캐시
       roundRectPath(g, x, y, w, 18, 8); g.fillStyle = lg; g.fill();
       g.lineWidth = 2.6; g.strokeStyle = '#4a2a12'; g.lineJoin = 'round'; g.stroke();
       // 통나무 마디
@@ -4020,27 +4104,22 @@
     g.save();
     if (isLava) {
       /* 용암 위 열기 글로우(판정 제외) */
-      var heat = g.createLinearGradient(0, y + 6, 0, y + 30);
-      heat.addColorStop(0, 'rgba(255,170,60,0.55)');
-      heat.addColorStop(1, 'rgba(255,110,30,0)');
+      var heat = gradLinearCached(g, 'convHeat|' + Math.round(y * 10), 0, y + 6, 0, y + 30, 0, 'rgba(255,170,60,0.55)', 1, 'rgba(255,110,30,0)');   // v83 캐시
       g.fillStyle = heat;
       roundRectPath(g, x + 4, y + 8, w - 8, 26, 10); g.fill();
     }
     // 1) 벨트 몸통(양끝 드럼과 이어지는 둥근 사각 실루엣) + 아래 그늘
     g.fillStyle = 'rgba(16,8,14,0.35)';
     roundRectPath(g, x + 4, y + bodyH - 2, w - 8, 11, 5.5); g.fill();
-    var bg = g.createLinearGradient(0, y, 0, y + bodyH);
-    bg.addColorStop(0, beltHi); bg.addColorStop(0.5, beltMid); bg.addColorStop(1, beltLo);
+    var bg = gradLinearCached(g, 'convBody|' + (isLava ? 1 : 0) + '|' + Math.round(y * 10), 0, y, 0, y + bodyH, 0, beltHi, 0.5, beltMid, 1, beltLo);   // v83 캐시
     roundRectPath(g, x + 2, y, w - 4, bodyH, 9); g.fillStyle = bg; g.fill();
     g.lineWidth = 2.4; g.strokeStyle = frameLo; g.lineJoin = 'round'; g.stroke();
     // 2) 흐르는 벨트 띠(드럼 사이) — 안쪽에 클립하고 화살표를 speed×time 으로 굴린다
     var belX0 = x + 16, belX1 = x + w - 16, belW = Math.max(8, belX1 - belX0);
     g.save();
     roundRectPath(g, belX0, y + 3, belW, bodyH - 6, 4); g.clip();
-    var beltG = g.createLinearGradient(0, y + 3, 0, y + bodyH - 3);
-    beltG.addColorStop(0, isLava ? '#2a233c' : '#3a2614');
-    beltG.addColorStop(0.5, isLava ? '#463c62' : '#5c3c20');
-    beltG.addColorStop(1, isLava ? '#221c34' : '#2f1d0e');
+    var beltG = gradLinearCached(g, 'convBelt|' + (isLava ? 1 : 0) + '|' + Math.round(y * 10), 0, y + 3, 0, y + bodyH - 3,
+      0, isLava ? '#2a233c' : '#3a2614', 0.5, isLava ? '#463c62' : '#5c3c20', 1, isLava ? '#221c34' : '#2f1d0e');   // v83 캐시
     g.fillStyle = beltG; g.fillRect(belX0, y + 3, belW, bodyH - 6);
     // 벨트 이동 줄무늬(트레드)
     var gap = 28;
@@ -4066,10 +4145,8 @@
     // 3) 양끝 회전 드럼(원통) — 벨트 이동에 맞춰 살아 돌아간다
     var ang = (now * speed / drumR) * dir;
     [x + 12, x + w - 12].forEach(function (dx2) {
-      var dg = g.createRadialGradient(dx2 - 3, cy - 3, 1, dx2, cy, drumR);
-      dg.addColorStop(0, isLava ? '#efe2b0' : '#ffe8b8');
-      dg.addColorStop(0.55, frameMid);
-      dg.addColorStop(1, frameLo);
+      var dg = gradRadialCached(g, 'convDrum|' + (isLava ? 1 : 0) + '|' + Math.round(dx2 * 10) + '|' + Math.round(cy * 10), dx2 - 3, cy - 3, 1, dx2, cy, drumR,
+        0, isLava ? '#efe2b0' : '#ffe8b8', 0.55, frameMid, 1, frameLo);   // v83 캐시
       g.fillStyle = dg; g.beginPath(); g.arc(dx2, cy, drumR, 0, 6.283); g.fill();
       g.lineWidth = 2.2; g.strokeStyle = frameLo; g.stroke();
       // 회전 살(스포크) — 회전 방향이 belt와 같다
@@ -4120,8 +4197,9 @@
     g.fillStyle = 'rgba(40,22,8,0.22)';
     roundRectPath(g, x + 4, y + h + 2, w - 8, 9, 4.5); g.fill();
     // 낡아 바랜 나무판자 (회색빗 갈색 — 멀쩡한 판자와 바로 구분된다)
-    var gr = g.createLinearGradient(0, y, 0, y + h);
-    gr.addColorStop(0, '#b7a58d'); gr.addColorStop(0.45, '#8d7d68'); gr.addColorStop(1, '#5f5342');
+    var gr = (p.move || p.pend)
+      ? (function () { var q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#b7a58d'); q.addColorStop(0.45, '#8d7d68'); q.addColorStop(1, '#5f5342'); return q; })()
+      : gradLinearCached(g, 'crumble|' + Math.round(y * 10) + '|' + h, 0, y, 0, y + h, 0, '#b7a58d', 0.45, '#8d7d68', 1, '#5f5342');   // v83 캐시
     roundRectPath(g, x, y, w, h, 6); g.fillStyle = gr; g.fill();
     g.lineWidth = 2.4; g.strokeStyle = '#332a1e'; g.lineJoin = 'round'; g.stroke();
     // 나뭇결
@@ -4181,8 +4259,7 @@
     var stemTop = y + 10, stemBot = y + h + 12;
     g.fillStyle = 'rgba(40,22,8,0.20)';
     g.beginPath(); g.ellipse(cx, stemBot + 2, stemW * 0.85, 5, 0, 0, 6.283); g.fill();
-    var sg = g.createLinearGradient(cx - stemW / 2, 0, cx + stemW / 2, 0);
-    sg.addColorStop(0, '#fff1d2'); sg.addColorStop(0.55, '#f2d7a4'); sg.addColorStop(1, '#c9a26a');
+    var sg = gradLinearCached(g, 'mushStem|' + Math.round((cx - stemW / 2) * 10) + '|' + Math.round((cx + stemW / 2) * 10), cx - stemW / 2, 0, cx + stemW / 2, 0, 0, '#fff1d2', 0.55, '#f2d7a4', 1, '#c9a26a');   // v83 캐시
     g.beginPath();
     g.moveTo(cx - stemW * 0.5, stemTop);
     g.quadraticCurveTo(cx - stemW * 0.72, stemBot - 10, cx - stemW * 0.55, stemBot);
@@ -4204,8 +4281,7 @@
     g.bezierCurveTo(cx + capW * 0.42, y - capH * 0.5, cx + capW, y - capH * 0.72, cx + capW, y + h - 2);
     g.quadraticCurveTo(cx, y + h + 7, cx - capW, y + h - 2);
     g.closePath();
-    var cg = g.createLinearGradient(0, y - capH * 0.5, 0, y + h + 4);
-    cg.addColorStop(0, '#ffb45c'); cg.addColorStop(0.42, '#ff7a3d'); cg.addColorStop(1, '#d9372c');
+    var cg = gradLinearCached(g, 'mushCap|' + Math.round(y * 10) + '|' + Math.round(h * 10), 0, y - capH * 0.5, 0, y + h + 4, 0, '#ffb45c', 0.42, '#ff7a3d', 1, '#d9372c');   // v83 캐시
     g.fillStyle = cg; g.fill();
     g.lineWidth = 2.8; g.strokeStyle = '#4d1a12'; g.lineJoin = 'round'; g.stroke();
     g.fillStyle = 'rgba(255,236,200,0.45)';
@@ -4255,13 +4331,13 @@
     g.beginPath(); g.moveTo(x + 8, y + h); g.lineTo(x + w - 8, y + h); g.lineTo(x + w / 2, y + h + 9); g.closePath(); g.fill();
     g.lineWidth = 1.6; g.strokeStyle = '#121826'; g.lineJoin = 'round'; g.stroke();
     // 흑요석 몸통
-    var gr = g.createLinearGradient(0, y, 0, y + h);
-    gr.addColorStop(0, '#8fa6c8'); gr.addColorStop(0.34, '#3d4968'); gr.addColorStop(0.78, '#1f2638'); gr.addColorStop(1, '#0e1320');
+    var gr = (p.move || p.pend)
+      ? (function () { var q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#8fa6c8'); q.addColorStop(0.34, '#3d4968'); q.addColorStop(0.78, '#1f2638'); q.addColorStop(1, '#0e1320'); return q; })()
+      : gradLinearCached(g, 'micro|' + Math.round(y * 10) + '|' + h, 0, y, 0, y + h, 0, '#8fa6c8', 0.34, '#3d4968', 0.78, '#1f2638', 1, '#0e1320');   // v83 캐시
     roundRectPath(g, x, y, w, h, 5); g.fillStyle = gr; g.fill();
     g.lineWidth = 2.4; g.strokeStyle = '#0c1120'; g.stroke();
     // 상단 하늘빛 정밀 립(한눈에 일반 판자와 구분)
-    var lip = g.createLinearGradient(0, y, 0, y + 4);
-    lip.addColorStop(0, '#dff6ff'); lip.addColorStop(1, '#6fd0ff');
+    var lip = gradLinearCached(g, 'microLip|' + Math.round(y * 10), 0, y, 0, y + 4, 0, '#dff6ff', 1, '#6fd0ff');   // v83 캐시
     roundRectPath(g, x + 3.5, y + 1.4, w - 7, 3.4, 1.7); g.fillStyle = lip; g.fill();
     // 양끝 강철 리벳
     [x + 7.5, x + w - 7.5].forEach(function (rx) {
@@ -4350,8 +4426,7 @@
     g.beginPath(); g.moveTo(x + 9, y + h - 1); g.lineTo(x + w - 9, y + h - 1); g.lineTo(x + w / 2, y + h + 15); g.closePath(); g.fill();
     g.lineWidth = 2; g.strokeStyle = '#141824'; g.lineJoin = 'round'; g.stroke();
     // 연잎/이끼 쿠션
-    var cg = g.createLinearGradient(0, y - 2, 0, y + h);
-    cg.addColorStop(0, '#c9f2a6'); cg.addColorStop(0.45, '#6ecf73'); cg.addColorStop(1, '#2f8f52');
+    var cg = gradLinearCached(g, 'cushion|' + Math.round(y * 10) + '|' + h, 0, y - 2, 0, y + h, 0, '#c9f2a6', 0.45, '#6ecf73', 1, '#2f8f52');   // v83 캐시
     g.beginPath();
     g.moveTo(x + 2, y + h * 0.85);
     g.quadraticCurveTo(x + w * 0.5, y - 6, x + w - 2, y + h * 0.85);
@@ -4468,12 +4543,10 @@
     g.translate(cx, cy + 8); g.rotate(pose.theta * 0.55);
     var pw = p.w, ph = 14;
     g.fillStyle = 'rgba(10,16,10,0.25)'; roundRectPath(g, -pw / 2 + 3, -ph + 9, pw - 6, 7, 3.5); g.fill();
-    var gr = g.createLinearGradient(0, -ph, 0, 0);
-    gr.addColorStop(0, '#e9b96e'); gr.addColorStop(0.45, '#b9782f'); gr.addColorStop(1, '#7a4a1a');
+    var gr = gradLinearCached(g, 'pend|' + ph, 0, -ph, 0, 0, 0, '#e9b96e', 0.45, '#b9782f', 1, '#7a4a1a');   // v83 캐시(로컬 좌표)
     roundRectPath(g, -pw / 2, -ph, pw, ph, 5); g.fillStyle = gr; g.fill();
     g.lineWidth = 2.4; g.strokeStyle = '#3a2410'; g.lineJoin = 'round'; g.stroke();
-    var lip = g.createLinearGradient(0, -ph, 0, -ph + 4);
-    lip.addColorStop(0, '#fff0c4'); lip.addColorStop(1, '#f0b056');
+    var lip = gradLinearCached(g, 'pendLip|' + ph, 0, -ph, 0, -ph + 4, 0, '#fff0c4', 1, '#f0b056');
     roundRectPath(g, -pw / 2 + 4, -ph + 1.4, pw - 8, 3.2, 1.6); g.fillStyle = lip; g.fill();
     g.strokeStyle = 'rgba(255,240,190,0.65)'; g.lineWidth = 1.6; g.lineCap = 'round';
     g.beginPath(); g.moveTo(-6, -ph * 0.58); g.lineTo(0, -ph * 0.32); g.lineTo(6, -ph * 0.58); g.stroke();
@@ -4502,8 +4575,7 @@
     g.save();
     g.fillStyle = 'rgba(10,14,22,0.26)';
     g.beginPath(); g.ellipse(px, py + 47, hl * 0.5, 7, 0, 0, 6.283); g.fill();
-    var fg = g.createLinearGradient(0, py, 0, py + 48);
-    fg.addColorStop(0, '#98a2bd'); fg.addColorStop(0.5, '#4b5470'); fg.addColorStop(1, '#252c42');
+    var fg = gradLinearCached(g, 'seesawBase|' + Math.round(py * 10), 0, py, 0, py + 48, 0, '#98a2bd', 0.5, '#4b5470', 1, '#252c42');   // v83 캐시
     g.beginPath(); g.moveTo(px - 32, py + 47); g.lineTo(px + 32, py + 47); g.lineTo(px + 5, py + 5); g.lineTo(px - 5, py + 5); g.closePath();
     g.fillStyle = fg; g.fill(); g.lineWidth = 2.4; g.strokeStyle = '#131826'; g.lineJoin = 'round'; g.stroke();
     g.fillStyle = '#ffd66b'; g.beginPath(); g.arc(px, py + 8, 5.2, 0, 6.283); g.fill();
@@ -4517,12 +4589,10 @@
     g.translate(px, py); g.rotate(ang);
     var ph = CFG.SEESAW_H || 14, pw = hl * 2;
     g.fillStyle = 'rgba(10,16,10,0.22)'; roundRectPath(g, -pw / 2 + 4, 5, pw - 8, 8, 4); g.fill();
-    var gr = g.createLinearGradient(0, -ph, 0, 2);
-    gr.addColorStop(0, '#d7e2f2'); gr.addColorStop(0.4, '#7d93b8'); gr.addColorStop(1, '#3c4a68');
+    var gr = gradLinearCached(g, 'seesaw|' + ph, 0, -ph, 0, 2, 0, '#d7e2f2', 0.4, '#7d93b8', 1, '#3c4a68');   // v83 캐시(로컬 좌표)
     roundRectPath(g, -pw / 2, -ph, pw, ph, 4); g.fillStyle = gr; g.fill();
     g.lineWidth = 2.4; g.strokeStyle = '#18202f'; g.lineJoin = 'round'; g.stroke();
-    var lip = g.createLinearGradient(0, -ph, 0, -ph + 4);
-    lip.addColorStop(0, '#ffffff'); lip.addColorStop(1, '#9fd0ff');
+    var lip = gradLinearCached(g, 'seesawLip|' + ph, 0, -ph, 0, -ph + 4, 0, '#ffffff', 1, '#9fd0ff');
     roundRectPath(g, -pw / 2 + 4, -ph + 1.4, pw - 8, 3.2, 1.6); g.fillStyle = lip; g.fill();
     [-pw / 2 + 4, pw / 2 - 4].forEach(function (bx) {
       g.fillStyle = '#ff9d2e'; g.beginPath(); g.arc(bx, -ph / 2, 4.2, 0, 6.283); g.fill();
@@ -4565,8 +4635,7 @@
     g.fillStyle = topCol; g.fill();
     /* 2) 지각·잔디 캡 — 경사면을 따라 두께 capH, 아래는 물결 스캘럽(평지 지각과 같은 결).
      *    왼쪽 끝(prev 지각과 맞닿는 곳)은 테두리를 긋지 않아 평지 크러스트와 이음매 없이 이어진다 */
-    var cg = g.createLinearGradient(0, yR, 0, yL + capH);
-    cg.addColorStop(0, gc.top); cg.addColorStop(0.35, gc.mid); cg.addColorStop(0.78, gc.low); cg.addColorStop(1, gc.deep);
+    var cg = gradLinearCached(g, 'ramp|' + (th && th.id || '') + '|' + Math.round(yR * 10) + '|' + Math.round(yL * 10), 0, yR, 0, yL + capH, 0, gc.top, 0.35, gc.mid, 0.78, gc.low, 1, gc.deep);   // v83 캐시
     var capPath = function (closeIt) {
       g.beginPath();
       g.moveTo(x, yL);
@@ -4623,12 +4692,10 @@
       glow.addColorStop(1, 'rgba(' + col.glow + ',0)');
       g.fillStyle = glow; g.fillRect(x - 20, y - 26, w + 40, h + 52);
       // 슬랩 몸통
-      var gr = g.createLinearGradient(0, y, 0, y + h);
-      gr.addColorStop(0, col.a); gr.addColorStop(0.42, col.b); gr.addColorStop(1, col.c);
+      var gr = gradLinearCached(g, 'beat|' + grp + '|' + Math.round(y * 10) + '|' + h, 0, y, 0, y + h, 0, col.a, 0.42, col.b, 1, col.c);   // v83 캐시
       roundRectPath(g, x, y, w, h, 6); g.fillStyle = gr; g.fill();
       g.lineWidth = 2.4; g.strokeStyle = col.ink; g.lineJoin = 'round'; g.stroke();
-      var lip = g.createLinearGradient(0, y, 0, y + 4);
-      lip.addColorStop(0, '#ffffff'); lip.addColorStop(1, col.a);
+      var lip = gradLinearCached(g, 'beatLip|' + grp + '|' + Math.round(y * 10), 0, y, 0, y + 4, 0, '#ffffff', 1, col.a);
       roundRectPath(g, x + 4, y + 1.4, w - 8, 3.2, 1.6); g.fillStyle = lip; g.fill();
       // 조 문양: A=▲ / B=●
       var mx = x + w / 2, my = y + h * 0.55;
@@ -4734,12 +4801,11 @@
     var ph = 13, py = y - ph + 2;
     g.fillStyle = 'rgba(8,10,14,0.30)';
     roundRectPath(g, x + 4, y - 2, w - 8, 6, 3); g.fill();
-    var gr = g.createLinearGradient(0, py, 0, py + ph);
-    gr.addColorStop(0, dim ? '#6b6f78' : col.a); gr.addColorStop(0.42, dim ? '#4a4f58' : col.b); gr.addColorStop(1, dim ? '#2a2e35' : col.c);
+    var gr = gradLinearCached(g, 'cspad|' + kind + '|' + (dim ? 1 : 0) + '|' + Math.round(py * 10) + '|' + ph, 0, py, 0, py + ph,
+      0, dim ? '#6b6f78' : col.a, 0.42, dim ? '#4a4f58' : col.b, 1, dim ? '#2a2e35' : col.c);   // v83 캐시
     roundRectPath(g, x, py, w, ph, 5); g.fillStyle = gr; g.fill();
     g.lineWidth = 2.2; g.strokeStyle = col.ink; g.lineJoin = 'round'; g.stroke();
-    var lip = g.createLinearGradient(0, py, 0, py + 3.4);
-    lip.addColorStop(0, '#ffffff'); lip.addColorStop(1, col.a);
+    var lip = gradLinearCached(g, 'cspadLip|' + kind + '|' + (dim ? 1 : 0) + '|' + Math.round(py * 10), 0, py, 0, py + 3.4, 0, '#ffffff', 1, dim ? '#6b6f78' : col.a);
     roundRectPath(g, x + 4, py + 1.3, w - 8, 3.0, 1.5); g.fillStyle = lip; g.fill();
     /* 3) 무늬 — 불꽃 / 물방울 */
     csPadIcon(g, kind, x + w / 2, py + ph * 0.55, 6.2, dim ? 'rgba(210,214,222,0.7)' : '#ffffff');
@@ -4783,12 +4849,10 @@
       /* 몸통 */
       g.fillStyle = 'rgba(8,10,14,0.24)';
       roundRectPath(g, x + 4, y + h - 1, w - 8, 7, 3.5); g.fill();
-      var gr = g.createLinearGradient(0, y, 0, y + h);
-      gr.addColorStop(0, col.a); gr.addColorStop(0.42, col.b); gr.addColorStop(1, col.c);
+      var gr = gradLinearCached(g, 'csbridge|' + kind + '|' + Math.round(y * 10) + '|' + h, 0, y, 0, y + h, 0, col.a, 0.42, col.b, 1, col.c);   // v83 캐시
       roundRectPath(g, x, y, w, h, 6); g.fillStyle = gr; g.fill();
       g.lineWidth = 2.4; g.strokeStyle = col.ink; g.lineJoin = 'round'; g.stroke();
-      var lip = g.createLinearGradient(0, y, 0, y + 4.2);
-      lip.addColorStop(0, '#ffffff'); lip.addColorStop(1, col.a);
+      var lip = gradLinearCached(g, 'csbridgeLip|' + kind + '|' + Math.round(y * 10), 0, y, 0, y + 4.2, 0, '#ffffff', 1, col.a);
       roundRectPath(g, x + 4, y + 1.4, w - 8, 3.4, 1.7); g.fillStyle = lip; g.fill();
       /* 무늬 — 불꽃 / 물방울 */
       csPadIcon(g, kind, x + w / 2, y + h * 0.56, 5.4, 'rgba(255,255,255,0.92)');
@@ -4829,8 +4893,8 @@
       g.lineWidth = 1.6; g.setLineDash([9, 7]); g.lineDashOffset = -now * 26;
       roundRectPath(g, z.x + 4, z.y, Math.max(8, z.w - 8), z.h, 16); g.stroke(); g.setLineDash([]);
       if (z.kind === 'up') {
-        var bg = g.createLinearGradient(0, z.y, 0, z.y + z.h);
-        bg.addColorStop(0, 'rgba(140,225,255,0.03)'); bg.addColorStop(0.5, 'rgba(150,232,255,0.10)'); bg.addColorStop(1, 'rgba(150,238,255,0.22)');
+        var bg = gradLinearCached(g, 'windUp|' + Math.round(z.y * 10) + '|' + Math.round(z.h), 0, z.y, 0, z.y + z.h,
+          0, 'rgba(140,225,255,0.03)', 0.5, 'rgba(150,232,255,0.10)', 1, 'rgba(150,238,255,0.22)');   // v83 캐시
         g.fillStyle = bg; g.fillRect(z.x + 6, z.y + 4, Math.max(0, z.w - 12), z.h - 8);
         // 세로 물결 리본 3가닥 (밝은 시안 + 어두운 밑선으로 밝은 배경에서도 뚜렷하게)
         for (var r = 0; r < 3; r++) {
@@ -4863,9 +4927,9 @@
         }
       } else {
         var dir = z.dir < 0 ? -1 : 1;
-        var bgc = g.createLinearGradient(z.x, 0, z.x + z.w, 0);
-        if (dir > 0) { bgc.addColorStop(0, 'rgba(255,236,150,0.03)'); bgc.addColorStop(1, 'rgba(255,236,150,0.17)'); }
-        else { bgc.addColorStop(0, 'rgba(255,236,150,0.17)'); bgc.addColorStop(1, 'rgba(255,236,150,0.03)'); }
+        var bgc = dir > 0
+          ? gradLinearCached(g, 'windSide|1|' + Math.round(z.x * 10) + '|' + Math.round(z.w), z.x, 0, z.x + z.w, 0, 0, 'rgba(255,236,150,0.03)', 1, 'rgba(255,236,150,0.17)')
+          : gradLinearCached(g, 'windSide|-1|' + Math.round(z.x * 10) + '|' + Math.round(z.w), z.x, 0, z.x + z.w, 0, 0, 'rgba(255,236,150,0.17)', 1, 'rgba(255,236,150,0.03)');   // v83 캐시
         g.fillStyle = bgc; g.fillRect(z.x + 6, z.y + 10, Math.max(0, z.w - 12), Math.max(0, z.h - 20));
         // 가로 물결 리본 3줄
         for (var r2 = 0; r2 < 3; r2++) {
@@ -5556,9 +5620,8 @@
       g.lineTo(x0, y + h);
       g.closePath();
     }
-    var gr = g.createLinearGradient(x0, 0, x0 + w, 0);
-    if (isLava) { gr.addColorStop(0, '#3a2f2b'); gr.addColorStop(0.45, '#5a463d'); gr.addColorStop(1, '#2b2220'); }
-    else { gr.addColorStop(0, '#3a4450'); gr.addColorStop(0.45, '#63707f'); gr.addColorStop(1, '#2f3742'); }
+    var gr = gradLinearCached(g, 'poolCap|' + (isLava ? 1 : 0) + '|' + Math.round(x0 * 10), x0, 0, x0 + w, 0,
+      0, isLava ? '#3a2f2b' : '#3a4450', 0.45, isLava ? '#5a463d' : '#63707f', 1, isLava ? '#2b2220' : '#2f3742');   // v83 캐시
     g.fillStyle = gr; g.fill();
     g.lineWidth = 2; g.strokeStyle = isLava ? 'rgba(26,16,14,0.85)' : 'rgba(18,24,30,0.85)'; g.lineJoin = 'round'; g.stroke();
     // 위쪽 립 하이라이트 + 돌결
@@ -5577,9 +5640,8 @@
     var isLava = pool.kind === 'lava';
     var now = world ? world.time : t;
     g.save();
-    var gr = g.createLinearGradient(0, y, 0, y + 260);
-    if (isLava) { gr.addColorStop(0, '#ffc24a'); gr.addColorStop(0.12, '#ff8a26'); gr.addColorStop(0.45, '#e8481c'); gr.addColorStop(1, '#8a1c0c'); }
-    else { gr.addColorStop(0, '#bfeeff'); gr.addColorStop(0.12, '#6fc6f0'); gr.addColorStop(0.45, '#2f88cc'); gr.addColorStop(1, '#154a86'); }
+    var gr = gradLinearCached(g, 'pool|' + (isLava ? 1 : 0) + '|' + Math.round(y * 10), 0, y, 0, y + 260,
+      0, isLava ? '#ffc24a' : '#bfeeff', 0.12, isLava ? '#ff8a26' : '#6fc6f0', 0.45, isLava ? '#e8481c' : '#2f88cc', 1, isLava ? '#8a1c0c' : '#154a86');   // v83 캐시
     g.fillStyle = gr;
     g.fillRect(x, y, w, h);
     // 표면 물결 띠
@@ -5616,9 +5678,8 @@
     drawPoolEdgeCap(g, x, y, -1, h, isLava);
     drawPoolEdgeCap(g, x + w, y, 1, h, isLava);
     // 윗면 글로우
-    var gl = g.createLinearGradient(0, y - 30, 0, y + 26);
-    if (isLava) { gl.addColorStop(0, 'rgba(255,130,40,0)'); gl.addColorStop(1, 'rgba(255,150,60,0.38)'); }
-    else { gl.addColorStop(0, 'rgba(150,220,255,0)'); gl.addColorStop(1, 'rgba(150,220,255,0.32)'); }
+    var gl = gradLinearCached(g, 'poolGlow|' + (isLava ? 1 : 0) + '|' + Math.round(y * 10), 0, y - 30, 0, y + 26,
+      0, isLava ? 'rgba(255,130,40,0)' : 'rgba(150,220,255,0)', 1, isLava ? 'rgba(255,150,60,0.38)' : 'rgba(150,220,255,0.32)');   // v83 캐시
     g.fillStyle = gl; g.fillRect(x, y - 30, w, 56);
     // 물 웅덩이: 위 발판에서 떨어지는 낙수 방울
     if (!isLava) {
@@ -5868,8 +5929,7 @@
     g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
     for (var j = 1; j < n; j++) g.lineTo(pts[j][0], pts[j][1]);
     g.closePath();
-    var rg = g.createLinearGradient(-hw, -hh, hw, hh);
-    rg.addColorStop(0, '#c9c3bb'); rg.addColorStop(0.45, '#99938c'); rg.addColorStop(1, '#625c58');
+    var rg = gradLinearCached(g, 'rock|' + Math.round(hw * 10) + '|' + Math.round(hh * 10), -hw, -hh, hw, hh, 0, '#c9c3bb', 0.45, '#99938c', 1, '#625c58');   // v83 캐시(로컬 좌표)
     g.fillStyle = rg; g.fill();
     g.lineWidth = 2.8; g.lineJoin = 'round'; g.strokeStyle = '#322c2a'; g.stroke();
     g.fillStyle = 'rgba(255,252,240,0.4)';
@@ -5966,8 +6026,7 @@
       g.fillStyle = i % 2 ? '#a24c22' : '#8a3a18'; g.fill(); g.stroke();
     }
     // 몸통 — 둥근 갈색 밤송이
-    var bg = g.createRadialGradient(-r * 0.3, -r * 0.35, 1, 0, 0, r * 1.15);
-    bg.addColorStop(0, '#d98a4e'); bg.addColorStop(0.55, '#a9542a'); bg.addColorStop(1, '#6e3018');
+    var bg = gradRadialCached(g, 'patrol|' + Math.round(r * 10), -r * 0.3, -r * 0.35, 1, 0, 0, r * 1.15, 0, '#d98a4e', 0.55, '#a9542a', 1, '#6e3018');   // v83 캐시(로컬 좌표)
     g.fillStyle = bg; g.beginPath(); g.arc(0, 0, r, 0, 6.283); g.fill();
     g.lineWidth = 2.6; g.strokeStyle = '#34170a'; g.stroke();
     // 얼굴 — 앙칼진 눈썹 + 반짝이는 눈
@@ -5991,7 +6050,7 @@
    *   · r(= CFG.SWIMMER_R 13) 기준 dh = r * 2.65 (dw = dh * 160/124) → 둥근 몸통이 피격 반경 r 에 자연스럽게 맞는다
    *   · dir < 0 → 좌우 반전(g.scale(-1,1)) 후 앵커가 (sp.x, sp.y) 에 정확히 오도록 (-0.5719*dw, -0.4996*dh) 에 그린다
    *   · 살짝 위아래 까딱(bob) + 미세 회전(wobble) + 수면 물결 고리 · 이미지 로드 전/실패 시 기존 도형 폴백 */
-  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20261231v82';
+  var SWIMMER_IMG_SRC = 'assets/ui/swimmer_puffer.png?v=20270102v83';
   var SWIMMER_IMG = null, SWIMMER_IMG_OK = false;
   var SWIMMER_PUF = { ax: 0.5719, ay: 0.4996, aspect: 160 / 124, dhK: 2.65 };
   function loadSwimmerImage() {
@@ -6111,13 +6170,11 @@
 
   function drawStartSign(x, y) {
     var g = ctx;
-    var pg = g.createLinearGradient(x - 6, 0, x + 6, 0);
-    pg.addColorStop(0, '#d59a5c'); pg.addColorStop(0.5, '#b5773d'); pg.addColorStop(1, '#8a5226');
+    var pg = gradLinearCached(g, 'startPost|' + Math.round(x), x - 6, 0, x + 6, 0, 0, '#d59a5c', 0.5, '#b5773d', 1, '#8a5226');   // v83 캐시
     roundRectPath(g, x - 5, y - 62, 10, 62, 4); g.fillStyle = pg; g.fill();
     g.lineWidth = 2.4; g.strokeStyle = '#4a2a12'; g.stroke();
     g.fillStyle = 'rgba(60,30,10,0.25)'; roundRectPath(g, x - 45, y - 94, 92, 40, 10); g.fill();
-    var bg = g.createLinearGradient(0, y - 100, 0, y - 58);
-    bg.addColorStop(0, '#ffe3a3'); bg.addColorStop(1, '#e6b061');
+    var bg = gradLinearCached(g, 'startSign|' + Math.round(y * 10), 0, y - 100, 0, y - 58, 0, '#ffe3a3', 1, '#e6b061');   // v83 캐시
     roundRectPath(g, x - 46, y - 98, 92, 40, 11); g.fillStyle = bg; g.fill();
     g.lineWidth = 2.8; g.strokeStyle = '#4a2a12'; g.stroke();
     g.fillStyle = 'rgba(255,248,220,0.65)'; roundRectPath(g, x - 40, y - 94, 80, 5.5, 2.7); g.fill();
@@ -6171,8 +6228,7 @@
     g.bezierCurveTo(2, 8.5, -7.5, 5.5, -10.6, -5.5);
     g.bezierCurveTo(-11.6, -7.2, -14.8, -6.4, -15, -3.5);
     g.closePath();
-    var gr = g.createLinearGradient(0, -7, 0, 12);
-    gr.addColorStop(0, '#fff5b0'); gr.addColorStop(0.42, '#ffd83f'); gr.addColorStop(1, '#f0a51c');
+    var gr = gradLinearCached(g, 'bananaShape', 0, -7, 0, 12, 0, '#fff5b0', 0.42, '#ffd83f', 1, '#f0a51c');   // v83 캐시(로컬 좌표)
     g.fillStyle = gr; g.fill();
     g.lineWidth = 2.3; g.strokeStyle = '#5b3a0c'; g.lineJoin = 'round'; g.stroke();
     g.beginPath(); g.moveTo(-9.5, 0.5); g.quadraticCurveTo(-4, 7.5, 5.5, 8.2);
@@ -7353,11 +7409,8 @@
       var x = pool.x, y = pool.y, w = pool.w;
       g.save();
       /* 1) 반투명 수면 앞면 띠 — 물속 원숭이의 잠긴 몸 위를 덮어 물속에 푹 잠겨 보이게 한다 */
-      var grd = g.createLinearGradient(0, y - 3, 0, y + 80);
-      grd.addColorStop(0, 'rgba(224,249,255,0.42)');
-      grd.addColorStop(0.16, 'rgba(132,215,246,0.32)');
-      grd.addColorStop(0.52, 'rgba(72,168,226,0.19)');
-      grd.addColorStop(1, 'rgba(40,120,190,0)');
+      var grd = gradLinearCached(g, 'waterFront|' + Math.round(y * 10), 0, y - 3, 0, y + 80,
+        0, 'rgba(224,249,255,0.42)', 0.16, 'rgba(132,215,246,0.32)', 0.52, 'rgba(72,168,226,0.19)', 1, 'rgba(40,120,190,0)');   // v83 캐시
       g.fillStyle = grd;
       g.fillRect(x, y - 3, w, 84);
       /* 2) 수면 앞면 물결 하이라이트(밝은 메니스커스) */
@@ -7565,19 +7618,36 @@
     /* v53: ?v53demo=1 시각 검수 모드도 실제 기록·랭킹·광고 카운터를 건드리지 않는다 */
     return (State.testStart || 0) > 0 || !!(world && world.testStartScore > 0) || !!State.rankDemo || !!State.v54Demo || !!State.v55Demo || !!State.v56Demo || !!State.v66Demo;   /* v66: v66demo=1 도 테스트 세션(저장·랭킹 RPC 0) */
   }
+  /* v83: 최고 기록 갱신 — updateHud() 가 매 프레임(60Hz) 호출하므로
+   *  · 메모리(State.bestScore)와 해금 토스트(checkUnlockToasts)는 즉시(해금 순간 바로),
+   *  · localStorage 기록 + 로비 DOM(updateLobbyBest/updateLobbySkinTag)은 1.5초 스로틀(선두 트레일링 coalesce)로 묶는다.
+   *  · 게임오버·결과·로비 복귀·visibilitychange·pagehide·freeze 에서 flushBestScore() 로 즉시 반영한다. */
+  var BEST_FLUSH_MS = 1500;
+  function scheduleBestFlush() {
+    if (State.bestFlushTimer) return;   // 이미 예약됨 — 점수가 계속 올라도 1.5초에 1회만 기록
+    State.bestFlushTimer = setTimeout(function () { State.bestFlushTimer = null; flushBestScore(); }, BEST_FLUSH_MS);
+  }
+  function flushBestScore() {
+    if (State.bestFlushTimer) { clearTimeout(State.bestFlushTimer); State.bestFlushTimer = null; }
+    if (isTestStartSession()) return false;
+    if (State.bestScore > State.bestSaved) {
+      State.bestSaved = State.bestScore;
+      State.bestWrites = (State.bestWrites || 0) + 1;
+      try { localStorage.setItem('mj_best_score_v17', String(State.bestSaved)); } catch (e) {}
+      updateLobbyBest();
+      updateLobbySkinTag();
+      return true;
+    }
+    return false;
+  }
   function saveBestScore(score) {
     if (isTestStartSession()) return;   // v37: 테스트 시작 모드 — 실제 최고 기록·해금 토스트를 건드리지 않는다
     if (score > State.bestScore) {
       var prevBest = State.bestScore;
       State.bestScore = score;
-      checkUnlockToasts(prevBest, State.bestScore);   // v18: 최고 기록을 넘으면 신규 스킨 해금 토스트
-      updateLobbyBest();
-      updateLobbySkinTag();
+      checkUnlockToasts(prevBest, State.bestScore);   // v18: 최고 기록을 넘으면 신규 스킨 해금 토스트(즉시)
     }
-    if (State.bestScore > State.bestSaved) {
-      State.bestSaved = State.bestScore;
-      try { localStorage.setItem('mj_best_score_v17', String(State.bestSaved)); } catch (e) {}
-    }
+    if (State.bestScore > State.bestSaved) scheduleBestFlush();
   }
   function updateHud() {
     if (!world) return;
@@ -8640,7 +8710,7 @@
   };
   var WHEEL_BULBS = 18;
   /* v61 (#28519 #4): 🍌 황금 왕관 바나나 아이콘 — 룰렛 1,000 슬롯 · 확률표 소형 아이콘 공용 */
-  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20261231v82';
+  var JACKPOT_ICO_SRC = 'assets/ui/ico_banana_jackpot.png?v=20270102v83';
   var JACKPOT_ICO = null, JACKPOT_ICO_OK = false;
   function loadJackpotIcon() {
     var im = new Image();
@@ -11384,6 +11454,7 @@
   }
 
   function goHome() {
+    flushBestScore();   // v83: 로비 복귀 시 최고 기록 즉시 기록(보류된 최고 기록 포함)
     bankRunOnLeave();   // v53: 게임 도중 나가도 그때까지 모은 바나나는 지갑에 넣는다(테스트 모드 제외)
     EXITC.open = false; if (elExitModal) elExitModal.classList.add('hidden');   // v71 (#30456): 나가기 확인 팝업 정리
     leaveNet();
@@ -11509,6 +11580,7 @@
     if (!world || State.resultShown) return;
     State.resultShown = true;
     State.screen = 'result';
+    flushBestScore();   // v83: 결과 화면 진입 시 최고 기록 즉시 기록
     var s = MJ.getStats(world);
     $('result-time').textContent = fmtTime(s.time, true);
     $('result-bananas').textContent = s.totalBananas ? (s.bananas + ' / ' + s.totalBananas) : String(s.bananas);
@@ -11553,6 +11625,7 @@
     // v17: 무한 모드 게임 오버 — 최종 거리 점수 · 최고 기록 · 달성 난이도 · 바나나 · 생존 시간
     // v53 (#27014): 표시·기록·제출 모두 finalScore 기준(2인 협동 = raw × 2) · 산식 한 줄 안내
     saveBestScore(s.finalScore);
+    flushBestScore();   // v83: 게임오버 즉시 최고 기록 기록
     var elSc = $('gameover-score'), elBest = $('gameover-best'), elTr = $('gameover-tier');
     var elB = $('gameover-bananas'), elT = $('gameover-time'), elF = $('gameover-falls'), elSub = $('gameover-sub'), elMult = $('gameover-mult');
     if (elSc) elSc.textContent = fmtNum(s.finalScore) + '점';
@@ -12150,6 +12223,7 @@
             }
           } else if (net.role === 'host') {
             sendEvt({ type: 'crumbleShake', id: e.id, idx: e.idx, x: e.x, y: e.y, x0: e.x0, w: e.w });
+            hostRequestImmediateSnapshot('cr:' + e.id + ':shake');   // v83: 다음 주기 스냅샷을 기다리지 않고 즉시 전송
           }
         }
         if (!isSfxVisible(e.x, e.y, 90, 60)) break;   // v59 (#28087): 화면 밖 사라지는 발판 소리·연출 차단
@@ -12163,7 +12237,7 @@
         break;
       case 'crumbleBreak':
         /* v80: 호스트가 부서짐을 확정하면 즉시 evt — 게스트도 같은 순간 부수어 떨어진다 */
-        if (online && net.role === 'host') sendEvt({ type: 'crumbleBreak', id: e.id, x: e.x, y: e.y, w: e.w });
+        if (online && net.role === 'host') { sendEvt({ type: 'crumbleBreak', id: e.id, x: e.x, y: e.y, w: e.w }); hostRequestImmediateSnapshot('cr:' + e.id + ':break'); }
         if (!isSfxVisible(e.x, e.y, 90, 60)) break;   // v59 (#28087)
         // v16: 발판이 아래로 부서지며 사라짐 — 나무 부스러기 파티클
         Audio.crumbleBreak();
@@ -12173,21 +12247,24 @@
         State.camShake = Math.max(State.camShake, 4);
         break;
       case 'crumbleRevive':
-        if (online && net.role === 'host') sendEvt({ type: 'crumbleRevive', id: e.id, x: e.x, y: e.y });
+        if (online && net.role === 'host') { sendEvt({ type: 'crumbleRevive', id: e.id, x: e.x, y: e.y }); hostRequestImmediateSnapshot('cr:' + e.id + ':revive'); }
         if (!isSfxVisible(e.x, e.y, 90, 60)) break;   // v59 (#28087)
         Audio.crumbleRevive();
         break;
       case 'rockWobble':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('rk:' + e.id + ':wobble');   // v83: 이산 전이 즉시 스냅샷
         if (!isSfxVisible(e.x, e.y, 80, 80)) break;   // v59 (#28087): 화면 밖 낙석 소리·파티클 차단
         // v23: 낙석이 흔들리기 시작 — 낮은 울림 + v41: 돌 밑에서 떨어지는 첫 먼지·부스러기(이후 흔들리는 동안 emitRockDebris 가 계속 쏟아낸다)
         Audio.rockWobble();
         for (var rw = 0; rw < vfxCount(8); rw++) spawnParticle(e.x + (Math.random() - 0.5) * 44, e.y + CFG.ROCK_H * 0.42 + Math.random() * 6, (Math.random() - 0.5) * 36, 24 + Math.random() * 64, 0.6 + Math.random() * 0.4, rw % 2 ? '#b8b0a4' : '#8f877e', 1.8 + Math.random() * 2.2, 520, rw % 3 === 0 ? 'rect' : 'circle');
         break;
       case 'rockFall':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('rk:' + e.id + ':fall');   // v83
         if (!isSfxVisible(e.x, e.y, 80, 80)) break;   // v59 (#28087)
         Audio.release();
         break;
       case 'rockShatter':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('rk:' + e.id + ':gone');   // v83
         if (!isSfxVisible(e.x, (e.ground != null ? e.ground : e.y), 80, 80)) break;   // v59 (#28087): 화면 밖 부서짐 소리·camShake 차단
         // v23: 낙석이 바닥·용암에 부딪혀 부서짐 — v41: 실제 부딪힌 지점(e.ground)에서만 짧게 튀는 돌 조각 + 먼지
         Audio.rockShatter();
@@ -12201,6 +12278,7 @@
         State.camShake = Math.max(State.camShake, 4);
         break;
       case 'rockRespawn':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('rk:' + e.id + ':idle');   // v83
         spawnRing(e.x, e.y, 'rgba(210,205,195,0.7)');
         break;
       case 'fireWarn':
@@ -12376,24 +12454,29 @@
         State.camShake = Math.max(State.camShake, 3);
         break;
       case 'anchorLock':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('anchor:' + e.id + ':lock');   // v83
         Audio.beatOn();
         spawnBurst(e.x, e.y - 14, 10, '#ffd66b');
         spawnRing(e.x, e.y - 8, 'rgba(255,214,107,0.9)');
         break;
       case 'anchorRelease':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('anchor:' + e.id + ':release');   // v83
         Audio.release();
         break;
       case 'bridgeUp':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('bridge:' + e.id + ':up');   // v83
         Audio.beatOn();
         spawnBurst(e.x, e.y - 6, 8, '#8fe3ff');
         break;
       case 'bridgeDown':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('bridge:' + e.id + ':down');   // v83
         Audio.release();
         break;
       case 'chargeCancel':
         break;
       /* v47: 🌋 투석기 협동 발사 이벤트 — THWACK! · 줄 반동 TWANG! */
       case 'catUnlock':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('cat:unlock:' + e.id);   // v83
         /* v52 (#26350): 공중의 반짝이 열쇠 버튼을 밟아 투석기 해금 — 금빛 버스트 + 연결 반짝임 */
         if (Audio.unlock) Audio.unlock();
         if (e.x != null && e.y != null) {
@@ -12407,10 +12490,12 @@
         State.camShake = Math.max(State.camShake, 2.5);
         break;
       case 'catLoad':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('cat:load:' + e.id);   // v83
         Audio.beatOn();
         if (e.x != null && e.y != null) spawnBurst(e.x, e.y - 22, 7, '#ffe9a0');
         break;
       case 'catFire':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('cat:fire:' + e.id);   // v83
         Audio.thwack();
         State.camShake = Math.max(State.camShake, 13);
         if (e.x != null && e.y != null) {
@@ -12424,6 +12509,7 @@
         if (e.x != null && e.y != null) spawnDust(e.x, e.y + 16, 6, 'rgba(210,168,110,0.9)');
         break;
       case 'catSnap':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('cat:yank:' + e.id);   // v83
         /* 줄이 팽팽해지며 버튼 위 B가 쓩! — 반짝 고리 플래시 + TWANG */
         Audio.twang(1);
         Audio.sling();
@@ -12437,7 +12523,21 @@
       case 'catYank':
         break;
       case 'catRelease':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('cat:release:' + e.id);   // v83
         Audio.release();
+        break;
+      /* v83: 이산 기믹 전이 — 호스트가 다음 주기 스냅샷(최대 100ms)을 기다리지 않고 즉시 스냅샷을 보낸다 */
+      case 'catDone':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('cat:done:' + e.id);
+        break;
+      case 'colorPad':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('cg:' + e.id + ':' + (e.active || 'none'));
+        break;
+      case 'padPress':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('pad:' + e.id + ':down');
+        break;
+      case 'padRelease':
+        if (online && net.role === 'host') hostRequestImmediateSnapshot('pad:' + e.id + ':up');
         break;
     }
   }
@@ -12488,7 +12588,13 @@
     adRemoteAt: 0, adSendAcc: 0, adUiAcc: 0,
     lastPeerMsgAt: 0,
     aiSub: false, aiSubIdx: -1, aiSubAt: 0,
-    pendingInterstitial: false
+    pendingInterstitial: false,
+    /* v83: WebRTC P2P 직통 · RTT 시계 동기 · 이산 기믹 전이 즉시 스냅샷 상태 */
+    rtc: { pc: null, pos: null, rel: null, sessionId: 0, peerId: null, connected: false, connecting: false, allowRtcSend: false,
+      retries: 0, connectTimer: null, retryTimer: null, disconnectTimer: null, pendingRemote: [], lastError: '', openedAt: 0 },
+    clock: { samples: [], offset: 0, rttMs: 0, bestRttMs: 0, locked: false, seq: 0, lastPingAt: 0, lastPongAt: 0, burstLeft: 0, pings: 0, pongs: 0 },
+    immAt: {}, immSnaps: 0,
+    rtcSent: 0, rtcRecv: 0, rtcSentPos: 0, rtcSentRel: 0, rtcRecvPos: 0, rtcRecvRel: 0, sbSent: 0, sbRtcSignals: 0
   };
 
   function genCode() {
@@ -12497,11 +12603,461 @@
     for (var i = 0; i < 4; i++) s += abc[Math.floor(Math.random() * abc.length)];
     return s;
   }
+  /* ======================================================================
+   *  v83: 전송 라우팅 — WebRTC DataChannel P2P 직통 + Supabase Realtime 자동 폴백
+   *   · pos (ordered:false, maxRetransmits:0): 'state' 30Hz · 'ping' · 'pong' — HOL 블로킹 없음
+   *   · rel (ordered:true): 'world' · 'evt' · 'claim' · 'start' · 'ad' · 'hello'
+   *   · 대상 DataChannel 이 open 이 아니면 즉시 기존 Supabase broadcast 로 폴백(게임 흐름 무중단)
+   *   · 'rtc' 시그널링은 항상 Supabase 채널로만 보낸다(구버전 v82 클라이언트는 미지 이벤트로 무시)
+   * ==================================================================== */
+  function netNowMs() {
+    return (typeof performance !== 'undefined' && performance && performance.now) ? performance.now() : Date.now();
+  }
+  function webrtcChannelFor(event) {
+    var rt = net.rtc;
+    if (!rt || rt.allowRtcSend === false || !rt.connected) return null;
+    var ch = (event === 'state' || event === 'ping' || event === 'pong') ? rt.pos : rt.rel;
+    return (ch && ch.readyState === 'open') ? ch : null;
+  }
+  function webrtcSend(event, payload) {
+    if (event === 'rtc') return false;   // 시그널링은 항상 Supabase 채널로
+    var ch = webrtcChannelFor(event);
+    if (!ch) return false;
+    try {
+      ch.send(JSON.stringify({ e: event, p: payload }));
+      net.rtcSent = (net.rtcSent || 0) + 1;
+      if (event === 'state' || event === 'ping' || event === 'pong') net.rtcSentPos = (net.rtcSentPos || 0) + 1;
+      else net.rtcSentRel = (net.rtcSentRel || 0) + 1;
+      return true;
+    } catch (e) { return false; }
+  }
   function send(event, payload) {
+    if (webrtcSend(event, payload)) return;
     if (!net.channel) return;
-    try { net.channel.send({ type: 'broadcast', event: event, payload: payload }); } catch (e) {}
+    try {
+      net.channel.send({ type: 'broadcast', event: event, payload: payload });
+      net.sbSent = (net.sbSent || 0) + 1;
+    } catch (e) {}
   }
   function sendEvt(e) { send('evt', e); }
+
+  /* ---------- v83: NTP식 RTT 시계 동기 (ping/pong) ----------
+   *  게스트가 ping { id, st: performance.now() } → 호스트가 자기 world.time(ht)을 pong 으로 즉시 회신.
+   *  게스트는 최근 8표본 중 RTT 가 가장 낮은 3개만 평균해 offset = ht - (st + now)/2 (초) 를 추정한다.
+   *  offset 은 "hostWorldTime ≈ localPerfSec + offset" 관계 — engine.applySnapshot 이 이 값으로
+   *  guest world.time 을 부드럽게 추적한다(뒤로 점프 0). 표본이 없으면 snap.t 로 폴백. */
+  var CLOCK_BURST_N = 5, CLOCK_BURST_GAP_MS = 250, CLOCK_PING_GAP_MS = 1200, CLOCK_WINDOW = 8, CLOCK_BEST = 3;
+  function clockResetState(full) {
+    var ck = net.clock;
+    ck.samples.length = 0; ck.locked = false; ck.offset = 0; ck.rttMs = 0; ck.bestRttMs = 0; ck.burstLeft = 0; ck.lastPingAt = 0;
+    if (full) { ck.seq = 0; ck.pings = 0; ck.pongs = 0; ck.lastPongAt = 0; }
+  }
+  function clockApplyToWorld() {
+    if (!world || State.mode !== 'online' || net.role !== 'guest') return;
+    world._netClock = { locked: !!net.clock.locked, offset: net.clock.offset, rttMs: net.clock.rttMs };
+  }
+  function clockSendPing(nowMs) {
+    var ck = net.clock;
+    ck.seq = (ck.seq || 0) + 1; ck.lastPingAt = nowMs; ck.pings = (ck.pings || 0) + 1;
+    send('ping', { id: ck.seq, st: nowMs });
+  }
+  function clockBurst(n) {
+    if (net.role !== 'guest') return;
+    net.clock.samples.length = 0;
+    net.clock.burstLeft = n || CLOCK_BURST_N;
+    net.clock.lastPingAt = 0;
+  }
+  function clockTick(nowMs) {
+    if (State.mode !== 'online' || net.role !== 'guest' || !net.channel) return;
+    var ck = net.clock;
+    if (ck.burstLeft > 0) {
+      if (nowMs - ck.lastPingAt >= CLOCK_BURST_GAP_MS) { clockSendPing(nowMs); ck.burstLeft--; }
+    } else if (nowMs - ck.lastPingAt >= CLOCK_PING_GAP_MS) {
+      clockSendPing(nowMs);
+    }
+  }
+  function onClockPing(p) {
+    if (!p || p.id == null) return;
+    net.lastPeerMsgAt = Date.now();
+    if (net.role !== 'host' || !world) return;
+    send('pong', { id: p.id, st: p.st, ht: world.time });
+  }
+  function onClockPong(p) {
+    net.lastPeerMsgAt = Date.now();
+    if (!p || net.role !== 'guest' || !world) return;
+    var nowMs = netNowMs();
+    if (typeof p.st !== 'number' || typeof p.ht !== 'number' || !isFinite(p.st) || !isFinite(p.ht)) return;
+    var rtt = nowMs - p.st;
+    if (rtt < 0 || rtt > 5000) return;
+    var off = p.ht - (p.st + nowMs) / 2000;   // hostWorldTime ≈ localPerfSec + offset
+    var ck = net.clock;
+    ck.samples.push({ rtt: rtt, off: off, at: nowMs });
+    if (ck.samples.length > CLOCK_WINDOW) ck.samples.shift();
+    var sorted = ck.samples.slice().sort(function (a, b) { return a.rtt - b.rtt; });
+    var n = Math.min(CLOCK_BEST, sorted.length), so = 0, sr = 0;
+    for (var i = 0; i < n; i++) { so += sorted[i].off; sr += sorted[i].rtt; }
+    ck.offset = so / n; ck.rttMs = sr / n; ck.bestRttMs = sorted[0].rtt; ck.locked = true;
+    ck.pongs = (ck.pongs || 0) + 1; ck.lastPongAt = nowMs;
+    clockApplyToWorld();
+  }
+
+  /* ---------- v83: WebRTC DataChannel P2P 직통 + 자동 폴백 ----------
+   *  호스트가 RTCPeerConnection/offer 를 만들고 게스트가 answer. 공용 STUN 2곳만 사용(유료 TURN 없음).
+   *  연결 실패·타임아웃(6초)·끊김 시 재시도(ICE restart 또는 새 PC) 최대 2회, 백오프 0.9/1.8초.
+   *  그동안과 실패 후에는 항상 Supabase Realtime 경로로 끊김 없이 플레이한다. */
+  var RTC_STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  var RTC_CONNECT_TIMEOUT_MS = 6000;
+  var RTC_MAX_RETRIES = 2;
+  var RTC_RETRY_BACKOFF_MS = 900;
+  var RTC_DISCONNECT_GRACE_MS = 1800;
+  function rtcSupported() {
+    try { return typeof window !== 'undefined' && typeof window.RTCPeerConnection === 'function'; } catch (e) { return false; }
+  }
+  function rtcPosOpen() { var rt = net.rtc; return !!(rt && rt.pos && rt.pos.readyState === 'open'); }
+  function rtcRelOpen() { var rt = net.rtc; return !!(rt && rt.rel && rt.rel.readyState === 'open'); }
+  function rtcMode() { return (rtcPosOpen() && rtcRelOpen() && net.rtc.connected) ? 'webrtc' : 'supabase'; }
+  function rtcClearTimers() {
+    var rt = net.rtc;
+    if (rt.connectTimer) { clearTimeout(rt.connectTimer); rt.connectTimer = null; }
+    if (rt.disconnectTimer) { clearTimeout(rt.disconnectTimer); rt.disconnectTimer = null; }
+  }
+  function rtcCloseInner() {
+    var rt = net.rtc;
+    if (!rt) return;
+    rtcClearTimers();
+    try { if (rt.pos) { rt.pos.onopen = rt.pos.onmessage = rt.pos.onclose = rt.pos.onerror = null; try { rt.pos.close(); } catch (e1) {} } } catch (e2) {}
+    try { if (rt.rel) { rt.rel.onopen = rt.rel.onmessage = rt.rel.onclose = rt.rel.onerror = null; try { rt.rel.close(); } catch (e3) {} } } catch (e4) {}
+    try { if (rt.pc) { rt.pc.onicecandidate = rt.pc.onconnectionstatechange = rt.pc.oniceconnectionstatechange = rt.pc.ondatachannel = null; try { rt.pc.close(); } catch (e5) {} } } catch (e6) {}
+    rt.pos = null; rt.rel = null; rt.pc = null; rt.connected = false; rt.connecting = false; rt.allowRtcSend = false;
+    rt.pendingRemote = [];
+  }
+  function rtcClose() {
+    var rt = net.rtc;
+    if (!rt) return;
+    if (rt.retryTimer) { clearTimeout(rt.retryTimer); rt.retryTimer = null; }
+    rtcCloseInner();
+    rt.retries = 0; rt.sessionId = (rt.sessionId || 0) + 1; rt.peerId = null; rt.lastError = '';
+  }
+  function rtcSendSignal(kind, extra) {
+    if (!net.channel) return false;
+    var rt = net.rtc;
+    var payload = { kind: kind, from: net.myId, to: rt.peerId || (net.peer && net.peer.id) || null, sid: rt.sessionId };
+    if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) payload[k] = extra[k];
+    try { net.channel.send({ type: 'broadcast', event: 'rtc', payload: payload }); net.sbRtcSignals = (net.sbRtcSignals || 0) + 1; return true; } catch (e) { return false; }
+  }
+  function rtcArmConnectTimer() {
+    var rt = net.rtc;
+    if (rt.connectTimer) { clearTimeout(rt.connectTimer); rt.connectTimer = null; }
+    var sid = rt.sessionId;
+    rt.connectTimer = setTimeout(function () {
+      rt.connectTimer = null;
+      if (rt.sessionId !== sid) return;
+      if (rt.connected && rtcPosOpen() && rtcRelOpen()) return;
+      rtcOnFailure('timeout');
+    }, RTC_CONNECT_TIMEOUT_MS);
+  }
+  function rtcFlushPendingRemote(pc) {
+    var rt = net.rtc;
+    if (!pc || !pc.remoteDescription) return;
+    var q = rt.pendingRemote.slice(); rt.pendingRemote.length = 0;
+    for (var i = 0; i < q.length; i++) { try { pc.addIceCandidate(q[i]).catch(function () {}); } catch (e) {} }
+  }
+  function rtcAttachChannel(dc, label, pc) {
+    var rt = net.rtc;
+    if (!rt || !dc) return;
+    var isPos = label === 'pos';
+    if (isPos) rt.pos = dc; else rt.rel = dc;
+    dc.onopen = function () {
+      if (rt.pc !== pc) return;
+      if (isPos) rt.pos = dc; else rt.rel = dc;
+      rtcCheckReady();
+    };
+    dc.onclose = function () {
+      if (rt.pc !== pc) return;
+      if ((isPos && rt.pos === dc) || (!isPos && rt.rel === dc)) rtcOnFailure('dc-closed-' + label);
+    };
+    dc.onerror = function () {
+      if (rt.pc !== pc) return;
+      rt.lastError = 'dc-error-' + label;
+    };
+    dc.onmessage = function (ev) {
+      if (rt.pc !== pc) return;
+      net.rtcRecv = (net.rtcRecv || 0) + 1;
+      if (isPos) net.rtcRecvPos = (net.rtcRecvPos || 0) + 1; else net.rtcRecvRel = (net.rtcRecvRel || 0) + 1;
+      var m;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (!m || typeof m.e !== 'string') return;
+      net.lastPeerMsgAt = Date.now();
+      try { rtcDispatch(m.e, m.p || {}); } catch (e2) { net.rtcLastDispatchError = String(e2 && e2.message || e2); }
+    };
+  }
+  function rtcDispatch(event, payload) {
+    switch (event) {
+      case 'state': onRemoteState(payload); break;
+      case 'world': onWorldSnapshot(payload); break;
+      case 'evt': onRemoteEvent(payload); break;
+      case 'claim': onClaim(payload); break;
+      case 'start': onStart(payload); break;
+      case 'ad': onRemoteAdState(payload); break;
+      case 'hello': onHello(payload); break;
+      case 'ping': onClockPing(payload); break;
+      case 'pong': onClockPong(payload); break;
+      default: break;
+    }
+  }
+  function rtcCheckReady() {
+    var rt = net.rtc;
+    if (!rt || rt.connected) return false;
+    if (!(rt.pc && rt.pc.connectionState === 'connected' && rtcPosOpen() && rtcRelOpen())) return false;
+    rt.connected = true; rt.connecting = false; rt.allowRtcSend = true; rt.openedAt = Date.now(); rt.retries = 0; rt.lastError = '';
+    if (rt.connectTimer) { clearTimeout(rt.connectTimer); rt.connectTimer = null; }
+    if (rt.disconnectTimer) { clearTimeout(rt.disconnectTimer); rt.disconnectTimer = null; }
+    if (net.role === 'guest') clockBurst(3);   // P2P 저RTT 표본으로 시계를 빠르게 재수렴
+    return true;
+  }
+  function rtcOnConnState(pc) {
+    var rt = net.rtc;
+    if (!rt || rt.pc !== pc) return;
+    var st = pc.connectionState;
+    if (st === 'connected') {
+      if (rt.disconnectTimer) { clearTimeout(rt.disconnectTimer); rt.disconnectTimer = null; }
+      rtcCheckReady();
+    } else if (st === 'failed' || st === 'closed') {
+      rtcOnFailure('pc-' + st);
+    } else if (st === 'disconnected') {
+      if (!rt.disconnectTimer) rt.disconnectTimer = setTimeout(function () {
+        rt.disconnectTimer = null;
+        if (rt.pc === pc && pc.connectionState !== 'connected') rtcOnFailure('pc-disconnected');
+      }, RTC_DISCONNECT_GRACE_MS);
+    }
+  }
+  function rtcOnFailure(reason) {
+    var rt = net.rtc;
+    if (!net.channel || !net.role) return;
+    var wasConnected = !!rt.connected;
+    rt.lastError = reason;
+    rt.connected = false; rt.connecting = false; rt.allowRtcSend = false;
+    if (rt.connectTimer) { clearTimeout(rt.connectTimer); rt.connectTimer = null; }
+    if (rt.disconnectTimer) { clearTimeout(rt.disconnectTimer); rt.disconnectTimer = null; }
+    if (net.role !== 'host') {
+      /* 게스트: 호스트의 재시도 offer 를 기다리며 그동안 Supabase 경로로 계속 플레이 */
+      rtcCloseInner();
+      return;
+    }
+    if (rt.retries < RTC_MAX_RETRIES) {
+      rt.retries += 1;
+      var delay = RTC_RETRY_BACKOFF_MS * rt.retries;
+      var canIceRestart = wasConnected && rt.pc && rt.pc.signalingState === 'stable' && rt.pc.connectionState !== 'failed' && rt.pc.connectionState !== 'closed';
+      if (!canIceRestart) rtcCloseInner();
+      if (rt.retryTimer) clearTimeout(rt.retryTimer);
+      rt.retryTimer = setTimeout(function () {
+        rt.retryTimer = null;
+        if (!net.channel || net.role !== 'host') return;
+        if (canIceRestart && rt.pc && rt.pc.signalingState === 'stable') rtcHostIceRestart();
+        else rtcHostCreate();
+      }, delay);
+    } else {
+      rtcCloseInner();
+      rt.lastError = reason + ':supabase-fallback';
+    }
+  }
+  function rtcHostCreate() {
+    var rt = net.rtc;
+    if (!rtcSupported() || !net.channel || net.role !== 'host') return false;
+    var peerId = (net.peer && net.peer.id) || rt.peerId;
+    if (!peerId) return false;
+    rtcCloseInner();
+    rt.peerId = peerId;
+    rt.sessionId = (rt.sessionId || 0) + 1;
+    rt.connecting = true;
+    var pc;
+    try { pc = new window.RTCPeerConnection({ iceServers: RTC_STUN }); } catch (e) { rt.lastError = 'pc-create:' + (e && e.message || e); rt.connecting = false; return false; }
+    rt.pc = pc;
+    var sid = rt.sessionId;
+    pc.onicecandidate = function (ev) {
+      if (rt.pc !== pc) return;
+      if (ev && ev.candidate && ev.candidate.candidate) {
+        try { rtcSendSignal('ice', { cand: ev.candidate.toJSON ? ev.candidate.toJSON() : { candidate: ev.candidate.candidate } }); } catch (e) {}
+      }
+    };
+    pc.onconnectionstatechange = function () { rtcOnConnState(pc); };
+    pc.oniceconnectionstatechange = function () { if (rt.pc === pc && pc.iceConnectionState === 'failed') rtcOnConnState(pc); };
+    var pos, rel;
+    try {
+      pos = pc.createDataChannel('pos', { ordered: false, maxRetransmits: 0 });
+      rel = pc.createDataChannel('rel', { ordered: true });
+    } catch (e2) { rt.lastError = 'dc-create:' + (e2 && e2.message || e2); rtcCloseInner(); return false; }
+    rtcAttachChannel(pos, 'pos', pc);
+    rtcAttachChannel(rel, 'rel', pc);
+    pc.createOffer().then(function (offer) {
+      if (rt.pc !== pc || rt.sessionId !== sid) return null;
+      return pc.setLocalDescription(offer);
+    }).then(function () {
+      if (rt.pc !== pc || rt.sessionId !== sid || !pc.localDescription) return;
+      rtcSendSignal('offer', { sdp: pc.localDescription.sdp, sid: sid });
+      rtcArmConnectTimer();
+    }).catch(function (e3) {
+      if (rt.pc !== pc) return;
+      rt.lastError = 'offer:' + (e3 && e3.message || e3);
+      rtcOnFailure('offer-failed');
+    });
+    return true;
+  }
+  function rtcHostIceRestart() {
+    var rt = net.rtc;
+    var pc = rt.pc;
+    if (!pc || !rtcSupported() || pc.signalingState !== 'stable') { rtcHostCreate(); return; }
+    rt.connecting = true; rt.connected = false; rt.allowRtcSend = false;
+    var sid = rt.sessionId;
+    pc.createOffer({ iceRestart: true }).then(function (offer) {
+      if (rt.pc !== pc || rt.sessionId !== sid) return null;
+      return pc.setLocalDescription(offer);
+    }).then(function () {
+      if (rt.pc !== pc || rt.sessionId !== sid || !pc.localDescription) return;
+      rtcSendSignal('offer', { sdp: pc.localDescription.sdp, sid: sid, restart: true });
+      rtcArmConnectTimer();
+    }).catch(function (e) {
+      rt.lastError = 'ice-restart:' + (e && e.message || e);
+      rtcOnFailure('ice-restart-failed');
+    });
+  }
+  function rtcHostOnAnswer(p) {
+    var rt = net.rtc, pc = rt.pc;
+    if (!pc || !p || typeof p.sdp !== 'string') return;
+    if (p.sid != null && p.sid !== rt.sessionId) return;
+    if (pc.signalingState !== 'have-local-offer') return;
+    pc.setRemoteDescription({ type: 'answer', sdp: p.sdp }).then(function () {
+      if (rt.pc !== pc) return;
+      rtcFlushPendingRemote(pc);
+    }).catch(function (e) { rt.lastError = 'answer:' + (e && e.message || e); rtcOnFailure('answer-failed'); });
+  }
+  function rtcGuestOnOffer(p) {
+    var rt = net.rtc;
+    if (net.role !== 'guest' || !p || typeof p.sdp !== 'string') return;
+    rt.peerId = p.from || rt.peerId;
+    var needNew = !rt.pc || (p.sid != null && p.sid !== rt.sessionId) || rt.pc.signalingState !== 'stable' || rt.pc.connectionState === 'failed' || rt.pc.connectionState === 'closed';
+    if (needNew) {
+      rtcCloseInner();
+      rt.sessionId = (p.sid != null) ? p.sid : ((rt.sessionId || 0) + 1);
+      rt.connecting = true;
+      var pc;
+      try { pc = new window.RTCPeerConnection({ iceServers: RTC_STUN }); } catch (e) { rt.lastError = 'pc-create:' + (e && e.message || e); rt.connecting = false; return; }
+      rt.pc = pc;
+      pc.onicecandidate = function (ev) {
+        if (rt.pc !== pc) return;
+        if (ev && ev.candidate && ev.candidate.candidate) {
+          try { rtcSendSignal('ice', { cand: ev.candidate.toJSON ? ev.candidate.toJSON() : { candidate: ev.candidate.candidate } }); } catch (e) {}
+        }
+      };
+      pc.onconnectionstatechange = function () { rtcOnConnState(pc); };
+      pc.oniceconnectionstatechange = function () { if (rt.pc === pc && pc.iceConnectionState === 'failed') rtcOnConnState(pc); };
+      pc.ondatachannel = function (ev) { if (rt.pc === pc && ev && ev.channel) rtcAttachChannel(ev.channel, ev.channel.label, pc); };
+    }
+    var pc2 = rt.pc;
+    if (!pc2) return;
+    pc2.setRemoteDescription({ type: 'offer', sdp: p.sdp }).then(function () {
+      if (rt.pc !== pc2) return;
+      rtcFlushPendingRemote(pc2);
+      return pc2.createAnswer();
+    }).then(function (answer) {
+      if (rt.pc !== pc2 || !answer) return null;
+      return pc2.setLocalDescription(answer);
+    }).then(function () {
+      if (rt.pc !== pc2 || !pc2.localDescription) return;
+      rtcSendSignal('answer', { sdp: pc2.localDescription.sdp, sid: rt.sessionId });
+      rtcArmConnectTimer();
+    }).catch(function (e2) { rt.lastError = 'guest-answer:' + (e2 && e2.message || e2); });
+  }
+  function rtcEnsureStart() {
+    if (net.role !== 'host' || !net.channel || !rtcSupported()) return false;
+    var rt = net.rtc;
+    var peerId = net.peer && net.peer.id;
+    if (!peerId) return false;
+    if (rt.peerId && rt.peerId !== peerId) rtcClose();
+    rt.peerId = peerId;
+    if (rt.pc && (rt.connected || rt.connecting)) return false;
+    if (rt.retryTimer) return false;
+    if (rt.lastError && rt.lastError.indexOf('fallback') >= 0) return false;   // 재시도 상한 소진 후에는 ready 가 반복돼도 재시도 안 함
+    return rtcHostCreate();
+  }
+  function rtcGuestReady() {
+    if (net.role !== 'guest' || !rtcSupported() || !net.channel) return;
+    rtcSendSignal('ready', {});
+  }
+  function rtcOnReady(p) {
+    if (net.role !== 'host' || !net.channel || !rtcSupported()) return;
+    var rt = net.rtc;
+    var from = p && p.from ? p.from : ((net.peer && net.peer.id) || null);
+    if (rt.peerId && from && rt.peerId !== from) rtcClose();
+    if (from) rt.peerId = from;
+    if (!rt.peerId) return;
+    if (rt.pc && (rt.connected || rt.connecting)) return;
+    if (rt.retryTimer) return;
+    if (rt.lastError && rt.lastError.indexOf('fallback') >= 0) return;
+    rtcHostCreate();
+  }
+  function onRtcSignal(p) {
+    if (!p || typeof p.kind !== 'string') return;
+    if (p.from && p.from === net.myId) return;
+    if (p.to && p.to !== net.myId) return;
+    net.lastPeerMsgAt = Date.now();
+    if (!rtcSupported()) return;
+    var rt = net.rtc;
+    if (net.role === 'guest') {
+      if (p.kind === 'offer') rtcGuestOnOffer(p);
+      else if (p.kind === 'ice' && p.cand) {
+        if (rt.pc && rt.pc.remoteDescription) { try { rt.pc.addIceCandidate(p.cand).catch(function () {}); } catch (e) {} }
+        else rt.pendingRemote.push(p.cand);
+      }
+    } else if (net.role === 'host') {
+      if (p.kind === 'answer') rtcHostOnAnswer(p);
+      else if (p.kind === 'ice' && p.cand) {
+        if (rt.pc && rt.pc.remoteDescription) { try { rt.pc.addIceCandidate(p.cand).catch(function () {}); } catch (e) {} }
+        else rt.pendingRemote.push(p.cand);
+      } else if (p.kind === 'ready') rtcOnReady(p);
+    }
+  }
+  function netDebugState() {
+    var rt = net.rtc || {};
+    var ck = net.clock || {};
+    return {
+      version: MJ.VERSION,
+      mode: rtcMode(),
+      webrtcSupported: rtcSupported(),
+      rtc: {
+        pcState: rt.pc ? rt.pc.connectionState : null, signaling: rt.pc ? rt.pc.signalingState : null,
+        pos: rt.pos ? rt.pos.readyState : null, rel: rt.rel ? rt.rel.readyState : null,
+        connected: !!rt.connected, connecting: !!rt.connecting, retries: rt.retries || 0,
+        lastError: rt.lastError || '', signals: net.sbRtcSignals || 0,
+        sent: net.rtcSent || 0, recv: net.rtcRecv || 0,
+        sentPos: net.rtcSentPos || 0, sentRel: net.rtcSentRel || 0,
+        recvPos: net.rtcRecvPos || 0, recvRel: net.rtcRecvRel || 0
+      },
+      supabase: { sent: net.sbSent || 0 },
+      rttMs: Math.round((ck.rttMs || 0) * 100) / 100,
+      bestRttMs: Math.round((ck.bestRttMs || 0) * 100) / 100,
+      clockOffsetMs: Math.round((ck.offset || 0) * 1000),
+      clockLocked: !!ck.locked,
+      clockSamples: ck.samples ? ck.samples.length : 0,
+      clockPings: ck.pings || 0, clockPongs: ck.pongs || 0,
+      lastPeerMsgAgoMs: net.lastPeerMsgAt ? (Date.now() - net.lastPeerMsgAt) : null,
+      aiSub: !!net.aiSub,
+      immSnaps: net.immSnaps || 0
+    };
+  }
+  /* v83: 이산 기믹 전이 즉시 스냅샷 — 같은 전이 키는 0.05초 안에 중복 전송하지 않는다(폭주 방지) */
+  function hostRequestImmediateSnapshot(key) {
+    if (State.mode !== 'online' || net.role !== 'host' || !world || !net.channel) return false;
+    var t = world.time || 0;
+    if (!net.immAt) net.immAt = {};
+    var last = net.immAt[key];
+    if (last != null && t >= last && (t - last) < 0.05) return false;
+    net.immAt[key] = t;
+    net.immSnaps = (net.immSnaps || 0) + 1;
+    sendPeriodicSnapshot();
+    return true;
+  }
+  try { if (typeof Object.defineProperty === 'function') Object.defineProperty(window, '__MJ_NET_DEBUG', { get: function () { return netDebugState(); }, configurable: true }); } catch (eNd) {}
   function sendClaim(c) {
     /* v20: 클레임에 내 월드 epoch 를 실어 보낸다 — 호스트가 부활한 뒤 늦게 도착한 옛 epoch 의 'fell' 클레임이
      *  또 한 번 부활(하트 추가 소모)을 일으키지 않게 한다. */
@@ -12584,11 +13140,14 @@
   function resetNetWireState() {
     net.ls = { epoch: -1, metaAt: -1e9, metaSig: '', zipOn: false, adSig: '' };
     net.bananaSent = null; net.bananaFullAcc = 0;
+    net.immAt = {};   // v83: 이산 전이 즉시 스냅샷 스로틀 맵 초기화
   }
 
   function leaveNet(silent) {
     if (net.findTimer) { clearTimeout(net.findTimer); net.findTimer = null; }
     if (net.joinTimer) { clearTimeout(net.joinTimer); net.joinTimer = null; }
+    try { rtcClose(); } catch (eV83R) {}
+    try { clockResetState(true); } catch (eV83C) {}
     if (net.channel) {
       var ch = net.channel;
       net.channel = null;
@@ -12615,6 +13174,9 @@
     ch.on('broadcast', { event: 'start' }, function (msg) { onStart(msg.payload || {}); });
     ch.on('broadcast', { event: 'ad' }, function (msg) { onRemoteAdState(msg.payload || {}); });   // v53: 광고·다시하기/부활 동시 대기 신호
     ch.on('broadcast', { event: 'hello' }, function (msg) { onHello(msg.payload || {}); });
+    ch.on('broadcast', { event: 'rtc' }, function (msg) { onRtcSignal(msg.payload || {}); });   // v83: WebRTC 시그널링(v82 클라이언트는 무시)
+    ch.on('broadcast', { event: 'ping' }, function (msg) { onClockPing(msg.payload || {}); });   // v83: RTT 시계 동기(폴백 경로)
+    ch.on('broadcast', { event: 'pong' }, function (msg) { onClockPong(msg.payload || {}); });
     ch.on('presence', { event: 'sync' }, function () { onPresence(); });
   }
 
@@ -12867,6 +13429,7 @@
   function mmAbortToSearch() {
     if (!mm.active || !mm.channel) return;
     if (net.channel && !net.started) {
+      try { rtcClose(); } catch (eV83M) {}
       var ch = net.channel; net.channel = null;
       try { ch.untrack(); } catch (e) {}
       try { ch.unsubscribe(); } catch (e) {}
@@ -12900,12 +13463,13 @@
       if (net.aiSub) exitAiSubstitute('presence');   // v53: 재연결 → AI 대타 즉시 해제
       if (net.role === 'host') {
         if (!net.started) startOnlineMatch();
-        else if (State.screen === 'game' && prevId !== net.peer.id) { sendStart(); sendSnapshotNow(); }
+        else if (State.screen === 'game' && prevId !== net.peer.id) { sendStart(); sendSnapshotNow(); rtcEnsureStart(); }
       } else if (net.role === 'guest') {
         if (!net.started || net.aiSub || State.mode === 'online') send('hello', { id: net.myId, nick: net.nick, skin: MJ.skinById(State.skinId).id, fur: MJ.normFurId(State.furId), gd: MJ.onlineGenderFor(State.spGender, 1), faceTone: MJ.normFaceToneId(State.faceTone) });
       }
     } else if (net.peer) {
       net.peer = null;
+      try { rtcClose(); } catch (eV83RtcLeft) {}   // v83: 상대 퇴장 → P2P 연결·타이머 정리(다음 입장 시 새 offer)
       /* v53: 상대가 방을 떠남 → 온라인 게임 중이면 즉시 AI 대타로 전환 + 배리어 연결 끊김 안내 */
       if (State.mode === 'online' && world && (State.screen === 'game' || State.screen === 'gameover' || State.screen === 'result')) {
         enterAiSubstitute('left');
@@ -12931,6 +13495,7 @@
     enterGame();
     sendStart();
     sendSnapshotNow();
+    rtcEnsureStart();   // v83: 호스트가 WebRTC offer 개시(실패해도 Supabase 경로 유지)
     toast('🎮 ' + guestNick + ' 님이 입장했어요! 함께 출발!', 'gold', 2400);
   }
 
@@ -12954,6 +13519,7 @@
     }
     sendStart();
     sendSnapshotNow();
+    rtcEnsureStart();   // v83: 재접속·재입장 게스트와 P2P 재연결 시도
   }
 
   function onStart(p) {
@@ -12977,6 +13543,11 @@
     leaveMM();   // v19: 자동매칭 대기열 채널 정리 (방 채널은 유지)
     lobbyMsg('');
     enterGame();
+    /* v83: 게스트 RTT 시계 초기화·버스트 ping 시작 + WebRTC ready 신호 */
+    clockResetState(false);
+    clockApplyToWorld();
+    clockBurst(CLOCK_BURST_N);
+    rtcGuestReady();
     toast('🎮 ' + hostNick + ' 님의 방에 입장! 함께 출발!', 'gold', 2400);
   }
 
@@ -13541,14 +14112,14 @@
   window.addEventListener('pointercancel', releasePointer);
   window.addEventListener('touchcancel', releaseAllPointers);
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { releaseAllPointers(); Audio.suspendForBackground(); }
+    if (document.hidden) { releaseAllPointers(); Audio.suspendForBackground(); flushBestScore(); }
     else Audio.resumeFromBackground();
   });
   /* v81: 앱 최소화·다른 앱 전환·페이지 이탈 시점에도 BGM·효과음 정지 — 복귀 때 이어서 재생.
    *  window.blur 만으로는 끄지 않는다(알림바·권한 팝업에서 끊기지 않게). */
-  window.addEventListener('pagehide', function () { releaseAllPointers(); Audio.suspendForBackground(); });
+  window.addEventListener('pagehide', function () { releaseAllPointers(); Audio.suspendForBackground(); flushBestScore(); });
   window.addEventListener('pageshow', function () { if (!document.hidden) Audio.resumeFromBackground(); });
-  document.addEventListener('freeze', function () { Audio.suspendForBackground(); });
+  document.addEventListener('freeze', function () { Audio.suspendForBackground(); flushBestScore(); });
   document.addEventListener('resume', function () { if (!document.hidden) Audio.resumeFromBackground(); });
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
@@ -13874,7 +14445,9 @@
 
     if (State.mode === 'online' && net.channel) {
       net.sendAcc += dt;
-      if (net.sendAcc >= 0.05) { net.sendAcc = 0; sendLocalState(); }
+      /* v83: pos DataChannel 이 열려 있으면 30Hz, Supabase 폴백이면 20Hz(Realtime 레이트 리밋 여유) */
+      var stateGapV83 = webrtcChannelFor('state') ? (1 / 30) : 0.05;
+      if (net.sendAcc >= stateGapV83) { net.sendAcc = 0; sendLocalState(); }
       if (net.role === 'host') {
         net.snapAcc += dt;
         net.bananaFullAcc += dt;
@@ -13968,7 +14541,7 @@
     } else if (State.acc !== 0) State.acc = 0;
     /* v61 (#28714): 로비 장착 스킨 미니 얼굴 — 이미지 로드·스킨 변경을 따라 가볍게 주기적 갱신 */
     if (!world && State.screen === 'lobby' && (!LOBBY_FACE.lastTs || now - LOBBY_FACE.lastTs > 600)) { LOBBY_FACE.lastTs = now; paintLobbySkinFace(); }
-    if (State.mode === 'online' && net.channel) onlineCoopAdTick(dt);   // v53: 광고/다시하기·부활 동시 대기 신호 + 상대 끊김 감시
+    if (State.mode === 'online' && net.channel) { onlineCoopAdTick(dt); clockTick(netNowMs()); }   // v53: 광고/다시하기·부활 동시 대기 신호 + 상대 끊김 감시 · v83: RTT 시계 ping
     /* v82 (#38961): 플레이 중 도착해 보류된 OTA는 로비로 돌아온 첫 프레임에 적용한다 */
     if (OTA.pending && State.screen === 'lobby' && !world) { try { otaCheckLobbyPending(); } catch (eOta) {} }
     render(now);
@@ -14787,6 +15360,43 @@
         world.started = true; world.startAt = world.time;
         return { online: State.mode === 'online', screen: State.screen, localIndex: State.localIndex, epoch: world.epoch };
       }
+    },
+    /* v83: 렌더렉 최적화 · 2인 완전 동기화(시계·즉시 스냅샷) · WebRTC P2P 검수용 훅 */
+    v83: {
+      netDebug: netDebugState,
+      clock: function () { var ck = net.clock; return { locked: !!ck.locked, offset: ck.offset, rttMs: ck.rttMs, bestRttMs: ck.bestRttMs, samples: ck.samples.slice(), pings: ck.pings || 0, pongs: ck.pongs || 0, burstLeft: ck.burstLeft || 0 }; },
+      rtc: function () { var rt = net.rtc; return { supported: rtcSupported(), mode: rtcMode(), pcState: rt.pc ? rt.pc.connectionState : null, pos: rt.pos ? rt.pos.readyState : null, rel: rt.rel ? rt.rel.readyState : null, connected: !!rt.connected, connecting: !!rt.connecting, retries: rt.retries || 0, lastError: rt.lastError || '', sessionId: rt.sessionId, peerId: rt.peerId, signals: net.sbRtcSignals || 0 }; },
+      gradStats: function () { return { built: GRAD_STATS.built, reused: GRAD_STATS.reused, maxSize: GRAD_STATS.maxSize, cacheSize: gradCacheSize() }; },
+      gradCacheClear: gradCacheClear,
+      bestState: function () { return { bestScore: State.bestScore, bestSaved: State.bestSaved, writes: State.bestWrites || 0, timer: !!State.bestFlushTimer }; },
+      saveBestScore: saveBestScore,
+      flushBestScore: flushBestScore,
+      updateHud: updateHud,
+      hostRequestImmediateSnapshot: hostRequestImmediateSnapshot,
+      send: send,
+      sendLocalState: sendLocalState,
+      sendSnapshotNow: sendSnapshotNow,
+      sendPeriodicSnapshot: sendPeriodicSnapshot,
+      onRemoteState: onRemoteState,
+      onWorldSnapshot: onWorldSnapshot,
+      onRemoteEvent: onRemoteEvent,
+      onClockPing: onClockPing,
+      onClockPong: onClockPong,
+      clockTick: clockTick,
+      clockBurst: clockBurst,
+      clockSendPing: clockSendPing,
+      clockResetState: clockResetState,
+      clockApplyToWorld: clockApplyToWorld,
+      onRtcSignal: onRtcSignal,
+      rtcEnsureStart: rtcEnsureStart,
+      rtcGuestReady: rtcGuestReady,
+      rtcGuestOnOffer: rtcGuestOnOffer,
+      rtcHostCreate: rtcHostCreate,
+      rtcClose: rtcClose,
+      webrtcChannelFor: webrtcChannelFor,
+      setChannelForTest: function (ch) { net.channel = ch; return true; },
+      setWorldClockForTest: function (ck) { if (world) world._netClock = ck; return true; },
+      readSnap: function () { return world ? MJ.makeSnapshot(world) : null; }
     },
     MJ: MJ
   };
