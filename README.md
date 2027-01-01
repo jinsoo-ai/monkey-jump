@@ -63,6 +63,7 @@
     - 이 샌드박스는 eth0(10.100.0.2) UDP 송신이 차단돼 실제 ICE 가 성립하지 않으므로, 루프백 하네스(`tmp/mj_v83/turn_server.py` — 127.0.0.1 TCP 위 경량 TURN 릴레이)를 **테스트에서만** `RTCPeerConnection` iceServers 에 주입하고 `--allow-loopback-in-peer-connection` 로 실행. 운영 코드는 STUN 2곳만 사용.
   - 시각 검증 스크린샷: `downloads/mj_v83_lobby.png` · `downloads/mj_v83_jungle.png`(복귀 토스트·HUD·점수) · `downloads/mj_v83_volcano.png`(노을 화산 진입!) · `downloads/mj_v83_snow.png`(빙하 협곡 진입!) — 캐시 그라데이션 위치·색·스케일 이상 없음.
   - 그라데이션 할당 전/후 실측: `downloads/mj_v83/grad_baseline_v82_vs_v83.json` (v82 16.94개/프레임 → v83 0.00개/프레임).
+  - **라이브 7/7 PASS** (`downloads/mj_v83/verify_v83_live.json`): GitHub Pages build `built`(커밋 `5a090ab`) · `index.html?v=20270102v83` HTTP 200 · 토큰 55·구 v82 0 · 라이브 `ota-manifest.json` == 로컬(240 files, minNative 6) · 핵심 11개 파일 HTTP 200 + 실제 응답 SHA-256 == 매니페스트 · 라이브 부팅 v83·DPR 캡 2(780×1688)·주아체 로드·콘솔/페이지 에러 0 · 라이브 인게임 그라데이션 캐시 재사용 1260 / 신규 0(1.5초). 라이브 스크린샷: `downloads/mj_v83_live_lobby.png` · `downloads/mj_v83_live_jungle.png`.
 - **⑤ 남은 한계**: STUN 만 쓰므로 양쪽 모두 대칭 NAT(엄격한 NAT) 뒤이면 P2P 직통이 안 되고 자동으로 Supabase Realtime 폴백으로 정상 동작. 실기기(셀룰러/Wi‑Fi) 2대 테스트 권장.
 
 
